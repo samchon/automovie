@@ -153,8 +153,14 @@ describe("Additions on frames over a finished movement", (): void => {
       }
       assert.ok(raised.value[0]!.coordinates[0]!.times.length <= 40, `${raised.value[0]!.coordinates[0]!.times.length} seconds are solved`);
     }
-    // The chain is 1.2 m long, so it follows only until it is straight.
     const stated = build(true);
+    // Down before the middle and up behind it: the poses at both ends and the one in the middle ask for nothing.
+    const { distance } = stated.staging.staging.tolerance;
+    const restOf = (second: number): number => Math.max(0, 1 - (second - 2) * (second - 2));
+    const wave = (second: number): number => LIFT * (second - 2) * restOf(second) * restOf(second);
+    const waved = raise(stated, [], [1, 3], [], wave, (second) => LIFT * restOf(second) * (restOf(second) - 4 * (second - 2) * (second - 2)));
+    for (let second: number = 1; second <= 3; second += 1 / 32) isNear(shiftOf(stated, waved, second, "tip"), wave(second), distance / 8);
+    // The chain is 1.2 m long, so it follows only until it is straight.
     const beyond = raise(stated, [], [1, 2, 3], [], ...pulseOf(3));
     assert.ok((beyond.warnings ?? []).some(({ kind }) => kind === "conflict"));
     assert.ok(beyond.value[0]!.coordinates[0]!.times.length <= 160, `${beyond.value[0]!.coordinates[0]!.times.length} seconds are solved`);
@@ -202,6 +208,18 @@ describe("Additions on frames over a finished movement", (): void => {
     assert.equal(told.length, 1);
     assert.equal(told[0]!.kind, "conflict");
     assert.ok(Math.abs((told[0]!.value as number) - LIFT) < 1e-3);
+  });
+
+  test("a link that stays held keeps its place where the addition fades beside it", (): void => {
+    const stated = build(false);
+    const { distance } = stated.staging.staging.tolerance;
+    const raised = raise(stated, [
+      { body: 0, link: 1, interval: { start: 0, end: END } },
+      { body: 0, link: LINKS, interval: { start: 1, end: 2 } },
+    ], [0.5, 1.5, 3], [], () => -0.2);
+    for (let second: number = 0; second <= END; second += 1 / 32) isNear(shiftOf(stated, raised, second, "link-1"), 0, distance / 8);
+    isNear(shiftOf(stated, raised, 1.5, "tip"), 0, distance / 8);
+    isNear(shiftOf(stated, raised, 3, "tip"), -0.2, distance / 8);
   });
 
   test("a link that two statements hold one after the other is not let go between them", (): void => {
@@ -333,7 +351,7 @@ describe("Additions on frames over a finished movement", (): void => {
         }],
       }],
     });
-    assert.ok(raised.success);
+    assert.ok(raised.success, JSON.stringify(raised));
     assert.deepEqual(raised.warnings ?? [], []);
     assert.deepEqual(raised.value.map(({ interval, holder }) => [interval, holder]), [[first, -1], [second, hold]]);
     for (const { place, interval: { start, end } } of raised.value)

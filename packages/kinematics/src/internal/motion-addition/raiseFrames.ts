@@ -21,6 +21,8 @@ import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematics
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { holderLink } from "../frame-owners/holderLink";
+import { keepRange } from "../joint-keeping/keepRange";
+import { stopSlack } from "../joint-keeping/stopSlack";
 import { comparedFrames } from "../least-work/comparedFrames";
 import { poseBody } from "../least-work/poseBody";
 import { readsMass } from "../least-work/readsMass";
@@ -40,11 +42,12 @@ import { raisingSeconds } from "./raisingSeconds";
  * Each part is solved once at each of its seconds, and once more where the movement below has a
  * bend, since its rates differ there on both sides. Then the joined movement is looked at between each
  * two solved seconds, and only where it misses what is asked, that second is solved too and both halves
- * are looked at again. A joint that closes a limb follows no cubic, so a held foot would leave its place
- * there. A bend that was left out is seen by the same looks, so one share of the tolerance bears all of it.
+ * are looked at again. A miss to one side before the middle and to the other side behind it is nothing in the
+ * middle, so where that serves both quarters are looked at as well. A joint that closes a limb follows no cubic,
+ * so a held foot would leave its place there. A bend that was left out is seen by the same looks, so one share of the tolerance bears all of it.
  *
  * Where a link begins or ends to be held the difference goes over from one demand to another one, so
- * nothing is asked in between. A root whose holder changes is joined anew
+ * only what is held is asked in between, and the frames are to be where the joined movement has them. A root whose holder changes is joined anew
  * from there, because its place is then stated in another frame.
  */
 export function raiseFrames(
@@ -58,6 +61,8 @@ export function raiseFrames(
       ({ body }) => unknowns.some((other) => other.body === body),
     );
     const missed: Map<number, IMissed> = new Map();
+    /** The last pose of a run. The next one begins in it with another holder. */
+    let border: { readonly second: number; readonly pose: IAutoMovieResolvedPose } | null = null;
     for (const run of holderRuns(props, one)) {
       const holders: Int32Array = new Int32Array(props.staging.bodies.length).fill(-1);
       for (const { body } of unknowns)
@@ -93,8 +98,9 @@ export function raiseFrames(
        * Solve the poses of a second, and tell whether there are any.
        *
        * @param joined The movement with what is joined already. Where it serves the second, or nothing can bring it nearer, none is solved.
+       * @param fades Whether the second lies between two demands. Then the frames are asked to be where the joined movement has them.
        */
-      const visit = (second: number, joined: readonly IAutoMovieResolvedPieces[] | null): boolean => {
+      const visit = (second: number, joined: readonly IAutoMovieResolvedPieces[] | null, fades: boolean = false): boolean => {
         const [before, after] = [
           second > run.start
             ? second === run.end && endNear !== null
@@ -106,20 +112,28 @@ export function raiseFrames(
               ? startNear
               : near(second, "right")
             : null,
-        ];
+        ].map((entry, index) => (entry !== null && fades ? asJoined(joined, second, index === 0 ? "left" : "right", entry) : entry)) as [INear | null, INear | null];
         const passes: boolean = before !== null && after !== null && isAlike(props, before, after, lengthAt(second));
-        const stood: IAutoMovieResolvedPose | null = passes && joined !== null ? poseIn(joined, second, after!) : null;
+        const stood: IAutoMovieResolvedPose | null = passes && joined !== null ? poseIn(joined, second, "right", after!) : null;
         if (stood !== null && isServed(stood, second, after!)) return false;
         const solve = (
           entry: INear | null,
           side: AutoMovieCompilerSide,
         ): IAutoMovieResolvedPose | null =>
           entry && solveKey(props, one, { second, side, near: entry.pose, wanted: entry.wanted, held, passes }, missed, told);
-        const right: IAutoMovieResolvedPose | null = solve(after, "right");
-        const left: IAutoMovieResolvedPose | null = passes ? null : solve(before, "left");
+        // Each solve ends anywhere within its share of the tolerance, so two of them would leave a jump. One pose is enough where it serves both.
+        const meet = (own: IAutoMovieResolvedPose | null, entry: INear | null, other: IAutoMovieResolvedPose | null): IAutoMovieResolvedPose | null => {
+          if (own === null || entry === null || other === null) return own;
+          const one: IAutoMovieResolvedPose = standIn(other, own);
+          return isServed(one, second, entry) || isOnePose(props, own, one, 0) ? one : own;
+        };
+        const right: IAutoMovieResolvedPose | null = meet(solve(after, "right"), after, border?.second === second ? border.pose : null);
+        const left: IAutoMovieResolvedPose | null = passes ? null : meet(solve(before, "left"), before, right);
         if (right === null && left === null) return false;
-        // What is held or a limit can leave less than what is asked. Then the joined pose is good enough where it is the solved one.
-        if (stood !== null && !isServed(right!, second, after!) && isOnePose(props, stood, right!, 0)) return false;
+        if (second === run.end) border = { second, pose: (left ?? right)! };
+        // What is held or a limit can leave less than what is asked. Then the joined pose is good enough where it brings the frames as near.
+        if (stood !== null && !isServed(right!, second, after!) &&
+          isServed(stood, second, { ...after!, wanted: [] }) && isAsNear(props, stood, right!, after!.wanted)) return false;
         knots.push({ second, before: right === null ? null : left, after: (right ?? left)! });
         return true;
       };
@@ -141,7 +155,7 @@ export function raiseFrames(
           }),
           findings,
         );
-      /** The movement with the poses that are solved so far. */
+      /** The movement with the poses that are solved so far, as it is played: a joint rests where its curve would pass its range. */
       const readJoined = (): readonly IAutoMovieResolvedPieces[] | null => {
         if (knots.length === 0) return base;
         const [own, others] = [true, false].map((isOwn) =>
@@ -149,19 +163,25 @@ export function raiseFrames(
         const folded = AutoMovieKinematicsMotionFolding.fold({
           pieces: own, corrections: join([]), demand: null, tolerance: props.staging.staging.tolerance,
         });
-        return folded.success ? [...folded.value, ...others] : null;
+        return folded.success ? [...folded.value.map((piece) => withinRanges(props, piece)), ...others] : null;
       };
-      const poseIn = (movement: readonly IAutoMovieResolvedPieces[], second: number, { pose }: INear): IAutoMovieResolvedPose | null => {
+      const poseIn = (movement: readonly IAutoMovieResolvedPieces[], second: number, side: AutoMovieCompilerSide, { pose }: INear): IAutoMovieResolvedPose | null => {
         const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
         const bodies: IAutoMovieResolvedPose.IBody[] = [];
         for (const below of pose.bodies) {
           const read: IAutoMovieResolvedPose.IBody | string = unknowns.some(({ body }) => body === below.body)
-            ? poseBody(props.staging, movement, below.body, second, "right", seen)
+            ? poseBody(props.staging, movement, below.body, second, side, seen)
             : below;
           if (typeof read === "string") return null;
           bodies.push(read);
         }
         return { bodies };
+      };
+      /** Ask each frame to be where the joined movement has it. */
+      const asJoined = (movement: readonly IAutoMovieResolvedPieces[] | null, second: number, side: AutoMovieCompilerSide, entry: INear): INear | null => {
+        const stood: IAutoMovieResolvedPose | null = movement && poseIn(movement, second, side, entry);
+        const placed: ReturnType<typeof placeWanted> = stood && placeWanted(props, stood, entry.wanted);
+        return placed && { ...entry, wanted: entry.wanted.map((one, index) => ({ ...one, at: placed[index]!.at, velocity: placed[index]!.velocity })) };
       };
       /** Whether a pose gives the part all that it asks at a second. */
       const isServed = (pose: IAutoMovieResolvedPose, second: number, { pose: near, wanted }: INear): boolean => meetsPose(
@@ -174,23 +194,34 @@ export function raiseFrames(
 
       for (const second of bends)
         if (!(fadeStart && second === run.start) && !(fadeEnd && second === run.end)) visit(second, null);
-      const evenly: readonly (readonly [number, number])[] = unknowns.length === 0 ? [] : pairsOf(bends).filter(([from, to]) => {
-        const [inside, ...ends] = [(from + to) / 2, from, to].map(heldAt);
-        return ends.every((end) => end.size === inside!.size && [...end].every((link) => inside!.has(link)));
-      });
+      // Where a link that begins or ends to be held leaves less than what is asked, the difference goes over to that in the piece beside it.
+      const isFade = ([from, to]: readonly [number, number]): boolean => {
+        const inside: ReadonlySet<string> = heldAt((from + to) / 2);
+        return [from, to].some((end) => {
+          const knot: AutoMovieKinematicsPoseJoining.IKnot | undefined = knots.find(({ second }) => second === end);
+          if (knot === undefined || heldAt(end).size === inside.size) return false;
+          const entry: INear | null = near(end, "right") ?? near(end, "left");
+          return entry !== null && !isServed(knot.after, end, entry);
+        });
+      };
       const plain: readonly IAutoMovieResolvedPieces[] | null = looks.size > 0 ? readJoined() : null;
-      /** Each piece that is still to look at: its solved ends, and between them the seconds that hold already. */
-      let open: readonly (readonly number[])[] = evenly.flatMap(([from, to]) => {
+      /** Each piece that is still to look at. */
+      let open: readonly IOpenPiece[] = (unknowns.length === 0 ? [] : pairsOf(bends)).flatMap(([from, to]) => {
+        const fades: boolean = isFade([from, to]);
         const inside: readonly number[] = seconds.filter((second) => from < second && second < to);
-        const solved: readonly number[] = inside.filter((second) => visit(second, plain));
-        return pairsOf([from, ...solved, to]).map(([a, b]) => [a, ...inside.filter((second) => a < second && second < b), b]);
+        const solved: readonly number[] = inside.filter((second) => visit(second, plain, fades));
+        return pairsOf([from, ...solved, to]).map(([a, b]) => ({ fades, seconds: [a, ...inside.filter((second) => a < second && second < b), b] }));
       });
       while (open.length > 0) {
         const joined: readonly IAutoMovieResolvedPieces[] | null = readJoined();
-        open = open.flatMap((piece) => {
-          const solved: readonly number[] = pairsOf(piece).filter(([a, b]) => b - a >= 2 * props.staging.staging.tolerance.time)
-            .map(([a, b]) => (a + b) / 2).filter((second) => visit(second, joined));
-          return solved.length === 0 ? [] : pairsOf([piece[0]!, ...solved, piece.at(-1)!]);
+        open = open.flatMap(({ fades, seconds: marks }) => {
+          const solved: readonly number[] = pairsOf(marks).filter(([a, b]) => b - a >= 2 * props.staging.staging.tolerance.time)
+            .flatMap(([a, b]) => {
+              const solve = (shares: readonly number[]): readonly number[] => shares.map((share) => a + share * (b - a)).filter((second) => visit(second, joined, fades));
+              const middle: readonly number[] = solve([0.5]);
+              return middle.length > 0 ? middle : solve([0.25, 0.75]);
+            });
+          return solved.length === 0 ? [] : pairsOf([marks[0]!, ...solved, marks.at(-1)!]).map((pair) => ({ fades, seconds: pair }));
         });
       }
       // Where nothing may move, the poses only tell how much of the addition is missing.
@@ -210,6 +241,20 @@ export function raiseFrames(
       }));
   }
   return answerWith(raised, told);
+}
+
+function withinRanges(
+  { staging }: AutoMovieKinematicsMotionAddition.IRaising,
+  piece: IAutoMovieResolvedPieces,
+): IAutoMovieResolvedPieces {
+  const { rig } = staging.bodies[piece.body]!;
+  return {
+    ...piece,
+    coordinates: piece.coordinates.map((curve, coordinate) => {
+      const { least, most } = rig.coordinates[coordinate]!;
+      return curve && keepRange(curve, least, most, () => false, stopSlack(rig, coordinate, staging.staging.tolerance));
+    }),
+  };
 }
 
 /** Each two neighbours of a row. */
@@ -341,16 +386,29 @@ function solveKey(
 
 /** Whether the movement below already meets every addition target at a border, over the piece of `length` seconds beside it. */
 function isRested(
-  { staging }: AutoMovieKinematicsMotionAddition.IRaising,
+  props: AutoMovieKinematicsMotionAddition.IRaising,
   { pose, wanted }: INear,
   length: number,
 ): boolean {
   if (wanted.length === 0) return true;
+  const { distance, angle } = props.staging.staging.tolerance;
+  const placed: ReturnType<typeof placeWanted> = placeWanted(props, pose, wanted);
+  return placed !== null && wanted.every((one, index) => {
+    const { metres, degrees } = apartOver(placed[index]!, one, length);
+    return !(one.shift && metres > ADDITION_SHARE * distance) && !(one.turn && degrees > ADDITION_SHARE * angle);
+  });
+}
+
+/** Place the frames that additions lead as a pose has them, or give `null` where it leaves one open. */
+function placeWanted(
+  { staging }: AutoMovieKinematicsMotionAddition.IRaising,
+  pose: IAutoMovieResolvedPose,
+  wanted: INear["wanted"],
+): readonly AutoMovieKinematicsFrameReading.IPlaced[] | null {
   const frames: readonly IAutoMovieResolvedFrame[] = wanted.map(
     (one) => comparedFrames(staging.statements[one.statement]!, one)[1],
   );
-  const weighs: boolean = frames.some(readsMass);
-  if (weighs) return false;
+  const mass: boolean = frames.some(readsMass);
   const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = staging.bodies.map(
     () => null,
   );
@@ -361,10 +419,10 @@ function isRested(
       pose: one,
       want: {
         velocities: one.velocity !== null && one.rates !== null,
-        mass: false,
+        mass,
       },
     });
-    if (!swept.success) return false;
+    if (!swept.success) return null;
     links[one.body] = swept.value;
   }
   const placed = AutoMovieKinematicsFrameReading.place({
@@ -377,14 +435,7 @@ function isRested(
     kept: [],
     tolerance: staging.staging.tolerance.distance,
   });
-  if (!placed.success) return false;
-  const { distance, angle } = staging.staging.tolerance;
-  for (let i: number = 0; i < wanted.length; ++i) {
-    const { shift, turn } = wanted[i]!;
-    const { metres, degrees } = apartOver(placed.value[i]!, wanted[i]!, length);
-    if ((shift && metres > ADDITION_SHARE * distance) || (turn && degrees > ADDITION_SHARE * angle)) return false;
-  }
-  return true;
+  return placed.success ? placed.value : null;
 }
 
 /**
@@ -406,6 +457,32 @@ function isAlike(
         (one.velocity === null) === (other.velocity === null) && isOneFrame(props, one, other, length);
     }) &&
     isOnePose(props, before.pose, after.pose, length);
+}
+
+/** Stand in one pose with the bodies and the rates of another one. A body that only the other one has stays as it is there. */
+function standIn({ bodies }: IAutoMovieResolvedPose, rated: IAutoMovieResolvedPose): IAutoMovieResolvedPose {
+  return {
+    bodies: rated.bodies.map((one) => {
+      const { root, values } = bodies.find(({ body }) => body === one.body) ?? one;
+      return { ...one, root, values };
+    }),
+  };
+}
+
+/** Whether a pose leaves no frame farther from where it is wanted than another pose does, by more than an addition may miss. */
+function isAsNear(
+  props: AutoMovieKinematicsMotionAddition.IRaising,
+  pose: IAutoMovieResolvedPose,
+  other: IAutoMovieResolvedPose,
+  wanted: INear["wanted"],
+): boolean {
+  const { distance, angle } = props.staging.staging.tolerance;
+  const [here, there] = [placeWanted(props, pose, wanted), placeWanted(props, other, wanted)];
+  return here !== null && there !== null && wanted.every((one, index) => {
+    const [own, best] = [apartOver(here[index]!, one, 0), apartOver(there[index]!, one, 0)];
+    return (!one.shift || own.metres <= best.metres + ADDITION_SHARE * distance) &&
+      (!one.turn || own.degrees <= best.degrees + ADDITION_SHARE * angle);
+  });
 }
 
 /** Whether two poses of the same bodies come apart by no more than an addition may miss, when one goes on with the rates of the other. */
@@ -475,6 +552,15 @@ type IMovingFrame = Pick<AutoMovieKinematicsStatementMeasuring.IMoved, "at" | "v
 interface INear {
   readonly pose: IAutoMovieResolvedPose;
   readonly wanted: readonly AutoMovieKinematicsStatementMeasuring.IMoved[];
+}
+
+/** A piece of a run that is still to look at. */
+interface IOpenPiece {
+  /** Whether it goes over from one demand to another one. */
+  readonly fades: boolean;
+
+  /** Its solved ends, and between them the seconds that hold already. */
+  readonly seconds: readonly number[];
 }
 
 /** One second to solve. */

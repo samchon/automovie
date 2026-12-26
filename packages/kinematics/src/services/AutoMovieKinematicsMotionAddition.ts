@@ -248,9 +248,10 @@ export namespace AutoMovieKinematicsMotionAddition {
    * Lead frames to where additions want them, over a movement that is finished.
    *
    * The pose is solved once at each key, from the movement there, and the differences are joined
-   * by cubics. Between two solved seconds the joined movement is looked at in the middle. Where it
-   * misses a held link or an addition by more than a tenth of the tolerance, that second is solved
-   * too and both halves are looked at in the same way, down to the tolerance of time.
+   * by cubics. Between two solved seconds the joined movement is looked at in the middle, and at both
+   * quarters where that serves. Where it misses a held link or an addition by more than a tenth of the
+   * tolerance, that second is solved too and what lies beside it is looked at in the same way, down
+   * to the tolerance of time.
    *
    * An addition ranks behind every wish, so a held link stays where the movement has it, with the
    * same velocity. The limb that ends in it gives way as far as it can, and what this leaves of
