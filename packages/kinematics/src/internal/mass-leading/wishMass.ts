@@ -129,19 +129,33 @@ export function wishMass(
     }
     const open: readonly IAutoMovieVector3[] = openDirections(covered);
     if (open.length === 0) continue;
-    // A support can fix a point of the root while leaving the joints free.
-    // Use the same joint values as rootUnderMass. Using the old centre here
-    // would move the supported root by the change in its arm to the centre.
+    // A contact or a goal can place the root independently of the joints.
+    // Use the arm to the corrected centre on just those directions, so that
+    // rootUnderMass recovers the solved root there.
     let pose: IAutoMovieResolvedPose = knot.pose;
-    if (
-      corrections.some((one) => one.body === body && one.interval.start <= second && second <= one.interval.end) &&
-      statements.some((number) => holdsPlace(staging, body, number))
-    ) {
-      const side = sideAt(second);
-      const current = findPieces(pieces, body, second, side);
-      if (current?.place && current.attitude) {
-        const values = readJointValues(current, second, side);
-        pose = { bodies: pose.bodies.map((one) => one.body === body ? { ...one, values } : one) };
+    let fixed: readonly IAutoMovieVector3[] = [];
+    if (corrections.some((one) =>
+      one.body === body && one.interval.start <= second && second <= one.interval.end,
+    )) {
+      if (statements.some((number) => holdsPlace(staging, body, number))) fixed = WORLD_AXES;
+      else {
+        const axes: IAutoMovieVector3[] = [];
+        for (const number of statements) {
+          const goal = staging.statements[number]!;
+          if (!placesRoot(goal)) continue;
+          const along = alongOf(second, goal, { x: 0, y: 0, z: 0 });
+          if (!along.success) return along;
+          for (const { direction } of along.value) axes.push(direction);
+        }
+        fixed = basisOf(axes);
+      }
+      if (fixed.length) {
+        const side = sideAt(second);
+        const current = findPieces(pieces, body, second, side);
+        if (current?.place && current.attitude) {
+          const values = readJointValues(current, second, side);
+          pose = { bodies: pose.bodies.map((one) => one.body === body ? { ...one, values } : one) };
+        }
       }
     }
     const mass: IAutoMovieStagingResult<IMassState> = massAt(
@@ -151,6 +165,15 @@ export function wishMass(
       bodiesAt(second),
     );
     if (!mass.success) return mass;
+    let centre: IAutoMovieVector3 = mass.value.centre;
+    if (pose !== knot.pose && fixed.length < 3) {
+      const prior = massAt(passes, staging, knot.pose, bodiesAt(second));
+      if (!prior.success) return prior;
+      const change = AutoMovieGeometryVector3.subtract(centre, prior.value.centre);
+      centre = prior.value.centre;
+      for (const axis of fixed)
+        centre = AutoMovieGeometryVector3.addScaled(centre, axis, AutoMovieGeometryVector3.dot(change, axis));
+    }
     const statement: number = statements.reduce((best, one) =>
       (staging.statements[one]!.rank ?? Infinity) < (staging.statements[best]!.rank ?? Infinity)
         ? one
@@ -160,7 +183,7 @@ export function wishMass(
       second,
       along: open.map((direction) => ({
         direction,
-        place: AutoMovieGeometryVector3.dot(direction, mass.value.centre),
+        place: AutoMovieGeometryVector3.dot(direction, centre),
       })),
       statement,
       rank: staging.statements[statement]!.rank,
@@ -168,16 +191,8 @@ export function wishMass(
     });
   }
   for (const [number, wish] of staging.statements.entries()) {
-    const { statement, frames, rank } = wish;
-    if (statement.type !== "goal" || statement.aim.type !== "frame") continue;
-    const own = frames[1]!;
-    if (
-      own.type !== "fixed" ||
-      own.body !== body ||
-      own.link !== 0 ||
-      ownersOfFrame(frames[0]!).includes(body)
-    )
-      continue;
+    if (!placesRoot(wish)) continue;
+    const { rank } = wish;
     const second: number = statementInterval(
       staging,
       schedule.seconds,
@@ -185,8 +200,6 @@ export function wishMass(
     ).start;
     const inFlight: boolean = fliesAt(second);
     if (!isInside(second)) continue;
-    const { hold } = statement.aim;
-    if (hold?.x?.type === "open" && hold.y?.type === "open" && hold.z?.type === "open") continue;
     if (flights.length && second < first) {
       first = second;
       const from = approachOf(wish)?.from;
@@ -398,6 +411,16 @@ export function wishMass(
         isOpen,
       }),
     };
+  }
+
+  /** A translation of this root relative to an independent frame. */
+  function placesRoot({ statement, frames }: IAutoMovieResolvedStatement): boolean {
+    if (statement.type !== "goal" || statement.aim.type !== "frame") return false;
+    const own = frames[1]!;
+    const { hold } = statement.aim;
+    return own.type === "fixed" && own.body === body && own.link === 0 &&
+      !ownersOfFrame(frames[0]!).includes(body) &&
+      !(hold?.x?.type === "open" && hold.y?.type === "open" && hold.z?.type === "open");
   }
 
   function sideAt(second: number): AutoMovieCompilerSide {

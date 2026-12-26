@@ -16,6 +16,7 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createReachRig } from "../test/trial/createReachRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
@@ -64,6 +65,24 @@ describe("A corrected joint beside a supported root", (): void => {
       assert.deepEqual(held, world);
     }
   });
+
+  test.each(["world", "snapshot", "vertical"] as const)(
+    "uses the corrected centre on a declared %s root goal even without an anchored root",
+    (goal) => {
+      for (const yaw of [0, 90]) {
+        const old = centre(false, yaw, "none", undefined, goal);
+        const actual = centre(false, yaw, "joint", undefined, goal);
+        const fresh = centre(false, yaw, "joint");
+        // The corrected arm points up. The root has not moved at the target.
+        // Moving the mass down by half a metre would move the root by that much.
+        near(old[1]!, 0, 1e-12, "height before the correction");
+        near(actual[1]!, fresh[1]!, 1e-12, JSON.stringify({ goal, yaw, actual, fresh, old }));
+        const horizontal = goal === "vertical" ? old : fresh;
+        near(actual[0]!, horizontal[0]!, 1e-12, "sideways");
+        near(actual[2]!, horizontal[2]!, 1e-12, "ahead");
+      }
+    },
+  );
 });
 
 function centre(
@@ -71,6 +90,7 @@ function centre(
   yaw: number,
   scenario: "none" | "joint" | "rigid" | "later" | "other" | "open" | "tip" | "curve" | "carried",
   calls?: string[],
+  goal?: "world" | "snapshot" | "vertical",
 ): readonly number[] {
   const rig = createReachRig("arm", ["x"], 1, 0);
   const rigid: boolean = scenario === "rigid";
@@ -90,12 +110,22 @@ function centre(
   };
   const own = onBody("arm", scenario === "tip" ? "tip" : "pivot");
   const floor = onBody("ground", "floor");
+  const root = goalOnPlace("root", atMoment("release"), onBody("arm"), TRIAL_ORIGIN.position);
+  assert.equal(root.aim.type, "frame");
+  const requested = {
+    ...root,
+    aim: {
+      ...root.aim,
+      ...(goal === "snapshot" ? { in: { type: "held" as const, at: atMoment("begin"), frame: onBody("arm") } } : {}),
+      ...(goal === "vertical" ? { hold: { ...root.aim.hold, x: { type: "open" as const }, z: { type: "open" as const } } } : {}),
+    },
+  };
   const staging: IAutoMovieStaging = {
     ...TRIAL_SETTING, id: "pivot", end: atMoment("end"),
     bodies: [placeGround(), placeBody("arm", arm)],
     statements: [
       momentAt("begin", 0), momentAt("release", 0.5), momentAt("end", 1),
-      meetAt("pin", spanOf(atMoment("begin"), atMoment("release")), reverse ? own : floor, reverse ? floor : own, {
+      goal !== undefined ? requested : meetAt("pin", spanOf(atMoment("begin"), atMoment("release")), reverse ? own : floor, reverse ? floor : own, {
         hold: { turnY: { type: "open" }, ...(scenario === "open" ? { x: { type: "open" as const } } : {}) },
       }),
     ],
@@ -114,7 +144,7 @@ function centre(
       }],
     };
     const laid = [{ body, root: true, coordinates: Int32Array.of(0) }];
-    const relation = timed.staging.statements.findIndex(({ statement }) => statement.type === "relation");
+    const relation = timed.staging.statements.findIndex(({ statement }) => statement.type === (goal === undefined ? "relation" : "goal"));
     const target: IPosedTarget = {
       second: 0.5, statements: [relation], open: laid, laid, roots: [body],
       knot: { second: 0.5, pose, asked: [], parts: [] }, near: pose, stated: () => false,
@@ -125,7 +155,7 @@ function centre(
       body, interval, holder: scenario === "carried" ? relation : -1,
       coordinates: [curved ? lineCurve("scalar", 0, 0.5, [0], [-90]) : null],
       still: Float64Array.of(curved ? 0 : -90),
-      place: standCurve("place", [1, 2, 3], interval), attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      place: standCurve("place", goal === "snapshot" ? [0, 0, 0] : [1, 2, 3], interval), attitude: standCurve("attitude", [0, 0, 0, 1], interval),
     };
     const base: IAutoMovieResolvedPieces = {
       ...piece, body: 0, holder: -1, coordinates: [], still: new Float64Array(0),
