@@ -50,8 +50,8 @@ export function checkStatement(
       break;
     case "base": {
       const { keys, root, correction, body } = statement;
-      if (keys.length === 0 && root === undefined)
-        missing(["keys"], "A key at least, or a root", "The base states no value.");
+      if (keys.every(({ values }): boolean => values.length === 0) && root === undefined)
+        missing(["keys"], "A key with a value at least, or a root", "The base states no value.");
       if (root?.keys.length === 0)
         missing(["root", "keys"], "A key at least", "The root has no place.");
       checkValues(reading, segments, statement, parts);
@@ -161,6 +161,8 @@ export function checkStatement(
           : course.places;
       if (places.length === 0)
         missing(["course", course.type === "points" ? "points" : course.type === "route" ? "pieces" : "places"], "One at least", "The way leads nowhere.");
+      if (course.attitude.type === "keyed" && course.attitude.keys.length === 0)
+        missing(["course", "attitude", "keys"], "A key at least", "Nothing tells how the frame is turned.");
       const last = course.type === "route"
         ? undefined
         : course.type === "points"
@@ -175,8 +177,8 @@ export function checkStatement(
       break;
     }
     case "keys":
-      if (statement.keys.length === 0)
-        missing(["keys"], "A key at least", "Nothing is wanted.");
+      if (statement.keys.every(({ values }): boolean => values.length === 0))
+        missing(["keys"], "A key with a value at least", "Nothing is wanted.");
       checkValues(reading, segments, statement, parts);
       break;
     case "influence":

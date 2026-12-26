@@ -60,6 +60,26 @@ describe("Reading without what cannot be read", (): void => {
     assert.deepEqual(rest, acceptStaged(read(value.staging)));
   });
 
+  test.each([
+    ["the only attitude of a way", {
+      type: "path", id: "lost", during: { type: "interval", from: at("start"), to: at("start", 1) }, pace: { type: "eased" },
+      course: {
+        type: "points", frame: { type: "body", body: "walker" }, in: { type: "world" }, points: [{ place: { x: 0, y: 0.4, z: 1 } }],
+        attitude: { type: "keyed", keys: [{ at: at("nowhere"), rotation: { x: 0, y: 0, z: 0, w: 1 } }] },
+      },
+    }],
+    ["the only key", { type: "keys", id: "lost", body: "walker", pace: { type: "keyed" }, keys: [{ at: at("nowhere"), values: [{ of: "upper-0", axis: "turn", value: 5 }] }] }],
+    ["the only value of the only key", { type: "keys", id: "lost", body: "walker", pace: { type: "keyed" }, keys: [{ at: at("start"), values: [{ of: "nothing", value: 5 }] }] }],
+    ["the only value of a base", {
+      type: "base", id: "lost", body: "walker", pace: { type: "keyed" }, during: { type: "interval", from: at("start"), to: at("start", 1) },
+      keys: [{ at: at("start"), values: [{ of: "nothing", value: 5 }] }],
+    }],
+  ] satisfies readonly (readonly [string, IAutoMovieStagingStatement])[])("a statement that loses %s is left out with both told, and the others are read", (_, lost): void => {
+    const { errors, value } = mended(stageSixLegged([START, lost, asks("kept", at("start"))]));
+    assert.deepEqual(errors.map(({ kind, segments }) => [kind, segments[1]]).sort(), [["missing", 1], ["reference", 1]]);
+    assert.deepEqual(idsOf(value), ["start", "kept"]);
+  });
+
   test("what hangs on a lost statement names it as the cause, at its place in the declaration", (): void => {
     const after = (id: string, of: string): IAutoMovieStagingStatement => asks(id, { type: "edge", statement: of, side: "begin" });
     const { errors, value } = mended(stageSixLegged([START, asks("first", at("nowhere")), after("second", "first"), after("third", "second"), asks("kept", at("start"))]));
