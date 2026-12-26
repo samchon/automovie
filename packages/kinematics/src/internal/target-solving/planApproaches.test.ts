@@ -5,18 +5,57 @@ import { readPose } from "../frame-moving/readPose";
 import type { IPasses } from "../leg-solving/IPasses";
 import { firstWay } from "../leg-solving/firstWay";
 import { layBase } from "../root-carrying/layBase";
+import { rootSections } from "../root-carrying/rootSections";
 import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
 import { createReachRig } from "../test/trial/createReachRig";
 import { goalOnValue } from "../test/trial/goalOnValue";
+import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import { leadTargets } from "./leadTargets";
+
+test("a free root reaches its stated attitudes at release and catch of an articulated end", (): void => {
+  const floor = onBody("ground", "floor");
+  const tip = onBody("arm", "tip");
+  const free = { type: "open" as const };
+  const attitude = (id: string, from: string, at: string, value: number) => ({
+    type: "goal" as const, id, when: { type: "moment" as const, at: atMoment(at) },
+    approach: { from: atMoment(from) },
+    aim: {
+      type: "frame" as const, in: floor, frame: onBody("arm"),
+      hold: { x: free, y: free, z: free, turnX: { type: "held" as const, value }, turnY: free, turnZ: free },
+    },
+  });
+  withTimed({
+    ...TRIAL_SETTING, id: "release", end: atMoment("end"),
+    bodies: [placeGround(), placeBody("arm", createReachRig("arm", ["x"], 1, 0))],
+    statements: [
+      momentAt("start", 0), momentAt("off", 1), momentAt("on", 2), momentAt("end", 3),
+      meetAt("first", spanOf(atMoment("start"), atMoment("off")), floor, tip),
+      meetAt("last", spanOf(atMoment("on")), floor, tip),
+      attitude("release", "start", "off", 10), attitude("catch", "off", "on", -10),
+    ],
+  }, (timed) => {
+    const step = timed.steps.findIndex(({ stretches }) => stretches.some(({ body }) => body === 1));
+    const first = acceptStaged(firstWay(timed, { ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+    const { targets, plans } = leadTargets(timed, first, step);
+    const open = rootSections(timed, true).filter(({ body }) => body === 1);
+    assert.deepEqual(open.map(({ by, interval }) => [by, interval.start, interval.end]), [
+      ["rest", 0, 1], ["rest", 1, 2], ["rest", 2, 3],
+    ]);
+    const meetings = plans.filter(({ body, freedom }) => body === 1 && freedom === "root")
+      .flatMap(({ meets }) => meets.map(({ time, target }) => [time.begin, targets[target]!.second]));
+    assert.deepEqual(meetings, [[0, 1], [1, 2]]);
+  });
+});
 
 test("an explicit approach times a free base coordinate only up to the wish", (): void => {
   const coordinate = { body: "arm", of: "h0", axis: "turn" };
