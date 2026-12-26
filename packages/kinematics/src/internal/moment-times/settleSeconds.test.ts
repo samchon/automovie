@@ -46,6 +46,17 @@ test("a rule that jumps over its answer stays open and tells its miss", (): void
   assert.ok(Math.abs(found.miss) >= 0.5);
 });
 
+test("a moment that never comes still never comes after the correction of another one", (): void => {
+  const asked: number[] = [];
+  const found = settleSeconds(Float64Array.of(0, Infinity), [0], REST, REST, (seconds) => {
+    asked.push(seconds[1]!);
+    const answer: Float64Array = Float64Array.of(5 - 1.5 * seconds[0]!, Infinity);
+    return { seconds: answer, answer };
+  });
+  assert.equal(found.type, "settled");
+  assert.deepEqual(asked, [Infinity, Infinity, Infinity]);
+});
+
 test("a rule that needs no search is asked once", (): void => {
   const { found, asked } = settle(1, () => [0]);
   assert.ok(found.type === "settled" && asked === 1);

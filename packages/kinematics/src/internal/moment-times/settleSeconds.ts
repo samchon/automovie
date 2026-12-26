@@ -38,7 +38,7 @@ export function settleSeconds<T>(
   const share: number = turned > 0 ? along / turned : 0;
   const { at, miss, worst, most, answer }: ISecondsReading<T> = readFrom(
     second.after.map((after: number, moment: number): number =>
-      Math.max(0, after - share * (after - first.after[moment])),
+      after < Infinity ? Math.max(0, after - share * (after - first.after[moment])) : after,
     ),
   );
   return most <= tolerance
