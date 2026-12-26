@@ -100,18 +100,26 @@ export function leadTargets(
     ),
     new Map(),
   );
+  /** Bodies whose mass was moved before any pose, so that nothing of their first way is left. */
+  const moved: readonly number[] = [...new Set(Array.from(movedChanged.values()).flat())];
   /**
    * Each target owns one second. Its mass preview stays valid even after
    * earlier passes have laid the root through other seconds of the curve.
+   *
+   * A pose that does not place the root of a moved body stands under the preview at every second. Over
+   * the first way its joints would go to a height at which the body never is, and ask for the time of
+   * that way.
    */
   const piecesForTarget = (
     current: IMovement,
-    second: number,
+    { second, roots }: ITarget,
   ): readonly IAutoMovieResolvedPieces[] => {
-    const changed: readonly number[] | undefined = movedChanged.get(second);
-    if (changed === undefined || changed.length === 0 || movedPieces === null)
-      return current.pieces;
-    const unlaid: Set<number> = new Set(changed);
+    if (movedPieces === null) return current.pieces;
+    const unlaid: Set<number> = new Set([
+      ...(movedChanged.get(second) ?? []),
+      ...moved.filter((body) => !roots.includes(body)),
+    ]);
+    if (unlaid.size === 0) return current.pieces;
     const out: IAutoMovieResolvedPieces[] = current.pieces.filter(
       (piece) => !unlaid.has(piece.body),
     );
@@ -174,7 +182,7 @@ export function leadTargets(
         () =>
           poseTarget(
             timed,
-            { ...movement, pieces: piecesForTarget(movement, target.second) },
+            { ...movement, pieces: piecesForTarget(movement, target) },
             target,
             targets,
             solved,

@@ -15,7 +15,7 @@ import { bindPasses } from "../bindPasses";
 export function playRounds(staging: IAutoMovieStaging): {
   readonly timed: ITimed;
   readonly movement: IPlayed["movement"];
-  /** What was told and what each round was given, for the message of a failure. */
+  /** What was told and missed, and what each round was given, for the message of a failure. */
   readonly detail: string;
 } {
   const told: string[] = [];
@@ -31,12 +31,14 @@ export function playRounds(staging: IAutoMovieStaging): {
     rounds.push({
       seconds: [...timed.schedule.seconds], open: timed.open, counts: [...state.counts],
       found: state.durations.map(({ statement, bound: { from, to, least } }) => [statement, from, to, least]),
+      limits: [...state.limits].map(([step, asked]) => [step, asked.map(({ statement, bound: { from, to, least, prefers, limit } }) => [statement, from, to, least, prefers, limit])]),
     });
     if (answer.type !== "again") {
-      const { movement } = answer;
+      const { movement, checked: { violations } } = answer;
       const curves = movement.pieces.map(({ interval, coordinates }) =>
         [interval, coordinates.map((one) => one === null ? null : [[...one.times], [...one.coefficients]])]);
-      return { timed, movement, detail: JSON.stringify({ told, rounds, curves }) };
+      const misses = violations.map(({ of, interval, remains, certain }) => [of, interval, remains, certain]);
+      return { timed, movement, detail: JSON.stringify({ told, misses, rounds, curves }) };
     }
     ({ timed, state } = answer);
   }
