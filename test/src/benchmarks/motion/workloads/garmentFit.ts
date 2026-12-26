@@ -23,7 +23,8 @@ const HEIGHT = 0.76;
 /** One or two uses of a sewn vest, put on a narrow stand and brought to rest there. */
 export const garmentFit: IMotionWorkload<ISource> = {
   name: "garment-fit",
-  inputs: [{ width: Object.keys(DEPTHS), vests: ["2"] }],
+  // The cut without a spacing keeps only the vertices that its outlines need.
+  inputs: [{ width: Object.keys(DEPTHS), vests: ["2"], spacing: ["none"] }],
   load: (read: IMotionWorkload.IRead): ISource => ({
     archetypes: read<typeof Archetypes>("@automovie/archetypes"),
     compiler: read<typeof Compiler>("@automovie/compiler"),
@@ -41,6 +42,7 @@ export const garmentFit: IMotionWorkload<ISource> = {
     const fabric = Fabric.declare({ preset: "interlock", thickness: 0.001 });
     const garment = Garment.draft(undefined, {
       id: "vest", density: fabric.density, parts: [Shirt.block(vest(fabric.density), { id: "shell" })],
+      ...(input.spacing !== "none" && { spacing: Number(input.spacing) }),
     });
     const dressing = Dressing.draft(undefined, {
       id: "stand",
