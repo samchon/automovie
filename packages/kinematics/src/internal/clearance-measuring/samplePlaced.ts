@@ -53,9 +53,10 @@ export function samplePlaced(
   const places: Float64Array = new Float64Array(7 * bodies.links.length);
 
   // The due set changes with each pose, but all pairs share one geometry and workspace.
+  const hasDuration: boolean = interval.start < interval.end;
   let reader: AutoMoviePhysicsClearance.Reader | undefined;
   function readAt(selection: readonly number[]): ReturnType<typeof AutoMoviePhysicsClearanceReading.read> {
-    if (!(interval.start < interval.end))
+    if (!hasDuration)
       return AutoMoviePhysicsClearanceReading.read({
         bodies, places, pairs: selection.map((pair) => asked[pair]!), near: 0,
       });
@@ -63,7 +64,7 @@ export function samplePlaced(
     return reader(places, 0, selection);
   }
 
-  if (maxSpeed === undefined || !(interval.start < interval.end)) {
+  if (maxSpeed === undefined || !hasDuration) {
     const seconds: readonly number[] = seenSeconds(interval, knots);
     const distances: readonly Float64Array[] = pairs.map(
       () => new Float64Array(seconds.length),
@@ -85,7 +86,7 @@ export function samplePlaced(
     }
     return pairs.map((pair, number) => ({
       pair,
-      missing: missing[number] ?? (interval.start < interval.end &&
+      missing: missing[number] ?? (hasDuration &&
         !distances[number]!.some((distance) => distance < pair.law.gap - pair.law.slack)
         ? NO_SPEED
         : null),
