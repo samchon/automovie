@@ -43,9 +43,10 @@ import { writeMediumWay } from "./writeMediumWay";
  * differ by more than 1/255 of the pixel's own linear light. Where the fifteen
  * differ as well, the middles of 32 and then of 64 equal parts are taken. A
  * pattern has edges, so its light begins with the fifteen. A shadow's edge can
- * hide between few samples, so a shadowed light always takes 64, one for each
+ * hide between few samples, so a shadowed light always takes `uSteps`, one for each
  * equal part, shifted there by a fixed fraction from the 4 × 4 ordered-dither matrix of Bayer
- * (1973) and by `uShift`, the accumulation sample's golden-ratio offset.
+ * (1973) and by `uShift`, the accumulation sample's golden-ratio offset. These offsets
+ * let the samples of a picture share its steps (`buildFilmMediumUniforms`).
  *
  * A panel's `E` faces its centre and is not clipped to a horizon, since a plane
  * facing the panel's centre sees all of it unless it stands within the panel's
@@ -141,14 +142,14 @@ export function buildMediumShader(
     if (peak(abs(mean - last)) * 255.0 <= behind + peak(mean)) break;
   }
   return mean;`
-      : `for (int n = 0; n < 64; ++n) {
-    float share = (float(n) + jitter) / 64.0;
+      : `for (int n = 0; n < uSteps; ++n) {
+    float share = (float(n) + jitter) / float(uSteps);
     ${place}
     vec3 x = origin + ray * s;
     ${statements}
     mean += shadow#(x) * phase(uAnisotropy[k], dot(-toward, -ray)) * weight * density(k, s) * hazeArriving(s) * e;
   }
-  return uScattering[k] * mean / 64.0;`
+  return uScattering[k] * mean / float(uSteps);`
   }
 }`));
     terms.push(`    inscatter += scatter${i}(k, origin, ray, dist, jitter, peak(surface));`);
@@ -162,6 +163,7 @@ uniform sampler2D tDepth;
 uniform float uScattering[${media}];
 uniform float uAnisotropy[${media}];
 uniform float uShift;
+uniform int uSteps;
 uniform int uMatte;
 ${declarations.join("\n")}
 in vec2 vUv;

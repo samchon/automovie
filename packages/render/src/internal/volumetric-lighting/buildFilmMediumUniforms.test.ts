@@ -87,6 +87,14 @@ describe("buildFilmMediumUniforms", (): void => {
     assert.deepEqual([at("uMatte", 0, "coverage"), at("uMatte", 0, "transparent")], [1, 0]);
   });
 
+  test("lets the samples of a picture share the steps of a shadowed light", (): void => {
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+    const steps = (count?: number): unknown =>
+      bound(buildFilmMediumUniforms({ camera, linear: linear(), index: 0, ...(count === undefined ? {} : { count }) }, [medium], []), "uSteps");
+    // 256 for the picture, never more than one alone takes and never less than 8.
+    assert.deepEqual([undefined, 2, 4, 6, 16, 64].map(steps), [64, 64, 64, 43, 16, 8]);
+  });
+
   test("binds every light by index, and a shadow only when it casts one, with what its kind reads", (): void => {
     const lights: IMediumLight[] = [light(null), light("pcf"), light("point")];
     const uniforms: Record<string, THREE.IUniform> = buildFilmMediumUniforms(

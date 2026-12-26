@@ -86,7 +86,7 @@ describe("buildMediumShader", (): void => {
     assert.match(point, /shadow1\(x\)/u);
     assert.match(sun, /vec3 toward = -uDirection2;/u);
     // A shadow's edge can hide between few samples, and so can a pattern's between seven.
-    assert.match(point, /n < 64;/u);
+    assert.match(point, /n < uSteps;/u);
     assert.match(spot, /int level = uDecay0 >= 4\.0 \? 1 : 0;/u);
     assert.match(sun, /int level = 0;/u);
   });

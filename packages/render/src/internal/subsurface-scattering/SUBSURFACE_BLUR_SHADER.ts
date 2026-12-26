@@ -31,7 +31,7 @@ uniform highp sampler2D tDepth;
 uniform mat4 uProjection;
 uniform mat4 uInverseProjection;
 uniform vec4 uView;
-uniform float automovieFilmSample[ 1 ];
+uniform float automovieFilmSample[ 2 ];
 out vec4 outColor;
 float viewDepth( ivec2 at ) {
 	vec2 uv = ( vec2( at ) + 0.5 - uView.xy ) / uView.zw;

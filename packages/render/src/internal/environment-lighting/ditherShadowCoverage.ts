@@ -29,7 +29,7 @@ export function ditherShadowCoverage(
 
 /** The matrix by its recursion: each finer level adds a quarter of the last. */
 const THRESHOLD: string = `uniform float automovieShadowPassing;
-uniform float automovieFilmSample[1];
+uniform float automovieFilmSample[2];
 float automovieBayer2(vec2 cell) {
   cell = mod(floor(cell), 2.0);
   return fract(cell.x * 0.5 + cell.y * cell.y * 0.75);

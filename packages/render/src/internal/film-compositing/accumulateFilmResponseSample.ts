@@ -1,6 +1,9 @@
+import type * as THREE from "three";
+
 import type { AutoMovieRenderFilmResponseStage } from "../../scene/lighting/AutoMovieRenderFilmResponseStage";
 import { withFilmSample } from "../environment-lighting/withFilmSample";
 import { withPanelSample } from "../environment-lighting/withPanelSample";
+import { listShownObjects } from "../scene-assembly/listShownObjects";
 import type { IFilmHaze } from "../volumetric-lighting/IFilmHaze";
 import { applyFilmMediumPass } from "../volumetric-lighting/applyFilmMediumPass";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
@@ -39,14 +42,21 @@ export function accumulateFilmResponseSample(
           props.height,
           props.optics,
         );
-  withFilmSample(props.index, (): void =>
-    withPanelSample(props.scene, props.index, props.count, (): void =>
-      addFilmSample(stage.sum, {
-        ...props,
-        linear,
-        march: (): IFilmHaze | null =>
-          applyFilmMediumPass(stage.medium, { ...props, linear }),
-      }),
+  const shown: readonly THREE.Object3D[] = listShownObjects(props.scene);
+  withFilmSample(props.index, props.count, (): void =>
+    withPanelSample(
+      props.scene,
+      props.index,
+      props.count,
+      (): void =>
+        addFilmSample(stage.sum, {
+          ...props,
+          linear,
+          march: (): IFilmHaze | null =>
+            applyFilmMediumPass(stage.medium, { ...props, linear, shown }),
+          shown,
+        }),
+      shown,
     ),
   );
 }
