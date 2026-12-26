@@ -19,11 +19,10 @@ export interface ILooseHold {
   readonly b: ILooseEnd;
 
   /**
-   * Separation of two mesh points, in metres for a permanent tie. A hold
-   * drawn to contact pulls only until the two surfaces meet. Without this
+   * Metres that a permanent tie keeps between two mesh points. Without this
    * field the stated directions and rows apply to the centres as usual.
    */
-  readonly gap?: number | "contact";
+  readonly gap?: number;
 
   /**
    * Places through which a way leads from the first end to the second one. With this list, also with an empty

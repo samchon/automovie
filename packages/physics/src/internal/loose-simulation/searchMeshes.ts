@@ -12,7 +12,8 @@ import { refitBoxTree } from "./refitBoxTree";
 /**
  * Search what of sheets, volumes and cords may meet while no point goes farther than some metres.
  *
- * Two cords are met elsewhere, and parts with a common point never. Boxes find what may be near, and its distance
+ * Two cords are met elsewhere, and parts with a common point never. Points that a hold joins are one, so what lies
+ * around them meets itself no more before the hold has closed than after it. Boxes find what may be near, and its distance
  * tells whether it is, so that each step reads only that.
  *
  * @param slack Those metres.
@@ -34,7 +35,7 @@ export function searchMeshes(
 ): Omit<ILooseWatch, "room"> {
   const readFacet = ops?.nearestOnFacet ?? nearestOnFacet;
   const readShares = ops?.nearestShares ?? nearestShares;
-  const { facets, edges, points } = meshes!;
+  const { facets, edges, points, joins } = meshes!;
   const found: Omit<ILooseWatch, "room"> = {
     places: places.slice(),
     slack,
@@ -53,6 +54,9 @@ export function searchMeshes(
     const first: number = oa < ob ? oa : ob;
     const second: number = oa < ob ? ob : oa;
     return second >= cordCount && crosses.has(first * matterCount + second);
+  }
+  function isOne(a: number, b: number): boolean {
+    return a === b || (joins !== null && joins[a] === joins[b]);
   }
   const shares: Float64Array = new Float64Array(3);
   const wide: Float64Array = new Float64Array(facetCount);
@@ -110,9 +114,9 @@ export function searchMeshes(
     for (const facet of findBoxes(tree, around, spots, at)) {
       const f0: number = facets[3 * facet]!;
       if (
-        f0 === point ||
-        facets[3 * facet + 1] === point ||
-        facets[3 * facet + 2] === point ||
+        isOne(f0, point) ||
+        isOne(facets[3 * facet + 1]!, point) ||
+        isOne(facets[3 * facet + 2]!, point) ||
         !meets(point, f0)
       )
         continue;
@@ -164,7 +168,7 @@ export function searchMeshes(
     for (const other of findBoxes(rows, along, along, edge, edge + 1)) {
       const c: number = edges[2 * other]!;
       const d: number = edges[2 * other + 1]!;
-      if (a === c || a === d || bPt === c || bPt === d || !meets(a, c)) continue;
+      if (isOne(a, c) || isOne(a, d) || isOne(bPt, c) || isOne(bPt, d) || !meets(a, c)) continue;
       const reach: number = longEdge + long[other]!;
       if (reach === Infinity) {
         pairs.push(edge, other);

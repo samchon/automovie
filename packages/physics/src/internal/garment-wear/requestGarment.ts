@@ -22,7 +22,7 @@ import { readGarmentNear } from "./readGarmentNear";
  * @param thickness Metres of the cloth.
  * @param solids What it lies on, raised by `raiseObstacles`.
  * @param levels Points that stay at a height of the wearer's frame, whichever way the weight acts.
- * @param stitches Pairs drawn together until their cloth surfaces meet.
+ * @param stitches Pairs that are one point of the cloth, drawn together where they stand apart.
  * @param seconds How long it moves at most, the time included in which its holds shut.
  */
 export function requestGarment(
@@ -96,9 +96,6 @@ export function requestGarment(
     contacts: [{ body: WORLD, link: null, loose: null }, part].map((other, index) => ({
       statement: stitches.length + levels.length + index, a: [part], b: [other], during: always, response: slides, resists: null, breaks: null,
     })),
-    ...(stitches.length && {
-      contactHolds: { contact: stitches.length + levels.length + 1, statements: new Set(stitches.keys()) },
-    }),
     ...(wallRadii && { wallRadii }),
     changes: [],
     laws: [],

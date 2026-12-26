@@ -19,7 +19,7 @@ describe("What is near among loose matter", (): void => {
     const edges: Uint32Array = Uint32Array.from(corners.flatMap((_, k) => [3 * k, 3 * k + 1, 3 * k + 1, 3 * k + 2, 3 * k, 3 * k + 2]));
     return {
       one: {
-        meshes: { facets, edges, points: facets } as unknown as Given["meshes"],
+        meshes: { facets, edges, points: facets, joins: null } as unknown as Given["meshes"],
         matters: corners.map(() => ({})) as unknown as Given["matters"],
         owners: Uint32Array.from(facets, (point) => Math.floor(point / 3)) as unknown as Given["owners"],
         cords: [],
@@ -66,6 +66,23 @@ describe("What is near among loose matter", (): void => {
     const folded = lay([[0, 0, 0, 0, 0, 0, 0.1, 0, 0], [0, 0, 0.01, 0, 0, 0.01, 0, 0.1, 0.01]], [0.001, 0.001]);
     const { edges } = searchMeshes(folded.one, meet(2), folded.places, 0);
     assert.ok(Array.from({ length: edges.length / 2 }, (_, k) => [edges[2 * k], edges[2 * k + 1]].join()).includes("0,3"));
+  });
+
+  test("joined points are a common point of the parts around them, and of no others", (): void => {
+    // Three triangles above each other within their thickness, so every corner is near every other triangle.
+    const { one, places } = lay([0, 0.001, 0.002].map((height) => [0, 0, height, 0.1, 0, height, 0, 0.1, height]), [0.002, 0.002, 0.002]);
+    // The first corner of the lowest triangle is one with that of the highest.
+    const joins: Uint32Array = Uint32Array.of(0, 1, 2, 3, 4, 5, 0, 7, 8);
+    const pairsOf = (all: Uint32Array): readonly string[] =>
+      Array.from({ length: all.length / 2 }, (_, k) => `${all[2 * k]}-${all[2 * k + 1]}`);
+    const free = searchMeshes(one, meet(3), places, 0);
+    const joined = searchMeshes({ ...one, meshes: { ...one.meshes!, joins } }, meet(3), places, 0);
+    const [corners, kept]: readonly (readonly string[])[] = [free, joined].map((watch) => pairsOf(watch.corners));
+    assert.deepEqual(corners!.filter((pair) => !kept!.includes(pair)), ["0-2", "6-0"]);
+    // Two edges of each triangle end at that corner: numbers 0 and 2 of the lowest, 6 and 8 of the highest.
+    const [edges, left]: readonly (readonly string[])[] = [free, joined].map((watch) => pairsOf(watch.edges));
+    assert.deepEqual(edges!.filter((pair) => !left!.includes(pair)).sort(), ["0-6", "0-8", "2-6", "2-8"]);
+    assert.ok(left!.includes("1-7"));
   });
 
   test("two straight pieces are nearest in between, at an end, and all along when they are parallel", (): void => {

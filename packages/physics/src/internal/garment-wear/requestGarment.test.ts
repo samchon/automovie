@@ -7,7 +7,6 @@ import type { ILooseCase } from "../loose-simulation/ILooseCase";
 import type { ILooseClose } from "../loose-simulation/ILooseClose";
 import type { ILooseSpan } from "../loose-simulation/ILooseSpan";
 import type { ILooseState } from "../loose-simulation/ILooseState";
-import type { ILooseSweep } from "../loose-simulation/ILooseSweep";
 import { comeToRest } from "../loose-simulation/comeToRest";
 import { createState } from "../loose-simulation/createState";
 import { holdMeshes } from "../loose-simulation/holdMeshes";
@@ -108,20 +107,25 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
     const span: ILooseSpan = prepareSpan(one, 0, 1 / 4, state);
     assert.equal(span.meshes!.crosses.get(0)!.rule.kind, "meets");
     assert.deepEqual(span.meshes!.holds, [0]);
-    assert.equal(one.radii[0]! + one.radii[3]!, 0.00125);
-    if (!pinned && gap === 0.00125) {
-      const close: readonly ILooseClose[] = listClose({
-        one, meshes: span.meshes!, sweep: { before: state.places }, from: state,
-        radii: state.swept!.radii, glues: state.swept!.glues,
-      }, searchMeshes(one, span.meshes!, state.places, one.distance), one.distance);
-      assert.ok(close.some(({ points, shares, gap, need }: ILooseClose): boolean =>
-        shares[points.indexOf(0)] === 1 && shares[points.indexOf(3)] === -1 &&
-        gap === 0.00125 && need === gap));
-    }
     return { one, state, span };
   }
 
-  test("draws only the gap between the two facing cloth surfaces", (): void => {
+  test("cloth keeps its thickness beside a sewn corner and none at the corner itself", (): void => {
+    const { one, state, span }: IFacing = facing(0.00125, false);
+    // The stated thickness of 1 mm and the quarter of it that is kept beside it.
+    assert.equal(one.radii[1]! + one.radii[4]!, 0.00125);
+    const close: readonly ILooseClose[] = listClose({
+      one, meshes: span.meshes!, sweep: { before: state.places }, from: state,
+      radii: state.swept!.radii, glues: state.swept!.glues,
+    }, searchMeshes(one, span.meshes!, state.places, one.distance), one.distance);
+    function meet(a: number, b: number): boolean {
+      return close.some(({ points, shares, gap, need }: ILooseClose): boolean =>
+        shares[points.indexOf(a)] === 1 && shares[points.indexOf(b)] === -1 && gap === 0.00125 && need === gap);
+    }
+    assert.deepEqual([meet(0, 3), meet(1, 4), meet(2, 5)], [false, true, true]);
+  });
+
+  test("draws two corners that are sewn to one point together, halfway in half of the time", (): void => {
     function draw(gap: number, end: number): IDraw {
       const { one, state, span }: IFacing = facing(gap, false);
       const places: Float64Array = state.places.slice();
@@ -134,37 +138,33 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
       assert.ok(Math.abs(places[2]! + places[11]! - gap) < 1e-15);
       return { gap: places[11]! - places[2]!, pull: forces[2]! };
     }
-    const touch: IDraw = draw(0.00125, 1 / 8);
-    const half: IDraw = draw(0.00525, 1 / 16);
-    const shut: IDraw = draw(0.00525, 1 / 8);
+    const touch: IDraw = draw(0, 1 / 8);
+    const half: IDraw = draw(0.004, 1 / 16);
+    const shut: IDraw = draw(0.004, 1 / 8);
     const detail: string = JSON.stringify({ touch, half, shut });
     assert.equal(touch.pull, 0, detail);
-    assert.ok(Math.abs(half.gap - 0.00325) < 1e-15, detail);
-    assert.ok(Math.abs(shut.gap - 0.00125) < 1e-15, detail);
+    assert.ok(Math.abs(half.gap - 0.002) < 1e-15, detail);
+    assert.ok(Math.abs(shut.gap) < 1e-15, detail);
   });
 
-  test("leaves compression to contact and follows a turning seam without tangential pull", (): void => {
-    const { one, state, span }: IFacing = facing(0.00525, false);
-    const places: Float64Array = state.places.slice();
+  test("draws a seam that has turned along the line on which its copies stand now", (): void => {
+    const { one, state, span }: IFacing = facing(0.004, false);
+    // The copies began apart along Z. By now the cloth has turned them apart along X.
+    const turned: Float64Array = state.places.slice();
+    turned[9] = 0.004;
+    turned[11] = 0;
+    const places: Float64Array = turned.slice();
     const forces: Float64Array = new Float64Array(places.length);
-    const sweep: ILooseSweep = {
-      length: 1 / 16, places, forces, before: state.places, lightness: span.meshes!.lightness,
+    holdMeshes(one, {
+      length: 1 / 16, places, forces, before: turned, lightness: span.meshes!.lightness,
       states: state.rigids, inerts: new Float64Array(), thrusts: new Float64Array(), moved: new Float64Array(),
-    };
-    places[11] = 0;
-    const compressed: Float64Array = places.slice();
-    holdMeshes(one, sweep, span.meshes!.holds, state, 0, 1 / 16);
-    assert.deepEqual(places, compressed);
-    assert.ok(forces.every((force: number): boolean => force === 0));
-    // The rest direction was Z. Only X now separates the tips.
-    places[9] = 0.006;
-    holdMeshes(one, sweep, span.meshes!.holds, state, 0, 1 / 16);
-    assert.ok(Math.abs(places[9]! - places[0]! - 0.00325) < 1e-15);
+    }, span.meshes!.holds, { ...state, places: turned }, 0, 1 / 16);
+    assert.ok(Math.abs(places[9]! - places[0]! - 0.002) < 1e-15);
     assert.ok(forces[0]! > 0 && forces[0] === -forces[9]!);
     assert.ok(forces.every((force: number, i: number): boolean => i === 0 || i === 9 || force === 0));
   });
 
-  test("confirms rest at stitch contact and rejects a motionless open seam", (): void => {
+  test("confirms rest of a closed seam and rejects a motionless open one", (): void => {
     function rest(gap: number): IRest {
       const { one, state, span }: IFacing = facing(gap, true);
       const result: ReturnType<typeof comeToRest> = comeToRest(one, span, state, 0, {
@@ -173,8 +173,9 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
       assert.deepEqual(result.state.places, state.places);
       return { moves: result.moves, frames: result.frames.length };
     }
-    assert.deepEqual([rest(0.00125), rest(0.0025)], [
-      { moves: null, frames: 8 }, { moves: 0, frames: 15 },
+    // Within the quarter of the thickness that counts as nothing, at the thickness and at its double.
+    assert.deepEqual([rest(0.0002), rest(0.00125), rest(0.0025)], [
+      { moves: null, frames: 8 }, { moves: 0, frames: 15 }, { moves: 0, frames: 15 },
     ]);
   });
 

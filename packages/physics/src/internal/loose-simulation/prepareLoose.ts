@@ -20,6 +20,7 @@ import type { IPartMesh } from "./IPartMesh";
 import { bendCords } from "./bendCords";
 import { crossJoints } from "./crossJoints";
 import { findLooseMover } from "./findLooseMover";
+import { joinsPoints } from "./joinsPoints";
 import { labelPieces } from "./labelPieces";
 import { listClamps } from "./listClamps";
 import { listGripped } from "./listGripped";
@@ -236,7 +237,9 @@ export function prepareLoose(
     props,
     matters,
     cords,
-    meshes: prepareMeshes(report, matters, pieces),
+    meshes: prepareMeshes(report, matters, pieces, holds.filter((hold) => joinsPoints(hold, props.interval)).map(
+      ({ a, b }) => [a.points[0]!, b.points[0]!],
+    )),
     strung: cords.reduce((sum, { count }) => sum + count, 0),
     radii,
     carried: listed.carried,

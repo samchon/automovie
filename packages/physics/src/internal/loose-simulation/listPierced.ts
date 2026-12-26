@@ -9,7 +9,8 @@ import { buildBoxTree } from "./buildBoxTree";
 import { findBoxes } from "./findBoxes";
 
 /**
- * List where edges go through triangles of another part, or of the same one where they have no common point.
+ * List where edges go through triangles of another part, or of the same one where they have no common point. Points that
+ * a hold joins are one.
  *
  * @param crosses The two parts that are asked for, by the first times the count of all matters plus the second.
  */
@@ -19,7 +20,10 @@ export function listPierced(
   places: Float64Array,
 ): readonly ILoosePierced[] {
   if (crosses.size === 0) return [];
-  const { facets, edges } = meshes!;
+  const { facets, edges, joins } = meshes!;
+  function isOne(a: number, b: number): boolean {
+    return a === b || (joins !== null && joins[a] === joins[b]);
+  }
   const asked: ReadonlySet<number> = new Set(
     [...crosses.values()].flatMap(({ first, second }) => [first, second]),
   );
@@ -52,7 +56,7 @@ export function listPierced(
   for (const [edge, [p, q]] of lines.entries())
     for (const facet of findBoxes(tree, around, along, edge)) {
       const [a, b, c]: readonly number[] = sides[facet];
-      if ([a, b, c].includes(p) || [a, b, c].includes(q)) continue;
+      if ([a, b, c].some((corner) => isOne(corner, p) || isOne(corner, q))) continue;
       const cross: ILooseCross | undefined = crosses.get(
         Math.min(owners[p], owners[a]) * matters.length + Math.max(owners[p], owners[a]),
       );

@@ -694,7 +694,7 @@ export function sweepMeshes(
   }, settles, allThreadMatters, missScratch, allSingleMasks);
   for (const index of own.pairsHeld ?? []) {
     const { a, b, gap }: ILooseHold = holds[index]!;
-    if (typeof gap === "number")
+    if (gap !== undefined)
       missing = Math.max(missing, Math.abs(measurePair(places, a.points[0]!, b.points[0]!) - gap));
   }
   const depth: number = [...run.touches.values()].reduce(

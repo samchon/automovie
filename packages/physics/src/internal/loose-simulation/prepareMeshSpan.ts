@@ -57,7 +57,7 @@ export function prepareMeshSpan(
     )
       pins.push({ hold, point: own.points[0], first: own === a });
     else others.push(hold);
-    if (typeof holds[hold]!.gap === "number") pairsHeld.push(hold);
+    if (holds[hold]!.gap !== undefined) pairsHeld.push(hold);
     for (const point of points) held.add(point);
   }
 

@@ -19,6 +19,9 @@ export interface ILooseMeshes {
   /** Least point of the connected component containing each sheet or volume point. */
   readonly components: Uint32Array;
 
+  /** Least of the points that holds make one with each point of the request, or `null` where they join none. */
+  readonly joins: Uint32Array | null;
+
   /** Two points of each side of a triangle on a surface, then of each piece of a cord. */
   readonly edges: Uint32Array;
 

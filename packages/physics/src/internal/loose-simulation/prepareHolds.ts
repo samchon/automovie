@@ -57,10 +57,6 @@ export function prepareHolds(
   }
 
   const holds: ILooseHold[] = [];
-  const { contactHolds }: ILooseCase["props"] = props;
-  const surfaces: ReadonlySet<number> | undefined = contactHolds && props.contacts.some(({ statement, response }: ILooseCase["props"]["contacts"][number]): boolean =>
-    statement === contactHolds.contact && typeof response !== "string",
-  ) ? contactHolds.statements : undefined;
   for (
     const { statement, during, a, b, directions, turns, rows = [], breaks, closes } of
     props.holds
@@ -118,7 +114,6 @@ export function prepareHolds(
       statement,
       a: one,
       b: other,
-      ...(surfaces?.has(statement) && { gap: "contact" }),
       directions,
       turns: turns && !firm,
       rows: kept,

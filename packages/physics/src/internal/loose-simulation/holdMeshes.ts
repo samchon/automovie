@@ -15,7 +15,6 @@ import { readEnd } from "./readEnd";
 import { readFrameTurn } from "./readFrameTurn";
 import { readGrips } from "./readGrips";
 import { readHold } from "./readHold";
-import { readOpen } from "./readOpen";
 import { readOpening } from "./readOpening";
 import { readRows } from "./readRows";
 import { readStrand } from "./readStrand";
@@ -33,9 +32,7 @@ const ZERO_MOMENT: readonly [number, number, number] = Object.freeze([0, 0, 0]);
  * A way through several places that is longer than its length pulls all of them with one force along it. While it is
  * shorter it does nothing.
  *
- * A tie keeps the rest distance along the current line of centres. Drawing two
- * surfaces to contact instead shortens only the gap outside their thickness.
- * The contact itself prevents compression.
+ * A tie keeps the rest distance along the current line of centres.
  *
  * @reference [Müller et al.](https://matthias-research.github.io/pages/publications/posBasedDyn.pdf)
  *   distance constraint, equations 10 and 11.
@@ -135,17 +132,7 @@ export function holdMeshes(
             fz = (places[a3 + 2]! - opening[2] - places[b3 + 2]!) / denom;
           } else {
             const gap: number = measurePair(places, pa, pb);
-            let target: number;
-            if (spec.gap === "contact") {
-              target = one.radii[pa]! + one.radii[pb]!;
-              if (gap <= target) continue;
-              const open: number = readOpen(spec, second);
-              if (open > 0) {
-                const remaining: number = Math.max(0, measurePair(before.places, pa, pb) - target);
-                target += remaining * (open / readOpen(spec, begin));
-                if (gap <= target) continue;
-              }
-            } else target = spec.gap;
+            const target: number = spec.gap;
             if (gap === target) continue;
             // Coincident ends retain their last direction if one is known.
             // Otherwise the unmet length remains visible to the residual check.

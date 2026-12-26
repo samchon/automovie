@@ -6,6 +6,7 @@ import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseVolume } from "./ILooseVolume";
+import { joinPoints } from "./joinPoints";
 import { labelPieces } from "./labelPieces";
 import { readFabric } from "./readFabric";
 import { wrapVolume } from "./wrapVolume";
@@ -18,12 +19,14 @@ const SAME: number = 1 / 1_048_576;
  *
  * @param matters Everything that is made of points and moved, the cords first.
  * @param pieces Two points of each piece of a cord.
+ * @param joined Two points that a hold makes one.
  * @returns `null` without any.
  */
 export function prepareMeshes(
   report: IFindingReport,
   matters: readonly ILooseMatter[],
   pieces: readonly number[],
+  joined: readonly (readonly [number, number])[],
 ): ILooseMeshes | null {
   const count: number = matters.reduce((sum, matter) => sum + matter.count, 0);
   const sheets: ILooseMeshes.ISheet[] = [];
@@ -102,6 +105,7 @@ export function prepareMeshes(
     components,
     groups,
     wear,
+    joins: joinPoints(count, joined),
     facets: Uint32Array.from(facets),
     edges: Uint32Array.from([...[...edges.values()].flat(), ...pieces]),
     points: Uint32Array.from([...new Set([...facets, ...pieces])]).sort(),
