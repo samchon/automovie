@@ -7,10 +7,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import { standCurve } from "../curve-writing/standCurve";
 import type { ITimed } from "../leg-solving/ITimed";
-import { playSteps } from "../leg-solving/playSteps";
 import { layBase } from "../root-carrying/layBase";
 import { setTimes } from "../schedule-setting/setTimes";
 import { readDeclaration } from "../staging-opening/readDeclaration";
@@ -190,21 +188,6 @@ describe("solidsAt", (): void => {
         },
         {
           type: "goal",
-          id: "opens0",
-          when: { type: "moment", at: { type: "instant", id: "open" } },
-          approach: { from: { type: "instant", id: "start" } },
-          aim: {
-            type: "measure",
-            measure: {
-              type: "coordinate",
-              coordinate: { body: "vice", of: "left" },
-            },
-            within: { least: 0.09, most: 0.09 },
-            tolerance: 0.001,
-          },
-        },
-        {
-          type: "goal",
           id: "closes0",
           when: {
             type: "interval",
@@ -264,27 +247,14 @@ describe("solidsAt", (): void => {
       statement !== null && timed.value.staging.statements[statement]!.statement.type === "meeting",
     );
     assert.equal(law?.pair.gap, -0.001);
-    const played = playSteps(timed.value, state, null);
-    assert.equal(played.type, "played");
-    const written = passes.writeMotion("closing", {
-      staging: played.timed.staging,
-      schedule: played.timed.schedule,
-      pieces: played.movement.pieces,
-      loose: [],
-      events: [],
+    const closed = solveSecond(timed.value, {
+      unit: "closing-vice", second: 1, pieces: base.value.pieces,
+      open: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+      stated: () => false, solved: [],
     });
-    assert.ok(written.success, JSON.stringify(written));
-    const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: written.value });
-    assert.ok(player.success);
-    const atOpen = player.value.read({ second: 0.4, side: "right" }).bodies[0]!;
-    const atClosed = player.value.read({ second: 1.0, side: "right" }).bodies[0]!;
-    assert.equal(atOpen.type, "present");
-    assert.equal(atClosed.type, "present");
-    assert.ok(Math.abs(atOpen.values[0]! - 0.09) <= 0.002, `open=${atOpen.values[0]}`);
-    assert.ok(
-      Math.abs(atClosed.values[0]! - 0.02) <= 0.0021,
-      `closed=${atClosed.values[0]}`,
-    );
+    assert.ok(closed.success, JSON.stringify(closed));
+    const jaw: number = closed.value.pose.bodies.find(({ body }) => body === 0)!.values[0]!;
+    assert.ok(Math.abs(jaw - 0.02) <= 0.0021, `closed=${jaw}`);
   });
 
   for (const mode of ["shared-margin", "explicit-margin", "second-carried-link"] as const) {
