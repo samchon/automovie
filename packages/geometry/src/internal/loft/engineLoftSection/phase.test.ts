@@ -1,130 +1,45 @@
-import * as AutoMovieGeometryLoftSectionBoundaryOperations from "../../../operations/AutoMovieGeometryLoftSectionBoundaryOperations";
-import * as AutoMovieGeometryLoftSectionSourceOperations from "../../../operations/AutoMovieGeometryLoftSectionSourceOperations";
-import * as AutoMovieGeometryLoftViewReadOperations from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
-import * as AutoMovieGeometryViewOutlineOperations from "../../../operations/AutoMovieGeometryViewOutlineOperations";
 import assert from "node:assert/strict";
-import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 import { describe, test } from "vitest";
 
-import { values as boundaryValues } from "../engineLoftSectionBoundary/values";
-import { phase as sectionPhase } from "../engineLoftSectionNative/phase";
-
-import { requireGeometryValue as admitted } from "../../test/engine/geometry/requireGeometryValue";
-import { familyPhase } from "./familyPhase";
-import { nativePhase } from "./nativePhase";
-import { otherPhase } from "./otherPhase";
-import { phase } from "./phase";
-import { phaseProduct } from "./phaseProduct";
-import { weight } from "./types/weight";
-import type {
-  IAutoMovieLoftSectionConnectSpanMixed,
-} from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
-import type {
-  IAutoMovieLoftSectionSourceBinding,
-} from "../../../geometry/loft/IAutoMovieLoftSectionSourceBinding";
-import type {
-  IAutoMovieLoftSectionSourceFamily,
-} from "../../../geometry/loft/IAutoMovieLoftSectionSourceFamily";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieLoftSectionBoundary } from "../../../geometry/loft/IAutoMovieLoftSectionBoundary";
-import type { IAutoMovieLoftSectionConnect } from "../../../geometry/loft/IAutoMovieLoftSectionConnect";
-import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
-import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
-import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
+import { listRoundLoftSections } from "../../test/engine/geometry/listRoundLoftSections";
+import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
+import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
+import { phase } from "./phase";
+import { point } from "./point";
 
-const outline = AutoMovieGeometryViewOutlineOperations.create;
-const create = AutoMovieGeometryLoftSectionBoundaryOperations.create;
-const bind = AutoMovieGeometryLoftSectionSourceOperations.bind;
-const viewValues = AutoMovieGeometryLoftViewReadOperations.values;
+describe("phase and point", () => {
+  for (const { name, chain, station, centre: [centre], radius: [radius] } of listRoundLoftSections())
+    test(`read the circle of ${name}`, () => {
+      for (const phi of [0.3, 2.2, 4.4]) {
+        const [c, s] = [radius * Math.cos(phi), radius * Math.sin(phi)];
+        const read: IAutoMovieLoftSectionPhase = requireLoftSample(phase(chain, station), phi);
+        near(read.p, [centre[0] + c, centre[1] + s]);
+        near(read.t, [-s, c]);
+        near(read.tt, [-c, -s]);
+        near(requireLoftSample(point(chain, station), phi), [centre[0] + c, centre[1] + s]);
+      }
+    });
 
-const inputs: IAutoMovieLoftViewRead.IJets = {
-  extents: [[2, 0, 0], [2, 0, 0], [2, 0, 0], [2, 0, 0]],
-  shoulders: [[0.4, 0, 0], [0.4, 0, 0], [0.4, 0, 0], [0.4, 0, 0]],
-};
-const constant = (v: number): IAutoMovieViewOutline.IOutline => {
-  const out: IAutoMovieViewOutline.IResult = outline({
-    knots: [
-      { site: "low", station: 0, value: v },
-      { site: "high", station: 10, value: v },
-    ],
-  });
-  if (!out.success) throw new Error(out.errors.map(({ reason }) => reason).join("\n"));
-  return out.value;
-};
-const data: IAutoMovieLoftViewSource.ISource = {
-  kind: "view",
-  extents: [constant(3), constant(2), constant(-2), constant(-3)],
-  fullness: { kind: "shoulder", owner: constant(0.4), departures: null },
-  domain: [0, 10],
-  caps: [],
-};
-const layer = (y: number): IAutoMovieLoftChain.ILayer => ({ y, coefficients: [y, 1], slopes: [0, 0] });
-const row = (y: number): IAutoMovieLoftSectionSourceBinding => ({ station: y, value: [y, 1], slope: [0, 0], curvature: null, unavailable: null });
-const chain = (extra: Partial<IAutoMovieLoftChain>, layers: IAutoMovieLoftChain.ILayer[] = [layer(0), layer(5), layer(10)]): IAutoMovieLoftChain => ({
-  name: "phase",
-  basis: "spline",
-  order: 1,
-  rule: "polar",
-  samples: 4,
-  layers,
-  ...extra,
-});
-const bridge = (from: number, to: number): IAutoMovieLoftSectionBoundary.IBridge => admitted(create({ station: from, inputs }, { station: to, inputs }));
-const basis: IAutoMovieLoftSectionSourceFamily = { kind: "basis", order: 1, rows: [[10, 1], [0, 0], [0, 0]] };
-const mixed = (field: IAutoMovieLoftSectionConnectSpanMixed["basis"]): IAutoMovieLoftSectionConnectSpanMixed => ({
-  kind: "mixed",
-  from: 5,
-  to: 10,
-  native: bridge(5, 10),
-  nativeEnd: "bottom",
-  basis: field,
-});
-const PHI: number[] = [0.3, 2.2, 4.4];
-
-describe("phase", () => {
-  test("prepares nothing for a chain without section sources or a station without an owner", () => {
-    assert.deepEqual(phase(chain({}), 3), { success: true, value: null });
-    assert.deepEqual(phase(chain({ sectionSpans: [{ kind: "basis", from: 0, to: 10 }] }), 3), { success: true, value: null });
+  test("prepare nothing for a chain without section sources or a station without an owner", () => {
+    const { chain } = listRoundLoftSections()[0]!;
+    const { nativeSource: _, ...bare } = chain;
+    for (const source of [bare, { ...bare, sectionSpans: [{ kind: "basis" as const, from: 0, to: 10 }] }])
+      for (const read of [phase, point])
+        assert.deepEqual(read(source, 3), { success: true, value: null });
   });
 
-  test("reads a native source through its view values", () => {
-    const bound: IAutoMovieLoftChain = chain({ nativeSource: { kind: "view", data, rows: [row(0), row(5), row(10)] } });
-    for (const phi of PHI) assert.deepEqual(requireLoftSample(phase(bound, 3), phi), requireLoftSample(sectionPhase(admitted(viewValues(data, 3))), phi));
-  });
-
-  test("reads a layer endpoint as its family", () => {
-    const family: IAutoMovieLoftChain = chain({}, [layer(0), layer(5), { ...layer(10), sectionSource: bind(layer(10), basis) }]);
-    for (const phi of PHI) assert.deepEqual(requireLoftSample(phase(family, 10), phi), requireLoftSample(familyPhase(basis), phi));
-  });
-
-  test("reads a native span through its bridge values", () => {
-    const law: IAutoMovieLoftSectionBoundary.IBridge = bridge(0, 5);
-    const spans: IAutoMovieLoftChain = chain({ sectionSpans: [{ kind: "native", law }] });
-    for (const phi of PHI) assert.deepEqual(requireLoftSample(phase(spans, 2.5), phi), requireLoftSample(sectionPhase(admitted(boundaryValues(law, 2.5))), phi));
-  });
-
-  test("reads a mixed span's native law alone where its weight is whole", () => {
-    const span: IAutoMovieLoftSectionConnectSpanMixed = mixed(bind(layer(10), basis));
-    const spans: IAutoMovieLoftChain = chain({ sectionSpans: [span as IAutoMovieLoftSectionConnect.ISpan] });
-    for (const phi of PHI) assert.deepEqual(requireLoftSample(phase(spans, 5), phi), requireLoftSample(nativePhase(span, 5), phi));
-  });
-
-  test("reads a bound basis endpoint's family at its own station", () => {
-    const span: IAutoMovieLoftSectionConnectSpanMixed = mixed(bind(layer(10), basis));
-    const spans: IAutoMovieLoftChain = chain({ sectionSpans: [span as IAutoMovieLoftSectionConnect.ISpan] });
-    for (const phi of PHI) assert.deepEqual(requireLoftSample(phase(spans, 10), phi), requireLoftSample(familyPhase(basis), phi));
-  });
-
-  test("reads a view basis alone where the native weight vanishes", () => {
-    const span: IAutoMovieLoftSectionConnectSpanMixed = mixed(data);
-    const spans: IAutoMovieLoftChain = chain({ sectionSpans: [span as IAutoMovieLoftSectionConnect.ISpan] });
-    for (const phi of PHI) assert.deepEqual(requireLoftSample(phase(spans, 10), phi), requireLoftSample(otherPhase(span, 10), phi));
-  });
-
-  test("blends both laws by the span weight inside the span", () => {
-    const span: IAutoMovieLoftSectionConnectSpanMixed = mixed(bind(layer(10), basis));
-    const spans: IAutoMovieLoftChain = chain({ sectionSpans: [span as IAutoMovieLoftSectionConnect.ISpan] });
-    for (const phi of PHI)
-      assert.deepEqual(requireLoftSample(phase(spans, 7.5), phi), phaseProduct(requireLoftSample(nativePhase(span, 7.5), phi), requireLoftSample(otherPhase(span, 7.5), phi), admitted(weight(span, 7.5))));
+  test("pass on the refusal of a law that shares the station", () => {
+    const { chain, station } = listRoundLoftSections().find(({ name }) => name === "a mixed span between a cylinder and a cone")!;
+    const span = chain.sectionSpans![0]!;
+    assert.ok(span.kind === "mixed" && span.basis.kind === "view");
+    const broken: IAutoMovieLoftChain = { ...chain, sectionSpans: [{ ...span, basis: { ...span.basis, domain: [10, 0] } }] };
+    for (const read of [phase, point])
+      assert.match(readGeometryRefusal(read(broken, station)), /View source at station 6\.25 mm/);
   });
 });
+
+function near(actual: readonly number[], expected: readonly number[]): void {
+  expected.forEach((x, i) => assert.ok(Math.abs(actual[i]! - x) <= 1e-12, `${i}: ${actual[i]} vs ${x}`));
+}

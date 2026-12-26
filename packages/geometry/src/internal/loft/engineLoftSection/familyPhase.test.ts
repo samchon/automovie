@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
-import { phase as basisPhase } from "../engineLoftSectionBasis/phase";
 import type { Family } from "./Family";
 import { familyPhase } from "./familyPhase";
-import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
 import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
@@ -40,18 +38,4 @@ describe("familyPhase", () => {
         assert.ok(Math.abs(out.tt[1]! + 3 * s) < 1e-7, `${phi}`);
       }
     });
-
-  test("reads a basis family as a prepared basis value of its coefficient row", () => {
-    const rows: readonly [number[], number[], number[]] = [
-      [2, 0.5],
-      [0.1, 0.2],
-      [0.3, 0.4],
-    ];
-    const field: Family = { kind: "basis", order: 1, rows };
-    const prepared: ILoftSectionBasis.IPrepared = { kind: "value", order: 1, rows: [rows[0]] };
-    const read: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase> =
-      requireGeometryValue(familyPhase(field));
-    for (const phi of [0.2, 2.9])
-      assert.deepEqual(requireGeometryValue(read(phi)), basisPhase(prepared, phi));
-  });
 });

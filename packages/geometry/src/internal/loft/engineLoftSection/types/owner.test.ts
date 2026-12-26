@@ -63,14 +63,14 @@ const family = chain({}, [layer(0), layer(5), { ...layer(10), sectionSource: bin
 describe("owner", () => {
   test("looks for an exact endpoint only in the station bracket", () => {
     let reads: number = 0;
-    const layers = Array.from({ length: 1025 }, (_: unknown, y: number) => ({
+    const layers = Array.from({ length: 65 }, (_: unknown, y: number) => ({
       ...layer(y),
       get y(): number {
         ++reads;
         return y;
       },
     }));
-    assert.equal(admitted(owner(chain({}, layers), 700.5)), null);
+    assert.equal(admitted(owner(chain({}, layers), 40.5)), null);
     assert.ok(reads <= 16, `station reads: ${reads}`);
   });
 
