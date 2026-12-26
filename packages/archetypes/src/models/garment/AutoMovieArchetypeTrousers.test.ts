@@ -4,8 +4,8 @@ import type { IAutoMovieGarmentCut } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { assertGarmentFields } from "../../internal/test/archetypes/assertGarmentFields";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { listUnnamedMeasures } from "../../internal/test/archetypes/listUnnamedMeasures";
 import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 import { AutoMovieArchetypeShirt as Shirt } from "./AutoMovieArchetypeShirt";
 import { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
@@ -147,18 +147,64 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     );
   });
 
-  it("names each measure that is no number by its public field", (): void => {
-    assert.deepEqual(
-      listUnnamedMeasures(
-        {
-          ...params,
-          spacing: 0.05,
-          levels: [{ drop: 0.1, arcs: even(0.21), ease: even(0.01) }],
-        },
-        (changed) => AutoMovieArchetypeTrousers.draft(undefined, changed),
-      ),
-      [],
-    );
+  it("reports the public limits of the waist, seat, darts and legs", (): void => {
+    function check(change: Partial<AutoMovieArchetypeTrousers.IParams>, fields: readonly string[]): void {
+      assertGarmentFields(cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, ...change })), fields);
+    }
+    // Each waist and seat arc has to stay positive both before and after ease.
+    check({ waist: even(0), seat: even(0), waistEase: even(0.01) }, [
+      "$.seat.backLeft", "$.seat.backRight", "$.seat.frontLeft", "$.seat.frontRight",
+      "$.waist.backLeft", "$.waist.backRight", "$.waist.frontLeft", "$.waist.frontRight",
+    ]);
+    check({ waistEase: even(-0.19), seatEase: even(-0.23) }, [
+      "$.seatEase.backLeft", "$.seatEase.backRight", "$.seatEase.frontLeft", "$.seatEase.frontRight",
+      "$.waistEase.backLeft", "$.waistEase.backRight", "$.waistEase.frontLeft", "$.waistEase.frontRight",
+    ]);
+    // The controlling level and both dart tips must be above the seat.
+    check({
+      levels: [{ drop: params.depth, arcs: even(0), ease: even(-0.01) }],
+      darts: [
+        { quarter: "backLeft", intake: 0, depth: params.depth, centre: 0 },
+        { quarter: "backRight", intake: 0, depth: params.depth, centre: 0 },
+      ],
+      allowance: { seam: -0.01, waist: -0.01, hem: -0.03 },
+    }, [
+      "$.allowance.hem", "$.allowance.seam", "$.allowance.waist",
+      "$.darts[0].centre", "$.darts[0].depth", "$.darts[0].intake",
+      "$.darts[1].centre", "$.darts[1].depth", "$.darts[1].intake",
+      "$.levels[0].arcs.backLeft", "$.levels[0].arcs.backRight",
+      "$.levels[0].arcs.frontLeft", "$.levels[0].arcs.frontRight", "$.levels[0].drop",
+    ]);
+    check({
+      rise: 0, band: 0, segments: 1, density: 0, spacing: 0,
+      crotch: { front: 0, back: 0 }, centre: { front: -0.01, back: -0.01 },
+    }, [
+      "$.band", "$.centre.back", "$.centre.front", "$.crotch.back", "$.crotch.front",
+      "$.density", "$.depth", "$.rise", "$.segments", "$.spacing",
+    ]);
+    // Missing thigh girth also leaves no fork. Check that independently on either leg.
+    const absent: AutoMovieArchetypeTrousers.ILeg = {
+      thigh: 0, ease: 0, knee: 0, kneeGirth: 0, hem: 0, passage: 0, inseam: 0,
+    };
+    for (const side of ["left", "right"] as const)
+      check({ [side]: absent }, [
+        `$.${side}.ease`, `$.${side}.hem`, `$.${side}.inseam`, `$.${side}.knee`,
+        `$.${side}.kneeGirth`, `$.${side}.passage`, `$.${side}.thigh`, `$.${side}.thigh`,
+      ]);
+  });
+
+  it("keeps the same finished measurements when the wearer supplies signed ease", (): void => {
+    const first: ReturnType<typeof cutGarment> = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, params));
+    const second: ReturnType<typeof cutGarment> = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, {
+      ...params,
+      waist: even(0.2), waistEase: even(-0.01),
+      seat: even(0.25), seatEase: even(-0.01),
+      crotch: { front: 0.345, back: 0.375 }, crotchEase: { front: -0.01, back: -0.01 },
+      levels: [{ drop: 0.1, arcs: even(0.21), ease: even(-0.01) }],
+    }));
+    assert.ok(first.success && second.success);
+    for (const id of ["left.front.waistArc", "right.back.seatArc", "crotch.front", "crotch.back"])
+      assert.ok(nclose(first.value.solution[id]!, second.value.solution[id]!, 1e-12), id);
   });
 
   it("refuses a dart below the full seat with the depth it was given", (): void => {
@@ -259,13 +305,20 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     assert.ok(Math.abs(hem(own, "leftBack") - 0.4 * 0.55) < 1e-9);
   });
 
-  it("names a share of the block or of a pocket's place that is no number by its public field", (): void => {
-    const { BLOCK, MOUTHS } = AutoMovieArchetypeTrousers;
-    assert.deepEqual(
-      listUnnamedMeasures({ block: BLOCK, mouths: MOUTHS }, (changed) =>
-        AutoMovieArchetypeTrousers.draft(undefined, { ...params, ...changed })),
-      [],
-    );
+  it("reports impossible leg shares and pocket mouths in public path order", (): void => {
+    const { BLOCK, MOUTHS }: typeof AutoMovieArchetypeTrousers = AutoMovieArchetypeTrousers;
+    const cut: ReturnType<typeof cutGarment> = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, {
+      ...params,
+      block: { ...BLOCK, leg: 1 },
+      mouths: {
+        front: { side: -0.01, bag: 1 }, back: { ...MOUTHS.back, width: 0 },
+        clear: 0, gap: 0, plies: 0,
+      },
+    }));
+    assertGarmentFields(cut, [
+      "$.block.leg", "$.mouths.back.width", "$.mouths.clear", "$.mouths.front.bag",
+      "$.mouths.front.side", "$.mouths.gap", "$.mouths.plies",
+    ]);
   });
 
   it("turns the waist, the fly and the hems over as many cloths as the author states", (): void => {

@@ -1,11 +1,12 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath as GeometryMath } from "@automovie/geometry";
+import type { IAutoMovieGarmentCut } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { assertGarmentFields } from "../../internal/test/archetypes/assertGarmentFields";
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
-import { listUnnamedMeasures } from "../../internal/test/archetypes/listUnnamedMeasures";
 import { AutoMovieArchetypeDressing as Dressing } from "./AutoMovieArchetypeDressing";
 import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 import { AutoMovieArchetypeGarmentFabric as Fabric } from "./AutoMovieArchetypeGarmentFabric";
@@ -496,20 +497,52 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.deepEqual(first, again);
   });
 
-  it("names each measure that is no number by its public field", (): void => {
-    assert.deepEqual(
-      listUnnamedMeasures(
-        params({
-          slope: 20,
-          spacing: 0.05,
-          levels: [
-            { drop: 0.3, arcs: quarters(0.23), ease: quarters(0.02) },
-          ],
-        }),
-        (changed) => AutoMovieArchetypeShirt.draft(undefined, changed),
-      ),
-      [],
-    );
+  it("reports the public limits of the torso, levels, buttons and sleeves", (): void => {
+    function check(change: Partial<AutoMovieArchetypeShirt.IParams>, fields: readonly string[]): void {
+      assertGarmentFields(cutGarment(AutoMovieArchetypeShirt.draft(undefined, params(change))), fields);
+    }
+    // A torso of zero leaves no room for the armholes or any of the four buttons.
+    check({
+      torso: 0, halfNeck: 0, density: 0, band: 0, segments: 1, spacing: 0,
+      slope: -1, frontDrop: 0, backDrop: 0, placket: 0,
+      allowance: { seam: -0.01, neck: -0.01, hem: -0.02, cuff: -0.01 },
+    }, [
+      "$.allowance.cuff", "$.allowance.hem", "$.allowance.neck", "$.allowance.seam", "$.backDrop", "$.band",
+      "$.density", "$.depth", "$.frontDrop", "$.halfNeck", "$.placket",
+      "$.segments", "$.slope", "$.spacing", "$.stations[0]",
+      "$.stations[1]", "$.stations[2]", "$.stations[3]", "$.torso",
+    ]);
+    // An empty chest leaves both pitches outside the front and back armholes.
+    check({
+      chest: quarters(0), hip: quarters(0), hipEase: quarters(0.04),
+      levels: [{ drop: -0.01, arcs: quarters(0), ease: quarters(0.04) }],
+    }, [
+      "$.chest.backLeft", "$.chest.backRight", "$.chest.frontLeft", "$.chest.frontRight",
+      "$.hip.backLeft", "$.hip.backRight", "$.hip.frontLeft", "$.hip.frontRight",
+      "$.left.shoulder", "$.left.shoulder",
+      "$.levels[0].arcs.backLeft", "$.levels[0].arcs.backRight",
+      "$.levels[0].arcs.frontLeft", "$.levels[0].arcs.frontRight",
+      "$.levels[0].drop", "$.right.shoulder", "$.right.shoulder",
+    ]);
+    const base: AutoMovieArchetypeShirt.IParams = params();
+    check({
+      left: { ...base.left, arm: 0, cuff: 0, passage: 0, length: base.band, ease: -0.01, shoulder: base.halfNeck },
+      right: base.left,
+    }, ["$.left.arm", "$.left.cuff", "$.left.ease", "$.left.length", "$.left.passage", "$.left.shoulder"]);
+  });
+
+  it("keeps signed torso ease separate from the ease of a sleeve", (): void => {
+    const base: AutoMovieArchetypeShirt.IParams = params();
+    const { solution }: IAutoMovieGarmentCut = cutShirt({
+      left: { ...base.left, forward: -5, lowered: 5 },
+      chestEase: quarters(-0.01), hipEase: quarters(-0.01),
+      levels: [{ drop: 0.3, arcs: quarters(0.23), ease: quarters(-0.005) }],
+    });
+    // Four equal quarters of a 960 mm chest and a 900 mm waist.
+    for (const side of ["left", "right"]) {
+      assert.ok(nclose(solution[`${side}.chest.front`]!, 0.24, 1e-12));
+      assert.ok(nclose(solution[`${side}.level0.back`]!, 0.225, 1e-12));
+    }
   });
 
   it("names where hands take its cuffs, and its collar and pocket if it has them", (): void => {
@@ -644,13 +677,19 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.deepEqual(plies({ pocket: 1, pocketMouth: 2 }), [["breastPocket", 1], ["breastPocket.mouth", 2]]);
   });
 
-  it("names a share of the block, the pocket or the leaf that is no number by its public field", (): void => {
-    const { BLOCK, POCKET, LEAF } = AutoMovieArchetypeShirt;
-    const own = { block: BLOCK, breastPocket: POCKET, collar: { standHeight: 0.03, leafWidth: 0.05, leaf: LEAF } };
-    assert.deepEqual(
-      listUnnamedMeasures(own, (changed) => AutoMovieArchetypeShirt.draft(undefined, params(changed))),
-      [],
-    );
+  it("reports the cap, collar and pocket dimensions in public path order", (): void => {
+    const { BLOCK, POCKET, LEAF }: typeof AutoMovieArchetypeShirt = AutoMovieArchetypeShirt;
+    // The cap's height is a divisor. A negative height violates its direction without losing the scale.
+    const cut: ReturnType<typeof cutGarment> = cutGarment(AutoMovieArchetypeShirt.draft(undefined, params({
+      block: { ...BLOCK, pitch: 0, cap: { ...BLOCK.cap, height: -0.1, width: 1.01 } },
+      breastPocket: { ...POCKET, width: 0, depth: 0 },
+      collar: { standHeight: 0, leafWidth: 0, leaf: LEAF },
+    })));
+    assertGarmentFields(cut, [
+      "$.block.cap.height", "$.block.cap.width", "$.block.pitch",
+      "$.breastPocket.depth", "$.breastPocket.width",
+      "$.collar.leafWidth", "$.collar.standHeight", "$.left.shoulder", "$.right.shoulder",
+    ]);
   });
 
   it("cuts a hem band with its own fabric when hemBand or hemFabric is stated", (): void => {

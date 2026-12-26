@@ -206,23 +206,22 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
     assert.equal("value" in errors[0]! && errors[0].value, 0.2);
   });
 
-  it("names a section's centre that is no number by a public field", (): void => {
-    for (const [waist, hip] of [
-      [section(1, 0.19), section(Number.NaN, 0.23)],
-      [section(Number.NaN, 0.19), section(0.83, 0.23)],
+  it("reports a hip at the hem or a waist at the hip by the public drop", (): void => {
+    for (const [waist, hip, expected] of [
+      [section(1, 0.19), section(1 - STYLE.length, 0.23), ["$.hipDrop"]],
+      // All four dart tips would reach below the hip at this waist level.
+      [section(0.83, 0.19), section(0.83, 0.23), [
+        "$.backLeft.depth", "$.backRight.depth", "$.frontLeft.depth", "$.frontRight.depth", "$.hipDrop",
+      ]],
     ] as const) {
       const names: string[] = fields(
         refused(cutGarment(AutoMovieArchetypeSkirt.fromSections(undefined, waist, hip, STYLE))),
       );
-      assert.ok(names.includes("$.hipDrop"), names.join(", "));
-      assert.deepEqual(
-        names.filter((name) => name.startsWith("$.figures")),
-        [],
-      );
+      assert.deepEqual(names, expected);
     }
   });
 
-  it("names a profile's ease that is no number by its own field", (): void => {
+  it("names the quarter whose negative ease consumes its entire profile arc", (): void => {
     const names: string[] = fields(
       refused(
         cutGarment(AutoMovieArchetypeSkirt.fromSections(undefined,
@@ -234,7 +233,7 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
               {
                 section: section(0.7, 0.24),
                 ease: {
-                  frontLeft: Number.NaN,
+                  frontLeft: -0.24,
                   frontRight: 0.01,
                   backLeft: 0.01,
                   backRight: 0.01,
@@ -245,11 +244,7 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
         )),
       ),
     );
-    assert.ok(names.includes("$.profile[0].ease.frontLeft"), names.join(", "));
-    assert.deepEqual(
-      names.filter((name) => name.startsWith("$.figures")),
-      [],
-    );
+    assert.deepEqual(names, ["$.profile[0].ease.frontLeft"]);
   });
 
   it("draws the panels by the author's own proportions", (): void => {
