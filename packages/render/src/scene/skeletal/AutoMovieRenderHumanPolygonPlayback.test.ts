@@ -15,14 +15,67 @@ import { readDrawFaults } from "../../internal/draw-faults/readDrawFaults";
 import { createHumanPolygonFixture } from "../../internal/test/human/createHumanPolygonFixture";
 import type { IAutoMovieRenderFigureBonePlacement } from "./IAutoMovieRenderFigureBonePlacement";
 
+const person = {
+  id: "performer", type: "human", massKg: 78.5,
+  prior: { type: "mass", ageYears: 27, massKg: 78.5 },
+  parameters: { body: { anatomy: { sex: "male", stature: 1755.8 } } },
+} as const;
+
 describe("AutoMovieRenderHumanPolygon playback", (): void => {
+  it("places the polygon joints at rig rest before the first write and after a change of root", (): void => {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      compiler.replace([person]);
+      assert.equal(person.type, "human");
+      const body = compiler.model.product(person, { type: "rig" }).value;
+      const bones = compiler.model.product(person, { type: "polygonBind" }).value;
+      const humanoid = compiler.model.product(person, { type: "humanoid" }).value;
+      assert.ok(body && bones && humanoid);
+      const rig = AutoMovieKinematicsRigAdmission.admit({ rig: body }).value;
+      assert.ok(rig);
+      const figure = AutoMovieRenderHumanPolygon.createFigure({ bones, humanoid, profile: body });
+      try {
+        const binding = figure.bindBody({ rig });
+        const values = Float64Array.from(rig.coordinates, ({ rest }) => rest);
+        const frames = (position: Vector3, rotation: Quaternion): Float64Array => {
+          const { value } = AutoMovieKinematicsTreeSweep.sweep({
+            rig,
+            pose: { body: 0, values, rates: null, velocity: null, root: { position, rotation } },
+            want: {},
+          });
+          assert.ok(value);
+          return value.frames;
+        };
+        assert.ok(figure.drawing.bones.has("leftHand") && figure.drawing.bones.has("rightHand"));
+        const check = (placed: Float64Array): void => {
+          figure.object.updateMatrixWorld(true);
+          rig.links.forEach(({ id }, index) => {
+            const bone = figure.drawing.bones.get(id);
+            if (!bone) return;
+            const actual = new Vector3().setFromMatrixPosition(bone.matrixWorld);
+            const expected = new Vector3().fromArray(placed, index * 7);
+            // Double-precision matrix products of metre-scale poses.
+            assert.ok(actual.distanceTo(expected) <= 1e-12, id);
+          });
+        };
+        const root = figure.drawing.bones.get(rig.links[0]!.id)!;
+        check(frames(root.getWorldPosition(new Vector3()), root.getWorldQuaternion(new Quaternion())));
+        const moved = frames(new Vector3(1, 0.9, -2), new Quaternion(0, 1, 0, 0));
+        binding.write({
+          type: "present", frames: moved, values, velocities: null, rates: null,
+          loose: [], looseSpeeds: null, cells: [],
+        });
+        check(moved);
+      } finally {
+        figure.dispose();
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+
   it("places the bind at rig rest and keeps every group on its carrier through turns and a return", (): void => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    const person = {
-      id: "performer", type: "human", massKg: 78.5,
-      prior: { type: "mass", ageYears: 27, massKg: 78.5 },
-      parameters: { body: { anatomy: { sex: "male", stature: 1755.8 } } },
-    } as const;
     try {
       compiler.replace([person]);
       const body = compiler.model.product(person, { type: "rig" }).value;
