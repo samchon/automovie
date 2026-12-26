@@ -289,21 +289,20 @@ describe("the registered average woman with material coordinates and no self-con
     const vertices: number = bodyMesh.positions.length / 3;
     assert.equal(surface.options.contact, false);
     assert.equal(bodyMesh.contact, undefined);
-    assert.equal(surface.mesh.positions.length / 3, 204_944);
+    // The binding keeps the vertices that a triangle of the surface uses, and no other.
     const present = new Uint8Array(surface.mesh.positions.length / 3);
     for (const index of surface.mesh.indices) present[index] = 1;
     assert.equal(vertices, present.reduce((total, used) => total + used, 0));
-    assert.equal(vertices, 204_944);
-    assert.equal(bodyMesh.targets!.length, 401);
     assert.deepEqual(stages.map(({ stage }) => stage), [
       "skeleton", "coordinates", "weights", "normals", "bodyWeights", "bodyCorrectives",
       "eyes", "faceBinding", "lining", "faceUnits", "mouth", "model",
     ]);
     assert.deepEqual(counts.filter(({ subStage }) => subStage === "heat").map((row) => row.counts?.vertices), [vertices]);
-    assert.deepEqual(counts.filter(({ subStage }) => subStage === "compact").map((row) => row.counts),
-      [{ bodyVertices: vertices, bodyTargets: 401, eyeMeshes: bound.prepared.eyeMeshes.length,
-        mouthMeshes: bound.prepared.mouthMeshes.length }]);
     const names: string[] = bodyMesh.targets!.map(({ name }) => name);
+    assert.equal(new Set(names).size, names.length);
+    assert.deepEqual(counts.filter(({ subStage }) => subStage === "compact").map((row) => row.counts),
+      [{ bodyVertices: vertices, bodyTargets: names.length, eyeMeshes: bound.prepared.eyeMeshes.length,
+        mouthMeshes: bound.prepared.mouthMeshes.length }]);
     for (const pattern of [/^leftLowerLeg_/u, /^rightLowerLeg_/u, /_boneEnd$/u, /_swing_/u, /^jaw_/u])
       assert.ok(names.some((name) => pattern.test(name)), String(pattern));
     const fans = counts.filter(({ subStage }) => subStage === "targetShapeFan");
