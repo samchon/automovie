@@ -7,6 +7,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
+import { checkGripGap } from "../../../internal/test/staging/checkGripGap";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { grip } from "../../../internal/handling/grip";
@@ -63,6 +64,7 @@ describe("A hand that closes on a ball in its palm", (): void => {
     const spans = [gap(0, open, 24), gap(open, close, 36), gap(close, 1.5, 30)];
     for (const span of spans)
       assert.ok(span.shown.shown.least >= 0, JSON.stringify({ prepared, span }));
+    checkGripGap(played.motion, "a", grasp.members.map(({ solid }) => solid.part), "ball");
     assert.deepEqual(poseWork(), prepared, "reading the played hand asks for no further pose");
   });
 });
