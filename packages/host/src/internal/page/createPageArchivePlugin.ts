@@ -23,6 +23,7 @@ import type { IStorageLimit } from "../production/IStorageLimit";
 import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
+import type { IBundleStore } from "./IBundleStore";
 import type { IPageArchiveFailure } from "./IPageArchiveFailure";
 import type { IPageArchiveHolds } from "./IPageArchiveHolds";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
@@ -35,6 +36,7 @@ import type { IPageArchiveStoreFailure } from "./IPageArchiveStoreFailure";
 import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
 import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
 import { bundlePageArchivePreparation } from "./bundlePageArchivePreparation";
+import { createBundleStore } from "./createBundleStore";
 import { createCompilerStorage } from "./createCompilerStorage";
 import { createPageArchiveHolds } from "./createPageArchiveHolds";
 import { describePageArchiveFailure } from "./describePageArchiveFailure";
@@ -83,23 +85,7 @@ export function createPageArchivePlugin(
   const bundleCache: Map<string, string> | undefined =
     options?.bundleCache ??
     (options?.reuseBundles === true ? new Map<string, string>() : undefined);
-  // Plugin-owned bounded resolved-bundle store partitioned by SDK identity so
-  // concurrent builds under different SDK revisions never poison one another.
-  const resolvedBundlesBySdk: Map<string, Map<string, string>> = new Map();
-  function resolvedBundleStore(sdk: string): Map<string, string> {
-    let store: Map<string, string> | undefined = resolvedBundlesBySdk.get(sdk);
-    if (store === undefined) {
-      if (resolvedBundlesBySdk.size >= MAX_RESOLVED_SDK_VERSIONS) {
-        const oldestSdk: string | undefined = resolvedBundlesBySdk
-          .keys()
-          .next().value;
-        if (oldestSdk !== undefined) resolvedBundlesBySdk.delete(oldestSdk);
-      }
-      store = new Map();
-      resolvedBundlesBySdk.set(sdk, store);
-    }
-    return store;
-  }
+  const resolvedBundles: IBundleStore = createBundleStore();
   const stagesDirectory: string =
     readProductionLayout(resolvedRoot).cache("archive-stages");
   const shutdown: AbortController = new AbortController();
@@ -217,7 +203,7 @@ export function createPageArchivePlugin(
     await trimming;
     await holds.release();
     if (options?.bundleCache === undefined) bundleCache?.clear();
-    resolvedBundlesBySdk.clear();
+    resolvedBundles.close();
   }
 
   async function serve(
@@ -383,11 +369,8 @@ export function createPageArchivePlugin(
         return refuse(res, 400, "Expected a resolved preparation with its identity.");
       const session: AutoMovieCompiler = compiler ??= new AutoMovieCompiler();
       const currentSdk: string = await sdkIdentity();
-      // Capture the SDK-scoped Map for this request so an in-flight older SDK
-      // build never writes its bundle into a newer SDK revision's store.
-      const sdkBundles: Map<string, string> = resolvedBundleStore(currentSdk);
       const replace: boolean = record.replace === true;
-      if (replace) sdkBundles.clear();
+      const bundled: ReturnType<IBundleStore["open"]> = resolvedBundles.open(currentSdk, replace);
       const result: Awaited<ReturnType<AutoMovieCompiler["runJob"]>> =
         await session.runJob({
           name: producer,
@@ -408,28 +391,9 @@ export function createPageArchivePlugin(
               stderr,
               {
                 stages: stagesDirectory,
-                bundle: async (esbuild, buildRoot, entryFile, report) => {
-                  const key: string = `${buildRoot}\0${entryFile}`;
-                  const hit: string | undefined = sdkBundles.get(key);
-                  if (hit !== undefined) return hit;
-                  const compiled: string = await bundlePageArchivePreparation(
-                    esbuild,
-                    buildRoot,
-                    entryFile,
-                    report,
-                  );
-                  if (
-                    !sdkBundles.has(key) &&
-                    sdkBundles.size >= MAX_RESOLVED_BUNDLES_PER_SDK
-                  ) {
-                    const oldestKey: string | undefined = sdkBundles
-                      .keys()
-                      .next().value;
-                    if (oldestKey !== undefined) sdkBundles.delete(oldestKey);
-                  }
-                  sdkBundles.set(key, compiled);
-                  return compiled;
-                },
+                bundle: (esbuild, buildRoot, entryFile, report) =>
+                  bundled(`${buildRoot}\0${entryFile}`, () =>
+                    bundlePageArchivePreparation(esbuild, buildRoot, entryFile, report)),
               },
             ),
         });
@@ -708,12 +672,6 @@ export function createPageArchivePlugin(
 
 /** The default preparation child budget: half an hour. */
 const PREPARE_TIMEOUT_MS: number = 30 * 60_000;
-
-/** Maximum distinct SDK revisions retained in the resolved-bundle store. */
-const MAX_RESOLVED_SDK_VERSIONS: number = 4;
-
-/** Maximum compiled bundles retained per SDK revision. */
-const MAX_RESOLVED_BUNDLES_PER_SDK: number = 16;
 
 /** Say that the stored bytes are no archive the store would keep. */
 function refuseSize(res: ServerResponse): void {
