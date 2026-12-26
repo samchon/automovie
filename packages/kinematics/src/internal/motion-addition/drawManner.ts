@@ -61,7 +61,7 @@ export function drawManner(
   const whole: IAutoMovieMotionInterval | null = movement(body);
   if (whole === null) return [];
   const { id, rig } = staging.bodies[body]!;
-  const reads: IAutoMovieResolvedReads | null = takeStaged(
+  const reads: IAutoMovieResolvedReads | null = props.reads ?? takeStaged(
     AutoMovieKinematicsStatementReads.find({ staging }),
     findings,
   );

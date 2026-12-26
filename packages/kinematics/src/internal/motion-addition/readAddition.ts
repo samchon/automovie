@@ -15,8 +15,8 @@ import type { ScalarStatement } from "./ScalarStatement";
 import { coordinateName } from "./coordinateName";
 import { divideUse } from "./divideUse";
 import { followMeasure } from "./followMeasure";
+import type { prepareTracks } from "./prepareTracks";
 import { rampPieces } from "./rampPieces";
-import { readTrack } from "./readTrack";
 import { tellAddition } from "./tellAddition";
 import { writeKeys } from "./writeKeys";
 
@@ -32,14 +32,16 @@ import { writeKeys } from "./writeKeys";
  * before the start and in the movement below all additions. How fast a frame moves is known only
  * with the poses, so its curves stay those of a speed of 1 until then.
  *
+ * @param trackOf The movement below, by coordinate.
  * @param findings Gets what was left out or assumed.
  */
 export function readAddition(
   props: AutoMovieKinematicsMotionAddition.IProps,
   statement: number,
+  trackOf: ReturnType<typeof prepareTracks>,
   findings: StagedFinding[],
 ): IAdditionWork | null {
-  const { staging, schedule: { seconds }, pieces, follows } = props;
+  const { staging, schedule: { seconds }, follows } = props;
   const read = staging.statements[statement]!;
   const addition = read.statement as AdditionStatement;
   const { law, on, size, ramp } = addition;
@@ -116,7 +118,7 @@ export function readAddition(
     : null;
   if (
     ahead !== null &&
-    Array.from(ahead.coordinates).some((one) => readTrack(pieces, ahead.body, one) === null)
+    Array.from(ahead.coordinates).some((one) => trackOf(ahead.body, one) === null)
   ) return tell({
     kind: "missing", value: staging.bodies[ahead.body]!.id, expected: "A movement of the body that is ahead",
     reason: "The addition trails a coordinate of which no movement was handed on, so it is left out.", fix: "Lay that body before this addition.",
@@ -143,11 +145,7 @@ export function readAddition(
     const parts: readonly number[] = stated ??
       Array.from(use.coordinates, (): number => 1 / use.coordinates.length);
     for (const [part, coordinate] of use.coordinates.entries()) {
-      const track: IAutoMovieStagedCurve | null = readTrack(
-        pieces,
-        use.body,
-        coordinate,
-      );
+      const track: IAutoMovieStagedCurve | null = trackOf(use.body, coordinate);
       if (track === null) {
         tell({
           kind: "missing",

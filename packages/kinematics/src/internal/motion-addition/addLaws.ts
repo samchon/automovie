@@ -25,8 +25,8 @@ import { greatestSize } from "./greatestSize";
 import { lawSize } from "./lawSize";
 import { layAddition } from "./layAddition";
 import { orderLags } from "./orderLags";
+import { prepareTracks } from "./prepareTracks";
 import { readAddition } from "./readAddition";
-import { readTrack } from "./readTrack";
 import { scalePieces } from "./scalePieces";
 import { spanPieces } from "./spanPieces";
 import { sumPieces } from "./sumPieces";
@@ -52,6 +52,7 @@ export function addLaws(
 ): IAutoMovieStagingResult<IWrittenAdditions.IAdded, IWrittenAdditions.IAdded> {
   const { staging, schedule: { seconds }, pieces, tolerance } = props;
   const findings: StagedFinding[] = [];
+  const trackOf: ReturnType<typeof prepareTracks> = prepareTracks(pieces);
   const drawnBy: Map<number, IWrittenAdditions.IDraw> = new Map();
   const draws: IDrawnPart[] = [];
   let works: readonly IAdditionWork[] = Array.from(props.additions).flatMap(
@@ -60,6 +61,7 @@ export function addLaws(
         const work: IAdditionWork | null = readAddition(
           props,
           statement,
+          trackOf,
           findings,
         );
         return work === null ? [] : [work];
@@ -146,7 +148,7 @@ export function addLaws(
   const parts: IPart[] = [];
   for (const number of order) {
     const { body, coordinate, uses, drawn } = slots[number]!;
-    const track: IAutoMovieStagedCurve = readTrack(pieces, body, coordinate)!;
+    const track: IAutoMovieStagedCurve = trackOf(body, coordinate)!;
     let trackStart: number = Infinity;
     let trackEnd: number = -Infinity;
     for (let i: number = 0; i < pieces.length; ++i) {
@@ -348,7 +350,7 @@ export function addLaws(
       ? []
       : Array.from(
           ahead.coordinates,
-          (one) => (finished(`${ahead.body} ${one}`) ?? readTrack(pieces, ahead.body, one))!,
+          (one) => (finished(`${ahead.body} ${one}`) ?? trackOf(ahead.body, one))!,
         );
   }
 

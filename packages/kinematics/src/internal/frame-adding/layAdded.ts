@@ -89,6 +89,7 @@ export function layAdded(
         pieces: stated,
         additions: Int32Array.from(numbers),
         follows,
+        reads: timed.reads,
         tolerance: {
           distance: tolerance.distance * ADDITION_SHARE,
           angle: tolerance.angle * ADDITION_SHARE,

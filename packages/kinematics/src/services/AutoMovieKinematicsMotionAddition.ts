@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
+  IAutoMovieResolvedReads,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieStagedCurve,
@@ -42,6 +43,12 @@ export namespace AutoMovieKinematicsMotionAddition {
 
     /** Greatest error of the curves. */
     readonly tolerance: IAutoMovieTolerance;
+
+    /**
+     * What each statement of `staging` reads. A drawn manner takes its wishes from it. Absent, it
+     * is found here for each of them.
+     */
+    readonly reads?: IAutoMovieResolvedReads;
   }
 
   /** A measure over time. */

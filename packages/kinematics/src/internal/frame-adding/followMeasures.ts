@@ -42,7 +42,7 @@ export function followMeasures(
     readonly factors?: readonly AutoMovieKinematicsMotionAddition.IFactorTolerance[] | undefined;
   },
 ): IFollows {
-  const { passes, staging, schedule, tracks } = timed;
+  const { passes, staging, reads, schedule, tracks } = timed;
   const findings: IPasses.IFinding[] = [];
   const follows: AutoMovieKinematicsMotionAddition.IFollowed[] = [];
   let surfaced: ITimed["staging"] | undefined;
@@ -86,7 +86,7 @@ export function followMeasures(
     // One that never lasts is not laid.
     if (!(interval.start < interval.end)) continue;
     tolerances ??= AutoMovieKinematicsMotionAddition.tolerate({
-      staging, schedule, pieces: stated, additions: Int32Array.from(numbers), tolerance: staging.staging.tolerance,
+      staging, reads, schedule, pieces: stated, additions: Int32Array.from(numbers), tolerance: staging.staging.tolerance,
     });
     const allowed: number = tolerances.find(
       ({ addition }) => addition === number,
