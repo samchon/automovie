@@ -10,6 +10,7 @@ import type {
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IContactWrench } from "./IContactWrench";
 import { prepareLevelFrame } from "./prepareLevelFrame";
+import { prepareRing } from "./prepareRing";
 
 /**
  * Find the least squared forces of the corners that give a force and a moment, where
@@ -144,19 +145,8 @@ export function braceMassLoad(
       bind([[corner, leave({ x: 1, y: 0, z: 0 })]], 0, 0);
       bind([[corner, leave({ x: 0, y: 0, z: 1 })]], 0, 0);
     } else
-      for (let plane: number = 0; plane < PLANES; ++plane) {
-        const angle: number = (2 * Math.PI * plane) / PLANES;
-        bind(
-          [
-            [
-              corner,
-              leave({ x: Math3.cos(angle), y: -friction, z: Math3.sin(angle) }),
-            ],
-          ],
-          null,
-          friction * (pull ?? 0) / size,
-        );
-      }
+      for (const { cos, sin } of PLANES)
+        bind([[corner, leave({ x: cos, y: -friction, z: sin })]], null, friction * (pull ?? 0) / size);
   }
 
   for (let round: number = 0; round < ROUNDS; ++round) {
@@ -225,7 +215,7 @@ export function braceMassLoad(
 }
 
 /** Planes around each friction cone at the begin. More are laid where they are passed. */
-const PLANES: number = 32;
+const PLANES: ReturnType<typeof prepareRing> = prepareRing(32);
 
 /**
  * Share, without a unit, of the whole force by which a side force may pass its friction, and a contact its

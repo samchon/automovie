@@ -252,13 +252,10 @@ export function measureEffort(
     { start: second, end: second },
   );
   if (pushed !== null) return open(pushed);
-  const least: number | null = leastShare(system, all, ties, true);
-  if (least === null)
+  const share: ReturnType<typeof leastShare> = leastShare(system, all, ties);
+  if (share === null)
     return open(`contacts that can bear the movement of ${resolved.id}`);
-  const most: number = Math.max(
-    least,
-    leastShare(system, all, ties, false) ?? Infinity,
-  );
+  const { least, most } = share;
   const value: number = most < Infinity ? (least + most) / 2 : least;
   return rangeOf({ least, most, first: value, last: value }, "proof");
 }

@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { FRICTION_EDGES } from "../mass-movement/FRICTION_EDGES";
+import { prepareRing } from "../mass-movement/prepareRing";
 import type { ICoordinateStrength } from "./ICoordinateStrength";
 import type { IForceContact } from "./IForceContact";
 import type { IForceSystem } from "./IForceSystem";
@@ -34,16 +35,15 @@ const WAYS: readonly IAutoMovieVector3[] = [
  * each force stays within its friction and its limits.
  *
  * @param ties What the couplings of the first body pass on between its coordinates.
- * @param round Whether the pyramid of friction encloses the cone. The share is then never
- * too great, and else never too small.
- * @returns `null` when no forces of the contacts bear the motion.
+ * @returns The share where the pyramid of friction encloses the cone, which is never too great, and
+ *   that where the cone encloses it, which is never too small. It is infinite where no forces within
+ *   the inner pyramid bear the motion, and `null` stands for both where none within the outer one do.
  */
 export function leastShare(
   { members, fixed, contacts }: IForceSystem,
   strengths: readonly ICoordinateStrength[],
   ties: readonly IGearTie[],
-  round: boolean,
-): number | null {
+): { readonly least: number; readonly most: number } | null {
   const { cross, dot, length, subtract } = AutoMovieGeometryVector3;
   const columns: IColumn[] = [];
   const owned: readonly (readonly IColumn[])[] = contacts.map(
@@ -104,18 +104,6 @@ export function leastShare(
       }
     return terms;
   };
-  const bindForce = (
-    column: IColumn,
-    { x, y, z }: IAutoMovieVector3,
-    upper: number,
-  ): void => {
-    rows.push({
-      indices: [column.at, column.at + 1, column.at + 2],
-      weights: [x, y, z],
-      lower: null,
-      upper,
-    });
-  };
 
   for (const [number, { centre }] of members.entries()) {
     if (fixed[number]) continue;
@@ -165,6 +153,8 @@ export function leastShare(
     );
   }
 
+  // The two pyramids differ in these rows alone.
+  const rubbing: { readonly row: number; readonly at: number; readonly turned: IAutoMovieQuaternion; readonly friction: number; readonly held: number }[] = [];
   for (
     const [index, { contact: { force, friction, most, normal, pull } }] of
     contacts.entries()
@@ -183,35 +173,40 @@ export function leastShare(
       { x: 0, y: 1, z: 0 },
       normal,
     );
-    const slope: number = (friction ??
-      0) *
-      (round ? 1 : AutoMovieGeometryMath.cos(Math.PI / FRICTION_EDGES));
-    for (const column of corners) {
-      bindForce(column, { x: -normal.x, y: -normal.y, z: -normal.z }, held);
-      if (slope === Infinity) continue;
-      for (let side: number = 0; side < FRICTION_EDGES; ++side) {
-        const angle: number = (2 * Math.PI * side) / FRICTION_EDGES;
-        const way: IAutoMovieVector3 = {
-          x: AutoMovieGeometryMath.cos(angle),
-          y: -slope,
-          z: AutoMovieGeometryMath.sin(angle),
-        };
-        bindForce(
-          column,
-          AutoMovieGeometryQuaternion.rotateVector(turned, way),
-          slope * held,
-        );
-      }
+    for (const { at } of corners) {
+      rows.push({ indices: [at, at + 1, at + 2], weights: [-normal.x, -normal.y, -normal.z], lower: null, upper: held });
+      if (friction === Infinity) continue;
+      rubbing.push({ row: rows.length, at, turned, friction: friction ?? 0, held });
+      rows.length += EDGES.length;
     }
   }
   const count: number = 1 + 3 * columns.length + ties.length;
-  const { primal, status } = AutoMovieGeometryMath.solveQuadraticProgram({
-    diagonal: Array.from({ length: count }, (_, index) => (index === 0 ? 2 : 0)),
-    linear: new Array<number>(count).fill(0),
-    rows,
-  });
-  return status === 1 ? Math.max(0, primal[0]!) : null;
+  const least: number | null = solve(1);
+  return least === null ? null : { least, most: Math.max(least, solve(INNER) ?? Infinity) };
+
+  /** Solve with a part of the friction of each contact. */
+  function solve(part: number): number | null {
+    for (const { row, at, turned, friction, held } of rubbing) {
+      const slope: number = friction * part;
+      for (const [edge, { cos, sin }] of EDGES.entries()) {
+        const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(turned, { x: cos, y: -slope, z: sin });
+        rows[row + edge] = { indices: [at, at + 1, at + 2], weights: [x, y, z], lower: null, upper: slope * held };
+      }
+    }
+    const { primal, status } = AutoMovieGeometryMath.solveQuadraticProgram({
+      diagonal: Array.from({ length: count }, (_, index) => (index === 0 ? 2 : 0)),
+      linear: new Array<number>(count).fill(0),
+      rows,
+    });
+    return status === 1 ? Math.max(0, primal[0]!) : null;
+  }
 }
+
+/** The directions of the sides of a pyramid of friction. */
+const EDGES: ReturnType<typeof prepareRing> = prepareRing(FRICTION_EDGES);
+
+/** Part of a slope with which the pyramid lies within its cone. */
+const INNER: number = AutoMovieGeometryMath.cos(Math.PI / FRICTION_EDGES);
 
 /** Three unknown numbers: a force at a point, or a moment. */
 interface IColumn {
