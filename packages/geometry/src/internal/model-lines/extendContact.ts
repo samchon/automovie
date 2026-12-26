@@ -52,7 +52,8 @@ export function extendContact(
     if (remaining < distance(q, end)) high = angle;
     else if (outside(q, n, end, remaining)) {
       to = q;
-      turn = high = angle;
+      high = angle;
+      turn = angle;
     } else low = angle;
   }
   if (!turn || distance(to, point) === 0) return undefined;
