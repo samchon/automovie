@@ -11,10 +11,7 @@ export function clockWay(
   statement: number,
 ): IWayClock {
   const { from, to } = staging.statements[statement]!;
-  const earlier: readonly (readonly [number, number])[] = orderMoments(staging);
-  const later: readonly (readonly [number, number])[] = earlier.map(
-    ([a, b]) => [b, a],
-  );
+  const { earlier, later }: IMomentOrder = orderMoments(staging);
   const untilFrom: ReadonlySet<number> = reach(later, from);
   const untilTo: ReadonlySet<number> = reach(later, to);
   const sinceFrom: ReadonlySet<number> = reach(earlier, from);
@@ -47,37 +44,54 @@ interface IWayClock {
   readonly active: Int32Array;
 }
 
-/** Pairs of moments of which the first is not later than the second one. */
-function orderMoments(
-  { moments, durations }: IAutoMovieResolvedStaging,
-): readonly (readonly [number, number])[] {
-  const pairs: (readonly [number, number])[] = [];
-  // Moment 0 begins the staging and moment 1 ends it.
-  moments.forEach(({ second, between }, moment): void => {
-    pairs.push([0, moment], [moment, 1]);
-    if (between !== null)
-      pairs.push([between.from, moment], [moment, between.to]);
-    if (second === null) return;
-    moments.forEach((other, number): void => {
-      if (other.second !== null && second <= other.second)
-        pairs.push([moment, number]);
-    });
-  });
-  for (const { from, to, least, most } of durations) {
-    if (least >= 0) pairs.push([from, to]);
-    if (most <= 0) pairs.push([to, from]);
-  }
-  return pairs;
+/** For each moment those that are not before it and those that are not behind it, each at least through others. */
+interface IMomentOrder {
+  readonly earlier: readonly (readonly number[])[];
+  readonly later: readonly (readonly number[])[];
 }
 
-/** All moments that a chain of pairs leads to, the first one included. */
+/** Join the moments whose order the declaration tells. Those with a stated second stand in one row, neighbour by neighbour. */
+function orderMoments(
+  { moments, durations }: IAutoMovieResolvedStaging,
+): IMomentOrder {
+  const [earlier, later]: readonly number[][][] = [moments.map(() => []), moments.map(() => [])];
+  const order = (first: number, second: number): void => {
+    earlier![first]!.push(second);
+    later![second]!.push(first);
+  };
+  const stated: (readonly [moment: number, second: number])[] = [];
+  // Moment 0 begins the staging and moment 1 ends it.
+  moments.forEach(({ second, between }, moment): void => {
+    order(0, moment);
+    order(moment, 1);
+    if (between !== null) {
+      order(between.from, moment);
+      order(moment, between.to);
+    }
+    if (second !== null) stated.push([moment, second]);
+  });
+  stated.sort(([, one], [, other]) => one - other);
+  stated.forEach(([moment, second], index): void => {
+    const next: readonly [number, number] | undefined = stated[index + 1];
+    if (next === undefined) return;
+    order(moment, next[0]);
+    if (next[1] === second) order(next[0], moment);
+  });
+  for (const { from, to, least, most } of durations) {
+    if (least >= 0) order(from, to);
+    if (most <= 0) order(to, from);
+  }
+  return { earlier: earlier!, later: later! };
+}
+
+/** All moments that a chain of neighbours leads to, the first one included. */
 function reach(
-  pairs: readonly (readonly [number, number])[],
+  neighbours: readonly (readonly number[])[],
   first: number,
 ): ReadonlySet<number> {
   const found: Set<number> = new Set([first]);
   // A set that grows while it is walked shows each new entry once.
   for (const moment of found)
-    for (const [a, b] of pairs) if (a === moment) found.add(b);
+    for (const next of neighbours[moment]!) found.add(next);
   return found;
 }
