@@ -28,6 +28,7 @@ import type { ILineStop } from "./ILineStop";
 import type { IResolvedLine } from "./IResolvedLine";
 import type { ILaidLine } from "./ILaidLine";
 import { layLine } from "./layLine";
+import { lineClearance } from "./lineClearance";
 
 /**
  * Lay a line of a model by the places of what it hangs on. Both grips face from the first end
@@ -40,6 +41,7 @@ export function measureLine(
   part: (id: string) => IAutoMovieTransform | null | undefined,
   site: (id: string) => IAutoMovieTransform | undefined,
   weigh: boolean = false,
+  path?: readonly (string | number)[],
 ): IResolvedLine {
   const frames: Map<string, IAutoMovieTransform> = new Map();
   const a: IAutoMovieVector3 = anchor(line.from);
@@ -52,7 +54,7 @@ export function measureLine(
         ? {
             type: "round",
             at: center,
-            radius: round.radius,
+            radius: round.radius + (round.clearance ?? 0),
             axis: round.axis && carried(at, round.axis),
             side: round.side && carried(at, round.side),
           }
@@ -92,6 +94,7 @@ export function measureLine(
     i > 0 && length(cross(normalize(subtract(point, points[i - 1]!)), across)) <= weldDistance(1)))
     throw new RangeError(`The width of line ${line.id} lies along the line`);
   return {
+    ...(path && { warnings: lineClearance(line, path, stops, points) }),
     span: {
       from,
       to,

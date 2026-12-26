@@ -197,3 +197,30 @@ test("a hook that hangs from two parts of a rope moves half as far as the rope i
     assert.ok(nclose(state.value.state.lift![0]!, taken / 2, 0.005), `${state.value.state.lift![0]}`);
   }
 });
+
+test("a hoist keeps the same stroke with part of the sheave radius stated as clearance", (): void => {
+  // Two vertical legs of four metres and a half turn of radius 0.1 m.
+  const length: number = 8 + 0.1 * Math.PI;
+  const reference: IModelRecord = hoist({ length });
+  const raised: IModelRecord = hoist({
+    length,
+    through: [{
+      at: { part: "hook" },
+      round: {
+        radius: 0.075, clearance: 0.025,
+        axis: { x: 0, y: 0, z: 1 }, side: { x: 0, y: -1, z: 0 },
+      },
+    }],
+  });
+  assert.deepEqual(rowsOf(raised, "lift"), rowsOf(reference, "lift"));
+  const reader = modelReader(raised, { tables: ["span", "state"], sites: [] });
+  for (const taken of [0, 0.5, 1.3, 2]) {
+    const [span, motion] = reader.batch([
+      { type: "span", line: "rope", state: { take: [taken] } },
+      { type: "state", state: { take: [taken] } },
+    ]);
+    assert.ok(span.success && motion.success);
+    assert.ok(nclose(span.value.span.length, length, 0.005));
+    assert.ok(nclose(motion.value.state.lift![0]!, taken / 2, 0.005));
+  }
+});

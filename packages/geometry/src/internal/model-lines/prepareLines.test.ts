@@ -50,6 +50,109 @@ function cylinder(parts: readonly IAutoMovieModelPart[], id: string, height: num
   assert.ok(vclose(axis(part.transform, "y"), direction, 1e-12));
 }
 
+test("replays only requested guide clearance findings across moving, restored and overridden frames", (): void => {
+  const misses: string[] = [];
+  for (const cylinder of [false, true]) for (const reverse of [false, true]) {
+    const id: string = reverse ? "tow" : "fall";
+    const other: IAutoMovieModelLine = {
+      id: "free", radius: 0.02, share: 0, from: { part: null, offset: { x: 8 } }, to: { part: "bit" },
+    };
+    const radius: number = cylinder ? 0.75 : 1;
+    const round = {
+      radius, clearance: 1 - radius,
+      ...(cylinder && { axis: { x: 0, y: 0, z: 1 } }),
+    };
+    const line: IAutoMovieModelLine = {
+      ...tight, id,
+      through: [{ at: { part: "bit", offset: { x: -2, y: -4 } }, round }],
+    };
+    const record: IModelRecord = compile(reverse ? [line, other] : [other, line]);
+    const omitted: IAutoMovieModelLine = {
+      ...line,
+      through: [{ at: line.through![0]!.at, round: { radius, ...(cylinder && { axis: round.axis }) } }],
+    };
+    const passive: IModelRecord = compile(reverse ? [omitted, other] : [other, omitted]);
+    const preparation: IAutoMovieModelReader.IPreparation = {
+      tables: ["pose", "mesh", "site", "span", "repose"], sites: ["hand", "nock"],
+    };
+    const reader: IAutoMovieModelReader = modelReader(record, preparation);
+    const quiet: IAutoMovieModelReader = modelReader(passive, preparation);
+    // The centre travels from x=-2 to the held origin and back. The
+    // axial distance vanishes when slide=2, independent of the held tail.
+    const into = { slide: [2] };
+    const pose = { type: "pose", state: into } as const;
+    const moved = { ...identity(), translation: { x: 2, y: 4, z: 0 } };
+    const requests = [
+      { type: "mesh", part: id, state: into },
+      { type: "span", line: "free", state: into },
+      pose,
+      { type: "site", id: "hand", placement: identity(), state: into },
+      { type: "mesh", part: "bit", state: into },
+      { type: "site", id: "nock", placement: identity(), state: into },
+      { type: "span", line: id, state: into },
+      { type: "pose", state: {} },
+      { type: "repose", contacts: {}, transforms: { bit: moved } },
+      pose,
+    ] as const;
+    const batch = reader.batch(requests);
+    const reversed = reader.batch([...requests].reverse());
+    assert.deepEqual(reversed, [...batch].reverse());
+    assert.deepEqual(quiet.read(pose).warnings ?? [], []);
+    assert.deepEqual(quiet.read(pose).value, batch[2].value);
+    for (const [i, request] of requests.entries()) {
+      const answer = batch[i]!;
+      assert.deepEqual(answer, reader.read(request));
+      assert.ok(answer.success);
+      const warnings = answer.warnings ?? [];
+      if ([1, 4, 5, 7].includes(i)) assert.deepEqual(warnings, []);
+      else {
+        const [item] = warnings;
+        if (warnings.length !== 1 || item?.kind !== "contact" || item.severity !== "warning" ||
+            item.producer !== "model.line" || item.verdict?.type !== "violation" ||
+            item.verdict.representation !== "proxy" || item.verdict.witness.subject !== id ||
+            !item.reason.includes(id) || item.value !== 1 ||
+            item.segments.join("/") !== `lines/${reverse ? 0 : 1}/through/0/round/clearance`)
+          misses.push(JSON.stringify({ i, cylinder, reverse, warnings }));
+      }
+    }
+    if (record.key === passive.key) misses.push(`missing clearance input in key for ${id}`);
+  }
+  assert.deepEqual(misses, []);
+});
+
+test("reads a single selected span without resolving another guide for any order of the pose batch", (): void => {
+  const line = (id: string, offset: number): IAutoMovieModelLine => ({
+    id, from: { part: null }, to: { part: "bit" }, radius: 0.02, share: 0,
+    through: [{ at: { part: "bit", offset: { x: offset } }, round: { radius: 0.5 } }],
+  });
+  const record: IModelRecord = compile([line("primary", -4), line("unread", 4)]);
+  const calls: number[] = [0, 0];
+  const spans = record.model.spans.map((spec, i) => {
+    const pass = spec.through![0]!;
+    const radius: number = pass.round!.radius;
+    return {
+      ...spec,
+      through: [{
+        ...pass,
+        round: { ...pass.round!, get radius(): number { calls[i] = calls[i]! + 1; return radius; } },
+      }],
+    };
+  });
+  const reader = modelReader({ ...record, model: { ...record.model, spans } }, {
+    tables: ["span", "pose", "mesh"], sites: [],
+  });
+  const span = { type: "span", line: "primary", state } as const;
+  const mesh = { type: "mesh", part: "primary", state } as const;
+  const selected = reader.batch([span, mesh, span, mesh]);
+  assert.deepEqual(selected.slice(0, 2), selected.slice(2));
+  assert.ok(selected[0].success && nclose(selected[0].value.span.length, 5, 1e-12));
+  assert.deepEqual(calls, [1, 0]);
+  const complete = reader.batch([mesh, { type: "pose", state }, span]);
+  assert.deepEqual(complete[0], selected[1]);
+  assert.deepEqual(complete[2], selected[0]);
+  assert.deepEqual(calls, [2, 1]);
+});
+
 test("a moving bit changes the grip, span, extent and drawn caps together", (): void => {
   const record: IModelRecord = compile([rein]);
   const reader: IAutoMovieModelReader = modelReader(record, {

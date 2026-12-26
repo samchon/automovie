@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
+  IAutoMovieModelLine,
   IAutoMovieModelPart,
   IAutoMovieModelPlace,
   IAutoMovieModelProducts,
@@ -80,6 +81,132 @@ function buildWalkwayRecord(count: number): IModelRecord {
   assert.equal(issues.errors.length, 0);
   return record;
 }
+
+function testCarriage(
+  size: number, lines: readonly IAutoMovieModelLine[], indices?: readonly number[],
+) {
+  const issues: ModelIssues = new ModelIssues();
+  const input: IModelInput = {
+    id: "carriage", name: "carriage", family: "slide", stands: false,
+    dimensions: {}, provenance: { bands: {}, units: {}, models: {}, figures: {} },
+    parts: [{ id: "roller", shape: { type: "cylinder", radius: size / 2, height: size } }],
+    connections: [{ child: { part: "roller" }, parent: { part: null } }],
+    joints: [
+      { id: "base", kind: "hinge", at: { part: null }, carries: [], travel: 90 },
+      { id: "travel", kind: "slider", at: { part: null }, carries: ["roller"], rides: "base",
+        travel: size, reverse: size },
+    ],
+    sites: [{ id: "end", at: { part: null, offset: { x: 5 * size / 4 } }, length: size }],
+    lines, ...(indices && { indices: { lines: indices } }), materials: [], fragments: [], images: [], physics: null,
+  };
+  const record: IModelRecord = assembleModel(input, (shape, physical, index) =>
+    issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]), digestTestContent, issues);
+  return { record, issues };
+}
+
+test("reports tail clearance by the original guide address across rest, motion and recovery", (): void => {
+  const missed: string[] = [];
+  for (const size of [0.125, 2]) for (const reverse of [false, true]) {
+    const round = { radius: 3 * size / 4, clearance: size / 4, axis: { x: 0, y: 1, z: 0 } };
+    const held: IAutoMovieModelLine.IEnd = { part: null, contact: "end", overhang: size / 2 };
+    const fixed: IAutoMovieModelLine.IEnd = { part: null, offset: { x: 3 * size } };
+    const line: IAutoMovieModelLine = {
+      id: reverse ? "back" : "out", from: reverse ? fixed : held, to: reverse ? held : fixed,
+      through: [{ at: { part: "roller" }, round }], radius: size / 32, roughness: 0.6,
+    };
+    const { record, issues } = testCarriage(size, [line], [4]);
+    assert.deepEqual(issues.errors, []);
+    const reader = modelReader(record, { tables: ["pose", "span"], sites: [] });
+    const span = { type: "span", line: line.id, state: {} } as const;
+    const [rest, fitted, clear, again, repeated] = reader.batch([
+      span, { type: "pose", state: {} }, { ...span, state: { travel: [-size / 2] } },
+      { type: "pose", state: { travel: [0] } }, span,
+    ]);
+    assert.deepEqual(rest, repeated);
+    assert.deepEqual(rest, reader.read(span));
+    assert.deepEqual(fitted, again);
+    assert.ok(rest.success && clear.success && fitted.success);
+    assert.equal((reverse ? rest.value.span.to : rest.value.span.from).x, 3 * size / 4);
+    assert.deepEqual(clear.warnings ?? [], []);
+    for (const warnings of [issues.warnings, rest.warnings ?? [], fitted.warnings ?? []]) {
+      const contact = warnings.filter((w) => w.kind === "contact");
+      const [item] = contact;
+      if (contact.length !== 1 || item?.segments.join("/") !== "lines/4/through/0/round/clearance" ||
+          item.value !== size / 4 || item.severity !== "warning" || item.verdict?.type !== "violation" ||
+          item.verdict.witness.subject !== line.id || item.verdict.representation !== "proxy")
+        missed.push(JSON.stringify({ size, reverse, contact }));
+    }
+  }
+  assert.deepEqual(missed, []);
+});
+
+test("moving the origin along a cylindrical guide preserves the tail clearance witness", (): void => {
+  // The held centre is 1.25 m from the axis. Its half-metre tail ends
+  // 0.25 m inside the guide, at the same point for every axial origin.
+  for (const y of [0, 2 ** 46, -(2 ** 46)]) {
+    const line: IAutoMovieModelLine = {
+      id: "tow", radius: 0.01, from: { part: null, contact: "end", overhang: 0.5 },
+      to: { part: null, offset: { x: 3 } },
+      through: [{
+        at: { part: null, offset: { y } },
+        round: { radius: 1, clearance: 0, axis: { x: 0, y: 1, z: 0 } },
+      }],
+    };
+    const { record, issues } = testCarriage(1, [line]);
+    assert.deepEqual(issues.errors, []);
+    const reader = modelReader(record, { tables: ["span"], sites: [] });
+    const answer = reader.read({ type: "span", line: "tow", state: {} });
+    assert.ok(answer.success);
+    assert.deepEqual(answer.value.span.from, { x: 0.75, y: 0, z: 0 });
+    for (const warnings of [issues.warnings, answer.warnings ?? []]) {
+      const hits = warnings.filter((w) => w.kind === "contact");
+      assert.deepEqual(hits.map((w) => w.value), [0.25], String(y));
+    }
+  }
+});
+
+test("the first line keeps the grip direction and findings after a second claims it", (): void => {
+  const held = { part: null, contact: "end", overhang: 0.5 };
+  const first: IAutoMovieModelLine = {
+    id: "tow", radius: 0.01, from: held, to: { part: null, offset: { x: 3 } },
+    through: [{ at: { part: "roller" }, round: { radius: 1, clearance: 0 } }],
+  };
+  const other: IAutoMovieModelLine = {
+    id: "lift", radius: 0.01, from: held, to: { part: null, offset: { x: 1.25, y: 3 } },
+  };
+  const { record, issues } = testCarriage(1, [first, other]);
+  assert.deepEqual(issues.errors.map((error) => error.reason), ["Several lines orient end"]);
+  const alone = testCarriage(1, [first]).record;
+  const preparation = { tables: ["site"], sites: ["end"] } as const;
+  const actual = modelReader(record, preparation);
+  const expected = modelReader(alone, preparation);
+  for (const travel of [0, -0.5]) {
+    const request = { type: "site", id: "end", state: { travel: [travel] }, placement: identity() } as const;
+    const reference = expected.read(request);
+    assert.ok(reference.success);
+    assert.equal(reference.warnings?.length ?? 0, travel === 0 ? 1 : 0);
+    assert.deepEqual(actual.read(request), reference);
+  }
+});
+
+test("retains usable lines beside independent malformed guide clearances and a separate short span", (): void => {
+  const line = (id: string, clearance: number, length?: number): IAutoMovieModelLine => {
+    const round = { radius: 1, clearance };
+    return {
+      id, radius: 0.01, roughness: 0.6, length, from: { part: null, offset: { x: -2 } },
+      through: [{ at: { part: "roller" }, round }], to: { part: null, offset: { x: 2 } },
+    };
+  };
+  const { issues, record } = testCarriage(1, [line("first", -1), line("middle", 0, 2), line("last", -2)], [1, 3, 5]);
+  assert.deepEqual(record.model.spans.map((item) => item.id), ["first", "middle", "last"]);
+  assert.deepEqual(issues.warnings.filter((w) => w.producer === "model.line").map((w) => w.segments), [
+    ["lines", 3, "length"],
+  ]);
+  assert.deepEqual(issues.errors.map(({ segments, kind, value }) => ({ segments, kind, value })), [
+    { segments: ["lines", 1, "through", 0, "round", "clearance"], kind: "range", value: -1 },
+    { segments: ["lines", 5, "through", 0, "round", "clearance"], kind: "range", value: -2 },
+  ]);
+});
 
 describe("modelReader rest caching and O(1) lookups", (): void => {
   test("scales linearly across 500 and 1000 repeated sites with O(1) rest state/pose reuse", (): void => {

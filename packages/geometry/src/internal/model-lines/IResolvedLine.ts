@@ -1,10 +1,13 @@
 import type {
+  IAutoMovieCompilerRegistry,
   IAutoMovieModelSpanSample,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 export interface IResolvedLine {
+  /** Requested guide violations in declaration order, including the tails. */
+  readonly warnings?: readonly IAutoMovieCompilerRegistry.IRelative<"contact">[];
   readonly span: IAutoMovieModelSpanSample.ILine;
 
   /** Unit direction in which it leaves its first end. */
