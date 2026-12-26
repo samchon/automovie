@@ -2,6 +2,7 @@ import { AutoMovieArchetypeBall } from "@automovie/archetypes";
 import { AutoMovieMotionThrowing } from "@automovie/motions";
 
 import { FREE, START, frame, mark, place, stand, type ISceneRecipe } from "../../catalog/stage";
+import { ballContact } from "./ballContact";
 import { point } from "./performance";
 
 export function recipe(seed: number): ISceneRecipe {
@@ -16,7 +17,7 @@ export function recipe(seed: number): ISceneRecipe {
       stand("catcher"),
       AutoMovieMotionThrowing.throwObject({
         ...FREE, id: "pass", from: START, preparation: 0.86, delivery: 0.4, finish: 0.33,
-        thrown: frame("ball", "grip"), grips: [{ a: frame("ball", "grip"), b: frame("thrower", "rightPalm") }],
+        thrown: frame("ball", "grip"), grips: [{ a: frame("thrower", "rightPalm"), b: ballContact("behind") }],
         windup: { type: "place", release: point(-0.22, 1.58, -1.23), turn: { x: -0.18, y: 0.18, z: -0.75 } },
         leaves: { type: "place", target: point(0, 1.29, 1.16), arrives: 0.66 },
         goes: null, guides: [], opens: null, returns: [],
@@ -24,8 +25,8 @@ export function recipe(seed: number): ISceneRecipe {
       AutoMovieMotionThrowing.catchObject({
         id: "catch", from: mark("pass/turn"), goes: null, stance: FREE,
         holds: [
-          { grip: { a: frame("ball", "grip"), b: frame("catcher", "leftPalm") }, closes: null },
-          { grip: { a: frame("ball", "grip"), b: frame("catcher", "rightPalm") }, closes: null },
+          { grip: { a: frame("catcher", "leftPalm"), b: ballContact("right") }, closes: null },
+          { grip: { a: frame("catcher", "rightPalm"), b: ballContact("left") }, closes: null },
         ],
         arrives: mark("pass/arrival"), loads: 0.16, lasts: null,
         gives: { end: frame("ball", "grip"), target: point(0, 1.16, 1.43), arrives: 0.29, stance: FREE },

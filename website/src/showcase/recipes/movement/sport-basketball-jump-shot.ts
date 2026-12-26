@@ -2,6 +2,7 @@ import { AutoMovieArchetypeBall, AutoMovieArchetypeBasketballHoop } from "@autom
 import { AutoMovieMotionJump, AutoMovieMotionPosture, AutoMovieMotionThrowing } from "@automovie/motions";
 
 import { FREE, START, frame, mark, place, type ISceneRecipe } from "../../catalog/stage";
+import { ballContact } from "./ballContact";
 import { point } from "./performance";
 
 export function recipe(seed: number): ISceneRecipe {
@@ -22,8 +23,8 @@ export function recipe(seed: number): ISceneRecipe {
       }),
       AutoMovieMotionThrowing.throwObject({
         ...FREE, id: "shot", from: START, thrown: frame("ball", "grip"),
-        grips: [{ a: frame("ball", "grip"), b: frame("shooter", "rightPalm") }],
-        guides: [{ a: frame("ball", "grip"), b: frame("shooter", "leftPalm"), lets: mark("rise/takeoff") }],
+        grips: [{ a: frame("shooter", "rightPalm"), b: ballContact("below") }],
+        guides: [{ a: frame("shooter", "leftPalm"), b: ballContact("left"), lets: mark("rise/takeoff") }],
         preparation: mark("rise/low"), delivery: mark("rise/air"), finish: 0.23,
         windup: { type: "place", release: point(-0.12, 2.38, 0.38), turn: { y: -1.23, z: -0.05 } },
         leaves: { type: "place", target: frame("hoop", "rimMouth"), arrives: 0.95 },

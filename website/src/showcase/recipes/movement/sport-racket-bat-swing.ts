@@ -1,7 +1,8 @@
 import { AutoMovieArchetypeBall, AutoMovieArchetypeRacket } from "@automovie/archetypes";
-import { AutoMovieMotionSport } from "@automovie/motions";
+import { AutoMovieMotionSport, AutoMovieMotionStrike } from "@automovie/motions";
 
 import { FREE, START, frame, mark, place, stand, type ISceneRecipe } from "../../catalog/stage";
+import { ballContact } from "./ballContact";
 import { point } from "./performance";
 
 export function recipe(seed: number): ISceneRecipe {
@@ -11,14 +12,18 @@ export function recipe(seed: number): ISceneRecipe {
       { model: AutoMovieArchetypeRacket.create({
           ...AutoMovieArchetypeRacket.REFERENCE.tennis, kind: "tennis", id: "racket", thickness: 0.024, handleLength: 0.185,
         }, seed), start: place(-0.42, 0.98, 0.16) },
-      { model: AutoMovieArchetypeBall.create({ id: "ball", kind: "tennis" }, seed), start: place(-0.81, 1.38, 0.58) },
+      { model: AutoMovieArchetypeBall.create({ id: "ball", kind: "tennis" }, seed), start: place(-0.45, 1.24, 4.7) },
     ],
     statements: [
       stand("player"),
+      AutoMovieMotionStrike.send({
+        id: "feed", from: START, thing: frame("ball", "grip"),
+        leaves: { type: "place", target: point(-0.81, 1.38, 0.58), arrives: mark("drive/contact") },
+      }),
       AutoMovieMotionSport.implementHit({
         ...FREE, id: "drive", from: START, goes: null, holds: null, raises: [], returns: [],
         grips: [{ a: frame("racket", "grip"), b: frame("player", "rightPalm") }],
-        end: frame("racket", "sweetSpot"), target: frame("ball", "grip"), struck: frame("ball", "grip"),
+        end: frame("racket", "face"), target: ballContact("behind"), struck: frame("ball", "grip"),
         between: { a: { bodies: ["racket"] }, b: { bodies: ["ball"] } }, law: { type: "solid" },
         windup: { type: "place", turn: { x: -0.26, y: -0.12, z: -0.87 } },
         preparation: 0.61, delivery: 0.34, finish: 0.48,
