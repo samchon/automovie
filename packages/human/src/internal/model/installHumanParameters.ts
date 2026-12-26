@@ -22,11 +22,11 @@ import { resolveHumanDesign } from "../parameter-resolution/resolveHumanDesign";
 import { humanEarFactory } from "../profile-loft/face/humanEarFactory";
 import { humanFeatureFactory } from "../profile-loft/face/humanFeatureFactory";
 import { humanSectionFactory } from "../profile-loft/limb/humanSectionFactory";
-import { HUMAN_MEASURE_LAWS } from "./HUMAN_MEASURE_LAWS";
 import type { IHumanRigPlacement } from "./IHumanRigPlacement";
 import { completeHumanMeasures } from "./completeHumanMeasures";
 import { humanBoneObservations } from "./humanBoneObservations";
 import { humanFinding } from "./humanFinding";
+import { humanMeasureLaws } from "./humanMeasureLaws";
 import { humanParameterRig } from "./humanParameterRig";
 import { humanResult } from "./humanResult";
 import { humanSkinMeasurements } from "./humanSkinMeasurements";
@@ -90,7 +90,7 @@ export function installHumanParameters(
         read.value !== null && (read.success || unread.length) ? read.value.parameters : stated;
       const { measures, findings } = settleHumanMeasures(
         settledInput,
-        HUMAN_MEASURE_LAWS, predictHumanMeasures,
+        humanMeasureLaws(), predictHumanMeasures,
       );
       const admitted =
         findings.length === 0 && measures === settledInput && read.value !== null && (read.success || unread.length === 0)

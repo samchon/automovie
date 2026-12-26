@@ -4,18 +4,28 @@ import type { IAutoMovieHumanError, IAutoMovieHumanParameters } from "@automovie
 import { test } from "vitest";
 
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
-import { HUMAN_MEASURE_LAWS } from "./HUMAN_MEASURE_LAWS";
 import type { IHumanMeasureLaw } from "./IHumanMeasureLaw";
+import { humanMeasureLaws } from "./humanMeasureLaws";
 import { predictHumanMeasures } from "./predictHumanMeasures";
 import { settleHumanMeasures } from "./settleHumanMeasures";
 
 function settle(person: IAutoMovieHumanParameters): ReturnType<typeof settleHumanMeasures<IAutoMovieHumanParameters>> {
-  return settleHumanMeasures(person, HUMAN_MEASURE_LAWS, predictHumanMeasures);
+  return settleHumanMeasures(person, humanMeasureLaws(), predictHumanMeasures);
 }
 
 function refusals(person: IAutoMovieHumanParameters): string[] {
-  return HUMAN_MEASURE_LAWS.flatMap(({ judge }): string | string[] => judge(person) ?? []);
+  return humanMeasureLaws().flatMap(({ judge }): string | string[] => judge(person) ?? []);
 }
+
+test("the laws judge another person anew and the first one as before", (): void => {
+  const sound: IAutoMovieHumanParameters = structuredClone(HUMAN_TEST_PEOPLE.averageMan.params);
+  const broken: IAutoMovieHumanParameters = structuredClone(sound);
+  broken.extremities!.hands!.left.palmLength = broken.extremities!.hands!.left.handLength + 4;
+  const laws = humanMeasureLaws();
+  const told = (person: IAutoMovieHumanParameters): number =>
+    laws.filter(({ judge }): boolean => judge(person) !== null).length;
+  assert.deepEqual([sound, broken, sound].map(told), [0, 1, 0]);
+});
 
 function paths(findings: readonly IAutoMovieHumanError[]): string[] {
   return findings.map(({ path }): string => path);
