@@ -6,6 +6,7 @@ import { requireGeometryValue } from "../test/engine/geometry/requireGeometryVal
 
 import { solidFootOf } from "./solidFootOf";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /* A cylinder of radius 2 about z: u is height on the domain, v the phase. */
 const cylinder = (domain: [number, number]): IAutoMovieSolidSurface => ({
@@ -45,6 +46,47 @@ describe("solidFootOf", () => {
     assert.equal(requireGeometryValue(solidFootOf(cylinder([-1, 1]), [5, 0, 3], [0, 0], 1e-12)), null);
     const pinched: IAutoMovieSolidSurface = { ...cylinder([-10, 10]), jet: (u: number): ReturnType<IAutoMovieSolidSurface["jet"]> => ({ success: true, value: { p: [0, 0, u], u: [0, 0, 1], v: [0, 0, 0], uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0] } }) };
     assert.equal(requireGeometryValue(solidFootOf(pinched, [1, 0, 0], [0, 0], 1e-12)), null);
+  });
+
+  test("requires both tangent directions even at an exact landmark", (): void => {
+    const small: number = Number.MIN_VALUE;
+    const large: number = Number.MAX_VALUE;
+    for (const swapped of [false, true]) {
+      for (const [tangent, accepted] of [
+        [[small, 0, 0], true],
+        [[-large, 0, 0], true],
+        [[3, 4, 0], true],
+        [[0, 0, 0], false],
+        [[large, large, 0], false],
+      ] satisfies [AutoMovieVector3Tuple, boolean][]) {
+        const other: AutoMovieVector3Tuple = [0, 0, 1];
+        const u: AutoMovieVector3Tuple = swapped ? other : tangent;
+        const v: AutoMovieVector3Tuple = swapped ? tangent : other;
+        let calls: number = 0;
+        const plane: IAutoMovieSolidSurface = {
+          name: "plane",
+          orientation: 1,
+          jet(s, t) {
+            ++calls;
+            return {
+              success: true,
+              value: {
+                p: [s * u[0] + t * v[0], s * u[1] + t * v[1], s * u[2] + t * v[2]],
+                u, v, uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0],
+              },
+            };
+          },
+        };
+        const foot = requireGeometryValue(solidFootOf(plane, [0, 0, 0], [0, 0], 0));
+        assert.equal(calls, 1);
+        if (accepted) {
+          assert.ok(foot !== null);
+          assert.equal(foot.distance, 0);
+          assert.equal(foot.u, 0);
+          assert.equal(foot.v, 0);
+        } else assert.equal(foot, null);
+      }
+    }
   });
 
   test("retains the original refusal from the owned surface jet", () => {
