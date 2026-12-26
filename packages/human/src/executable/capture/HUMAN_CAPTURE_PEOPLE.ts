@@ -14,7 +14,7 @@ export const HUMAN_CAPTURE_PEOPLE: Readonly<Record<string, IHumanCapturePerson>>
     shape: "f1", adult: true,
     parameters: { ...F1_PARAMETERS, pigmentation: F_FINISHED_PARAMETERS.pigmentation, appearance: F_FINISHED_PARAMETERS.appearance },
   },
-  "f-average": { shape: "f-average", parameters: F_AVERAGE_PARAMETERS, adult: true },
-  "f-finished": { shape: "f-average", parameters: F_FINISHED_PARAMETERS, adult: true },
-  "m-average": { shape: "m-average", parameters: M_AVERAGE_PARAMETERS, adult: true },
+  "f-average": { shape: "f-average", parameters: F_AVERAGE_PARAMETERS },
+  "f-finished": { shape: "f-average", parameters: F_FINISHED_PARAMETERS },
+  "m-average": { shape: "m-average", parameters: M_AVERAGE_PARAMETERS },
 };

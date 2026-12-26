@@ -1,8 +1,6 @@
-import type { IAutoMovieModel } from "@automovie/interface";
 import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
 
 import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
-import { buildExplicitModelScene } from "./buildExplicitModelScene";
 import { HUMAN_CAPTURE_PEOPLE } from "./capture/HUMAN_CAPTURE_PEOPLE";
 import { type HumanCaptureMatrixName, HUMAN_CAPTURE_POSES } from "./capture/HUMAN_CAPTURE_POSES";
 import type { IHumanCapturePerson } from "./capture/IHumanCapturePerson";
@@ -57,9 +55,6 @@ import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject
  * and a spoken phrase (#5092). `hair-matrix` compares scalp coverage, tints
  * and brows on the same head. `lash-matrix` measures each drawn lash on the
  * posed lids through blinking, gaze and a turned head.
- *
- * `model` adds a `model` subject that draws an explicit mesh in the figure
- * frame on the same stage, for a comparison under one fixed view.
  */
 export function subjects(props?: unknown): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
@@ -85,16 +80,9 @@ export function subjects(props?: unknown): Readonly<
       "human.shape": { shape: "human.shape", parameters: bareHumanParameters(parameters) },
     }, survey);
   }
-  const { model } = (props ?? {}) as { model?: IAutoMovieModel };
   const people: Record<string, IAutoMovieRenderDrawSubject> =
     commission(HUMAN_CAPTURE_PEOPLE, survey);
-  return {
-    ...people,
-    "style-outfit": people["f-finished@style-outfit"]!,
-    ...(model === undefined
-      ? {}
-      : { model: { create: async () => buildExplicitModelScene(model) } }),
-  };
+  return { ...people, "style-outfit": people["f-finished@style-outfit"]! };
 }
 
 /** Every matrix each person's skin can be drawn in. */
