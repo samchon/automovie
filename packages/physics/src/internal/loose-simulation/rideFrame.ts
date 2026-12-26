@@ -1,0 +1,438 @@
+import {
+  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryQuaternion as Quaternion,
+  AutoMovieGeometryVector3 as Vector,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IFlightWay } from "../free-flight/IFlightWay";
+import { STATE } from "../free-flight/STATE";
+import { cutWay } from "../free-flight/cutWay";
+import { rideSolid } from "../free-flight/rideSolid";
+import { prepareSupportRegion } from "../support-region/prepareSupportRegion";
+import type { ILooseCase } from "./ILooseCase";
+import type { ILooseFrame } from "./ILooseFrame";
+import type { ILooseHit } from "./ILooseHit";
+import type { ILooseLoad } from "./ILooseLoad";
+import type { ILooseNear } from "./ILooseNear";
+import type { ILooseSpan } from "./ILooseSpan";
+import type { ILooseState } from "./ILooseState";
+import type { ILooseStep } from "./ILooseStep";
+import { SETTLED } from "./SETTLED";
+import { WAY_SHARE } from "./WAY_SHARE";
+import { countWayWork } from "./countWayWork";
+import { isSoft } from "./isSoft";
+import { listNearPairs } from "./listNearPairs";
+import { readMomenta } from "./readMomenta";
+import { readMomentum } from "./readMomentum";
+import { readMover } from "./readMover";
+import { readRigidFrame } from "./readRigidFrame";
+import { readSpeed } from "./readSpeed";
+import { sampleState } from "./sampleState";
+import { shareLoad } from "./shareLoad";
+import { standsWithin } from "./standsWithin";
+import { tellGuesses } from "./tellGuesses";
+
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
+/**
+ * Carry free bodies along with what bears them, as long as it can.
+ *
+ * A body that moves as its carrier does stays at its place there while the touch gives every force
+ * that the movement of the carrier asks for. Then its movement is that of the carrier, where small
+ * steps would shake it by the give of the touch.
+ *
+ * The force and the moment follow from the momentum that the body gains. Each touch gives a force
+ * within its friction cone, and all of them together have to give both at the begin and at the end of
+ * every piece. On a carrier that does not turn the force changes evenly within a piece, and what the
+ * touches can give has no gaps, so both ends prove the whole piece. A carrier that turns is cut as
+ * finely as its cubics are.
+ *
+ * This is the law of Newton and Euler for the wanted movement, whose force and moment have to lie among
+ * those that the touches can give by the friction of Coulomb.
+ *
+ * @param from The state at the begin.
+ * @param budget Operations that are left. They are counted down.
+ * @returns `null` when a body moves otherwise than what it touches, touches more than one part, is near
+ *   something with another movement, or would slide, tip or lift off. Then the stretch is flown or stepped.
+ * @reference Hirukawa, Hattori, Harada, Kajita, Kaneko, Kanehiro, Fujiwara and Morisawa, A universal
+ *   stability criterion of the foot contact of legged robots, ICRA 2006: a touch lasts while the wrench of
+ *   weight and inertia lies in the cone of the wrenches that the contacts give.
+ */
+export function rideFrame(
+  one: ILooseCase,
+  span: ILooseSpan,
+  from: ILooseState,
+  start: number,
+  end: number,
+  budget: { left: number },
+): ILooseFrame | null {
+  const { masses, rigids, joints, solids, movers, carriers, distance, angle } = one;
+  if (
+    rigids.length === 0 ||
+    masses.length > 0 ||
+    joints.some(({ off }) => off === null) ||
+    span.system.holds.some((node) => node >= 0) ||
+    (start === span.start && span.pushes.length > 0) ||
+    span.outside.some((outside) => outside !== null) ||
+    rigids.some(({ shape }) => !shape.stands(start, end))
+  )
+    return null;
+
+  const leads: readonly Float64Array[] = movers.map((mover) =>
+    readMover(mover, null, start, "right"),
+  );
+  /** Whether a rigid body already moves as a mover does, up to a way that counts as none in this time. */
+  function follows(rigid: number, mover: number): boolean {
+    const own: Float64Array = from.rigids.subarray(STATE * rigid, STATE * (rigid + 1));
+    const to: readonly number[] = readSpeed(leads[mover], own);
+    const [goes, turns]: readonly number[] = [
+      [own[7] - to[0], own[8] - to[1], own[9] - to[2]],
+      [own[10] - leads[mover][15], own[11] - leads[mover][16], own[12] - leads[mover][17]],
+    ].map(([x, y, z]) => Math.sqrt(x * x + y * y + z * z));
+    return (goes + rigids[rigid].reach * turns) * (end - start) <= SETTLED * distance;
+  }
+  if (rigids.some((_, rigid) => !movers.some((_, mover) => follows(rigid, mover)))) return null;
+
+  const { meets } = listNearPairs(
+    one,
+    span,
+    from,
+    solids.map(({ rigid, shift }, solid) =>
+      (rigid < 0 ? leads[carriers[solid]] : readRigidFrame(one, from.rigids, rigid, start, shift))),
+    start,
+    end - start,
+  );
+  const near: readonly ILooseNear[] = meets.filter(
+    ({ meet: { rule } }) => rule.kind !== "passes" || rule.resists > 0,
+  );
+  const cost: number = countWayWork(span.meets.length, rigids.length, near.length);
+  if (budget.left < cost) return null;
+  const seats: readonly (ISeat | null)[] = rigids.map((_, rigid) => {
+    const own: readonly ITouch[] = near.flatMap(({ meet, contacts }) => {
+      const kept = contacts.filter(({ depth }) => depth >= -SETTLED * distance);
+      return kept.length > 0 && (solids[meet.a].rigid === rigid || solids[meet.b].rigid === rigid)
+        ? [{ meet, contacts: kept }]
+        : [];
+    });
+    if (own.length === 0) return null;
+    const [{ meet: first }] = own;
+    const mover: number = carriers[first.b];
+    // Which part bears how much of the load is open as soon as several of them touch the body.
+    return mover >= 0 && follows(rigid, mover) && own.every(({ meet: { a, b, rule } }) =>
+      rule.kind === "meets" && !isSoft(rule) && rule.still !== 0 && rule.still === first.rule.still &&
+      rule.statement === first.rule.statement && carriers[b] === mover && !from.loosed.has(a * solids.length + b) &&
+      solids[a].rigid === rigid && solids[a].part.link === solids[first.a].part.link)
+      ? { mover, touches: own }
+      : null;
+  });
+  const laid: readonly ISeat[] = seats.flatMap((seat) => (seat ? [seat] : []));
+  if (laid.length < rigids.length) return null;
+  const still: readonly boolean[] = movers.map(({ move }) => standsWithin(move, start, end));
+  function moverOf(solid: number): number {
+    return solids[solid].rigid < 0 ? carriers[solid] : laid[solids[solid].rigid].mover;
+  }
+  // What goes along with the body keeps its distance.
+  if (
+    near.some(({ meet: { a, b } }) => {
+      const [first, second]: readonly number[] = [moverOf(a), moverOf(b)];
+      return first !== second && !(still[first] && still[second]);
+    })
+  )
+    return null;
+
+  const ways: readonly IFlightWay[] = laid.map(({ mover }, rigid) =>
+    keepPose(one, mover, from.rigids.slice(STATE * rigid, STATE * (rigid + 1)), start, end),
+  );
+  const marks: readonly number[] = [
+    ...new Set(ways.flatMap((way, rigid) =>
+      cutWay(rigids[rigid].shape, way, WAY_SHARE * distance, WAY_SHARE * angle),
+    )),
+  ].sort((a, b) => a - b);
+  const pieces: (readonly IBorne[])[] = [];
+  const readers = laid.map(({ touches }, rigid) =>
+    bearRide(one, rigid, touches, ways[rigid]),
+  );
+  for (let piece: number = 1; piece < marks.length; ++piece) {
+    const borne: readonly (IBorne | null)[] = readers.map((read) =>
+      read(marks[piece - 1], marks[piece]),
+    );
+    const all: readonly IBorne[] = borne.flatMap((own) => (own ? [own] : []));
+    if (all.length < rigids.length) return null;
+    pieces.push(all);
+  }
+  budget.left -= cost;
+
+  const steps: readonly ILooseStep[] = pieces.map((borne, piece): ILooseStep => {
+    const second: number = marks[piece + 1];
+    const now: Float64Array = new Float64Array(from.rigids.length);
+    for (const [rigid, { state }] of borne.entries()) now.set(state, STATE * rigid);
+    const momenta: Float64Array = readMomenta(rigids, now, second);
+    return {
+      second,
+      length: second - marks[piece],
+      state: {
+        ...from,
+        rigids: now,
+        rigidsBefore: now,
+        momenta,
+        momentaBefore: momenta,
+        step: 0,
+        jumped: false,
+      },
+      touches: [],
+      laps: [],
+      unlapped: [],
+      hits: borne.flatMap(({ hits }) => hits),
+      strikes: [],
+      loads: borne.flatMap(({ loads }) => loads),
+      pushes: [],
+      left: 0,
+      way: 0,
+      missed: 0,
+      depth: 0,
+      parted: [],
+      dropped: [],
+      snapped: [],
+      loosened: [],
+      freed: [],
+    };
+  });
+  for (const step of steps) tellGuesses(one, step);
+  return {
+    start,
+    end,
+    count: steps.length,
+    steps,
+    cases: steps.map(() => one),
+    cuts: [],
+    growth: null,
+    one,
+    span,
+    // What overlapped at the begin goes along as deep as it was.
+    depth: from.spots.reduce((most, { sunk }) => Math.max(most, sunk), 0),
+    fault: null,
+    state: steps[steps.length - 1].state,
+    states: [
+      sampleState(one, from, start, "right"),
+      ...steps.map(({ state, second }) => sampleState(one, state, second, "left")),
+    ],
+  };
+}
+
+/** Points of one pair of solids that touch. */
+type ITouch = Pick<ILooseNear, "meet" | "contacts">;
+
+/** Where a rigid body stays. */
+interface ISeat {
+  readonly mover: number;
+  readonly touches: readonly ITouch[];
+}
+
+/** What bears a body in one piece of time. */
+interface IBorne {
+  /** Its thirteen numbers at the end. */
+  readonly state: Float64Array;
+  readonly hits: readonly ILooseHit[];
+  readonly loads: readonly ILooseLoad[];
+}
+
+/**
+ * Give the movement of a body that stays at one place of a mover.
+ *
+ * What the mover keeps is kept bit by bit, so that no rounding of a frame looks like a movement.
+ */
+function keepPose(
+  { movers }: ILooseCase,
+  mover: number,
+  own: Float64Array,
+  start: number,
+  end: number,
+): IFlightWay {
+  const { move } = movers[mover];
+  const way: IFlightWay = rideSolid(move, own, start, end);
+  const turns: boolean = !standsWithin(move.attitude, start, end);
+  const goes: boolean = turns || !standsWithin(move.place, start, end);
+  return {
+    ...way,
+    // Without a turn the pieces of the mover are cubics of the body as well.
+    step: turns ? way.step : Infinity,
+    read: (second, out): void => {
+      way.read(second, out);
+      if (!turns) out.set(own.subarray(3, 7), 3);
+      if (!goes) out.set(own.subarray(0, 3), 0);
+    },
+  };
+}
+
+/**
+ * Prepare a reader of what the touches of a body give it between two seconds of its ride.
+ *
+ * The points stay where they are on the body, so all is told in the axes that it has at the begin,
+ * turned until the first force points along y.
+ *
+ * @returns A reader that gives `null` where they cannot give it.
+ */
+function bearRide(
+  one: ILooseCase,
+  rigid: number,
+  touches: readonly ITouch[],
+  way: IFlightWay,
+): (start: number, end: number) => IBorne | null {
+  const { rigids, distance, props: { gravity } } = one;
+  const { mass } = rigids[rigid];
+  function read(second: number): Float64Array {
+    const out: Float64Array = new Float64Array(STATE);
+    way.read(second, out);
+    return out;
+  }
+  /** What the touches have to give at the begin, at the end and in the mean of a piece, from the momentum at three seconds. */
+  function ask(start: number, end: number, last: Float64Array): readonly IWrench[] {
+    const seconds: number = end - start;
+    const middle: number = (start + end) / 2;
+    const rows: readonly (readonly number[])[] = [
+      [start, read(start)] as const, [middle, read(middle)] as const, [end, last] as const,
+    ].map(([second, state]) => [
+      ...state.subarray(7, 10).map((value) => mass * value),
+      ...readMomentum(rigids[rigid], state, second).values,
+    ]);
+    return [[-3, 4, -1], [1, -4, 3], [-1, 0, 1]].map((shares) => {
+      const [x, y, z, u, v, w]: readonly number[] = rows[0].map(
+        (_, k) => shares.reduce((sum, share, row) => sum + share * rows[row][k], 0) / seconds,
+      );
+      return {
+        force: { x: x - mass * gravity.x, y: y - mass * gravity.y, z: z - mass * gravity.z },
+        moment: { x: u, y: v, z: w },
+      };
+    });
+  }
+
+  const begun: Float64Array = read(way.start);
+  const centre: IAutoMovieVector3 = { x: begun[0], y: begun[1], z: begun[2] };
+  const back: IAutoMovieQuaternion = Quaternion.inverse(turnOf(begun));
+  const list = touches.flatMap(({ contacts, meet: { rule } }) =>
+    contacts.map(({ place: [x, y, z], normal: [u, v, w] }) => ({
+      point: Vector.subtract({ x, y, z }, centre),
+      normal: { x: -u, y: -v, z: -w },
+      friction: rule.friction,
+      pull: 0,
+    })),
+  );
+  const stop: number = way.knots[0] ?? way.end;
+  const upright: IAutoMovieQuaternion = Math3.rotationBetween(ask(way.start, stop, read(stop))[0].force, UP);
+  const contacts = list.map((contact) => ({
+    ...contact,
+    point: Quaternion.rotateVector(upright, contact.point),
+    normal: Quaternion.rotateVector(upright, contact.normal),
+  }));
+  const middle: IAutoMovieVector3 = Vector.scale(
+    contacts.reduce((sum, { point }) => Vector.add(sum, point), { x: 0, y: 0, z: 0 }),
+    1 / contacts.length,
+  );
+  const facing: IAutoMovieVector3 = contacts.reduce(
+    (sum, { normal }) => Vector.add(sum, normal),
+    { x: 0, y: 0, z: 0 },
+  );
+  const region = prepareSupportRegion({ contacts, tolerance: distance });
+
+  return (start, end) => {
+    const state: Float64Array = read(end);
+    const [first, last, mean] = ask(start, end, state).map(({ force, moment }, at): ILine => {
+      const turn: IAutoMovieQuaternion = Quaternion.multiply(
+        upright,
+        Quaternion.inverse(Quaternion.multiply(turnOf(at === 0 ? read(start) : state), back)),
+      );
+      return lineOf(turn, Quaternion.rotateVector(turn, force), Quaternion.rotateVector(turn, moment));
+    });
+    for (const { force, point, twist } of [first, last]) {
+      if (force.y <= 0) return null;
+      const room = region(force, twist);
+      if (
+        !room.success ||
+        room.edges.some(({ normal, offset }) => Vector.dot(normal, point) > offset + SETTLED * distance)
+      )
+        return null;
+    }
+    const { force, twist, turn } = mean;
+    const away: IAutoMovieQuaternion = Quaternion.inverse(turn);
+    const square: number = Vector.dot(force, force);
+    // The force acts where its line meets the surface of the touch. Points that face each other have no
+    // common surface, and the nearest place to all of them stands for it.
+    const across: IAutoMovieVector3 = Vector.dot(force, facing) > 0 ? facing : force;
+    const spot: IAutoMovieVector3 = Quaternion.rotateVector(away, Vector.addScaled(
+      mean.point,
+      force,
+      Vector.dot(Vector.subtract(middle, mean.point), across) / Vector.dot(force, across),
+    ));
+    const place: readonly [number, number, number] = [state[0] + spot.x, state[1] + spot.y, state[2] + spot.z];
+    const push: IAutoMovieVector3 = Quaternion.rotateVector(away, force);
+    const spin: IAutoMovieVector3 = Vector.scale(push, twist / Math.sqrt(square));
+    const share: number = 1 / touches.length;
+    return {
+      state,
+      // All pairs belong to the same two parts, for which only their sum counts.
+      hits: touches.map(({ meet, contacts: [{ id, normal }] }): ILooseHit => {
+        const { x, y, z } = Quaternion.rotateVector(
+          Quaternion.multiply(away, upright),
+          { x: normal[0], y: normal[1], z: normal[2] },
+        );
+        return {
+          meet,
+          depth: 0,
+          sinks: 0,
+          first: 0,
+          force: [share * push.x, share * push.y, share * push.z],
+          place,
+          normal: [x, y, z],
+          approach: [0, 0, 0],
+          spot: { a: meet.a, b: meet.b, id, kind: "touches", slip: [0, 0, 0], foot: [0, 0, 0], sunk: 0, slides: false },
+          strikes: false,
+          turns: false,
+        };
+      }),
+      loads: shareLoad(one, touches[0].meet, {
+        force: [push.x, push.y, push.z],
+        moment: [spin.x, spin.y, spin.z],
+        point: place,
+      }),
+    };
+  };
+}
+
+/** What the touches have to give, newtons and newton metres about the centre of mass. */
+interface IWrench {
+  readonly force: IAutoMovieVector3;
+  readonly moment: IAutoMovieVector3;
+}
+
+/** The same as one force along a line and a twist about that line. */
+interface ILine {
+  /** From the world into the axes in which the touches stand. */
+  readonly turn: IAutoMovieQuaternion;
+  readonly force: IAutoMovieVector3;
+
+  /** A place of the line, from the centre of mass. */
+  readonly point: IAutoMovieVector3;
+  readonly twist: number;
+}
+
+function lineOf(
+  turn: IAutoMovieQuaternion,
+  force: IAutoMovieVector3,
+  moment: IAutoMovieVector3,
+): ILine {
+  const square: number = Vector.dot(force, force) || 1;
+  return {
+    turn,
+    force,
+    point: Vector.scale(Vector.cross(force, moment), 1 / square),
+    twist: Vector.dot(force, moment) / Math.sqrt(square),
+  };
+}
+
+function turnOf([, , , x, y, z, w]: Float64Array): IAutoMovieQuaternion {
+  return { x, y, z, w };
+}

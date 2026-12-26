@@ -19,6 +19,7 @@ import { openLines } from "./openLines";
 import { prepareSpan } from "./prepareSpan";
 import { readMomenta } from "./readMomenta";
 import { restoreLengths } from "./restoreLengths";
+import { rideFrame } from "./rideFrame";
 import { sampleState } from "./sampleState";
 import { standFrame } from "./standFrame";
 import { stepFrame } from "./stepFrame";
@@ -35,6 +36,7 @@ import { watchRest } from "./watchRest";
  * something that is known changes. It rests when it has stayed for a while.
  *
  * Bodies that are alone in the air are not stepped either. They go by their flight until something is near.
+ * What lies on something that leads goes along with it, as long as the touch can give the forces of that.
  *
  * When the operations are used up, everything stands from there on.
  *
@@ -141,7 +143,7 @@ export function runLoose(
       const own: Float64Array = state.lengths;
       const wide: Float64Array = fitReach(one, span, state, [from, to]);
       const laid: ILooseState = { ...state, lengths: wide };
-      const read: ILooseFrame | null = (rests ? null : flyFrame(one, span, laid, from, to, budget)) ??
+      const read: ILooseFrame | null = (rests ? null : rideFrame(one, span, laid, from, to, budget) ?? flyFrame(one, span, laid, from, to, budget)) ??
         stepFrame(one, span, laid, from, to, false, budget, known);
       if (!read) {
         ended = true;

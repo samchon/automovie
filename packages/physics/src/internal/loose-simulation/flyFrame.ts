@@ -11,6 +11,8 @@ import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
+import { WAY_SHARE } from "./WAY_SHARE";
+import { countWayWork } from "./countWayWork";
 import { listNearPairs } from "./listNearPairs";
 import { readMomenta } from "./readMomenta";
 import { readMover } from "./readMover";
@@ -18,9 +20,6 @@ import { readRigidFrame } from "./readRigidFrame";
 import { sampleState } from "./sampleState";
 import { tellInside } from "./tellInside";
 import { turnsEvenly } from "./turnsEvenly";
-
-/** Share of the tolerance by which a cubic through two states that follow each other may miss the flight. */
-const SHARE: number = 1 / 20;
 
 /**
  * Move free bodies through a stretch in which nothing is near them, each by its flight.
@@ -58,7 +57,8 @@ export function flyFrame(
   )
     return null;
   if (start === span.start && span.pushes.length > 0) return null;
-  if (budget.left < WORK * rigids.length) return null;
+  const cost: number = countWayWork(span.meets.length, rigids.length, 0);
+  if (budget.left < cost) return null;
   const frames: readonly Float64Array[] = solids.map((
     { rigid, shift },
     solid,
@@ -82,7 +82,7 @@ export function flyFrame(
     );
     ways.push(flown);
     for (const way of flown)
-      for (const second of cutWay(shape, way, SHARE * distance, SHARE * angle))
+      for (const second of cutWay(shape, way, WAY_SHARE * distance, WAY_SHARE * angle))
         if (second > start && second < end) seconds.add(second);
   }
   const dt: number = end - start;
@@ -150,7 +150,7 @@ export function flyFrame(
       loosed: new Set(),
     });
   }
-  budget.left -= WORK * rigids.length;
+  budget.left -= cost;
   const steps: readonly ILooseStep[] = states.map((state, at) => ({
     second: marks[at],
     length: marks[at] - (at === 0 ? start : marks[at - 1]),
@@ -192,6 +192,3 @@ export function flyFrame(
     ],
   };
 }
-
-/** Operations for one body in a frame, as they are counted for the rounds of a step. */
-const WORK: number = 2_000;
