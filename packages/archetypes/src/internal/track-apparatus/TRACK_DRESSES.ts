@@ -2,6 +2,7 @@ import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { piecedForm } from "../detail-forms/piecedForm";
+import { roundedBox } from "../detail-forms/roundedBox";
 import { slabForm } from "../detail-forms/slabForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 
@@ -57,7 +58,7 @@ export const TRACK_DRESSES = {
   jumpPit: [[/^board$/, piecedForm(
     // The strip that takes the print of a foot lies beyond the line, toward the sand.
     { dress: A.sheetY, size: [1, 1, 0.92], at: [0, 0, -0.04] },
-    { dress: A.sheetY, size: [1, 0.96, 0.07], at: [0, -0.02, 0.465] },
+    { dress: roundedBox(0.15), size: [1, 0.96, 0.07], at: [0, -0.02, 0.465] },
   )]],
   raceRail: [[/^post$/, A.cappedPost]],
   startingBlock: [

@@ -38,7 +38,9 @@ const ONE_OF_EACH: readonly (readonly [
   ["hurdle", (options) => Hurdle.create({ ...SPORT_INPUTS.hurdle, kind: "men110", ...options }, 1), "leftFoot", 0.001],
   ["jump pit", (options) => JumpPit.create({ ...SPORT_INPUTS.jumpPit, kind: "longJump", ...options }, 1), "board", 0.001],
   ["padel court", (options) => PadelCourt.create({ ...SPORT_INPUTS.padelCourt, ...options }, 1), "farRightCornerPost", 0.001],
-  ["pool edge", (options) => PoolEdge.create({ ...SPORT_INPUTS.poolEdge, ...options }, 1), "top", 0.01],
+  ["pool edge", (options) => PoolEdge.create({
+    ...SPORT_INPUTS.poolEdge, platform: true, gripHeight: 0.35, grip: 0.03, handRoom: 0.07, ...options,
+  }, 1), "top", 0.01],
   ["putting green", (options) => PuttingGreen.create({ ...SPORT_INPUTS.puttingGreen, ...options }, 4), "cupBottom", 0.001],
   ["squash court", (options) => SquashCourt.create({ ...SPORT_INPUTS.squashCourt, ...options }, 1), "tin", 0.001],
   ["starting block", (options) => StartingBlock.create({ ...SPORT_INPUTS.startingBlock, ...options }, 1), "rail", 0.001],

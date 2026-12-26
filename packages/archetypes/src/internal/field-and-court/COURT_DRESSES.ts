@@ -2,6 +2,7 @@ import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { piecedForm } from "../detail-forms/piecedForm";
+import { roundedBox } from "../detail-forms/roundedBox";
 import { turnedForm } from "../detail-forms/turnedForm";
 
 const { bar, rimmedDisc } = ROUND_DRESSES;
@@ -34,5 +35,5 @@ export const COURT_DRESSES = {
   puttingGreen: [[/^cupBottom$/, rimmedDisc]],
   tennisNet: [[/^post-/, A.tubeY], [/^cord-/, bar]],
   volleyballNet: [[/^post-/, A.cappedPost]],
-  waterPoloGoal: [[/^post-/, A.tubeY], [/^crossbar$/, A.tubeX], [/^float-/, A.matZ]],
+  waterPoloGoal: [[/^post-/, A.tubeY], [/^crossbar$/, A.tubeX], [/^float-/, roundedBox(0.3)]],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;
