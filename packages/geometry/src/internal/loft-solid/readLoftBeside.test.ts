@@ -1,0 +1,80 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test, vi } from "vitest";
+
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import type { ILoftBeside } from "./ILoftBeside";
+import type { ILoftComposition } from "./ILoftComposition";
+import { prepareLoftSolid } from "./prepareLoftSolid";
+import { readLoftBeside } from "./readLoftBeside";
+
+/** Searches that go down from the root of a hierarchy. */
+const ROOTS: { count: number } = vi.hoisted(() => ({ count: 0 }));
+vi.mock(import("./searchLoftSubtree"), async (load) => {
+  const { searchLoftSubtree } = await load();
+  return {
+    searchLoftSubtree: (...args: Parameters<typeof searchLoftSubtree>): number => {
+      if (args[1] === 0) ++ROOTS.count;
+      return searchLoftSubtree(...args);
+    },
+  };
+});
+
+const { cos, sin } = AutoMovieGeometryMath;
+const RADIUS: number = 10;
+const CELL: number = 0.8;
+
+/** A ball about a place on the x axis. */
+const ball = (x: number): ILoftComposition.IPart => ({
+  type: "part", name: `${x}`, frame: null, root: 0,
+  solid: prepareLoftSolid({
+    detail: CELL, start: [x, -RADIUS, 0], end: [x, RADIUS, 0],
+    rows: [1, 2, 3, 4, 5, 6, 7].map((i) => Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
+      const wide: number = RADIUS * sin(Math.PI * i / 8);
+      return [x + wide * cos(Math.PI * j / 8), -RADIUS * cos(Math.PI * i / 8), wide * sin(Math.PI * j / 8)];
+    })),
+  }),
+});
+
+const OPEN: ILoftBeside = { far: 2, cell: CELL, width: 0, fold: 0 };
+
+test("a ball reads the skin of another one near their crossing, and searches no whole ball for it", () => {
+  const [part, other]: ILoftComposition.IPart[] = [ball(0), ball(13)];
+  ROOTS.count = 0;
+  const { others, depth } = readLoftBeside({
+    part: part!, joins: [{ part: other!, cell: CELL, width: 2, cuts: [] }], cutters: [], open: OPEN,
+  });
+  const { positions } = part!.solid;
+  let near: number = 0;
+  for (const [v, { far }] of others.entries()) {
+    const [x, y, z] = positions.slice(3 * v, 3 * v + 3) as unknown as AutoMovieVector3Tuple;
+    const expected: number = Math.sqrt((x - 13) * (x - 13) + y * y + z * z) - RADIUS;
+    // A cubic through sixteen points leaves a circle by less than a thousandth of its radius.
+    if (Math.abs(expected) < 1.95) {
+      ++near;
+      assert.ok(Math.abs(far - expected) < 0.03, `${far} instead of ${expected}`);
+    } else if (expected > 2.05) assert.equal(far, OPEN.far);
+    else if (expected < -2.05) assert.equal(far, -Infinity);
+  }
+  assert.ok(near > 50);
+  assert.ok(ROOTS.count <= near / 10, `${ROOTS.count} searches from the root for ${near} vertices`);
+  // The depth of a vertex is measured only when somebody asks for more than is known of it.
+  const deep: number = others.findIndex(({ far }) => far === -Infinity);
+  assert.equal(depth(deep, 1), Infinity);
+  const [x, y, z] = positions.slice(3 * deep, 3 * deep + 3) as unknown as AutoMovieVector3Tuple;
+  assert.ok(Math.abs(depth(deep, 100) - (RADIUS - Math.sqrt((x - 13) * (x - 13) + y * y + z * z))) < 0.03);
+});
+
+test("of two balls that hold a vertex the deeper one is read, whichever comes first", () => {
+  // At the end of the ball on the x axis one skin stands 0.5 ahead and the other one 1.5.
+  const [part, shallow, deeper]: ILoftComposition.IPart[] = [ball(0), ball(19.5), ball(18.5)];
+  const joins = [shallow!, deeper!].map((one) => ({ part: one, cell: CELL, width: 0, cuts: [] }));
+  const { positions } = part!.solid;
+  let last: number = 0;
+  for (let v: number = 0; v < positions.length / 3; ++v) if (positions[3 * v]! > positions[3 * last]!) last = v;
+  for (const order of [joins, [...joins].reverse()]) {
+    const { others, depth } = readLoftBeside({ part: part!, joins: order, cutters: [], open: OPEN });
+    assert.ok(others[last]!.far < -0.8);
+    assert.ok(Math.abs(depth(last, 100) - 1.5) < 0.03, `${depth(last, 100)}`);
+  }
+});
