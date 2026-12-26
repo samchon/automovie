@@ -11,12 +11,13 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 /**
  * One person, `a`, stands at the origin, faces +Z and does something.
  *
+ * @param seconds How long it lasts. `null`, until the last moment that its statements name.
  * @param stands What bears the person. Both feet stay where they are when it is absent.
  * @param beside Further bodies. The argument is whoever the case does not name.
  */
 export function standingCase(
   name: string,
-  seconds: number,
+  seconds: number | null,
   does: () => readonly IAutoMovieStagingStatement[],
   stands: () => readonly IAutoMovieStagingStatement[] = () => [standsStill("a", here())],
   beside: (person: IStagedCase.PersonName) => readonly IPlacedModel[] = () => [],
@@ -27,7 +28,7 @@ export function standingCase(
       const placed: IPlacedModel = placePerson({ id: "a", person, at: ORIGIN });
       const others: readonly IPlacedModel[] = beside(person);
       return {
-        seconds, bodies: [GROUND, placed.body, ...others.map(({ body }) => body)], declarations: [placed.declaration, ...others.map(({ declaration }) => declaration)],
+        ...(seconds === null ? {} : { seconds }), bodies: [GROUND, placed.body, ...others.map(({ body }) => body)], declarations: [placed.declaration, ...others.map(({ declaration }) => declaration)],
         statements: [...stands(), ...does()],
       };
     },

@@ -32,7 +32,7 @@ const timesOf = (
   sign: AutoMovieMotionSign.Name | AutoMovieMotionSign.ISign,
   override: Partial<AutoMovieMotionSign.ISign.ITimes> = {},
 ): AutoMovieMotionSign.IResolvedTimes => ({
-  count: 0, cycle: 0.5, keep: 1, back: 0.5,
+  passes: 0, cycle: 0.5, keep: 1, back: 0.5,
   ...(typeof sign === "string" ? SIGNS[sign].times : sign.times),
   ...override,
 });
@@ -118,25 +118,41 @@ describe("Signs by their names", (): void => {
     );
   });
 
-  test("lowers periodic signs (count > 1) into verified goal cycles, keeps interval holds, and synchronizes fractional counts", (): void => {
+  test("a sign that comes back fades by one more authored share each time and is mirrored for a right hand, both as declared factors", (): void => {
+    const shake = AutoMovieMotionSign.give({ id: "shakes", from: STAGE_START, body: "a", side: "right", sign: "shake", times: timesOf("shake") });
+    const plays = findStatement(shake, "way", "shows", "way", "plays");
+    assert.ok(plays.type === "keys");
+    const turns = plays.keys.map(({ values }) => values.find(({ of }) => of === "head")?.value);
+    assert.deepEqual(turns, [
+      0,
+      { type: "sum", terms: [{ value: 10, factor: [-1] }] },
+      { type: "sum", terms: [{ value: -10, factor: [-1] }] },
+      { type: "sum", terms: [{ value: 10, factor: [0.8, -1] }] },
+      { type: "sum", terms: [{ value: -10, factor: [0.8, -1] }] },
+      { type: "sum", terms: [{ value: 10, factor: [0.8, 0.8, -1] }] },
+      0,
+    ]);
+  });
+
+  test("a sign that ends far leaves after its passes and half a cycle, which stay a declared sum", (): void => {
+    const cut = AutoMovieMotionSign.give({ id: "cuts", from: STAGE_START, body: "a", side: "right", sign: "cutTake", times: timesOf("cutTake") });
+    const leaves = findStatement(cut, "leaves");
+    assert.ok(leaves.type === "instant");
+    const after = leaves.bounds?.[0]?.after;
+    assert.ok(after?.type === "instant");
+    assert.deepEqual(after.offset, { type: "sum", terms: [{ value: 0.54, factor: 2 }, { value: 0.54, factor: 0.5 }] });
+  });
+
+  test("lowers signs that repeat into verified goal cycles and keeps interval holds", (): void => {
     const wave = AutoMovieMotionSign.give({ id: "waves", from: STAGE_START, body: "a", side: "right", sign: "wave", times: timesOf("wave") });
     const waveCycle = findStatement(wave, "way", "sways", "way", "pass");
     assert.ok(waveCycle.type === "cycle");
     assert.deepEqual(waveCycle.until, { type: "passes", count: 3 });
     assert.deepEqual(waveCycle.period, { least: 0.38, most: 0.38 });
-    // Hold after cycles (`!hasHalf && lasts !== 0`) must span the full `[cycleEnd, left]` interval.
+    // A hold after the cycles spans the whole interval from their end until the hand leaves.
     const holdGoal = findStatement(wave, "way", "holds", "way", "places0x0", "way", "arrives");
     assert.ok(holdGoal.type === "goal");
     assert.equal(holdGoal.when.type, "interval");
-
-    // Fractional count `1.8` rounds to 4 half-cycles = 2 full cycles, matching `leaves`.
-    const fractional = AutoMovieMotionSign.give({ id: "frac", from: STAGE_START, body: "a", side: "right", sign: "wave", times: timesOf("wave", { count: 1.8 }) });
-    const fracCycle = findStatement(fractional, "way", "sways", "way", "pass");
-    assert.ok(fracCycle.type === "cycle");
-    assert.deepEqual(fracCycle.until, { type: "passes", count: 2 });
-    const fracWay = findStatement(fractional, "way");
-    assert.ok(fracWay.type === "group");
-    assert.equal(fracWay.statements.some((statement) => statement.id === "tail"), false);
 
     // Oscillating fingers and bends must emit verified `goal`s inside `cycle` (never downgraded to `base`).
     const beckon = AutoMovieMotionSign.give({ id: "beckons", from: STAGE_START, body: "a", side: "right", sign: "beckon", times: timesOf("beckon") });
@@ -150,7 +166,7 @@ describe("Signs by their names", (): void => {
 
     const nodSteady = AutoMovieMotionSign.give({
       id: "nods", from: STAGE_START, body: "a", side: "right", sign: "nod",
-      times: timesOf("nod", { count: 2, keep: 1, lasts: 0, back: 0.3 }), face: { mouthSmileLeft: 0.5, mouthSmileRight: 0.5 },
+      times: timesOf("nod", { passes: 2, keep: 1, lasts: 0, back: 0.3 }), face: { mouthSmileLeft: 0.5, mouthSmileRight: 0.5 },
     });
     const nodCycle = findStatement(nodSteady, "way", "bends", "way", "pass");
     assert.ok(nodCycle.type === "cycle");
@@ -180,7 +196,7 @@ describe("Signs by their names", (): void => {
       statements: [
         AutoMovieMotionSign.give({
           id: "nods", from: STAGE_START, body: "a", side: "right", sign: "nod",
-          times: timesOf("nod", { count: 2, keep: 1, lasts: 0, back: 0.3 }), face: { mouthSmileLeft: 0.5, mouthSmileRight: 0.5 },
+          times: timesOf("nod", { passes: 2, keep: 1, lasts: 0, back: 0.3 }), face: { mouthSmileLeft: 0.5, mouthSmileRight: 0.5 },
         }),
       ],
     });
@@ -199,7 +215,7 @@ describe("Signs by their names", (): void => {
     const fingerOnly: AutoMovieMotionSign.ISign = {
       near: { lead: { fingers: { Index: [10, 10, 10] } } },
       far: { lead: { fingers: { Index: [70, 70, 40] } } },
-      times: { arrives: 0.3, count: 2, cycle: 0.4, lasts: 0.2, back: 0.3 },
+      times: { arrives: 0.3, passes: 2, cycle: 0.4, lasts: 0.2, back: 0.3 },
     };
     const group = AutoMovieMotionSign.give({ id: "taps", from: STAGE_START, body: "a", side: "right", sign: fingerOnly, times: timesOf(fingerOnly) });
     const way = findStatement(group, "way");
@@ -216,7 +232,7 @@ describe("Signs by their names", (): void => {
     const farOnlyFingers: AutoMovieMotionSign.ISign = {
       near: { lead: {} },
       far: { lead: { fingers: { Index: [70, 70, 40] } } },
-      times: { arrives: 0.3, count: 2, cycle: 0.4, lasts: 0, back: 0.3 },
+      times: { arrives: 0.3, passes: 2, cycle: 0.4, lasts: 0, back: 0.3 },
     };
     const group = AutoMovieMotionSign.give({ id: "curls", from: STAGE_START, body: "a", side: "right", sign: farOnlyFingers, times: timesOf(farOnlyFingers) });
     const way = findStatement(group, "way");
@@ -254,7 +270,7 @@ describe("Signs by their names", (): void => {
         id: "says", from: STAGE_START, body: "a", side: "right",
         signs: [
           { sign: "thumbUp", times: timesOf("thumbUp", { arrives: 0.4, lasts: 0.4, back: 0.3 }) },
-          { sign: "nod", times: timesOf("nod", { arrives: 0.3, count: 0, lasts: 0.3, back: 0.3 }) },
+          { sign: "nod", times: timesOf("nod", { arrives: 0.3, passes: 0, lasts: 0.3, back: 0.3 }) },
         ],
       })],
     });

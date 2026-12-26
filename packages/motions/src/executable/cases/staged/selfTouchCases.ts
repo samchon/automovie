@@ -108,7 +108,7 @@ function kiss(name: string, side: AutoMovieBodySide, to: Pick<handAt.IPlace, "ou
 function strokes(): readonly IStagedCase[] {
   return [
     signCase("gesture-chin-stroke", "strokeChin", { side: "left" }), signCase("gesture-temple-rub", "rubTemples"),
-    signCase("gesture-neck-rub-awkward", "rubNeck"), signCase("gesture-neck-rub-stress", "rubNeck", { side: "left", times: { count: 3, cycle: 0.9 }, face: FACES.aching }),
+    signCase("gesture-neck-rub-awkward", "rubNeck"), signCase("gesture-neck-rub-stress", "rubNeck", { side: "left", times: { passes: 3, cycle: 0.9 }, face: FACES.aching }),
   ];
 }
 
