@@ -377,8 +377,11 @@ function heldPosture(
   const ends: Map<number, readonly IAutoMovieResolvedStatement[]> = new Map();
   const shares: Map<IAutoMovieResolvedPart, boolean> = new Map();
   const answers: Map<IAutoMovieResolvedPart, boolean> = new Map();
-  /** Whether a relation that decided a part is over, or another one that holds now reads an unknown of it. */
-  const isShared = (part: IAutoMovieResolvedPart): boolean => {
+  /**
+   * Whether a relation that decided a part is over, or another one that holds now reads an unknown of it.
+   * One that was met behind that solve was met where the part stood, so it leaves the part its posture.
+   */
+  const isShared = ({ part, knot }: { readonly part: IAutoMovieResolvedPart; readonly knot: ISolvedKnot }): boolean => {
     let shared: boolean | undefined = shares.get(part);
     if (shared === undefined) {
       shared = staging.statements.some(({ statement }: IAutoMovieResolvedStatement, index: number): boolean => {
@@ -387,7 +390,8 @@ function heldPosture(
         const isNow: boolean = start <= second && second <= end;
         return part.statements.includes(index)
           ? !isNow
-          : isNow && sharesUnknown(reads.statements[index]!.unknowns, part.unknowns);
+          : isNow && sharesUnknown(reads.statements[index]!.unknowns, part.unknowns) &&
+            !known.some((one) => knot.second < one.second && one.second < second && one.asked.some(({ statements }) => statements.includes(index)));
       });
       shares.set(part, shared);
     }
@@ -442,7 +446,7 @@ function heldPosture(
         }
       }
       if (conflict) continue;
-      if (hint === null && prior && !isShared(prior.part)) {
+      if (hint === null && prior && !isShared(prior)) {
         const value: number | undefined = prior.knot.pose.bodies.find((one: IAutoMovieResolvedPose.IBody): boolean => one.body === body)?.values[coordinate];
         if (value !== undefined) hint = value - addedAt(body, coordinate, prior.knot.second);
       }

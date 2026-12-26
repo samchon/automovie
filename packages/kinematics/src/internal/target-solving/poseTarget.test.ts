@@ -75,6 +75,34 @@ test("a late hold keeps its own solved posture until release, across an unrelate
   assert.equal(calls, 3, "one pose solve per target");
 });
 
+test("a hold keeps its posture where another body has met the held one behind it", (): void => {
+  // Both hinges leave their tips on x=0. The second arm comes to the tip of the first one, which stands still for it.
+  const hold: IAutoMovieDirections = { x: { type: "held", value: 0 }, y: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN };
+  const timed: ITimed = timeStaging({
+    ...TRIAL_SETTING, id: "pair", end: atMoment("end"),
+    bodies: ["arm", "other"].map((id) => placeBody(id, createReachRig(id, ["x"], 1, 0), {}, true)),
+    statements: [
+      momentAt("begin", 0), momentAt("take", 1), momentAt("meet", 1.5), momentAt("release", 2), momentAt("end", 3),
+      { type: "relation", id: "stay", during: spanOf(atMoment("take"), atMoment("release")), a: TRIAL_WORLD, b: onBody("arm", "tip"), meet: "frames", hold },
+      { type: "relation", id: "joins", during: spanOf(atMoment("meet"), atMoment("release")), a: onBody("arm", "tip"), b: onBody("other", "tip"), meet: "frames", hold },
+    ],
+  });
+  const base: Pick<IMovement, "pieces" | "added"> = acceptStaged(layBase(timed));
+  const [stay, joins] = ["stay", "joins"].map((id) => timed.staging.statements.findIndex(({ statement }) => statement.id === id)) as [number, number];
+  const open: IAutoMovieResolvedPart.IUnknown[] = [0, 1].map((body) => ({ body, root: false, coordinates: Int32Array.of(0) }));
+  const read = (second: number, asked: readonly number[], bodies: readonly number[], solved: readonly ISolvedKnot[]): IPosedTarget => {
+    const answer: IPosedTarget | null = acceptStaged(poseTarget(timed, base, { second, statements: asked, open: open.filter(({ body }) => bodies.includes(body)), roots: [] }, [], solved, []));
+    assert.ok(answer);
+    return answer;
+  };
+  const { knot } = read(1, [stay], [0], []);
+  const taken: ISolvedKnot = { ...knot, pose: { bodies: knot.pose.bodies.map((one) => (one.body === 0 ? { ...one, values: Float64Array.of(-40) } : one)) } };
+  const met: ISolvedKnot = read(1.5, [joins], [1], [taken]).knot;
+  const kept = (solved: readonly ISolvedKnot[]): number => read(2, [stay, joins], [0, 1], solved).near.bodies.find(({ body }) => body === 0)!.values[0]!;
+  near(kept([taken, met]), -40, TRIAL_SETTING.tolerance.angle, "it was met there");
+  near(kept([taken]), 0, TRIAL_SETTING.tolerance.angle, "nobody has met it yet");
+});
+
 const FREE: IAutoMovieDirections = { x: OPEN, y: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN };
 
 /**
