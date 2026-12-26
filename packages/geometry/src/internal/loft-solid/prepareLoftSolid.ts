@@ -362,6 +362,7 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     positions,
     normals,
     charts,
+    ...(sketch.places && { places: sketch.places }),
     period: tips ? 0 : n,
     rise,
     ...hierarchy,

@@ -6,6 +6,8 @@ export interface ILoftSolid {
   readonly normals: Float64Array;
   /** Sketch number along the part and share around it, per vertex. */
   readonly charts: Float64Array;
+  /** Place of each sketch on the scale of `ILoftSolidSketch.places`. */
+  readonly places?: readonly number[];
   /** Sketches after which a ring comes back to the first. Zero for open lofts. */
   readonly period: number;
   /** Farthest that the curved surface stands off its flat triangles. */
