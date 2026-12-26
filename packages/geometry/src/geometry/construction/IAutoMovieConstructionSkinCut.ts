@@ -110,5 +110,8 @@ export namespace IAutoMovieConstructionSkinCut {
 
     /** Second phase derivative, millimetres per squared radian. */
     second: number;
+
+    /** The skin's jet at that station and phase, where the cut has read it. */
+    skin?: IAutoMovieSolidSurface.IJet;
   }
 }

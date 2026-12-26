@@ -66,6 +66,18 @@ describe("createConstructionSkinCut", (): void => {
     }
   });
 
+  test("hands on the skin that it read at a root", (): void => {
+    const result = createConstructionSkinCut({
+      surface: CYLINDER, stations: [0, 10], into: 1, samples: 16, planes: [{ point: [0, 5, 0], normal: [0.5, 1, 0] }],
+    });
+    assert.ok(result.success);
+    const place = result.value.at(0.7);
+    assert.ok(place.success);
+    const skin = CYLINDER.jet(place.value.station, 0.7);
+    assert.ok(skin.success);
+    assert.deepEqual(place.value.skin, skin.value);
+  });
+
   test("refuses empty planes, sample counts below 8, and planes missed across the station domain", (): void => {
     assert.equal(
       createConstructionSkinCut({

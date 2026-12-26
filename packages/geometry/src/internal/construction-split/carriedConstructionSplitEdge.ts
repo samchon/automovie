@@ -59,8 +59,8 @@ export function carriedConstructionSplitEdge(
     const chi2: number = correctionSecond;
     const root = rail(chi);
     if (!root.success) return root;
-    const { station: r, first: r1, second: r2 } = root.value;
-    const sampled = child.jet(r, chi);
+    const { station: r, first: r1, second: r2, skin } = root.value;
+    const sampled = skin ? { ...root, value: skin } : child.jet(r, chi);
     if (!sampled.success) return sampled;
     const j: IAutoMovieSolidSurface.IJet = sampled.value;
     const along: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([

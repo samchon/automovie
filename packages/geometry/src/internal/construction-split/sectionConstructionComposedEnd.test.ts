@@ -58,6 +58,23 @@ describe("sectionConstructionComposedEnd", () => {
     near(at.second, [-Math.cos(psi), -Math.sin(psi), -2 * Math.sin(psi)]);
   });
 
+  test("does not read the skin again where the cut has read it", () => {
+    const made = sectionConstructionComposedEnd(
+      "arm",
+      { ...cylinder, jet: () => assert.fail("read again") },
+      {
+        ...cut,
+        at: (psi: number) => {
+          const value = requireGeometryValue(cut.at(psi));
+          return { success: true, value: { ...value, skin: requireGeometryValue(cylinder.jet(value.station, psi)) } };
+        },
+      },
+      1, 8,
+    );
+    assert.ok(made.success);
+    near(requireGeometryValue(made.value.at(0.7)).point, [Math.cos(0.7), Math.sin(0.7), 10 + 2 * Math.sin(0.7)]);
+  });
+
   test("refuses stations without a mean direction", () => {
     const flat: IAutoMovieSolidSurface = {
       ...cylinder,

@@ -21,12 +21,17 @@ export function sectionConstructionComposedEnd(
   into: 1 | -1,
   samples: number,
 ): IAutoMovieResult<IAutoMovieConstructionComposedEnd.ISection, IAutoMovieGeometryError, null> {
+  /** The skin at a root of the cut, which has often read it there. */
+  const skinAt = (
+    { station, skin }: IAutoMovieConstructionSkinCut.IStationJet, psi: number,
+  ): ReturnType<IAutoMovieSolidSurface["jet"]> =>
+    skin === undefined ? surface.jet(station, psi) : { success: true, value: skin };
   let sum: AutoMovieVector3Tuple = [0, 0, 0];
   for (let k: number = 0; k < samples; ++k) {
     const psi: number = (2 * Math.PI * k) / samples;
     const root = cut.at(psi);
     if (!root.success) return root;
-    const sampled = surface.jet(root.value.station, psi);
+    const sampled = skinAt(root.value, psi);
     if (!sampled.success) return sampled;
     const along = AutoMovieGeometrySolidVector.unit(sampled.value.u);
     if (along !== null)
@@ -46,8 +51,8 @@ export function sectionConstructionComposedEnd(
     ): ReturnType<IAutoMovieConstructionComposedEnd.ISection["at"]> {
       const root = cut.at(psi);
       if (!root.success) return root;
-      const { station, first: slope, second: bend } = root.value;
-      const sampled = surface.jet(station, psi);
+      const { first: slope, second: bend } = root.value;
+      const sampled = skinAt(root.value, psi);
       if (!sampled.success) return sampled;
       const j: IAutoMovieSolidSurface.IJet = sampled.value;
       return {

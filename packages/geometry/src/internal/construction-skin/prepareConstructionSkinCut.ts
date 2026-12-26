@@ -399,6 +399,7 @@ export function prepareConstructionSkinCut(
           station: u,
           first,
           second: -(Fvv + 2 * Fuv * first + Fuu * first * first) / Fu,
+          skin: jet,
         },
       };
     },
