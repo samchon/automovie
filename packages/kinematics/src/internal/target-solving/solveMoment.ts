@@ -236,7 +236,7 @@ interface IMomentRequest {
   readonly guess: IAutoMovieResolvedPose | null;
   /** What hangs on a link that this moment moves, and goes along with it before it is searched. Absent, each starts at `near`. */
   readonly hung?: readonly IHung[];
-  readonly kept: readonlyAutoMovieKinematicsPoseSolve.IKept[];
+  readonly kept: readonly AutoMovieKinematicsPoseSolve.IKept[];
   readonly ways: AutoMovieKinematicsPoseSolve.IProps["ways"];
   /** Where each round side is after its way until then. */
   readonly rolled: NonNullable<AutoMovieKinematicsPoseSolve.IProps["rolled"]>;
