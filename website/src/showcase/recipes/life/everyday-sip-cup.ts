@@ -19,7 +19,7 @@ export function recipe(seed: number): ISceneRecipe {
           // The reference mug holds about 389 ml at its service level.
           fullContents: 0.389, fill: 0.45,
         }, seed),
-        start: place(-0.19, 0.91, 0.4),
+        start: { in: support.a, place: place(0, 0, 0).place },
       },
     ],
     statements: [

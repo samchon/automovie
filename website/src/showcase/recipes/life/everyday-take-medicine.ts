@@ -3,11 +3,12 @@ import { AutoMovieMotionHandling, AutoMovieMotionSign } from "@automovie/motions
 import { type ISceneRecipe, FREE, START, frame, mark, place, stand } from "../../catalog/stage";
 import { actor, body, offset, pivot, times } from "./performer";
 import { counter } from "./counter";
-import { against, home, palm } from "./handheld";
+import { against, home, onTable, palm } from "./handheld";
 import { grasp } from "../../catalog/grasp";
 
 export function recipe(seed: number): ISceneRecipe {
   const support = { a: offset(frame("counter", "top"), -0.19, 0, 0.09), b: against(frame("cup")), clear: 0.048 };
+  const tablet = offset(frame("counter", "stack"), 0.14, 0, 0.13);
   const hand = palm("left");
   return {
     actors: [actor],
@@ -18,7 +19,8 @@ export function recipe(seed: number): ISceneRecipe {
           id: "tablet", kind: "morsel", color: "#F4F1DB",
           fixed: { width: 0.012, height: 0.006, depth: 0.012, mass: 0.0005 },
         }),
-        start: place(-0.14, 0.91, 0.36),
+        start: { in: tablet, place: place(0, 0, 0).place },
+        exists: { type: "interval", from: START, to: mark("dose/end") },
       },
       {
         model: AutoMovieArchetypeDrinkware.create({
@@ -26,11 +28,13 @@ export function recipe(seed: number): ISceneRecipe {
           // The reference glass holds about 350 ml at its service level.
           fullContents: 0.35, fill: 0.45,
         }, seed),
-        start: place(0.19, 0.91, 0.4),
+        start: { in: support.a, place: place(0, 0, 0).place },
       },
     ],
     statements: [
       stand(body),
+      onTable("tabletRest", tablet, frame("tablet", "rest"), mark("pinch/lifts")),
+      onTable("glassRest", support.a, frame("cup"), mark("lift/begin")),
       AutoMovieMotionHandling.pickUp({
         id: "pinch", from: START, grip: { a: frame(body, "rightIndexPad"), b: frame("tablet", "pick"), hold: pivot },
         support: null, closes: null, arrives: 0.72, loads: 0.15, holds: mark("dose/brought"),

@@ -2,20 +2,23 @@ import { AutoMovieArchetypeSpectacles } from "@automovie/archetypes";
 import { AutoMovieMotionContact, AutoMovieMotionSign } from "@automovie/motions";
 import { type ISceneRecipe, FREE, START, frame, mark, place, stand } from "../../catalog/stage";
 import { actor, body, pivot, times } from "./performer";
+import { onTable } from "./handheld";
 import { counter } from "./counter";
 
 export function recipe(seed: number): ISceneRecipe {
+  const station = { type: "offset", from: frame("counter", "stack"), by: place(0, 0, 0.07, 180).place } as const;
   return {
     actors: [actor],
     props: [
       counter(seed),
       {
         model: AutoMovieArchetypeSpectacles.create({ id: "glasses", ...AutoMovieArchetypeSpectacles.REFERENCE }, seed),
-        start: place(0, 0.91, 0.42),
+        start: { in: station, place: place(0, 0, 0).place },
       },
     ],
     statements: [
       stand(body),
+      onTable("rimRest", station, frame("glasses"), mark("rightRim/contact")),
       ...(["left", "right"] as const).map((side) => AutoMovieMotionContact.hold({
         id: side + "Rim", from: START, arrives: 0.82, lasts: mark("fit/contact", 0.13), stance: FREE,
         a: frame(body, side + "Palm"), b: frame("glasses", side + "RimGrip"), hold: pivot,

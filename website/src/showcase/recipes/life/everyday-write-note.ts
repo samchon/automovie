@@ -3,11 +3,14 @@ import { AutoMovieMotionAttention, AutoMovieMotionHandling, AutoMovieMotionHeldT
 import { grasp } from "../../catalog/grasp";
 import { FREE, type ISceneRecipe, frame, mark, place } from "../../catalog/stage";
 import { chair, desk, sit } from "./furniture";
+import { against, onTable } from "./handheld";
 import { actor, body, offset, open } from "./performer";
 
 export function recipe(seed: number): ISceneRecipe {
   const paper = frame("note", "face");
   const nib = frame("pen", "face");
+  const station = offset(frame("desk", "stack"), 0.24, 0, -0.02);
+  const radius = AutoMovieArchetypePen.REFERENCE.thickness / 2;
   const tilt = { type: "bounded", least: -40, most: 40 } as const;
   return {
     actors: [actor],
@@ -21,11 +24,12 @@ export function recipe(seed: number): ISceneRecipe {
       },
       {
         model: AutoMovieArchetypePen.create({ id: "pen", ...AutoMovieArchetypePen.REFERENCE }, seed),
-        start: place(-0.24, 0.7445, 0.08),
+        start: { in: station, place: place(0, radius, 0).place },
       },
     ],
     statements: [
       sit(0.14),
+      onTable("penRest", station, offset(frame("pen"), 0, -radius, 0), mark("take/lifts")),
       AutoMovieMotionAttention.attend({
         id: "read", body, from: mark("sit/sits"), toward: paper,
         arrives: 0.26, follows: 0.4, lasts: mark("write/end"),
@@ -37,7 +41,7 @@ export function recipe(seed: number): ISceneRecipe {
         carry: null, stays: 0, stance: FREE,
       }),
       AutoMovieMotionHeldTool.write({
-        id: "write", from: mark("take/lifts"), stance: FREE, tip: nib, surface: paper,
+        id: "write", from: mark("take/lifts"), stance: FREE, tip: against(nib), surface: paper,
         hold: { turnX: tilt, turnY: open, turnZ: tilt },
         first: { x: 0.061, z: 0.022, when: 0.72 },
         further: [

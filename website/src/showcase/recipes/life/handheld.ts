@@ -20,6 +20,20 @@ export function against(surface: IAutoMovieFrameReference): IAutoMovieFrameRefer
   };
 }
 
+/** Let a work surface carry a prop in its opening attitude until the hand takes over. */
+export function onTable(
+  id: string,
+  surface: IAutoMovieFrameReference,
+  bottom: IAutoMovieFrameReference,
+  until: IAutoMovieInstantReference,
+) {
+  const kept = { type: "kept", at: START } as const;
+  return AutoMovieMotionContact.hold({
+    id, from: START, lasts: until, stance: FREE, a: surface, b: bottom,
+    hold: { turnX: kept, turnY: kept, turnZ: kept },
+  });
+}
+
 export function take(
   thing: string,
   side: AutoMovieBodySide = "right",

@@ -3,9 +3,11 @@ import { AutoMovieMotionAttention, AutoMovieMotionReach } from "@automovie/motio
 import { type ISceneRecipe, FREE, frame, mark, place } from "../../catalog/stage";
 import { actor, body, offset, pivot } from "./performer";
 import { chair, desk, sit } from "./furniture";
-import { take } from "./handheld";
+import { onTable, take } from "./handheld";
 
 export function recipe(seed: number): ISceneRecipe {
+  const station = offset(frame("desk", "stack"), 0.2, 0, -0.02);
+  const radius = AutoMovieArchetypeSpoon.REFERENCE.gripDiameter / 2;
   const spoon = frame("spoon", "face");
   const bowl = frame("bowl", "inside");
   return {
@@ -15,11 +17,19 @@ export function recipe(seed: number): ISceneRecipe {
       { model: AutoMovieArchetypeBowl.create({ id: "bowl" }, seed), fixed: true, start: place(0, 0.74, 0.16) },
       {
         model: AutoMovieArchetypeSpoon.create({ id: "spoon", ...AutoMovieArchetypeSpoon.REFERENCE }, seed),
-        start: place(-0.2, 0.75, 0.12),
+        // Lay the handle along the table with the bowl facing down.
+        start: {
+          in: station,
+          place: {
+            position: { x: 0, y: radius, z: 0 },
+            rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+          },
+        },
       },
     ],
     statements: [
       sit(0.14),
+      onTable("spoonRest", station, offset(frame("spoon"), 0, 0, radius), mark("takespoon/lifts")),
       take("spoon", "right", "grip", mark("sit/sits")),
       AutoMovieMotionAttention.attend({
         id: "look", body, from: mark("sit/sits"), toward: bowl, arrives: 0.26, follows: 0.42, lasts: 1.1,

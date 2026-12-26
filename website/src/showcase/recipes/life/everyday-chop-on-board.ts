@@ -3,9 +3,11 @@ import { AutoMovieMotionContact, AutoMovieMotionReach } from "@automovie/motions
 import { type ISceneRecipe, FREE, START, frame, mark, place, stand } from "../../catalog/stage";
 import { actor, body, offset, pivot } from "./performer";
 import { counter } from "./counter";
-import { take } from "./handheld";
+import { onTable, take } from "./handheld";
 
 export function recipe(seed: number): ISceneRecipe {
+  const station = offset(frame("counter", "stack"), 0.28, 0, 0.15);
+  const radius = AutoMovieArchetypeTableKnife.REFERENCE.gripDiameter / 2;
   const blade = frame("knife", "face");
   const board = frame("board", "top");
   return {
@@ -24,11 +26,19 @@ export function recipe(seed: number): ISceneRecipe {
       },
       {
         model: AutoMovieArchetypeTableKnife.create({ id: "knife", ...AutoMovieArchetypeTableKnife.REFERENCE }, seed),
-        start: place(-0.28, 0.92, 0.34),
+        // The handle runs away from the actor, the blade lies flat.
+        start: {
+          in: station,
+          place: {
+            position: { x: 0, y: radius, z: 0 },
+            rotation: { x: -0.5, y: -0.5, z: 0.5, w: 0.5 },
+          },
+        },
       },
     ],
     statements: [
       stand(body),
+      onTable("knifeRest", station, offset(frame("knife"), -radius, 0, 0), mark("takeknife/lifts")),
       take("knife"),
       AutoMovieMotionContact.rest({
         id: "brace", from: START, stance: FREE, arrives: 0.82, lasts: null,
