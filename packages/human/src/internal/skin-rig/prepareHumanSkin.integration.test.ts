@@ -24,6 +24,11 @@ const POSES: Readonly<Record<string, Parameters<typeof stateHumanValues>[0]>> = 
   neckTurn: { neck: { twist: 25 }, head: { twist: 45 } },
   neckDown: { neck: { flexion: 30 }, head: { flexion: 25 } },
   neckBack: { neck: { flexion: -30 }, head: { flexion: -20 } },
+  // Both arms hang straight down, as a person stands. The skin is bound with them held away.
+  armDown: {
+    leftUpperArm: { x: 0, y: 0, twist: 0 }, leftLowerArm: { flexion: 0 },
+    rightUpperArm: { x: 0, y: 0, twist: 0 }, rightLowerArm: { flexion: 0 },
+  },
   armForward: { rightUpperArm: { x: 90 } },
   armAside: { rightUpperArm: { y: 90 } },
   elbowBent: { rightLowerArm: { flexion: 140 } },
