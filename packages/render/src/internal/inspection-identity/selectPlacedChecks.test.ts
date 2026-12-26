@@ -2,7 +2,7 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { createTestProduction } from "../test/engine/createTestProduction";
+import { compileTestProduction } from "../test/engine/compileTestProduction";
 import { selectPlacedChecks } from "./selectPlacedChecks";
 
 test("a sample without declared tracks selects no check", (): void => {
@@ -17,7 +17,7 @@ test("a declared track is checked where it stands and over the step from the fra
   const checks = selectPlacedChecks({
     time: { filmTime: 0.5, outputFrame: 2 },
     continuity: {
-      production: createTestProduction([{ shot: "yard", duration: 1 }], 4),
+      production: compileTestProduction([{ shot: "yard", duration: 1 }], 4),
       tracks: [{
         key: "cart rolls", required: true, path: "cart",
         observe: (_shot, seconds) => ({ kind: "present", transform: at(seconds) }),

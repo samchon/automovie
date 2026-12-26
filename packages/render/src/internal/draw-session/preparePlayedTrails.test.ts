@@ -11,6 +11,7 @@ import {
   type IAutoMovieRenderDrawScene,
 } from "../../index";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { compileTestProduction } from "../test/engine/compileTestProduction";
 import { InspectionScene } from "../test/render/InspectionScene";
 import { createRecordedFilmSubject } from "../test/render/createRecordedFilmSubject";
 
@@ -449,7 +450,14 @@ async function checkAuthoredBoundaries(): Promise<void> {
     const subject: IAutoMovieRenderDrawScene<never> = {
       ...stock,
       ...(fixture === "teleport"
-        ? { trailDiscontinuities: [{ shot: "shot:a", seconds: 1.625 }] }
+        ? {
+            trailDiscontinuities: [{ shot: "shot:a", seconds: 1.625 }],
+            // The film service tells a declared break only of a film that it prepared.
+            production: compileTestProduction([
+              { shot: "shot:a", start: 1, duration: 2 },
+              { shot: "shot:b", duration: 4 },
+            ]),
+          }
         : {}),
       async seek(seconds): Promise<void> {
         await stock.seek(seconds);

@@ -15,7 +15,7 @@ import type { createTestProduction } from "./createTestProduction";
 /**
  * The edit of `createTestProduction`, prepared by the compiler.
  *
- * Only a case that reads the schedule, the events or the event sound of a film needs it,
+ * Only a case that reads the schedule, the events, the event sound or the boundaries of a film needs it,
  * because the film service answers those for no other reader.
  */
 export function compileTestProduction(
