@@ -8,6 +8,7 @@ import { describe, test } from "vitest";
 import type { ITimed } from "../leg-solving/ITimed";
 import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";
+import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { withTimed } from "../test/trial/withTimed";
 import { playWay } from "../way-playing/playWay";
@@ -69,6 +70,41 @@ const rollIn = (timed: ITimed, scale: number): number => {
 };
 
 describe("The time that a bank asks for", (): void => {
+  // A quarter-second shift cannot match another key. A two-second shift
+  // can wrongly transfer the bound to the level portion of the bank.
+  for (const start of [0, 0.25, 2])
+    for (const pace of ["keyed", "eased"] as const)
+      test(`a translated ${pace} way keeps its roll bound on the turning interval (start ${start})`, (): void => {
+        const marks = ["begin", "half", "end"];
+        const drive = createBend({
+          keys: marks.map((name, i) => ({ at: atMoment(name), value: i === 0 ? 0 : 20 })),
+        });
+        withTimed({
+          ...drive,
+          statements: drive.statements.map((one) => {
+            if (one.type === "instant") return momentAt(one.id, start + 2 * marks.indexOf(one.id));
+            if (one.type !== "path" || one.course.type !== "points") return one;
+            return {
+              ...one, pace: { type: pace },
+              course: {
+                ...one.course,
+                points: marks.map((name, i) => ({ at: atMoment(name), place: { x: 0, y: 0, z: 2 * i } })),
+              },
+            };
+          }),
+        }, (timed) => {
+          const requests = bound(timed, 5);
+          assert.equal(requests.length, 1);
+          const { from, to, least } = requests[0]!.bound;
+          const seconds = timed.schedule.seconds;
+          assert.equal(seconds[from], start);
+          assert.equal(seconds[to], start + 2);
+          // A rest-to-rest cubic peaks at 1.5 times its mean roll speed.
+          near(least, 6, timed.staging.staging.tolerance.time, "20 degrees at a peak rate of 5 degrees per second");
+          assert.deepEqual(bound(timed, 15), []);
+        });
+      });
+
   test("a lean that balances the turning gets the time in which it keeps its limit", (): void => {
     withTimed(createBend("balanced"), (timed) => {
       const free: number = rollIn(timed, 1);

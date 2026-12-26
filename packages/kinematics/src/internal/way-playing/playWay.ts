@@ -26,6 +26,7 @@ import { unitOf } from "../staging-opening/unitOf";
 import type { IPlayedWay } from "./IPlayedWay";
 import type { IWay } from "./IWay";
 import type { IWayJoint } from "./IWayJoint";
+import { keyedProgress } from "./keyedProgress";
 import { rollLimit } from "./rollLimit";
 import { slopeOnWay } from "./slopeOnWay";
 import { timeWay } from "./timeWay";
@@ -53,20 +54,24 @@ export function playWay(props: {
 
   let laid: AutoMovieKinematicsPathLaying.ILaid;
   let progress: IAutoMovieStagedCurve;
+  let corners: Float64Array | undefined;
+  let origin: number = interval.start;
   let scalar: AutoMovieKinematicsPathTiming.IScalar | undefined;
   let slower: number = 0;
   if (way.laid === null) {
     // The parameter of a way that was laid over time is already the share of it.
     const { course } = way.course;
-    const elapsed = (moment: number): number => seconds[moment]! - interval.start;
-    const points: Float64Array = Float64Array.from(way.moments ?? [], elapsed);
+    const at = (moment: number): number => seconds[moment]!;
+    const elapsed = (second: number): number => second - interval.start;
+    const points: Float64Array = Float64Array.from(way.moments ?? [], at);
+    const offsets: Float64Array = interval.start === 0 ? points : points.map(elapsed);
     // A shortened interval plays a prefix at the original speed.
     let span: number = duration;
     if (course.type === "points")
-      for (const second of points) if (second > span) span = second;
+      for (const second of offsets) if (second > span) span = second;
     // The interval and named points precede the attitude keys in the resolved path.
     const keys: Float64Array | null = course.type === "points" && course.attitude.type === "keyed"
-      ? Float64Array.from(resolved.moments.subarray(-course.attitude.keys.length), elapsed)
+      ? Float64Array.from(resolved.moments.subarray(-course.attitude.keys.length), at)
       : null;
     const shape: IAutoMovieStagingResult<
       AutoMovieKinematicsPathLaying.ILaid,
@@ -74,9 +79,9 @@ export function playWay(props: {
     > = passes.layWay(unitOf(staging, way.statement), {
       way: {
         ...way.course,
-        seconds: points,
+        seconds: offsets,
         duration: span,
-        keys,
+        keys: keys === null || interval.start === 0 ? keys : keys.map(elapsed),
       },
       tolerance: staging.staging.tolerance,
     });
@@ -84,7 +89,13 @@ export function playWay(props: {
       return { success: false, value: null, errors: [...findingsOf(shape)] };
     findingsOf(shape).forEach((finding) => passes.tell(finding));
     laid = shape.value;
-    progress = lineCurve("scalar", 0, duration, [0], [duration / span]);
+    if (course.type === "points") {
+      // Play these curves on the staging clock. Only the spline parameters
+      // need elapsed time. All of their knots already have absolute seconds.
+      origin = 0;
+      ({ progress, passes: corners } = keyedProgress(interval, span, points, keys, laid.corners));
+    } else
+      progress = lineCurve("scalar", 0, duration, [0], [duration / span]);
   } else {
     laid = way.laid;
     const timing: IAutoMovieStagingResult<ITimedWay, ITimedWay | null> = timeIn(
@@ -99,7 +110,7 @@ export function playWay(props: {
     slower = timing.value.slower;
   }
 
-  const turns: Turns = turnsOf(props, resolved, interval);
+  const turns: Turns = turnsOf(props, resolved, interval, origin);
   const answer: IAutoMovieStagingResult<
     AutoMovieKinematicsPathPlaying.IPlayed,
     AutoMovieKinematicsPathPlaying.IPlayed | null
@@ -108,7 +119,7 @@ export function playWay(props: {
     attitude: laid.attitude,
     ...turns,
     progress,
-    begin: interval.start,
+    begin: origin,
     tolerance: staging.staging.tolerance,
   });
   const played: AutoMovieKinematicsPathPlaying.IPlayed | null = answer.value;
@@ -144,8 +155,8 @@ export function playWay(props: {
       joints: playJoints(way, progress, interval.start, scalar),
       place: played.place,
       attitude: played.attitude,
-      bends: bendsOf(interval, progress),
-      passes: passesOf(interval, laid, progress),
+      bends: bendsOf(interval, progress, origin),
+      passes: corners ?? passesOf(interval, laid, progress),
       slower,
     },
   };
@@ -244,6 +255,7 @@ function turnsOf(
   { passes, staging, way, seconds }: Parameters<typeof playWay>[0],
   { moments }: IAutoMovieResolvedStatement,
   { start, end }: IAutoMovieMotionInterval,
+  origin: number,
 ): Turns {
   const { course } = way.path;
   const none: Turns = { heading: null, bank: null, balance: null };
@@ -279,8 +291,8 @@ function turnsOf(
     const curve: IAutoMovieStagedCurve | null = AutoMovieKinematicsNumberWriting.write(
       {
         scalar: turn,
-        seconds: Array.from(keys, (moment) => seconds[moment]! - start),
-        interval: { start: 0, end: end - start },
+        seconds: Array.from(keys, (moment) => seconds[moment]! - origin),
+        interval: { start: start - origin, end: end - origin },
       },
     );
     if (curve !== null) {
@@ -305,11 +317,12 @@ function turnsOf(
 /** Both ends and every knot of the pace between them, in seconds of the staging. */
 function bendsOf(
   interval: IAutoMovieMotionInterval,
-  progress: IAutoMovieStagedCurve
+  progress: IAutoMovieStagedCurve,
+  origin: number,
 ): Float64Array {
   const inner: readonly number[] = Array.from(
     progress.times.subarray(1, -1),
-    (second) => interval.start + second,
+    (second) => origin + second,
   );
   return Float64Array.of(interval.start, ...inner, interval.end);
 }
@@ -384,17 +397,18 @@ function passesOf(
             found.push(interval.start + times[pace]! + low);
           else if (Math.abs(last - knot) <= PARAM_TOLERANCE)
             found.push(interval.start + times[pace]! + high);
-          else if (first < knot !== last < knot)
-            found.push(
-              interval.start +
-                times[pace]! +
-                AutoMovieGeometryMath.bracketedBisection(
+          else if (first < knot !== last < knot) {
+            const linear: boolean = coefficients[4 * pace + 2] === 0 && coefficients[4 * pace + 3] === 0;
+            const crossing: number = linear
+              ? (knot - first) / coefficients[4 * pace + 1]!
+              : AutoMovieGeometryMath.bracketedBisection(
                   (u: number): boolean => at(u) < knot === first < knot,
                   low,
                   high,
                   1e-15 * span,
-                ),
-            );
+                );
+            found.push(interval.start + (times[pace]! + crossing));
+          }
         }
       }
     }
