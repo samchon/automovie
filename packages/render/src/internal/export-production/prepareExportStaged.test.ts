@@ -111,12 +111,44 @@ describe("prepareExportStaged", (): void => {
   test("lists the knots of every pass of a curve that repeats", (): void => {
     const [curve, ...others] = MOTION.curves;
     const motion: IAutoMovieStagedMotion = {
-      ...MOTION, bodies: [], curves: [{ ...curve!, times: Float64Array.of(2, 2.5, 3), repeats: { count: 3, rise: Float64Array.of(0) } }, ...others.slice(2)],
+      ...MOTION, curves: [{ ...curve!, times: Float64Array.of(2, 2.5, 3), repeats: { count: 3, rise: Float64Array.of(0) } }, ...others],
     };
-    assert.deepEqual(stagedSeconds(motion, { start: 2, end: 4.75 }), [2, 2.5, 3, 3.5, 4, 4.5, 4.75]);
+    assert.deepEqual(stagedSeconds(motion, 0, { start: 2, end: 4.75 }).keys, [2, 2.5, 3, 3.5, 4, 4.5, 4.75]);
     // A declared moment is a key, and one that never came is none.
     const statement = { path: ["ring"], passes: [] };
     const told: IAutoMovieStagedMotion = { ...motion, instants: [{ statement, second: 2.25 }, { statement, second: null }] };
-    assert.deepEqual(stagedSeconds(told, { start: 2, end: 3 }), [2, 2.25, 2.5, 3]);
+    assert.deepEqual(stagedSeconds(told, 0, { start: 2, end: 3 }).keys, [2, 2.25, 2.5, 3]);
+  });
+
+  test("lets a body jump where it comes and goes and where two pieces do not meet, not at every knot", (): void => {
+    const all = { start: 2, end: 6 };
+    assert.deepEqual(stagedSeconds(MOTION, 0, all), { keys: [2, 4, 5, 6], breaks: [2, 5] });
+    // The second piece begins half a metre above the end of the first.
+    const [curve, ...others] = MOTION.curves;
+    const torn: IAutoMovieStagedMotion = { ...MOTION, curves: [{ ...curve!, coefficients: Float64Array.of(0, -0.5, 0, 0, -0.5, 0, 0, 0) }, ...others] };
+    assert.deepEqual(stagedSeconds(torn, 0, all).breaks, [2, 4, 5]);
+  });
+
+  test("lists the knots of a body and of those that hold it, and of no other", (): void => {
+    const [body] = MOTION.bodies;
+    const [curve, place, attitude] = MOTION.curves;
+    const all = { start: 2, end: 6 };
+    const motion: IAutoMovieStagedMotion = {
+      ...MOTION,
+      interval: all,
+      curves: [
+        ...[2.25, 3.25, 4.25].map((middle) => ({ ...curve!, times: Float64Array.of(2, middle, 6) })),
+        place!,
+        attitude!,
+      ],
+      // The first stands alone, the second carries the third.
+      bodies: [0, 1, 2].map((number) => ({
+        ...body!, exists: [all], coordinates: Int32Array.of(number),
+        placements: [number === 2
+          ? { type: "held", interval: all, relation: 0, body: 1, link: 1, place: 3, attitude: 4 }
+          : { type: "free", interval: all, place: 3, attitude: 4 }],
+      })),
+    };
+    assert.deepEqual([0, 1, 2].map((number) => stagedSeconds(motion, number, all).keys), [[2, 2.25, 6], [2, 3.25, 6], [2, 3.25, 4.25, 6]]);
   });
 });

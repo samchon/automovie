@@ -10,6 +10,7 @@ import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport
 import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRenderBodyBinding";
 import { bindStagedBody } from "../skeletal-pose/bindStagedBody";
 import type { IExportTrack } from "./IExportTrack";
+import type { IStagedSeconds } from "./IStagedSeconds";
 import { exportFrameError } from "./exportFrameError";
 import { listExportTracks } from "./listExportTracks";
 import { listSlidingLinks } from "./listSlidingLinks";
@@ -62,7 +63,8 @@ export function prepareExportStaged(
     ]),
   );
 
-  const seconds: readonly number[] = [...new Set([...stagedSeconds(motion, interval), ...times.filter(inside)])].sort(
+  const { breaks, keys }: IStagedSeconds = stagedSeconds(motion, number, interval);
+  const seconds: readonly number[] = [...new Set([...keys, ...times.filter(inside)])].sort(
     (a, b): number => a - b,
   );
   const local: readonly number[] = seconds.map(
@@ -75,6 +77,7 @@ export function prepareExportStaged(
   const value: AutoMovieRenderExport.IStagedClip = {
     id,
     duration: local.at(-1)!,
+    breaks: breaks.map((second): number => second - interval.start),
     channels: tracks.map((
       { source: address, path, interpolation },
     ): IAutoMovieExportSource.IChannel =>

@@ -217,7 +217,7 @@ describe("prepare", (): void => {
     assert.equal(feeds(), 1);
   });
 
-  test("names an unbuilt feed camera, draws nothing through it and restores the render target",async (): Promise<void> => {
+  test("names an unbuilt feed camera, draws nothing through it and restores the render target", async (): Promise<void> => {
     const [props, prop] = setup([{ time: 0, graphic: fed }]);
     const graphics: IAutoMovieRenderSurfaceGraphicsObject = await mounted(props);
     graphics.apply({ shotId: "test", surfaceGraphics: [{ node: "booth", surface: "screen", key: 0, graphic: fed }] });

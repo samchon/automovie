@@ -86,6 +86,24 @@ test("checks the actual STEP state separately from the incoming limit", (): void
   assert.deepEqual(early.warnings?.map(({ kind, value }) => [kind, value]), [["interval", 0.5]]);
 });
 
+test("reads the limits of the keys at which a clip can jump, and of every key when it does not tell", (): void => {
+  const limits: [number, string][] = [];
+  const clip: IAutoMovieExportSource.IClip = { id: "move", duration: 1, channels: [
+    { source: ["model", "rig"], path: "translation", times: [0, 0.25, 0.5, 0.75, 1], interpolation: "STEP" },
+  ], sample: (t: number, side: "before" | "at" | "after"): number[][] => {
+    if (side !== "at") limits.push([t, side]);
+    return [[t > 0.5 || (t === 0.5 && side !== "before") ? 1 : 0, 0, 0]];
+  } };
+  const told = captureDelivery({ ...span, clip: { ...clip, breaks: [0.5] } }, [binding], 13, options);
+  assert.ok(told.success && !told.warnings);
+  assert.deepEqual(limits, [[0.5, "before"], [0.5, "after"]]);
+  limits.length = 0;
+  const untold = captureDelivery({ ...span, clip }, [binding], 13, options);
+  assert.ok(untold.success && !untold.warnings);
+  assert.equal(limits.length, 8);
+  assert.deepEqual(told.value.channels, untold.value.channels);
+});
+
 test("holds the last encoded frame and captures one exact state for a one-frame clip", (): void => {
   const sides: string[] = [];
   const generation: IAutoMovieExportSource.IGeneration = {
