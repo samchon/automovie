@@ -548,10 +548,10 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
     assert.ok(Math.max(...taken) <= 1.2 * most, JSON.stringify({ most, taken, counts, away: work.knots.map((knot) => [knot.second, knot.pose.bodies[0]!.values[1]! - kneeAt(knot.second)]) }));
   });
 
-  test("a reused contact fits the joint rate to the moving root at either edge", (): void => {
+  test("a reused contact fits the joint rate to the moving root at either edge and inside of its hold", (): void => {
     const open = { type: "open" } as const;
     const results = [];
-    for (const arriving of [false, true]) {
+    for (const [arriving, leaving] of [[false, true], [true, false], [false, false]] as const) {
       const timed = timeStaging({
         ...TRIAL_SETTING, id: "contactRates", end: atMoment("end"),
         bodies: [placeBody("arm", createReachRig("arm", ["y"], 1, 0), {}, true)],
@@ -559,7 +559,7 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
           momentAt("begin", 0), momentAt("edge", 1), momentAt("end", 2),
           {
             type: "relation", id: "pin", a: { type: "world" }, b: onBody("arm", "tip"), meet: "frames",
-            during: arriving ? spanOf(atMoment("edge")) : spanOf(atMoment("begin"), atMoment("edge")),
+            during: spanOf(atMoment(arriving ? "edge" : "begin"), atMoment(leaving ? "edge" : "end")),
             hold: { z: { type: "held", value: 1 }, turnX: open, turnY: open, turnZ: open },
           },
         ],
@@ -573,7 +573,7 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
         timed, below, { second: 1, statements: [pin], open: unknowns, roots: [] }, [], [], [],
       ))!;
       assert.equal(target.knot.pose.bodies[0]!.rates, null);
-      const interval = arriving ? { start: 1, end: 2 } : { start: 0, end: 1 };
+      const interval = { start: arriving ? 1 : 0, end: leaving ? 1 : 2 };
       const work: ISpanWork = {
         span: {
           interval, violated: interval, violations: new Int32Array(0), statements: Int32Array.of(pin),
@@ -587,7 +587,7 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
         }));
         const result = acceptStaged(solveSpan(timed, { ...below, pieces }, work, [target]));
         const knot = result.knots[0]!;
-        const pose = arriving ? knot.pose : knot.before ?? knot.pose;
+        const pose = leaving ? knot.before ?? knot.pose : knot.pose;
         const body = pose.bodies[0]!;
         const frames = timed.staging.statements[pin]!.frames.filter((frame) => frame.type === "fixed" && frame.body === 0);
         const tip = acceptStaged(placeFramesIn({ ...timed, pose, frames, relations: [] }))[0]!;
@@ -595,7 +595,7 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
         near(body.velocity!.linear.x, speed, 1e-10, "prescribed translation");
         near(tip.at.position.x, 0, 1e-10, "pinned position");
         if (speed === 0) assert.equal(knot.parts, target.knot.parts);
-        results.push({ arriving, speed, rate: body.rates![0], tip: tip.velocity!.linear.x });
+        results.push({ arriving, leaving, speed, rate: body.rates![0], tip: tip.velocity!.linear.x });
       }
     }
     assert.ok(results.every(({ tip }) => Math.abs(tip) <= 1e-8), JSON.stringify(results));

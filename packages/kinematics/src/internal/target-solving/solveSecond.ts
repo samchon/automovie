@@ -27,6 +27,7 @@ import { statementMoments } from "../least-work/statementMoments";
 import type { ITimed } from "../leg-solving/ITimed";
 import { basesAt } from "../root-carrying/basesAt";
 import type { IRateBound } from "../schedule-setting/IRateBound";
+import { borderSpeed } from "../schedule-setting/borderSpeed";
 import { countsOnSide } from "../schedule-setting/countsOnSide";
 import { orderSeconds } from "../schedule-setting/orderSeconds";
 import { heldFrames } from "../solve-order/heldFrames";
@@ -61,7 +62,7 @@ import { solveMoment } from "./solveMoment";
  *
  * What a statement reads with a delay comes from `pieces`, where whoever leads is finished.
  *
- * With `rated` the places stay those of `near`, and only the rates are found that serve one side.
+ * With `rated` the places stay those of `near`, and only the rates are found that serve one side or both.
  *
  * @param pieces The movement that the answer departs from as little as it can.
  * @param solved Seconds that were solved before and that a statement may read.
@@ -93,12 +94,16 @@ export function solveSecond(
     readonly ties?: ReturnType<typeof followTies>;
     /** Gives the answer that a part got at an earlier target where its question is the same. */
     readonly repeats?: RepeatsAnswer;
-    /** The side whose rates alone are asked, for what counts on it. Absent, the pose of the second is solved. */
-    readonly rated?: AutoMovieCompilerSide;
+    /**
+     * The side whose rates alone are asked, for what counts on it, or `both` for the one rate that serves all.
+     * Absent, the pose of the second is solved.
+     */
+    readonly rated?: AutoMovieCompilerSide | "both";
   },
 ): IAutoMovieStagingResult<ISolvedKnot> {
   const { reads, schedule } = timed;
-  const { rated, second, pieces } = props;
+  const { second, pieces } = props;
+  const rated: AutoMovieCompilerSide | undefined = props.rated === "both" ? undefined : props.rated;
   const { seconds } = schedule;
   // A common rate has to serve both sides of an interior knot. At a body's
   // endpoints and on the separate solves of a break, only one side counts.
@@ -107,6 +112,8 @@ export function solveSecond(
     solvePose: (unit, request) => {
       if (rated !== undefined)
         return timed.passes.solvePose(unit, { ...request, rounds: 0 });
+      if (props.rated === "both")
+        return timed.passes.solvePose(unit, { ...request, passing: passingOf(request), rounds: 0 });
       const asked = approachContact(request);
       // A constant measure can ask the same question at both ends of a hold.
       // Keep the named moments in order and all input poses, including the
@@ -125,12 +132,7 @@ export function solveSecond(
           },
         );
       }
-      const passing: Int32Array = Int32Array.from(
-        asked.part.unknowns.flatMap(({ body }) => {
-          const { from, to } = timed.staging.bodies[body]!;
-          return seconds[from]! < second && second < seconds[to]! ? [body] : [];
-        }),
-      );
+      const passing: Int32Array = passingOf(asked);
       const solved = timed.passes.solvePose(unit, { ...asked, passing });
       if (props.needed === undefined || props.guess !== undefined ||
         !solved.success || solved.warnings?.length || solved.value.rounds === 0) return solved;
@@ -141,6 +143,13 @@ export function solveSecond(
         retry.value.answers.every(({ outcome }) => outcome.type === "met") ? retry : solved;
     },
   };
+  /** The bodies that are there on both sides of the second. */
+  const passingOf = ({ part }: AutoMovieKinematicsPoseSolve.IProps): Int32Array => Int32Array.from(
+    part.unknowns.flatMap(({ body }) => {
+      const { from, to } = timed.staging.bodies[body]!;
+      return seconds[from]! < second && second < seconds[to]! ? [body] : [];
+    }),
+  );
   const bodies: readonly number[] = timed.staging.bodies.flatMap(
     ({ from, to }, body) =>
       seconds[from]! <= second && second <= seconds[to]! ? [body] : [],
@@ -162,7 +171,8 @@ export function solveSecond(
     (second === seconds[1] ? "left" : "right");
   const counted: Int32Array = Int32Array.from(
     activeAt(timed.staging, seconds, second),
-  ).filter((statement) => rated === undefined || countsOnSide(timed, statement, second, rated));
+  ).filter((statement) => rated === undefined || countsOnSide(timed, statement, second, rated) ||
+    borderSpeed(timed.staging.statements[statement]!, seconds, second, rated) !== null);
   // A relation ending alone sets the common rate with its arriving keys.
   // Keep reading the movement below from the right so rateSides can restore its jump.
   const arrives: boolean = rated === undefined && side === "right" &&
@@ -328,7 +338,7 @@ export function solveSecond(
       masses: props.masses ?? [],
       solids,
       ...(props.rates === undefined ? {} : { rates: props.rates }),
-      ...(props.repeats === undefined || rated !== undefined ? {} : { repeats: props.repeats }),
+      ...(props.repeats === undefined || props.rated !== undefined ? {} : { repeats: props.repeats }),
       stated: coupledCarried.size === 0
         ? props.stated
         : (body, freedom) => (freedom === "root" && coupledCarried.has(body) ? false : props.stated(body, freedom)),
