@@ -295,9 +295,17 @@ describe("realizeConstruction identity", (): void => {
     checkFill(probe, real);
     // The cut lies where a residual changes its sign, and that sign holds to the residual's rounding,
     // about 1e-14 mm. Which of the numbers within it a search ends on is not a property of the cut, so
-    // each vertex is held to its own surface instead, within a billionth of a finger's radius.
+    // each vertex is held to its own surface instead. It is the point of that surface at its chart, so
+    // the search moves it along the surface and never off it. Only the change from millimetres to
+    // metres is made twice, by a quotient in the mesh and by a product here: one rounding of the
+    // quotient, one of 1e-3 and one of the product, each half an epsilon of the coordinate.
+    let farthest: number = 0;
+    for (let i: number = 0; i < probe.mesh.positions.length; i += 3) {
+      const [x, y, z] = probe.mesh.positions.slice(i, i + 3) as AutoMovieVector3Tuple;
+      farthest = Math.max(farthest, Math.sqrt(x * x + y * y + z * z));
+    }
     assert.deepEqual(
-      ConstructionChecks.same(probe.mesh, ConstructionRead.surfaces(probe), 1e-9 * 0.009, 1e-3),
+      ConstructionChecks.same(probe.mesh, ConstructionRead.surfaces(probe), 1.5 * Number.EPSILON * farthest, 1e-3),
       [],
     );
     const { indices, owners, diagnostics } = identity(real);
