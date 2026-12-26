@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath as GeometryMath } from "@automovie/geometry";
+
 /**
  * The angles of a leg whose foot stands flat before a seat, by the law of cosines.
  *
@@ -13,8 +15,8 @@ export function bendSeatedLeg(stature: number, drop: number, ahead: number): {
 } {
   const thigh: number = 0.245 * stature;
   const shank: number = 0.246 * stature;
-  const fold: number = Math.acos((drop ** 2 + ahead ** 2 - thigh ** 2 - shank ** 2) / (2 * thigh * shank));
-  const raise: number = Math.atan2(ahead, drop) + Math.atan2(shank * Math.sin(fold), thigh + shank * Math.cos(fold));
-  const degrees = (angle: number): number => (angle * 180) / Math.PI;
-  return { hip: degrees(raise), knee: degrees(fold), ankle: degrees(fold - raise) };
+  const fold: number = GeometryMath.acos((drop ** 2 + ahead ** 2 - thigh ** 2 - shank ** 2) / (2 * thigh * shank));
+  const raise: number = GeometryMath.atan2(ahead, drop) +
+    GeometryMath.atan2(shank * GeometryMath.sin(fold), thigh + shank * GeometryMath.cos(fold));
+  return { hip: GeometryMath.degrees(raise), knee: GeometryMath.degrees(fold), ankle: GeometryMath.degrees(fold - raise) };
 }
