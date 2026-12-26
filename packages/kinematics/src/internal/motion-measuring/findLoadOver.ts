@@ -11,6 +11,7 @@ import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import { createContext } from "./createContext";
 import { cutBodies } from "./cutBodies";
+import { hasStandingLoads } from "./hasStandingLoads";
 import { nameStatement } from "./nameStatement";
 import { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { sameAddress } from "./sameAddress";
@@ -84,12 +85,14 @@ export function findLoadOver(
   const cuts: ReadonlySet<number> = new Set(
     cutBodies(motion, [relation.a, relation.b].flatMap(frameBodies), { start, end }),
   );
+  const fixed: number | string | null = hasStandingLoads(context, { start, end })
+    ? sizeAt(start, "right") : null;
   let below: number = start;
   const check = (
     second: number,
     side: AutoMovieCompilerSide,
   ): AutoMovieKinematicsLoadReading.IOver | null => {
-    const size: number | string = sizeAt(second, side);
+    const size: number | string = fixed ?? sizeAt(second, side);
     if (typeof size === "string") return { second: null, missing: size };
     if (size <= most) {
       below = second;

@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedStatement,
   IAutoMovieStagedRelation,
@@ -10,13 +11,16 @@ import type {
 } from "@automovie/interface";
 
 import { frameBodies } from "../solve-order/frameBodies";
+import { holdsAt } from "../staged-motion/holdsAt";
 import type { IBearing } from "./IBearing";
 import type { IFramePlayer } from "./IFramePlayer";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
+import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
 import { cutBodies } from "./cutBodies";
 import { findRelation } from "./findRelation";
+import { hasStandingLoads } from "./hasStandingLoads";
 import { instantRange } from "./instantRange";
 import { missingRelation } from "./missingRelation";
 import { nameStatement } from "./nameStatement";
@@ -37,16 +41,18 @@ export function sourceLoad(
   part: "normal" | "across",
   interval: IAutoMovieMotionInterval,
 ): IMeasureSource {
+  const resolved: IAutoMovieResolvedStatement | undefined = context.staging.statements[statement];
+  if (resolved?.statement.type !== "relation" || resolved.frames.length < 2)
+    return sourceOpen("N", `staging relation ${resolved ? nameStatement(resolved.address) : statement}`);
   const relation: IAutoMovieStagedRelation | null = findRelation(
     context,
     statement,
   );
   if (!relation)
-    return sourceOpen("N", `relation ${nameStatement(context.staging.statements[statement]!.address)}`);
+    return sourceOpen("N", `relation ${nameStatement(resolved.address)}`);
   const player: IFramePlayer = prepareFramePlayer(context, [relation.a]);
   const measure = prepareBearingMeasure(context);
-  const { address, frames }: IAutoMovieResolvedStatement =
-    context.staging.statements[statement]!;
+  const { address, frames } = resolved;
   const [aBodies, bBodies]: readonly [readonly number[], readonly number[]] = [
     frameBodies(frames[0]!).filter((body) => !context.staging.bodies[body]!.fixed),
     frameBodies(frames[1]!).filter((body) => !context.staging.bodies[body]!.fixed),
@@ -56,6 +62,68 @@ export function sourceLoad(
     [bBodies, aBodies, 1],
     [aBodies, bBodies, -1],
   ];
+  const read = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => {
+    const absent = missingRelation(relation, second, side);
+    if (absent) return absent;
+    let missing: IMeasureOpen | null = null;
+    let force: IAutoMovieVector3 | null = null;
+    let zeroLoad: boolean = false;
+    for (const [own, other, sign] of sides) {
+      if (own.length === 0) continue;
+      const found: IBearing | IMeasureOpen = measure.bearing(
+        own,
+        second,
+        side,
+        distance,
+        true,
+      );
+      if ("type" in found) {
+        missing ??= found;
+        continue;
+      }
+      const contactIndex: number = found.contacts.findIndex(
+        ({ relation: rel }) => rel === statement,
+      );
+      if (contactIndex < 0) {
+        if (!other.some((body) => found.bodies.includes(body))) {
+          zeroLoad = true;
+          break;
+        }
+        continue;
+      }
+      if (!found.support.loads)
+        return {
+          type: "open",
+          missing: `contacts that can bear what relation ${nameStatement(address)} holds`,
+          halve: false,
+        };
+      force = AutoMovieGeometryVector3.scale(
+        found.support.loads[contactIndex]!.force,
+        sign,
+      );
+      break;
+    }
+    if (zeroLoad) return instantRange(0);
+    if (force === null)
+      return missing ?? {
+        type: "open",
+        missing: `force of relation ${nameStatement(address)}`,
+        halve: false,
+      };
+    const placed = player.place([relation.a], second, side);
+    if ("type" in placed) return placed;
+    const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.inverse(placed[0]!.at.rotation),
+      force,
+    );
+    return instantRange(part === "normal" ? y : Math.sqrt(x * x + z * z));
+  };
+  const active: IAutoMovieMotionInterval = {
+    start: Math.max(relation.interval.start, interval.start),
+    end: Math.min(relation.interval.end, interval.end),
+  };
+  const fixed: IMeasureRange | IMeasureOpen | null = hasStandingLoads(context, active)
+    ? read(active.start, "right") : null;
   return {
     unit: "N",
     cuts: [
@@ -67,61 +135,8 @@ export function sourceLoad(
         interval,
       ),
     ],
-    ...sampleSeen((second, side) => {
-      const absent = missingRelation(relation, second, side);
-      if (absent) return absent;
-      let missing: IMeasureOpen | null = null;
-      let force: IAutoMovieVector3 | null = null;
-      let zeroLoad: boolean = false;
-      for (const [own, other, sign] of sides) {
-        if (own.length === 0) continue;
-        const found: IBearing | IMeasureOpen = measure.bearing(
-          own,
-          second,
-          side,
-          distance,
-          true,
-        );
-        if ("type" in found) {
-          missing ??= found;
-          continue;
-        }
-        const contactIndex: number = found.contacts.findIndex(
-          ({ relation: rel }) => rel === statement,
-        );
-        if (contactIndex < 0) {
-          if (!other.some((body) => found.bodies.includes(body))) {
-            zeroLoad = true;
-            break;
-          }
-          continue;
-        }
-        if (!found.support.loads)
-          return {
-            type: "open",
-            missing: `contacts that can bear what relation ${nameStatement(address)} holds`,
-            halve: false,
-          };
-        force = AutoMovieGeometryVector3.scale(
-          found.support.loads[contactIndex]!.force,
-          sign,
-        );
-        break;
-      }
-      if (zeroLoad) return instantRange(0);
-      if (force === null)
-        return missing ?? {
-          type: "open",
-          missing: `force of relation ${nameStatement(address)}`,
-          halve: false,
-        };
-      const placed = player.place([relation.a], second, side);
-      if ("type" in placed) return placed;
-      const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
-        AutoMovieGeometryQuaternion.inverse(placed[0]!.at.rotation),
-        force,
-      );
-      return instantRange(part === "normal" ? y : Math.sqrt(x * x + z * z));
-    }),
+    ...sampleSeen(fixed === null ? read : (second, side) =>
+      holdsAt(active, second, side) ? { ...fixed } : read(second, side),
+    ),
   };
 }

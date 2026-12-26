@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
+  IAutoMovieResolvedStatement,
   IAutoMovieRig,
   IAutoMovieStagedMotion,
   IAutoMovieStagingAddress,
@@ -13,7 +14,9 @@ import { GROUND_RIG } from "../internal/test/GROUND_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { relateBodies } from "../internal/test/relateBodies";
 import { standBodies } from "../internal/test/standBodies";
+import { AutoMovieKinematicsConditionJudging } from "./AutoMovieKinematicsConditionJudging";
 import { AutoMovieKinematicsLoadReading } from "./AutoMovieKinematicsLoadReading";
+import { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
 import { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMotionWriting";
 
 // The torso and both pairs of legs put the line of weight here along Z.
@@ -50,7 +53,94 @@ const stand = (
   return { staging, schedule, motion };
 };
 
+/** A resolved question about the normal force during the first relation. */
+function forceLimit(held: IAutoMovieResolvedStatement): IAutoMovieResolvedStatement {
+  return {
+    ...held,
+    address: { path: ["limit"], passes: [] },
+    frames: [],
+    moments: Int32Array.of(held.from, held.to),
+    statements: Int32Array.of(0),
+    statement: {
+      type: "condition", id: "limit",
+      when: {
+        type: "interval",
+        from: { type: "edge", statement: "held", side: "begin" },
+        to: { type: "edge", statement: "held", side: "end" },
+      },
+      that: {
+        type: "within", measure: { type: "load", relation: "held", part: "normal" },
+        within: { most: 5000 }, tolerance: 0.01,
+      },
+    },
+  };
+}
+
 describe("Load of the relations of a motion at one second", (): void => {
+  test("a stationary load is weighed once for each search, condition, range and trace", (): void => {
+    const given = stand(FOUR_LEGGED_RIG);
+    let reads: number = 0;
+    const staging = {
+      ...given.staging,
+      bodies: given.staging.bodies.map((body) => ({
+        ...body,
+        rig: { ...body.rig, rig: {
+          ...body.rig.rig,
+          links: body.rig.rig.links.map((link) => ({
+            ...link,
+            get mass() {
+              ++reads;
+              return link.mass;
+            },
+          })),
+        } },
+      })),
+    };
+    const props = {
+      ...given, staging, interval: { start: 0, end: 1 }, side: "right" as const,
+      statement: forceLimit(staging.statements[0]!), measure: 0,
+    };
+    const over = (most: number) => AutoMovieKinematicsLoadReading.over({ ...props, relation: 0, most });
+    assert.deepEqual(over(1), { second: 0, missing: null });
+    const once: number = reads;
+    assert.ok(once > 0);
+    reads = 0;
+    assert.deepEqual(over(1e9), { second: null, missing: null });
+    assert.equal(reads, once);
+    reads = 0;
+    const judged = acceptStaged(AutoMovieKinematicsConditionJudging.judge({ ...props, first: false }));
+    assert.deepEqual(judged.windows.map(({ outcome }) => outcome.type), ["met"]);
+    assert.equal(reads, once);
+    reads = 0;
+    const measured = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
+      ...props, question: null, resolution: 0.01,
+    }));
+    const weight: number = 480 * 9.81;
+    assert.deepEqual(measured.spans, [{
+      type: "known", interval: props.interval, least: weight, most: weight, first: weight, last: weight, by: "samples",
+    }]);
+    assert.equal(reads, once);
+    reads = 0;
+    const trace = acceptStaged(AutoMovieKinematicsMotionMeasuring.trace({ ...props, tolerance: 0.01 }));
+    assert.equal(trace.values.coefficients[0], weight);
+    assert.equal(reads, once);
+  });
+
+  test("a missing, mistyped or incomplete relation leaves its load condition untested", (): void => {
+    const given = stand(FOUR_LEGGED_RIG);
+    const held = given.staging.statements[0]!;
+    const statement = forceLimit(held);
+    for (const statements of [[], [{ ...statement, address: held.address }], [{ ...held, frames: [] }]]) {
+      const judged = acceptStaged(AutoMovieKinematicsConditionJudging.judge({
+        ...given, staging: { ...given.staging, statements }, interval: { start: 0, end: 1 },
+        statement, side: "right", first: false,
+      }));
+      assert.deepEqual(judged.windows.map(({ outcome }) => outcome), [
+        { type: "untested", missing: statements.length ? "staging relation held" : "staging relation 0" },
+      ]);
+    }
+  });
+
   test("a body at rest is held with its weight, and by nothing once the relation ends", (): void => {
     const given = stand(FOUR_LEGGED_RIG);
     // 480 kilograms under the gravity of the staging.

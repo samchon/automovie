@@ -106,7 +106,7 @@ Repair for the rate: derive the spacing from the curves and the declared toleran
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-The adjacent-seconds test in `AutoMovieKinematicsLoadReading.test.ts` uses a 480 kg body whose force rises past 4900 N only on the left of the second cut. Both the narrow and wide windows return that cut. An unknown occurrence or an absent relation number returns a missing reason. Further evidence is needed for the cost of repeated contact solves across the observation schedule.
+The adjacent-seconds test in `AutoMovieKinematicsLoadReading.test.ts` uses a 480 kg body whose force rises past 4900 N only on the left of the second cut. Both the narrow and wide windows return that cut. An unknown occurrence or an absent relation number returns a missing reason. In one stationary phase with constant cubics and fixed frames, `hasStandingLoads` allows the whole schedule to use one evaluation. The work test compares the mass reads of a full below-limit search against a search that stops at its first observation. Moving and multiphase searches still need separate evidence for repeated contact solves.
 
 - satisfied: false
 

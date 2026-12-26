@@ -6,9 +6,11 @@ import type {
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import { instantRange } from "../motion-measuring/instantRange";
+import { nameStatement } from "../motion-measuring/nameStatement";
 import { sameAddress } from "../motion-measuring/sameAddress";
 import { sampleSeen } from "../motion-measuring/sampleSeen";
 import { sourceLoad } from "../motion-measuring/sourceLoad";
+import { sourceOpen } from "../motion-measuring/sourceOpen";
 import { holdsAt } from "../staged-motion/holdsAt";
 
 /**
@@ -25,17 +27,21 @@ export function sourcePress(
   const loads: readonly {
     readonly during: IAutoMovieMotionInterval;
     readonly source: IMeasureSource;
-  }[] = relations.map(({ interval: during, statement }) => ({
-    during,
-    source: sourceLoad(
-      context,
-      context.staging.statements.findIndex(({ address }) =>
-        sameAddress(address, statement),
-      ),
-      "normal",
-      interval,
-    ),
-  }));
+  }[] = relations.map(({ interval: during, statement }) => {
+    const index: number = context.staging.statements.findIndex(({ address }) =>
+      sameAddress(address, statement),
+    );
+    const resolved = context.staging.statements[index];
+    return {
+      during,
+      source: resolved?.statement.type === "relation" && resolved.frames.length >= 2
+        ? sourceLoad(context, index, "normal", interval)
+        : {
+            ...sourceOpen("N", `staging relation ${nameStatement(statement)}`),
+            cuts: [during.start, during.end],
+          },
+    };
+  });
   return {
     unit: "N",
     cuts: loads.flatMap(({ source }) => source.cuts),
