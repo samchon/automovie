@@ -10,6 +10,7 @@ import type {
 import type { IMassBurden } from "./IMassBurden";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLean } from "./IMassLean";
+import type { IMassPoint } from "./IMassPoint";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassWant } from "./IMassWant";
 import type { IMassWorld } from "./IMassWorld";
@@ -26,6 +27,9 @@ const NONE: Vector = { x: 0, y: 0, z: 0 };
 
 /** Part of a pendulum's time between two knots. The load that is read from cubics errs by a two-hundredth. */
 const FINE: number = 0.25;
+
+/** Times of a pendulum in which a mass gets to where its next supports ask for it. */
+const TAKEN: number = 3;
 
 /**
  * Lead a mass over its supports so that the load stays where the supports are.
@@ -205,7 +209,7 @@ export function leanMass(
       pieces,
       first === 0 && !cycle
         ? level(start.place)
-        : readNode(nodes.get(first)!, stretches[first]!.begin),
+        : comeTo(first, readNode(nodes.get(first)!, stretches[first]!.begin)),
       stop,
       cycle,
       close,
@@ -264,6 +268,31 @@ export function leanMass(
         },
       };
     }
+  }
+
+  /**
+   * Where a run begins that follows on supports of another kind.
+   *
+   * It begins over its load as long as the mass has had the time to get there from where it last was
+   * known. Before that it has come as far as an even acceleration brings it, so a
+   * support that lasts for a moment only does not throw the mass aside.
+   */
+  function comeTo(first: number, load: Vector): Vector {
+    let known: number = first;
+    while (known > 0 && !heights[known - 1] && stretches[known - 1]!.law === "borne") --known;
+    if (known === first || repeats || (known > 0 && !heights[known - 1])) return load;
+    const since: number = stretches[known]!.begin;
+    const until: number = stretches[first]!.begin;
+    const share: number = (until - since) / (TAKEN * Math.sqrt(heights[first]! / fall));
+    if (share >= 1) return load;
+    let point: IMassPoint = known === 0 ? start : found[known - 1]!.read(since, "left");
+    for (let index: number = known; index <= first; ++index) {
+      const stretch: IMassStretch = stretches[index]!;
+      const before: number = index > known ? stretch.begin - stretches[index - 1]!.begin : 0;
+      point = { place: V.addScaled(point.place, point.rate, before), rate: point.rate };
+      if (index > 0 && stretch.joins.length > 0) point = joinMass(stretch, point, frame);
+    }
+    return level(V.addScaled(point.place, V.subtract(load, point.place), share * share));
   }
 
   /** The seconds of a stretch at which its load begins a new piece, with both ends. */

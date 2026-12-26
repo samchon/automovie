@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import { limitMonotoneTangents } from "../motion-path/timing/limitMonotoneTangents";
@@ -15,19 +15,74 @@ const MONOTONE: number = 3;
  * ends of the run it may be given, by a flight or a push. Where such a rate would carry the piece
  * beyond its other key, one more key comes in at the time in which it is taken up.
  *
- * @param nodes The keys, at least two.
+ * A key that the run only passes does not shorten that time. It is laid on the piece that goes on
+ * over it, so a rate at rest is not taken up any faster because something changes soon after.
+ *
+ * @param given The keys, at least two.
  * @param leaves The rate at the first one, or `null` where nothing gives it.
  * @param arrives The rate at the last one, or `null` where the run ends at rest.
  * @param timeOf Seconds in which a rate at one end is taken up.
  * @param placeAt The place at a second between two keys, for a rate at the end with that sign.
  */
 export function easeMassKeys(
+  given: readonly INode[],
+  leaves: Vector | null,
+  arrives: Vector | null,
+  timeOf: (rate: Vector, node: INode, sign: 1 | -1) => number,
+  placeAt: (second: number, node: INode, rate: Vector, sign: 1 | -1, chord: Vector) => Vector,
+): readonly IRatedNode[] {
+  const nodes: readonly INode[] = leavePassed(given, leaves, arrives, timeOf);
+  const eased: readonly IRatedNode[] = easeNodes(nodes, leaves, arrives, timeOf, placeAt);
+  if (nodes.length === given.length) return eased;
+  const passed: readonly IRatedNode[] = given.filter((node) => !nodes.includes(node)).flatMap((node) => {
+    const next: number = eased.findIndex(({ second }) => second >= node.second);
+    return eased[next]!.second === node.second ? [] : [{ ...node, ...readBetween(eased[next - 1]!, eased[next]!, node.second) }];
+  });
+  return [...eased, ...passed].sort((a, b) => a.second - b.second);
+}
+
+/** The keys without those that the run only passes while it takes up a rate at one of its ends. */
+function leavePassed(
+  nodes: readonly INode[],
+  leaves: Vector | null,
+  arrives: Vector | null,
+  timeOf: (rate: Vector, node: INode, sign: 1 | -1) => number,
+): readonly INode[] {
+  let [first, last]: [number, number] = [1, nodes.length - 1];
+  if (!nodes.slice(1, -1).some(({ passes }) => passes)) return nodes;
+  const [begin, end]: readonly [INode, INode] = [nodes[0]!, nodes[last]!];
+  if (leaves && nodes[1]!.passes && runsBeyond(leaves, begin, nodes[1]!)) {
+    const until: number = begin.second + timeOf(leaves, begin, 1);
+    while (first < last && nodes[first]!.passes && nodes[first]!.second < until) ++first;
+  }
+  if (arrives && nodes[last - 1]!.passes && runsBeyond(arrives, nodes[last - 1]!, end)) {
+    const from: number = end.second - timeOf(arrives, end, -1);
+    while (first < last && nodes[last - 1]!.passes && nodes[last - 1]!.second > from) --last;
+  }
+  return [begin, ...nodes.slice(first, last), end];
+}
+
+/** The place and the rate on the cubic between two keys. */
+function readBetween(from: IRatedNode, to: IRatedNode, second: number): Pick<IRatedNode, "place" | "rate"> {
+  const length: number = to.second - from.second;
+  const numbers: Float64Array = new Float64Array(12);
+  for (const [axis, name] of (["x", "y", "z"] as const).entries())
+    Cubic.writeCubicPiece(numbers, 4 * axis, length, from.place[name], from.rate[name], to.place[name], to.rate[name]);
+  const read = (law: typeof Cubic.cubicValue): Vector => ({
+    x: law(numbers, 0, second - from.second),
+    y: law(numbers, 4, second - from.second),
+    z: law(numbers, 8, second - from.second),
+  });
+  return { place: read(Cubic.cubicValue), rate: read(Cubic.cubicRate) };
+}
+
+function easeNodes(
   nodes: readonly INode[],
   leaves: Vector | null,
   arrives: Vector | null,
   timeOf: (rate: Vector, node: INode, sign: 1 | -1) => number,
   placeAt: (second: number, node: INode, rate: Vector, sign: 1 | -1, chord: Vector) => Vector,
-): readonly (INode & { readonly rate: Vector })[] {
+): readonly IRatedNode[] {
   const keys: INode[] = [...nodes];
   const count: number = nodes.length;
   const [first, next]: readonly INode[] = nodes;
@@ -113,6 +168,13 @@ export function easeMassKeys(
 interface INode {
   readonly second: number;
   readonly place: Vector;
+
+  /** Whether the run may go beside this place, because nothing asks for it. Absent, not. */
+  readonly passes?: boolean;
+}
+
+interface IRatedNode extends INode {
+  readonly rate: Vector;
 }
 
 function slopeOf(from: INode, to: INode): Vector {

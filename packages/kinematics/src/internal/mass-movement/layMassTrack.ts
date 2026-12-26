@@ -359,13 +359,13 @@ export function layMassTrack(
     let anchor: number = key;
     while (anchor <= count && !isAnchor(anchor)) ++anchor;
     if (anchor > count || anchor === key || leanOf(anchor - 1)?.run !== run) return way;
-    const until: Vector = leadAt(anchor)!;
-    const wantedThere: Vector = anchor === count && end ? only(end.place) : pull(anchor, until);
     const before: number = leanOf(origin)?.run === run ? origin : last;
     const begun: IMassLean | null = leanOf(before);
-    const aside: Vector = begun?.run === run
-      ? V.subtract(goes[before]!, begun.read(seconds[before]!, "right").place)
-      : NONE;
+    // Where the run begins at this key, the mass is only from here on led aside to what is wanted.
+    if (begun?.run !== run) return way;
+    const until: Vector = leadAt(anchor)!;
+    const wantedThere: Vector = anchor === count && end ? only(end.place) : pull(anchor, until);
+    const aside: Vector = V.subtract(goes[before]!, begun.read(seconds[before]!, "right").place);
     const share: number = (seconds[key]! - seconds[before]!) / (seconds[anchor]! - seconds[before]!);
     return V.add(way, V.addScaled(V.scale(aside, 1 - share), V.subtract(wantedThere, until), share));
   }
@@ -754,7 +754,7 @@ export function layMassTrack(
   /** Join the keys of a run that is led by them with cubics. */
   function joinKeys(first: number, last: number): readonly IPiece[] {
     // Beside what carries the mass and what joins, the keys lie on one smooth way.
-    const own: { readonly second: number; readonly place: Vector }[] = [{ second: seconds[first]!, place: NONE }];
+    const own: { readonly second: number; readonly place: Vector; readonly passes?: boolean }[] = [{ second: seconds[first]!, place: NONE }];
     const lifts: Vector[] = [];
     for (let key: number = first; key < last; ++key) {
       const place: Vector = own[own.length - 1]!.place;
@@ -763,6 +763,8 @@ export function layMassTrack(
       lifts.push(V.subtract(V.subtract(goes[key]!, begun), place));
       own.push({
         second: seconds[key + 1]!,
+        // The mass balances on both sides of such a key, and nothing leads it aside there.
+        passes: !level && Boolean(leanOf(key) && leanOf(key + 1)) && !isAnchor(key + 1) && !entered[key + 1]?.joins.length,
         place: V.add(
           place,
           V.subtract(

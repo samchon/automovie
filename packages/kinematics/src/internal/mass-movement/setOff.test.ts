@@ -1,0 +1,68 @@
+import type { IAutoMovieResolvedMass } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import { acceptStaged } from "../test/acceptStaged";
+import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
+import { near } from "../test/trial/near";
+
+const FALL = 9.81;
+const FRICTION = 0.6;
+
+/** Masses at heights of their own, over regions of their own. */
+const BODIES = [
+  { name: "a small machine", mass: 20, height: 0.52, half: 0.25 },
+  { name: "a person", mass: 72, height: 0.9, half: 0.2 },
+  { name: "a heavy animal", mass: 2000, height: 1.9, half: 0.8 },
+] as const;
+
+/** Seconds of the first phase, and seconds in which the mass gets to its place. */
+const [SHORT, WHOLE] = [0.02, 1.6];
+
+test.each(BODIES)("$name sets off no harder when a phase ends just after its begin", (body): void => {
+  for (const masses of [move(body, [], false), move(body, [SHORT], false)]) stays(body, masses);
+});
+
+test.each(BODIES)("$name that lays something down on a high place just until then does not jump to where it stands", (body): void => {
+  stays(body, move(body, [SHORT], true));
+});
+
+/** The mass gets to its place, and its contacts give all that its way asks for. */
+function stays({ half, mass }: typeof BODIES[number], masses: readonly IAutoMovieResolvedMass[]): void {
+  near(at(masses, WHOLE), half / 2, 1e-3, "the place that is wanted");
+  for (const { load, interval: { start, end } } of masses)
+    for (let index = 0; index <= 16; ++index) {
+      const second = start + (index * (end - start)) / 16;
+      const [x, y] = evaluateStagedCurve(load!.force, second);
+      assert.ok(Math.abs(x!) <= FRICTION * y!, `${x! / mass} m/s2 aside and ${y! / mass} up at ${second} of ${masses.length} phases`);
+    }
+}
+
+/** Go ahead from rest over contacts that stay, in phases that end at some seconds. In the first one something may also rest above the mass. */
+function move({ mass, height, half }: typeof BODIES[number], cuts: readonly number[], isHigh: boolean): readonly IAutoMovieResolvedMass[] {
+  const bearing = (relation: number, x: number, y: number) => ({
+    at: {
+      relation, normal: { x: 0, y: 1, z: 0 }, friction: FRICTION, most: null, share: null, force: null, habit: null, pull: null,
+      corners: [-1, 1].map((z) => ({ x, y, z: z * half })),
+    },
+    moves: null,
+  });
+  const stands = [bearing(0, -half, 0), bearing(1, half, 0)];
+  const ends = [...cuts, WHOLE + 0.4];
+  return acceptStaged(AutoMovieKinematicsMassMovement.move({
+    gravity: { x: 0, y: -FALL, z: 0 }, holds: [], tolerance: 1e-3,
+    groups: [{
+      // It rests aside of its middle, so it has a way to go before it is wanted anywhere.
+      bodies: Int32Array.of(0), end: null, start: { centre: { x: -half / 2, y: height, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
+      wishes: [{ statement: 0, second: WHOLE, rank: 100, weight: 1, along: [{ direction: { x: 1, y: 0, z: 0 }, place: half / 2 }] }],
+      phases: ends.map((end, phase) => ({
+        mass, applied: [], inner: null, phase, interval: { start: ends[phase - 1] ?? 0, end },
+        contacts: isHigh && phase === 0 ? [...stands, bearing(2, 1.5 * half, 1.1 * height)] : stands,
+      })),
+    }],
+  })).groups[0]!.masses;
+}
+
+const at = (masses: readonly IAutoMovieResolvedMass[], second: number): number =>
+  evaluateStagedCurve(masses.find(({ interval }) => second <= interval.end)!.centre, second)[0]!;
