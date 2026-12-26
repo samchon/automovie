@@ -271,6 +271,7 @@ test("sites follow a mirrored piece with their cloth to the left", (): void => {
       { type: "socket", id: "bottom", depth: 0.3, at: { type: "opening", opening: "hem" } },
       { type: "socket", id: "back", when: { figure: "pockets", positive: true }, depth: 0.2,
         at: { type: "opening", opening: "none" } },
+      { type: "ledge", id: "button", at: { type: "mark", piece: "front", point: "mouth", toward: { x: 0.6, y: 0.5 } } },
     ],
   } });
   assert.ok(result.success, JSON.stringify(result));
@@ -280,6 +281,8 @@ test("sites follow a mirrored piece with their cloth to the left", (): void => {
     { id: "pocket", type: "socket", side: "inner", depth: 0.2,
       place: { type: "line", panel: "front", points: [{ x: -0.6, y: 0.5 }, { x: -0.2, y: 0.5 }] } },
     { id: "bottom", type: "socket", side: "outer", depth: 0.3, place: { type: "opening", opening: "hem" } },
+    { id: "button", type: "ledge", side: "outer", depth: null,
+      place: { type: "mark", panel: "front", point: { x: -0.2, y: 0.5 }, along: { x: 1, y: 0 } } },
   ]);
 });
 
@@ -393,7 +396,7 @@ test("a site with stops moves with its solid to the last shut closure, and unkno
       at: { type: "line", piece: "a", points: [{ x: 0, y: 0.2 }, { x: 0, y: 0.1 }] },
       stops: [
         { closure: "low", at: { type: "line", piece: "a", points: [{ x: 0, y: 0.45 }, { x: 0, y: 0.35 }] } },
-        { closure: "high", at: { type: "line", piece: "a", points: [{ x: 0, y: 0.85 }, { x: 0, y: 0.75 }] } },
+        { closure: "high", at: { type: "mark", piece: "a", point: { x: 0, y: 0.8 }, toward: { x: 0, y: 0 } } },
       ],
     }],
     solids: [{ id: "pull", site: "pull", shape: { type: "sphere", radius: 0.01 }, mass: 0.004 }],

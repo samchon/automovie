@@ -46,6 +46,9 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
     ({ ...l, piece: piece(l.piece), points: l.points.map((p) => point(p, l.piece)) });
   const at = (where: Site.ILine | Site.IRun): Site.ILine | Site.IRun =>
     where.type === "line" ? line(where) : { ...where, piece: piece(where.piece), run: name(where.piece, where.run) };
+  const edge = (where: Site.IStop["at"]): Site.IStop["at"] => where.type !== "mark" ? at(where) : {
+    ...where, piece: piece(where.piece), point: point(where.point, where.piece), toward: point(where.toward, where.piece),
+  };
   const station = (s: D.IClosureSite): D.IClosureSite =>
     ({ panel: piece(s.panel), point: point(s.point, s.panel) });
   const inherited: G.IBlock["ports"] = ports ?? ("ports" in part ? (part as G.IBlock).ports : {});
@@ -138,8 +141,8 @@ export function scopeBlock({ id, part, ports }: G.IComponent): G.IBlock {
       const base = { id: local(s.id), when: when(s.when) };
       switch (s.type) {
         case "ledge": return {
-          ...s, ...base, at: at(s.at),
-          stops: s.stops?.map((stop) => ({ closure: closure(stop.closure), at: at(stop.at) })),
+          ...s, ...base, at: edge(s.at),
+          stops: s.stops?.map((stop) => ({ closure: closure(stop.closure), at: edge(stop.at) })),
         };
         case "surface": return { ...s, ...base, at: line(s.at) };
         case "socket": return {

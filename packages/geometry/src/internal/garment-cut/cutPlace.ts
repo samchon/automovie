@@ -69,14 +69,15 @@ export function cutPlace(
 function placeLine(
   id: string,
   surface: boolean,
-  place: IAutoMovieGarmentCut.ILine,
+  place: IAutoMovieGarmentCut.ISiteStop["place"],
   { flat, panels, particles, indices }: IAutoMovieGarmentTopology,
   pieces: readonly IAutoMovieGarmentPanel[],
   near: number,
 ): IAutoMovieGarmentTopology.IFacePlace {
   let point: IAutoMovieVector2;
   let along: IAutoMovieVector2 = { x: 0, y: 1 };
-  if (surface) {
+  if (place.type === "mark") ({ point, along } = place);
+  else if (surface) {
     const [x, y] = planarCentroid(place.points, "x", "y");
     point = { x, y };
   } else ({ point, along } = cutMiddle(place.points, near));

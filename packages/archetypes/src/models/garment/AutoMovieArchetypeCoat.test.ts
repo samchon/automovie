@@ -134,8 +134,9 @@ describe("AutoMovieArchetypeCoat", (): void => {
     // Each stop climbs higher along the left front than the open pull below the first tooth.
     const ys: number[] = [
       pull.place.type === "line" ? pull.place.points[0]!.y / 2 : 0,
-      ...pull.stops!.map(({ place }) => place.points[0]!.y),
+      ...pull.stops!.map(({ place }) => place.type === "mark" ? place.point.y : 0),
     ];
+    assert.deepEqual(ys.slice(1), TORSO.stations);
     for (let i: number = 1; i < ys.length; ++i)
       assert.ok(ys[i]! > ys[i - 1]!, `${ys}`);
     // A slider in place of the buttons.
