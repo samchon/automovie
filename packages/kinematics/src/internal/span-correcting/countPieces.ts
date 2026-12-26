@@ -18,7 +18,7 @@ export function countPieces(
 ): number {
   if (of.type !== "statement" || (unit !== "m" && unit !== "deg")) return 2;
   const root: number = Math.sqrt(Math.abs(value) / (unit === "m" ? distance : angle));
-  if (!(root > 4 && root < Infinity)) return 2;
+  if (root <= 4) return 2;
   const missed: number = Math.min(interval.end, end) - Math.max(interval.start, start);
   return missed >= Math.sqrt(1 - 1 / root) * (end - start) ? Math.ceil(Math.sqrt(root)) : 2;
 }
