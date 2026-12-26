@@ -16,7 +16,8 @@ export const JOINERY_DRESSES = {
 
   /** A table top or a sill across Y: a rolled upper edge over an undercut lower one. */
   top: bodies(slab("y", [
-    [-0.5, 0.45, 0.5], [-0.25, 0.14, 0.5], [0.1, 0, 0.5], [0.38, 0.05, 0.5], [0.5, 0.2, 0.5],
+    // Alike on both sides of its widest place, so that no smooth edge stands out beyond the cell.
+    [-0.5, 0.45, 0.5], [-0.2, 0.08, 0.5], [0.1, 0, 0.5], [0.4, 0.08, 0.5], [0.5, 0.2, 0.5],
   ])),
 
   /** A square post up Y with chamfered edges, a waist at its foot and a cap. */

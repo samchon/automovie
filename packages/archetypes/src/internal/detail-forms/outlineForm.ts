@@ -11,7 +11,12 @@ import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "./IDetailForm";
 
 type Bound<Value, D extends string> = IAutoMovieModelDeclaration.IBind<Value, D>;
-type Ring<D extends string> = readonly Bound<IAutoMovieVector2 | IAutoMovieModelEllipticArc, D>[];
+type Ring<D extends string> = readonly Bound<IAutoMovieVector2 | IArc, D>[];
+
+/** An arc whose two half axes are both stated. */
+interface IArc extends Pick<IAutoMovieModelEllipticArc, "center" | "from" | "to"> {
+  radii: IAutoMovieVector2;
+}
 
 /** How many straight pieces draw a quarter of an arc. */
 const PIECES: number = 6;
@@ -51,7 +56,7 @@ export function outlineForm<D extends string>(
 
 /** The corners of one entry. A whole turn ends before the point it began at. */
 function cornersOf<D extends string>(
-  entry: Bound<IAutoMovieVector2 | IAutoMovieModelEllipticArc, D>,
+  entry: Bound<IAutoMovieVector2 | IArc, D>,
 ): Bound<IAutoMovieVector2, D>[] {
   if (!("center" in entry)) return [entry];
   const { center, radii } = entry;
