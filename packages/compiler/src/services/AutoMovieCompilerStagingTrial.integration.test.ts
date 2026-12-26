@@ -183,7 +183,11 @@ describe("Trial of the core", (): void => {
       for (const [id, statement] of reader.statements)
         if (statement.type === "relation" || statement.type === "path" || (statement.type === "goal" && statement.rank === 100)) {
           const answers = answersOf(reader, id);
-          assert.ok(answers.every((outcome) => outcome === "met"), `${id} of ${label}: ${answers.join(", ")}`);
+          // What is not met is shown with its time, its miss and its worst second.
+          const missed = reader.compiled.report.statements
+            .filter(({ statement: { path } }) => path.at(-1) === id)
+            .flatMap((row) => row.answers.filter(({ outcome }) => outcome.type !== "met"));
+          assert.ok(missed.length === 0, `${id} of ${label}: ${answers.join(", ")}\n${JSON.stringify(missed)}`);
         }
       for (const { statement, unread } of reader.compiled.report.statements)
         assert.deepEqual(unread, [], `${statement.path.join("/")} of ${label}`);
