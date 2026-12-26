@@ -1,3 +1,5 @@
+import type { IAutoMovieModelConstraint } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
 import { BOUT_ENDS } from "./BOUT_ENDS";
 
@@ -11,9 +13,9 @@ import { BOUT_ENDS } from "./BOUT_ENDS";
 export function waistUnderBout({
   upperEnd = BOUT_ENDS.upper,
   waist,
-}: AutoMovieArchetypeCello.IOutline): { upperBout: number; waist: number } {
+}: AutoMovieArchetypeCello.IOutline): IAutoMovieModelConstraint<"upperBout" | "waist">["terms"] {
   return {
-    upperBout: Math.cos((upperEnd * Math.PI) / 180) / 2,
+    upperBout: { operator: "/", left: { function: "cos", of: upperEnd }, right: 2 },
     waist: -waist[waist.length - 1]!.wide,
   };
 }
