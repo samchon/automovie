@@ -50,7 +50,7 @@ test("a wheel is followed once for the time that it rolls and for both edges of 
     const seconds: ReadonlySet<string> = new Set(asked.map(({ at }) => at));
     for (const at of ["1 left", "1 right", "2 left", "2 right"]) assert.ok(seconds.has(at), [...seconds].join());
     // What has slipped is kept once each time that the wheel is followed.
-    assert.equal(new Set(asked.flatMap(({ rolled }) => rolled.map(({ kept }) => kept))).size, 1);
+    assert.equal(new Set(asked.flatMap(({ rolled }) => (rolled ?? []).map(({ kept }) => kept))).size, 1);
     // The wheel does not turn, so it slides along.
     assert.ok(answers.some(({ violations }) => violations.some(({ remains: { value, unit } }) => unit === "m" && Math.abs(value) > 0.9)));
   });
