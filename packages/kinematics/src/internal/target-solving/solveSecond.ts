@@ -14,6 +14,7 @@ import { rolledAt } from "../contact-resting/rolledAt";
 import { activeAt } from "../frame-moving/activeAt";
 import { readPose } from "../frame-moving/readPose";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { bodyOfLink } from "../frame-owners/bodyOfLink";
 import { followDelays } from "../frame-owners/followDelays";
 import { linksOfPart } from "../frame-owners/linksOfPart";
 import type { ILocked } from "../joint-keeping/ILocked";
@@ -667,14 +668,6 @@ function carriedRows(
   }
   if (solids !== null && solids.solids.pairs.length > 0) {
     const { first } = solids;
-    const bodyOfLink = (link: number): number => {
-      for (let body: number = 0; body < staging.bodies.length; ++body) {
-        const start: number = first[body]!;
-        if (start >= 0 && link >= start && link < start + staging.bodies[body]!.rig.links.length)
-          return body;
-      }
-      return -1;
-    };
     const globalCandidates: {
       readonly pair: AutoMoviePhysicsClearanceReading.IProps["pairs"][number];
       readonly a: number;
@@ -683,8 +676,8 @@ function carriedRows(
       readonly coupleB: boolean;
     }[] = [];
     for (const { pair, statement } of solids.solids.pairs) {
-      const a: number = bodyOfLink(pair.a);
-      const b: number = bodyOfLink(pair.b);
+      const a: number = bodyOfLink(first, pair.a);
+      const b: number = bodyOfLink(first, pair.b);
       const aCarried: boolean = carried.has(a);
       const bCarried: boolean = carried.has(b);
       if (!aCarried && !bCarried) continue;
