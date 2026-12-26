@@ -105,6 +105,21 @@ describe("Sheets and volumes that are moved", (): void => {
     near(end[0].places[3 * 25 + 1], -LONG - upper - lower, 0.001, "height of the lower edge");
   });
 
+  test("a run over the whole sheet is told for a shear that does not fit its stretch, and the sheet's own fabric is not", (): void => {
+    const told = (own: number, count: number, shear: number): readonly number[] => {
+      const sheet = strip([{ from: 0, count, stretch: STRETCH, shear, density: DENSITY }]).rig.rig.loose![0] as IAutoMovieRigLooseSheet;
+      const read = AutoMoviePhysicsLooseSimulation.simulate({
+        bodies: [body(0, { ...sheet, shear: own })],
+        led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { x: 0, y: 0, z: 0 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 1 / 60 }, start: "settled", most: 1e12,
+      });
+      return read.success ? [] : read.errors.filter(({ kind }) => kind === "conflict").map(({ value }) => (value as readonly number[])[2]!);
+    };
+    assert.deepEqual(told(STRETCH, 32, STRETCH), [0]);
+    assert.deepEqual(told(STRETCH, 32, STRETCH / 2), []);
+    assert.deepEqual(told(STRETCH, 16, STRETCH / 2), [16]);
+  });
+
   test("a way of a stated length keeps a point of a sheet no farther away", (): void => {
     const { end } = simulate({
       bodies: [strip()], led: [{ body: 9, link: 0, solid: null, material: null, move: stands }],

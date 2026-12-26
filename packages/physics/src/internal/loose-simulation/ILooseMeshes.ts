@@ -1,3 +1,4 @@
+import type { ILooseCharts } from "./ILooseCharts";
 import type { ILooseFabric } from "./ILooseFabric";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseVolume } from "./ILooseVolume";
@@ -18,6 +19,9 @@ export interface ILooseMeshes {
 
   /** Least point of the connected component containing each sheet or volume point. */
   readonly components: Uint32Array;
+
+  /** Where the points lie on the flat pieces that sheets state, or `null` where none does. */
+  readonly charts: ILooseCharts | null;
 
   /** Least of the points that holds make one with each point of the request, or `null` where they join none. */
   readonly joins: Uint32Array | null;

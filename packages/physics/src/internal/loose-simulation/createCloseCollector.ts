@@ -5,6 +5,7 @@ import type { ILooseGlue } from "./ILooseGlue";
 import type { ILooseRun } from "./ILooseRun";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSweep } from "./ILooseSweep";
+import { measureOnChart } from "./measureOnChart";
 
 /**
  * Create a streaming close-contact filter shared by `listClose` and the fresh-watch
@@ -15,7 +16,7 @@ export function createCloseCollector(
   way: number,
 ): ICloseCollector {
   const { matters, owners, rest, meshes } = one;
-  const { facets, edges: lines, components } = meshes!;
+  const { facets, edges: lines, components, charts } = meshes!;
   const close: ILooseClose[] = [];
   /** Points that lie in each other since a cut parted them. */
   const rawLips = swept?.lips ?? [];
@@ -63,17 +64,23 @@ export function createCloseCollector(
     const a: number = owners[points[0]!]!;
     const b: number = owners[points[own]!]!;
     if (a === b && components[points[0]!] === components[points[own]!]) {
-      let u: number = 0;
-      let v: number = 0;
-      let w: number = 0;
-      for (let k: number = 0; k < points.length; ++k) {
-        const sh: number = shares[k]!;
-        const p3: number = 3 * points[k]!;
-        u += sh * rest[p3]!;
-        v += sh * rest[p3 + 1]!;
-        w += sh * rest[p3 + 2]!;
+      // Neighbours keep no more than what parts them without strain. Of a sheet that states its flat
+      // pieces `rest` tells only where it begins, which may already be drawn apart.
+      const flat: number | null = charts ? measureOnChart(charts, points, shares) : null;
+      if (flat !== null) need = Math.min(need, flat);
+      else {
+        let u: number = 0;
+        let v: number = 0;
+        let w: number = 0;
+        for (let k: number = 0; k < points.length; ++k) {
+          const sh: number = shares[k]!;
+          const p3: number = 3 * points[k]!;
+          u += sh * rest[p3]!;
+          v += sh * rest[p3 + 1]!;
+          w += sh * rest[p3 + 2]!;
+        }
+        need = Math.min(need, Math.sqrt(u * u + v * v + w * w));
       }
-      need = Math.min(need, Math.sqrt(u * u + v * v + w * w));
     }
     const cross: ILooseCross = crosses.get(
       Math.min(a, b) * matters.length + Math.max(a, b),

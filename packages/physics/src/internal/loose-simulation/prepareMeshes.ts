@@ -6,8 +6,11 @@ import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseVolume } from "./ILooseVolume";
+import { isLaidFlat } from "./isLaidFlat";
 import { joinPoints } from "./joinPoints";
 import { labelPieces } from "./labelPieces";
+import { layCharts } from "./layCharts";
+import { layFacets } from "./layFacets";
 import { readFabric } from "./readFabric";
 import { wrapVolume } from "./wrapVolume";
 
@@ -32,6 +35,7 @@ export function prepareMeshes(
   const sheets: ILooseMeshes.ISheet[] = [];
   const volumes: ILooseMeshes.IVolume[] = [];
   const facets: number[] = [];
+  const laid: Parameters<typeof layCharts>[0][number][] = [];
   const areas: Float64Array = new Float64Array(count);
   const kinds: Uint32Array = new Uint32Array(count);
   const components: Uint32Array = new Uint32Array(count);
@@ -55,6 +59,7 @@ export function prepareMeshes(
       groups.push({ points, damping: declared.damping ?? 0 });
     if (isSheet(matter)) {
       checkFabrics(report, matter);
+      if (isLaidFlat(matter.sheet)) laid.push({ first, facets: layFacets(matter.sheet, matter) });
       const fabrics: readonly ILooseFabric[] = Array.from(parents, (cell) =>
         readFabric(matter.sheet, cell),
       );
@@ -103,6 +108,7 @@ export function prepareMeshes(
     areas,
     kinds,
     components,
+    charts: laid.length > 0 ? layCharts(laid, count) : null,
     groups,
     wear,
     joins: joinPoints(count, joined),
@@ -146,18 +152,13 @@ function checkFabrics(
   { part: { body, loose }, sheet }: ILooseSheet,
 ): void {
   const { id, triangles } = sheet;
-  const runs: readonly IAutoMovieRigLooseSheet.IPanel[] = [
-    { from: 0, count: triangles.length / 3 },
-    ...(sheet.panels ?? []),
-  ];
-  for (const { from, count } of runs) {
-    // Of the sheet itself only what lies in no run counts.
-    const cell: number | undefined = count === triangles.length / 3
-      ? Array.from({ length: count }, (_, k) => k).find(
-          (k) => !sheet.panels?.some((run) => k >= run.from && k < run.from + run.count),
-        )
-      : from;
-    if (cell === undefined || cell >= triangles.length / 3) continue;
+  const total: number = triangles.length / 3;
+  const panels: readonly IAutoMovieRigLooseSheet.IPanel[] = sheet.panels ?? [];
+  // Of the sheet itself only what lies in no run counts.
+  let bare: number = 0;
+  while (panels.some((run) => bare >= run.from && bare < run.from + run.count)) ++bare;
+  for (const cell of [bare, ...panels.map(({ from }) => from)]) {
+    if (cell >= total) continue;
     const { stretch, shear, contraction } = readFabric(sheet, cell);
     const run: IAutoMovieRigLooseSheet.IPanel | undefined = sheet.panels?.find(
       (one) => cell >= one.from && cell < one.from + one.count,

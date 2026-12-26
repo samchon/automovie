@@ -125,6 +125,29 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
     assert.deepEqual([meet(0, 3), meet(1, 4), meet(2, 5)], [false, true, true]);
   });
 
+  test("neighbours of a start that is drawn apart keep no more than their flat piece puts between them", (): void => {
+    // A fan of eight triangles, 10 cm long and 2.5 mm wide at the ends, of a cloth 3 mm thick. It begins at 4 mm.
+    const fan = (step: number): number[][] =>
+      [[0, 0], ...Array.from({ length: 9 }, (_, i) => [(i - 4) * step, 0.1])];
+    const triangles: Uint32Array = Uint32Array.from(Array.from({ length: 8 }, (_, i) => [0, i + 1, i + 2]).flat());
+    const flat: number[][] = fan(0.0025);
+    const sheet: IAutoMovieRigLooseSheet = {
+      ...makeSheet(10, 8, 0.003), triangles,
+      rest: Float64Array.from(fan(0.004).flatMap(([x, y]) => [x!, y!, 0])),
+      flat: Float64Array.from([...triangles].flatMap((point) => flat[point]!)),
+    };
+    const one: ILooseCase = prepareLoose(createFindingReport("fan"), requestGarment(sheet, sheet.thickness, [], [], [], gravity, 1 / 4));
+    const state: ILooseState = createState(one, layStart(one, 0), 0, one.rest);
+    const span: ILooseSpan = prepareSpan(one, 0, 1 / 4, state);
+    const close: readonly ILooseClose[] = listClose({
+      one, meshes: span.meshes!, sweep: { before: state.places }, from: state,
+      radii: state.swept!.radii, glues: state.swept!.glues,
+    }, searchMeshes(one, span.meshes!, state.places, one.distance), one.distance);
+    const side: ILooseClose | undefined = close.find(({ points, shares }) =>
+      shares[points.indexOf(1)] === 1 && shares[points.indexOf(2)] === -1);
+    assert.ok(side && Math.abs(side.need - 0.0025) < 1e-15, String(side?.need));
+  });
+
   test("draws two corners that are sewn to one point together, halfway in half of the time", (): void => {
     function draw(gap: number, end: number): IDraw {
       const { one, state, span }: IFacing = facing(gap, false);
