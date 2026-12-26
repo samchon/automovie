@@ -153,6 +153,42 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     assert.deepEqual(rebuilt.step.state.speeds, fresh.step.state.speeds);
   });
 
+  test("calm steps do not read the wide list that a leap has made", (): void => {
+    const dt: number = 1 / 960;
+    const side: number = 9;
+    const sheet: IAutoMovieRigLooseSheet = {
+      type: "sheet", id: "field", material: "cloth", fixed: [],
+      thickness: 0.002, density: 0.2, stretch: 800, across: 400, shear: 50, bend: 0, damping: 0,
+      rest: Float64Array.from(Array.from({ length: side * side }, (_, i) =>
+        [0.05 * (i % side), 0, 0.05 * Math.floor(i / side)]).flat()),
+      triangles: Uint32Array.from(Array.from({ length: (side - 1) * (side - 1) }, (_, i) => {
+        const at: number = i + Math.floor(i / (side - 1));
+        return [at, at + side, at + 1, at + 1, at + side, at + side + 1];
+      }).flat()),
+    };
+    const props = requestGarment(sheet, sheet.thickness, [], [], [], zero, 0.5);
+    const one = prepareLoose(createFindingReport("field"), props);
+    const calm = createState(one, layStart(one, 0), 0, one.rest);
+    const span = prepareSpan(one, 0, 1, calm);
+    const sweep = (state: typeof calm, turn: number, watch: ILooseWatch | null) => sweepMeshes(
+      one, span, state, makeDummyStep(state, (turn + 1) * dt, dt), turn * dt, watch, { left: props.most }, false,
+    );
+    const pairsOf = ({ corners, edges }: ILooseWatch): number => (corners.length + edges.length) / 2;
+
+    // One corner leaps by its edge in a step, so the list has to look that far around every point.
+    const speeds: Float64Array = calm.speeds.slice();
+    speeds[1] = 0.05 / dt;
+    const wide: ILooseWatch = sweep({ ...calm, speeds }, 0, null).watch!;
+    // Everything stands again. The wide list still tells all that may meet, and nearly all of it is out of reach.
+    const next = sweep(calm, 0, wide);
+    const narrow: ILooseWatch = next.watch!;
+    assert.ok(narrow.slack < wide.slack / 2, JSON.stringify([wide.slack, narrow.slack]));
+    assert.ok(pairsOf(narrow) < pairsOf(wide) / 4, JSON.stringify([pairsOf(wide), pairsOf(narrow)]));
+    // What is found does not depend on the list, and the narrow one serves from then on.
+    assert.deepEqual(next.step, sweep(calm, 0, null).step);
+    assert.equal(sweep(calm, 1, narrow).watch, narrow);
+  });
+
   test("corners held as one point keep no thickness between them, and corners that are held later do", (): void => {
     const dt: number = 1 / 960;
     for (const sign of [1, -1]) {
@@ -198,13 +234,15 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     const steps: number = 16;
     // Sixteen steps, in the order below. The operation budget counts even
     // rejected passes. A satisfied hold can need none. A nearby plate can
-    // be queried without a single accepted reaction.
-    // [extra projections, point pairs, facet entries, candidates, touches]
+    // be queried without a single accepted reaction. The raised corner comes
+    // down, so what the first step has to look for is soon too much, and one
+    // list for all sixteen steps would read up to sixteen times as many pairs.
+    // [extra projections, point pairs, facet entries, candidates, touches, searches]
     const expected = [
-      [0, 0, 0, 64, 0], [1, 0, 0, 64, 0], [45, 0, 0, 64, 0],
-      [0, 50, 2, 64, 7], [1, 50, 2, 64, 4], [45, 40, 2, 64, 0],
-      [0, 0, 0, 400, 0], [0, 0, 0, 400, 0], [5, 0, 0, 432, 0],
-      [0, 82, 4, 400, 16], [0, 82, 4, 400, 16], [5, 38, 4, 432, 1],
+      [0, 0, 0, 4, 0, 4], [1, 0, 0, 8, 0, 3], [45, 0, 0, 64, 0, 2],
+      [0, 50, 2, 4, 7, 4], [1, 50, 2, 8, 4, 4], [45, 40, 2, 64, 0, 2],
+      [0, 0, 0, 50, 0, 3], [0, 0, 0, 50, 0, 3], [5, 0, 0, 432, 0, 1],
+      [0, 82, 4, 50, 16, 3], [0, 82, 4, 50, 16, 3], [5, 38, 4, 432, 1, 1],
     ] as const;
     const measurements: string[] = [];
     const comparisons: (() => void)[] = [];
@@ -327,7 +365,6 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
             assert.ok(counted.threads > 0);
             assert.equal(counted.built, counted.threads, measured);
             assert.equal(counted.worn, steps * counted.threads, measured);
-            assert.equal(counted.searches, 1, measured);
             assert.ok(Number.isInteger(counted.extra));
             assert.equal(counted.extra, baseline[0], measured);
             assert.ok(held ? counted.extra >= 0 && counted.extra <= 7 * steps : counted.extra === 0, measured);
@@ -336,7 +373,7 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
             assert.equal(counted.pairs > 0, raised, measured);
             assert.equal(counted.faces > 0, raised, measured);
             assert.equal(counted.history.some(({ touches }) => touches.length > 0), baseline[4] > 0, measured);
-            assert.deepEqual([counted.extra, counted.pairs, counted.faces, counted.candidates, contacts], baseline, measured);
+            assert.deepEqual([counted.extra, counted.pairs, counted.faces, counted.candidates, contacts, counted.searches], baseline, measured);
           });
         }
     }
