@@ -6,8 +6,6 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
-import { travelEndState } from "./internal/travelEndState";
-import { travelPromise } from "./internal/travelPromise";
 
 const REFERENCE = AutoMovieArchetypeDressGlove.REFERENCE;
 
@@ -74,25 +72,6 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => glove("medical", "left"),
     promises: [RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "cuffLength", ["cuff"])],
   },
-  "dressGlove-index-bent": {
-    create: () => glove("leather", "left"),
-    state: travelEndState("digit2Knuckle"),
-    promises: [
-      travelPromise("digit2Knuckle"),
-      {
-        name: "nothing is open at the back of the bent knuckle",
-        read: { type: "crossings", from: { at: { x: -0.03375, y: 0.149, z: -0.02 } }, to: { at: { x: -0.03375, y: 0.149, z: 0 } } },
-        least: 1,
-      },
-      facingPromise("indexTipPull", "z", 0),
-      facingPromise("middleTipPull", "y", 0),
-    ],
-  },
-  "dressGlove-thumb-bent": {
-    create: () => glove("knit", "right"),
-    state: travelEndState("digit1End"),
-    promises: [travelPromise("digit1End")],
-  },
   "dressGlove-small": {
     create: () =>
       AutoMovieArchetypeDressGlove.create({
@@ -104,22 +83,16 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
         cuffLength: 0.04,
         thickness: 0.0012,
         mass: 0.045,
-        build: { phalanges: [0.45, 0.25, 0.3] },
+        build: { short: { index: 2, middle: 1, ring: 2, little: 4 } },
       }),
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
       spanPromise("x", "palmWidth", ["palm"]),
       {
-        name: "the middle finger ends a hand above the cuff",
+        name: "the middle finger ends as far below a hand's length above the cuff as its author cut it",
         read: { type: "distance", from: { at: {} }, to: { site: "middleTipPull" }, along: "y" },
-        equals: 0.21,
-        within: 1e-9,
-      },
-      {
-        name: "the first length of the middle finger is as its author cut it",
-        read: { type: "extent", parts: ["digit3"], along: "y" },
-        equals: 0.03825,
+        equals: 0.20025,
         within: 1e-9,
       },
     ],

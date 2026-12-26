@@ -34,16 +34,9 @@ const SURFACES = {
 /** Half of one finger, a share of the palm that four of them fill side by side. */
 const FINGER: number = 1 / 8;
 
-/** A finger bends toward the palm, about its own `X`. */
-const CURL = {
-  out: { x: 1, y: 0, z: 0 },
-  along: { x: 0, y: 1, z: 0 },
-} as const;
-
 /**
  * A hollow glove standing on its open cuff, palm toward `+Z`, the thumb
- * lateral: `-X` for a left glove. Every finger bends at the hand's joints, where
- * two open rings of a ball close the gap that a bend leaves.
+ * lateral: `-X` for a left glove.
  */
 export function createDressGloveArchetype(
   params: AutoMovieArchetypeDressGlove.IParams,
@@ -58,7 +51,7 @@ export function createDressGloveArchetype(
     build: made,
     ...fixed
   } = params;
-  const { short, phalanges, curl, thumb } = { ...DRESS_GLOVE_BUILD, ...made };
+  const { short, thumb } = { ...DRESS_GLOVE_BUILD, ...made };
   const handLength = quantity("handLength");
   const palmWidth = quantity("palmWidth");
   const cuffLength = quantity("cuffLength");
@@ -107,94 +100,40 @@ export function createDressGloveArchetype(
     { digit: 4, across: -1, less: short.ring },
     { digit: 5, across: -3, less: short.little },
   ].map(({ digit, across, less }) => ({
-    digit: digit as 2 | 3 | 4 | 5,
+    digit,
     x: scaled(across * lateral, finger),
     length: difference(middle, scaled(less, finger)),
   }));
-  /** Each finger's stiff lengths from its root to its tip. */
   const fingers = [
-    {
-      digit: 1 as const,
-      rows: [
-        {
-          id: "digit1",
-          joint: "digit1Knuckle" as const,
-          length: scaled(thumb.joint * thumb.length, handLength),
-          bend: thumb.curl[0],
-        },
-        {
-          id: "digit1End",
-          joint: "digit1End" as const,
-          length: scaled((1 - thumb.joint) * thumb.length, handLength),
-          bend: thumb.curl[1],
-        },
-      ],
-    },
-    ...digits.map(({ digit, length }) => ({
-      digit,
-      rows: [
-        {
-          id: `digit${digit}`,
-          joint: `digit${digit}Knuckle` as const,
-          length: scaled(phalanges[0], length),
-          bend: curl[0],
-        },
-        {
-          id: `digit${digit}Middle`,
-          joint: `digit${digit}Middle` as const,
-          length: scaled(phalanges[1], length),
-          bend: curl[1],
-        },
-        {
-          id: `digit${digit}End`,
-          joint: `digit${digit}End` as const,
-          length: scaled(phalanges[2], length),
-          bend: curl[2],
-        },
-      ],
-    })),
+    { digit: 1, length: scaled(thumb.length, handLength) },
+    ...digits,
   ];
-  /** A ring of the ball about a finger's joint, as wide as the finger. */
-  const ring = (
-    id: string,
-    from: number,
-    to: number,
-  ): Node<IAutoMovieModelElement> => ({
-    id,
-    shape: {
-      type: "dome",
-      radii: { x: stall, y: stall, z: stall },
-      wall: thickness,
-      latitude: { from, to },
-    },
-    color,
-    surface,
-  });
   // Tubes with a round end, whose tip is their whole length from the root.
   const stalls = fingers.flatMap(
-    ({ digit, rows }): Node<IAutoMovieModelElement>[] => [
-      ...rows.map(({ id, length }, index): Node<IAutoMovieModelElement> => {
-        const end =
-          index === rows.length - 1 ? difference(length, stall) : length;
-        return {
-          id,
-          shape: {
-            type: "tube",
-            stations: [
-              { y: 0, outer: stall, inner: bore },
-              { y: end, outer: stall, inner: bore },
-            ],
-          },
-          color,
-          surface,
-        };
-      }),
-      ring(`tip${digit}`, 0, 90),
-      // Half of the bend turns with the length, half stays with the one before.
-      ...rows.flatMap(({ id, bend }) => [
-        ring(`${id}Ball`, -bend / 2, 0),
-        ring(`${id}Socket`, 0, bend / 2),
-      ]),
+    ({ digit, length }): Node<IAutoMovieModelElement>[] => [
+      {
+        id: `digit${digit}`,
+        shape: {
+          type: "tube",
+          stations: [
+            { y: 0, outer: stall, inner: bore },
+            { y: difference(length, stall), outer: stall, inner: bore },
+          ],
+        },
+        color,
+        surface,
+      },
+      {
+        id: `tip${digit}`,
+        shape: {
+          type: "dome",
+          radii: { x: stall, y: stall, z: stall },
+          wall: thickness,
+          latitude: { from: 0, to: 90 },
+        },
+        color,
+        surface,
+      },
     ],
   );
   const parts: Node<IAutoMovieModelElement>[] = [
@@ -248,25 +187,14 @@ export function createDressGloveArchetype(
       parent: { part: null, offset: { x, y: palmTop } },
       child: { part: `digit${digit}` },
     })),
-    ...fingers.flatMap(({ digit, rows }) =>
-      rows.map(({ id }, index) => ({
-        parent: { part: id, align: { y: "max" as const } },
-        child: { part: rows[index + 1]?.id ?? `tip${digit}` },
-      })),
-    ),
-    ...fingers.flatMap(({ rows }) =>
-      rows.flatMap(({ id }) =>
-        ["Ball", "Socket"].map((half) => ({
-          parent: { part: id, align: { y: "min" as const } },
-          child: { part: `${id}${half}` },
-        })),
-      ),
-    ),
+    ...fingers.map(({ digit }) => ({
+      parent: { part: `digit${digit}`, align: { y: "max" as const } },
+      child: { part: `tip${digit}` },
+    })),
   ];
   const tipSite = (
     id: "indexTipPull" | "middleTipPull",
     part: string,
-    rides: "digit2End" | "digit3End",
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
     symmetry: "half",
@@ -276,7 +204,6 @@ export function createDressGloveArchetype(
       axes: "model",
       facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
     },
-    rides,
     aperture: scaled(2, stall),
     length: scaled(2, stall),
   });
@@ -308,8 +235,8 @@ export function createDressGloveArchetype(
       aperture: thickness,
       length: palmHalf,
     },
-    tipSite("indexTipPull", "tip2", "digit2End"),
-    tipSite("middleTipPull", "tip3", "digit3End"),
+    tipSite("indexTipPull", "tip2"),
+    tipSite("middleTipPull", "tip3"),
   ];
   return {
     type: "model",
@@ -343,11 +270,10 @@ export function createDressGloveArchetype(
         },
         {
           terms: {
-            handLength: 0.5 * phalanges[2],
+            handLength: 0.5,
             palmWidth:
               -FINGER -
               FINGER *
-                phalanges[2] *
                 Math.max(short.index, short.middle, short.ring, short.little),
             thickness: 0.5,
           },
@@ -358,33 +284,10 @@ export function createDressGloveArchetype(
     },
     parts,
     connections,
-    fits: fingers.flatMap(({ digit, rows }) =>
-      rows.map(({ id }, index) => ({
-        parts: [
-          index === 0 ? (digit === 1 ? "palm" : "web") : rows[index - 1]!.id,
-          id,
-          `${id}Ball`,
-          `${id}Socket`,
-        ],
-        depth: thickness,
-      })),
-    ),
-    joints: fingers.flatMap(({ digit, rows }) =>
-      rows.map(({ id, joint, bend }, index) => ({
-        id: joint,
-        kind: "hinge" as const,
-        at: { part: id, align: { y: "min" as const }, facing: CURL },
-        travel: bend,
-        carries: [
-          id,
-          `${id}Ball`,
-          index === rows.length - 1
-            ? `tip${digit}`
-            : `${rows[index + 1]!.id}Socket`,
-        ],
-        rides: rows[index - 1]?.joint ?? null,
-      })),
-    ),
+    fits: fingers.map(({ digit }) => ({
+      parts: [digit === 1 ? "palm" : "web", `digit${digit}`],
+      depth: thickness,
+    })),
     stands: true,
     sites: touching(sites),
     physics: { mass: quantity("mass"), material: surface, acoustic: "soft" },
