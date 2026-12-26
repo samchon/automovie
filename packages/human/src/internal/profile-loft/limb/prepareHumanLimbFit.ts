@@ -51,6 +51,16 @@ function poseTrunkSpine(form: IHumanLimbForm, body: IHumanGirths): IHumanLimbFor
   };
 }
 
+/** Lay the sections of a limb level on its middle line. */
+function standSections(
+  joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple, frame: (place: number) => IHumanRigFrame,
+): (place: number) => IHumanRigFrame {
+  const along: AutoMovieVector3Tuple = [0, joints.at(-1)![1] < joints[0]![1] ? -1 : 1, 0];
+  const ahead: AutoMovieVector3Tuple = V.unit([front[0], 0, front[2]])!;
+  const side: AutoMovieVector3Tuple = V.cross(along, ahead);
+  return (place) => ({ origin: frame(place).origin, along, front: ahead, side });
+}
+
 /** Leave out the stations before one, with their sizes. The swellings keep those of the whole limb. */
 function fitFrom(
   form: IHumanLimbForm, { girths, owns = {}, sections = {}, chest, breast, swellings }: IHumanLimbMeasures, first: number, miss?: HumanGirthMiss,
@@ -88,7 +98,9 @@ export function prepareHumanLimbFit(
     Math.abs(place - reach.tip!) < Math.abs(stations[best]!.place - reach.tip!) ? i : best, 0);
   return (joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple, line?: AutoMovieVector3Tuple, guard: boolean = false): IHumanLimbTube => {
     const raw: ReturnType<typeof frameHumanLimb> = frameHumanLimb(joints, front);
-    const straight: (place: number) => IHumanRigFrame = guard ? guardHumanLimbFrame(joints, front, raw, skin, posed.reach) : raw;
+    // Level sections never meet in a bend.
+    const straight: (place: number) => IHumanRigFrame = posed.reach.upright ? standSections(joints, front, raw)
+      : guard ? guardHumanLimbFrame(joints, front, raw, skin, posed.reach) : raw;
     const frame: (place: number) => IHumanRigFrame = posed.reach.lean && line ? turnHumanLimbSections(straight, posed.reach.lean, line) : straight;
     const ahead: typeof raw.ahead = frame === raw ? raw.ahead : (point: AutoMovieVector3Tuple, place: number): number => {
       const { origin, along }: IHumanRigFrame = frame(place);

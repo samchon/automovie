@@ -180,6 +180,8 @@ export namespace IHumanLimbForm {
     readonly round?: readonly IRound[];
     /** The sections turn onto a line across the limb between these places, as the heads of the metacarpals lie. */
     readonly lean?: ILean;
+    /** A limb that stands has level sections, as the tapes round it are, however its bones lean. */
+    readonly upright?: true;
   }
 
   /** The skin narrows from the first place to nothing at the second one, as a superellipse of the power does. */
