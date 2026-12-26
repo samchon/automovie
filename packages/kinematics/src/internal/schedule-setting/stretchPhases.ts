@@ -1,12 +1,15 @@
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedCoordinateUse,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPhase,
+  IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingOpponentLimit,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IAskedDuration } from "./IAskedDuration";
 import { missingTime } from "./missingTime";
@@ -21,6 +24,9 @@ import { needsTime } from "./needsTime";
  * a limit is exceeded, and no trial is needed. What the cubic exceeds beyond that is left to
  * further poses. The mass of a body on its contacts does not scale so, which is why the caller
  * may have to ask again.
+ *
+ * A base that stands still and takes over in stated seconds moves a coordinate by that ramp alone.
+ * The ramp lasts as long in a longer phase, so it asks for no time and its limit is told as passed.
  *
  * @param tolerance Seconds within which two times are one. A span that would become longer by no
  *   more than that asks for nothing.
@@ -73,10 +79,10 @@ export function stretchPhases(
   }
   if (activeViolations.length === 0) return [];
 
-  const byBody: Map<number, readonly IIndexedMoment[]> =
+  const { byBody, ramps }: IIndexedBodies =
     neededBodies.size === 0
-      ? new Map()
-      : indexBodyMoments(staging.statements, seconds, neededBodies);
+      ? { byBody: new Map(), ramps: [] }
+      : indexBodyMoments(staging, seconds, neededBodies);
   const mergedCache: Map<string, readonly IIndexedMoment[]> = new Map();
 
   const asked: Map<
@@ -168,6 +174,12 @@ export function stretchPhases(
   for (let i: number = 0; i < activeViolations.length; ++i) {
     const { of, bodies, interval, certain = 0 } = activeViolations[i]!;
     if (of.type !== "limit") continue;
+    const isRamp: boolean = ramps.some(
+      ({ body, part, start, end }): boolean =>
+        body === of.body && part === of.part &&
+        start - tolerance <= interval.start && interval.end <= end + tolerance,
+    );
+    if (isRamp) continue;
     const owned: readonly IIndexedMoment[] = resolveOwnedMoments(
       bodies,
       byBody,
@@ -231,6 +243,23 @@ interface IIndexedMoment {
   readonly moment: number;
   readonly second: number;
   readonly order: number;
+}
+
+/** The time in which a ramp of stated seconds alone moves one coordinate. */
+interface IStillRamp {
+  readonly body: string;
+
+  /** The coordinate as its limits name it. */
+  readonly part: string;
+
+  readonly start: number;
+  readonly end: number;
+}
+
+/** What one scan of the statements finds of the bodies that exceed a limit. */
+interface IIndexedBodies {
+  readonly byBody: ReadonlyMap<number, readonly IIndexedMoment[]>;
+  readonly ramps: readonly IStillRamp[];
 }
 
 const EMPTY_MOMENTS: readonly IIndexedMoment[] = [];
@@ -332,11 +361,42 @@ function collectNeededFrameBodies(
   if (frame.body !== -1 && neededBodies.has(frame.body)) into.add(frame.body);
 }
 
+/** The ramps of a base that stands still in a coordinate and takes over in stated seconds. */
+function listStillRamps(
+  { bodies }: Pick<IAutoMovieResolvedStaging, "bodies">,
+  { statement, coordinates, from }: IAutoMovieResolvedStatement,
+  seconds: Float64Array,
+): readonly IStillRamp[] {
+  if (statement.type !== "base" || typeof statement.ramp !== "number" || statement.ramp === 0) return [];
+  const { ramp, keys } = statement;
+  const values: Map<number, { readonly body: number; readonly value: number; still: boolean }> = new Map();
+  let next: number = 0;
+  for (const key of keys)
+    for (const { value, rate = 0 } of key.values) {
+      const { body, coordinates: named }: IAutoMovieResolvedCoordinateUse = coordinates[next++]!;
+      for (const coordinate of named) {
+        const known = values.get(coordinate);
+        if (known === undefined) values.set(coordinate, { body, value, still: rate === 0 });
+        else if (known.value !== value || rate !== 0) known.still = false;
+      }
+    }
+  const start: number = seconds[from]!;
+  return [...values].flatMap(([coordinate, { body, still }]): readonly IStillRamp[] => {
+    if (!still) return [];
+    const { id, rig } = bodies[body]!;
+    const { speed, acceleration } = coordinateLimits(id, rig, coordinate);
+    const limit: IAutoMovieStagingOpponentLimit | null = speed ?? acceleration;
+    return limit === null ? [] : [{ body: id, part: limit.part, start, end: start + ramp }];
+  });
+}
+
 function indexBodyMoments(
-  statements: readonly IAutoMovieResolvedStatement[],
+  staging: Pick<IAutoMovieResolvedStaging, "bodies" | "statements">,
   seconds: Float64Array,
   neededBodies: ReadonlySet<number>,
-): Map<number, readonly IIndexedMoment[]> {
+): IIndexedBodies {
+  const { statements } = staging;
+  const ramps: IStillRamp[] = [];
   const byBodySeconds: Map<number, Map<number, IIndexedMoment>> = new Map();
   const touched: Set<number> = new Set();
   let order: number = 0;
@@ -360,7 +420,8 @@ function indexBodyMoments(
 
   for (let s: number = 0; s < statements.length; ++s) {
     const one: IAutoMovieResolvedStatement = statements[s]!;
-    if (one.statement.type === "instant") continue;
+    const { type } = one.statement;
+    if (type === "instant") continue;
     touched.clear();
     for (let i: number = 0; i < one.bodies.length; ++i) {
       const body: number = one.bodies[i]!;
@@ -374,6 +435,7 @@ function indexBodyMoments(
       collectNeededFrameBodies(one.frames[i]!, neededBodies, touched);
     if (touched.size === 0) continue;
 
+    if (type === "base") ramps.push(...listStillRamps(staging, one, seconds));
     recordMoment(one.from);
     if (one.to !== one.from) recordMoment(one.to);
     for (let m: number = 0; m < one.moments.length; ++m)
@@ -387,7 +449,7 @@ function indexBodyMoments(
     );
     byBody.set(body, sorted);
   }
-  return byBody;
+  return { byBody, ramps };
 }
 
 function resolveOwnedMoments(

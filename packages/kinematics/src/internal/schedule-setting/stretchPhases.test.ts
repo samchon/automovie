@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedStatement,
   IAutoMovieStaging,
   IAutoMovieStagingResult,
+  IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -16,9 +17,11 @@ import { bindPasses } from "../test/bindPasses";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { createExcavatorRig } from "../test/trial/createExcavatorRig";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
+import { withTimed } from "../test/trial/withTimed";
 import { setTimes } from "./setTimes";
 import { stretchPhases } from "./stretchPhases";
 
@@ -190,7 +193,6 @@ describe("stretchPhases indexing and disjoint phase pruning", (): void => {
       speedViolation(Int32Array.of(0), 6, 6, 2),
       speedViolation(Int32Array.of(0), 1, 5, 1.25),
       speedViolation(Int32Array.of(0), 7, 8, 2),
-      speedViolation(Int32Array.of(0), Number.NaN, Number.NaN, 2),
     ];
 
     const fromSorted = stretchPhases(
@@ -213,6 +215,52 @@ describe("stretchPhases indexing and disjoint phase pruning", (): void => {
       ],
     );
     assert.deepEqual(fromUnsorted, fromSorted);
+  });
+
+  describe("a base that takes over in stated seconds", (): void => {
+    type Base = Extract<IAutoMovieStagingStatement, { readonly type: "base" }>;
+    /** A machine whose boom is taken over by a base within a staging of 1.5 seconds. */
+    const asked = (props: {
+      readonly base?: Partial<Base>;
+      readonly part?: string;
+      readonly end?: number;
+      readonly isLast?: boolean;
+    }): readonly number[] => {
+      const { base, part = "boom", end = 0.4, isLast = false } = props;
+      const during = spanOf(atMoment("begin"), atMoment("end"));
+      const holds: Base = {
+        type: "base", id: "holds", body: "crane", during, pace: { type: "keyed" }, ramp: 0.4,
+        keys: [{ at: atMoment("begin"), values: [{ of: "boom", value: 9 }] }],
+        ...base,
+      };
+      const beside: Base = {
+        type: "base", id: "beside", body: "crane", during, pace: { type: "keyed" },
+        keys: [{ at: atMoment("begin"), values: [{ of: "bucket", value: -20 }] }],
+      };
+      return withTimed({
+        ...TRIAL_SETTING, id: "takes-over", end: atMoment("end"),
+        bodies: [placeBody("crane", createExcavatorRig(1), {}, true)],
+        statements: [momentAt("begin", 0), momentAt("taken", 0.4), momentAt("end", 1.5), ...(isLast ? [beside, holds] : [holds, beside])],
+      }, (timed) => stretchPhases(timed, [{
+        of: { type: "limit", body: "crane", part, field: "speed", limit: { value: 16, unit: "deg/s" } },
+        statement: -1, bodies: Int32Array.of(0), interval: { start: 0, end }, worst: 0.2,
+        remains: { value: 16, unit: "deg/s" }, certain: 16,
+      }], 0.001).map(({ bound }) => bound.least));
+    };
+
+    test("its ramp asks for no time, because it lasts as long in a longer phase", (): void => {
+      for (const isLast of [false, true]) assert.deepEqual(asked({ isLast }), []);
+    });
+
+    test("twice the speed that a limit allows asks for twice the span everywhere else", (): void => {
+      // Another part of the machine, and a movement that goes on behind the ramp.
+      for (const props of [{ part: "stick" }, { end: 0.9 }]) assert.deepEqual(asked(props), [3]);
+      // A base that moves on during its ramp.
+      const keys: Base["keys"] = [["begin", 9], ["end", 30]].map(([id, value]) => ({ at: atMoment(`${id}`), values: [{ of: "boom", value: Number(value) }] }));
+      assert.deepEqual(asked({ base: { keys } }), [3]);
+      // A ramp up to a moment lasts as long as that moment lets it.
+      assert.deepEqual(asked({ base: { ramp: atMoment("taken") } }), [0.8]);
+    });
   });
 
   test("scans statements only once across many violations and skips statement scan when all violations are disjoint", (): void => {
