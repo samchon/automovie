@@ -97,7 +97,7 @@ export namespace IAutoMovieCompilerRegistry {
     /**
      * Retain compiled in-memory runtime objects (e.g. closures or prepared track tables)
      * inside the session database without structural encoding, cloning, or disk archiving.
-     * Dependency tracking, incremental verification, LRU eviction and session close remain active.
+     * Dependency tracking, incremental verification, trimming and session close remain active.
      */
     readonly opaque?: boolean;
     /**
