@@ -131,13 +131,18 @@ describe("AutoMovieFilmOperations.install", (): void => {
     continuity: readonly IAutoMovieSequenceShot.IContinuity[],
     blend: boolean,
     actor: "post" | "horse",
+    failRead?: number,
   ) {
     const motion = actor === "post"
       ? postMotion({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 0 })
       : horseMotion([15, -15, -10, 10]);
     let placements = 0;
     const bodies = motion.bodies.map((body) => ({
-      ...body, get placements() { ++placements; return body.placements; },
+      ...body,
+      get placements() {
+        if (++placements === failRead) throw new Error("Interrupted pose read");
+        return body.placements;
+      },
     }));
     const entries = ["first", "second"].map((id, i) => ({
       type: "play", id, shot: { type: "reference", target: "shot", id },
@@ -158,12 +163,32 @@ describe("AutoMovieFilmOperations.install", (): void => {
       })),
       { type: "sequence", id: "edit", name: null, rate: { numerator: 24, denominator: 1 }, entries },
     ], new Map([["stage", { ...motion, bodies }]]));
+    if (failRead !== undefined) assert.throws(() => film.prepare("edit"), /Interrupted pose read/u);
     const prepared = film.prepare("edit");
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     return { reader: prepared.value, findings: prepared.warnings ?? [], reads: () => placements };
   }
 
   for (const [node, link] of [["post", "arm"], ["horse", "hindRight"]] as const) {
+    test(`a hard cut after an interrupted read gets a fresh pair for ${node}`, (): void => {
+      const requirements = [
+        { node: "absent", component: "translation", tolerance: 0 },
+        { node, component: "rotation", link, tolerance: 0.01 },
+        { node, component: "translation", link, tolerance: 0 },
+      ] as const;
+      const empty = production([], false, node);
+      const fresh = production(requirements, false, node);
+      assert.equal(fresh.reads() - empty.reads(), 2);
+      for (const side of [1, 2]) {
+        const interrupted: number = empty.reads() + side;
+        const next = production(requirements, false, node, interrupted);
+        assert.equal(next.reads() - interrupted, fresh.reads());
+        assert.deepEqual(next.findings, fresh.findings);
+        assert.deepEqual(next.reader.cuts, fresh.reader.cuts);
+        assert.deepEqual(next.reader.continuity, fresh.reader.continuity);
+      }
+    });
+
     test(`hard cut shares two pose reads across continuity requirements for ${node}`, (): void => {
       const requirements = [
         { node, component: "translation", tolerance: 0 },

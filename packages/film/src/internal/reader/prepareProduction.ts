@@ -105,10 +105,13 @@ export function prepareProduction(
     // Only valid body requests need the two poses, regardless of the
     // number or order of the links and channels measured at this cut.
     let pair: readonly [IAutoMovieStagedSample, IAutoMovieStagedSample] | undefined;
-    const poses = typeof joined === "string" ? undefined : () => pair ??= [
-      joined.previous.staged.read(joined.before, "left"),
-      play.staged.read(joined.after),
-    ];
+    const poses = typeof joined === "string" ? undefined : (): readonly [IAutoMovieStagedSample, IAutoMovieStagedSample] => {
+      pair ??= [
+        joined.previous.staged.read(joined.before, "left"),
+        play.staged.read(joined.after),
+      ];
+      return pair;
+    };
     for (const [j, requirement] of input.continuity.entries()) {
       const compared: ReturnType<typeof continuity> = typeof joined === "string"
         ? joined
