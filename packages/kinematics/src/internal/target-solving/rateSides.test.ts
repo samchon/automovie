@@ -1,11 +1,13 @@
 import type {
   IAutoMovieDirections,
+  IAutoMovieResolvedPieces,
   IAutoMovieStagingResult,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -13,6 +15,7 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
 import { keepRoot } from "../test/trial/keepRoot";
 import { momentAt } from "../test/trial/momentAt";
@@ -73,6 +76,64 @@ describe("The rates on both sides of a second", (): void => {
   // the tip along X, by the height for each radian.
   const speed: number = 180 / Math.PI / HEIGHT;
   const exact: number = 1e-3 * speed;
+
+  test("a release to an overlapping rigid holder keeps the solved velocity on the entering side", (): void => {
+    const box = createBlockRig({ id: "box", half: { x: 0.1, y: 0.2, z: 0.3 }, mass: 1, sites: [] });
+    for (const axis of ["x", "y"] as const)
+      for (const rate of [30, -10])
+        withTimed({
+          ...TRIAL_SETTING,
+          id: "carry",
+          end: atMoment("end"),
+          bodies: [
+            placeBody("bed", box, {}, true),
+            placeBody("arm", createReachRig("arm", [axis], 1, 0), {}, true),
+            placeBody("load", box),
+          ],
+          statements: [
+            momentAt("begin", 0), momentAt("close", 0.4), momentAt("half", HALF), momentAt("end", 1),
+            {
+              type: "relation", id: "rests", meet: "frames", during: spanOf(atMoment("begin"), atMoment("half")),
+              a: onBody("bed"), b: onBody("load"),
+            },
+            {
+              type: "relation", id: "carries", meet: "frames", during: spanOf(atMoment("close")),
+              a: onBody("arm", "tip"), b: onBody("load"),
+            },
+          ],
+        }, (timed) => {
+          const at = (body: number, holder: number, start: number, end: number, z: number): IAutoMovieResolvedPieces => ({
+            body, holder, interval: { start, end },
+            place: standCurve("place", [0, 0, z], { start, end }),
+            attitude: standCurve("attitude", [0, 0, 0, 1], { start, end }),
+            coordinates: [], still: new Float64Array(0),
+          });
+          const pieces: readonly IAutoMovieResolvedPieces[] = [
+            at(0, -1, 0, 1, 1),
+            {
+              ...at(1, -1, 0, 1, 0),
+              still: Float64Array.of(0),
+              coordinates: [lineCurve("scalar", 0, 1, [-HALF * rate], [HALF * rate])],
+            },
+            ...timed.holders.filter(({ body }) => body === 2).map(({ holder, phase }) => {
+              const { start, end } = timed.schedule.phases[phase]!.interval;
+              return at(2, holder, start, end, start < 0.4 ? 0 : 1);
+            }),
+          ];
+          const open = [
+            { body: 1, root: false, coordinates: Int32Array.of(0) },
+            { body: 2, root: true, coordinates: new Int32Array(0) },
+          ];
+          const asked = { unit: "carry/half", pieces, open, solved: [] };
+          const common = valueOf(solveSecond(timed, { ...asked, second: HALF, stated: () => true }));
+          const sided = valueOf(rateSides(timed, asked, common));
+          for (const pose of [common.pose, sided.before ?? sided.pose, sided.pose]) {
+            const speed = pose.bodies.find((one) => one.body === 2)!.velocity!;
+            near(speed.angular[axis], 0, 1e-9, "the supported load stays upright");
+            near(speed.linear[axis === "x" ? "y" : "x"], 0, 1e-9, "the supported load stays in place");
+          }
+        });
+  });
 
   test("what goes until then and stands from then on has one place and two rates", (): void => {
     const knot: ISolvedKnot = solve([GOES, STANDS]);

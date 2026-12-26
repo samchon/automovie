@@ -12,9 +12,11 @@ import { readPose } from "../frame-moving/readPose";
 import type { IStated } from "../joint-keeping/IStated";
 import { statedBy } from "../joint-keeping/statedBy";
 import type { ITimed } from "../leg-solving/ITimed";
+import { findPieces } from "../piece-joining/findPieces";
 import { basesAt } from "../root-carrying/basesAt";
 import { countsOnSide } from "../schedule-setting/countsOnSide";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { holdsRootWhole } from "../solve-order/holdsRootWhole";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { strikeBodies } from "../strike-resolving/strikeBodies";
 import { solveSecond } from "./solveSecond";
@@ -29,7 +31,8 @@ import { solveSecond } from "./solveSecond";
  * side needs: a blow arrives with its stated speed and stands behind it.
  *
  * A rate that jumps in the movement below jumps by as much here, so a correction smooths no blow
- * that was played already.
+ * that was played already. Where a second rigid holder has already taken hold, its uncorrected
+ * velocity cannot give a jump to the body that the two holders have just brought to one rate.
  *
  * A base that starts or ends at the contact supplies the rate on its free side.
  * Within one base a correction that still displaces a freedom keeps its rate
@@ -71,12 +74,6 @@ export function rateSides(
   if (!below.success) return below;
   const behind: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read("right");
   if (!behind.success) return behind;
-  const before: IAutoMovieResolvedPose = addJump(
-    knot.pose,
-    below.value,
-    behind.value,
-  );
-
   const active: readonly number[] = Array.from(
     activeAt(staging, seconds, second),
   );
@@ -89,6 +86,27 @@ export function rateSides(
   const differ: boolean = ending.length > 0 && starting.length > 0;
   const isMet: boolean = (timed.touches ?? []).some(
     ({ relation }) => relation !== -1 && statementInterval(staging, seconds, relation).start === second,
+  );
+  const before: IAutoMovieResolvedPose = addJump(
+    knot.pose,
+    below.value,
+    behind.value,
+    (body: number): boolean => {
+      if (isMet || ending.length === 0 || starting.length !== 0) return false;
+      const holder: number = findPieces(props.pieces, body, second, "right")?.holder ?? -1;
+      if (holder < 0 || !left!.includes(holder) ||
+        findPieces(props.pieces, body, second, "left")?.holder === holder ||
+        !holdsRootWhole(staging, staging.statements[holder]!, body)) return false;
+      if (active.some((index) => {
+        const { statement, bodies } = staging.statements[index]!;
+        return statement.type === "base" && statement.root !== undefined && bodies[0] === body;
+      })) return false;
+      return ending.some((index) => {
+        const resolved = staging.statements[index]!;
+        return resolved.frames.some((frame) => frame.type === "fixed" && frame.body === body) &&
+          holdsRootWhole(staging, resolved, body);
+      });
+    },
   );
   if (struck.size === 0 || (!differ && !isMet)) {
     const common: ISolvedKnot = before === knot.pose ? knot : { ...knot, before };
@@ -202,6 +220,7 @@ function addJump(
   pose: IAutoMovieResolvedPose,
   left: IAutoMovieResolvedPose,
   right: IAutoMovieResolvedPose,
+  changesHolder: (body: number) => boolean,
 ): IAutoMovieResolvedPose {
   let jumps: boolean = false;
   const bodies: readonly IAutoMovieResolvedPose.IBody[] = pose.bodies.map((
@@ -217,17 +236,17 @@ function addJump(
     const rates: Float64Array = one.rates.map((rate, coordinate) => rate + (from.rates![coordinate]! - to.rates![coordinate]!));
     const linear = AutoMovieGeometryVector3.subtract(from.velocity.linear, to.velocity.linear);
     const angular = AutoMovieGeometryVector3.subtract(from.velocity.angular, to.velocity.angular);
-    if (
-      [linear, angular].every(({ x, y, z }) => x === 0 && y === 0 && z === 0) && rates.every((
-      rate,
-      coordinate,
-    ) => rate === one.rates![coordinate])
-    )
+    const keepsRoot: boolean = [linear, angular].every(({ x, y, z }) => x === 0 && y === 0 && z === 0) ||
+      changesHolder(one.body);
+    if (keepsRoot && rates.every((rate, coordinate) => rate === one.rates![coordinate]))
       return one;
     jumps = true;
     return {
       ...one, rates,
-      velocity: { linear: AutoMovieGeometryVector3.add(one.velocity.linear, linear), angular: AutoMovieGeometryVector3.add(one.velocity.angular, angular) },
+      velocity: keepsRoot ? one.velocity : {
+        linear: AutoMovieGeometryVector3.add(one.velocity.linear, linear),
+        angular: AutoMovieGeometryVector3.add(one.velocity.angular, angular),
+      },
     };
   });
   return jumps ? { bodies } : pose;
