@@ -11,8 +11,10 @@ import { offsetLens } from "./offsetLens";
  * stage's running average, then place the frame's own second again.
  *
  * The samples are `planFilmSamples` of the frame's optics, which the
- * caller has read at `seconds` with `samples` set. For each sample in order the
- * scene is placed at the sample's second by `seek`, the drawing camera is
+ * caller has read at `seconds` with `samples` set, in the scene it has placed
+ * there. For each sample in order the
+ * scene is placed at the sample's second by `seek` unless it stands there, so a
+ * lens without a shutter places nothing again, the drawing camera is
  * resolved at that second, and, when the sample has an eye offset, the camera
  * is replaced by `scratch` moved by the offset along the camera's right and up
  * axes with its frustum sheared so the plane at the lens's `focusDistance`
@@ -44,8 +46,15 @@ export async function accumulateFilmSamples(
         : { optics: props.optics, fovY: props.fovY }),
     });
   const focus: number | null = props.optics.lens?.focusDistance ?? null;
+  // The caller has placed the frame's own second.
+  let placed: number = props.seconds;
+  async function place(seconds: number): Promise<void> {
+    if (seconds === placed) return;
+    await props.seek(seconds);
+    placed = seconds;
+  }
   for (const [index, sample] of samples.entries()) {
-    await props.seek(sample.seconds);
+    await place(sample.seconds);
     const base: THREE.Camera = props.camera(sample.seconds);
     const camera: THREE.Camera =
       sample.eye !== null &&
@@ -73,6 +82,6 @@ export async function accumulateFilmSamples(
       draw,
     );
   }
-  await props.seek(props.seconds);
+  await place(props.seconds);
   return samples;
 }

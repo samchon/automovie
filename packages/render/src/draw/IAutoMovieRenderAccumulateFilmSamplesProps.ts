@@ -15,7 +15,10 @@ export interface IAutoMovieRenderAccumulateFilmSamplesProps {
   scene: THREE.Scene;
   /** The film optics at `seconds`, with `samples` set. */
   optics: IAutoMovieFilmOptics;
-  /** The frame's second, placed again after the last sample. */
+  /**
+   * The frame's second, where the caller has placed the scene. The scene stands
+   * there again after the last sample.
+   */
   seconds: number;
   /** The film's frame rate. */
   fps: number;
@@ -28,7 +31,10 @@ export interface IAutoMovieRenderAccumulateFilmSamplesProps {
   width: number;
   /** Drawn raster height in pixels. */
   height: number;
-  /** Place the scene at a second. */
+  /**
+   * Place the scene at a second. It is not called for the second at which the
+   * scene stands, so a draw leaves the scene as it was placed.
+   */
   seek: (seconds: number) => Promise<void>;
   /** The drawing camera resolved at a second, after `seek` to it. */
   camera: (seconds: number) => THREE.Camera;

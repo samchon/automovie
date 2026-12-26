@@ -18,8 +18,8 @@ import { nclose } from "@automovie/config";
  *    − (1/48) × (3.5, 2.5, 1.5, 0.5) / 4, ascending, then at 1; the stage
  *    receives indices 0 to 3, each with a count of 4, and the camera resolved
  *    at each sample's second.
- * 2. A lens without a shutter places every sample at t, so the recorded placements
- *    are five times 1.
+ * 2. A lens without a shutter draws every sample at t, where the caller has placed
+ *    the scene, so nothing is placed again while all four samples are drawn.
  * 3. A parallel camera has no angle and no aperture: the same shutter gives the
  *    same seconds, through the camera itself.
  *
@@ -102,15 +102,14 @@ test("places shutter samples at stratum midpoints of the trailing interval, then
         .join() === "0,1,2,3",
   );
 
-  const still: { placed: number[] } = await record({
+  const still: { placed: number[]; drawn: [number, number, number][] } = await record({
     ev100: 10,
     toneMapping: "none",
     samples: 4,
     lens: { fNumber: 2, focusDistance: 3 },
   });
-  assert.deepEqual(still.placed,
-    [1, 1, 1, 1, 1],
-  );
+  assert.deepEqual(still.placed, []);
+  assert.deepEqual(still.drawn, [[0, 4, 1], [1, 4, 1], [2, 4, 1], [3, 4, 1]]);
 
   const parallel: THREE.OrthographicCamera = new THREE.OrthographicCamera();
   const flat: { placed: number[]; seen: THREE.Camera[] } = await record(
