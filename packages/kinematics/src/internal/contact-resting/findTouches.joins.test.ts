@@ -9,6 +9,7 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
+import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
@@ -23,11 +24,19 @@ const holding: IAutoMovieStagingStatement = {
   type: "relation", id: "held", during: spanOf(atMoment("begin"), atMoment("end")), a: onBody("piece4"), b: onBody("piece5"), meet: "frames", hold: {},
 };
 
+/** The block is `above` metres under the still one then, centre to centre. Their faces touch at 0.2 m. */
+const striking = (at: string, above: number): IAutoMovieStagingStatement => ({
+  type: "goal", id: "strikes", when: { type: "moment", at: atMoment(at) },
+  aim: { type: "frame", frame: onBody("piece4"), in: offsetFrom(onBody("piece5"), { x: 0, y: -above, z: 0 }) },
+});
+
 // Each block meets its still one at 0.5 s.
 test.each<readonly [string, IAutoMovieStagingStatement, number]>([
   ["a relation is read once for all pairs that meet, and a pair that it holds is left out", holding, 2],
   ["a pair that a goal already keeps without a gap is no strike", closing("early"), 2],
   ["a pair that strikes before a goal closes it is found", closing("late"), 3],
+  ["a pair that crosses 0.002 m before a goal lets it strike has that strike alone", striking("soon", 0.198), 2],
+  ["a pair that crosses 0.01 m before a goal lets it strike is found", striking("late", 0.19), 3],
 ])("%s", (_name, joining, strikes): void => {
   const rig = createBlockRig({ id: "piece", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
   const life: IAutoMovieMotionInterval = { start: 0, end: 1 };
@@ -35,9 +44,9 @@ test.each<readonly [string, IAutoMovieStagingStatement, number]>([
     ...TRIAL_SETTING, id: "lanes", end: atMoment("end"),
     bodies: Array.from({ length: 6 }, (_, i) => ({ ...placeBody(`piece${i}`, rig), fixed: i % 2 === 1 })),
     statements: [
-      momentAt("begin", 0), momentAt("early", 0.4), momentAt("late", 0.6), momentAt("end", 1),
+      momentAt("begin", 0), momentAt("early", 0.4), momentAt("soon", 0.52), momentAt("late", 0.6), momentAt("end", 1),
       ...[0, 2, 4].map((i) => ({
-        type: "meeting" as const, id: `lane${i}`, during: spanOf(atMoment("begin")), law: { type: "stick" as const },
+        type: "meeting" as const, id: `lane${i}`, during: spanOf(atMoment("begin")), law: { type: "solid" as const },
         a: { bodies: [`piece${i}`] }, b: { bodies: [`piece${i + 1}`] },
       })),
       joining,

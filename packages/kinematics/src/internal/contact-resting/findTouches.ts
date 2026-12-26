@@ -70,7 +70,8 @@ import { touchKey } from "./touchKey";
  * matter of relations. Two that stick need no speed, also when they touch from the begin on.
  *
  * A pair that a relation joins is not looked at, nor one that a goal keeps without a gap, because it
- * touches already. What strikes before that is still found. Neither is one looked at of which a run of
+ * touches already. What strikes before that is still found. Where the ways cross within the tolerance of
+ * a strike that a goal declares, that strike is the touch. Neither is one looked at of which a run of
  * loose things moves a side. That run has met it.
  *
  * @param timed The staging that was played.
@@ -397,12 +398,35 @@ export function findTouches(timed: ITimed, props: {
       ) => isRunAt(timed, body, second))
       )
         return [];
+      if (isStruckNext(a, b, second, sample)) return [];
       const side: AutoMovieCompilerSide = isOpen ? "right" : "left";
       const near: AutoMoviePhysicsClearanceReading.IReading = isOpen ? initial : zero.distance === 0 && second === zeroAt ? zero : open;
       const position: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(near.pointA, near.pointB), 1 / 2);
       return listMet({ a, b, second, side, moment: null, position, normal: near.normal, statement, through }).filter(
         ({ speed }: IMet): boolean => law.type === "stick" || speed > 0,
       );
+    });
+  }
+
+  /**
+   * Whether two that cross are on their way to a strike that a goal declares. Until then they come no
+   * further into each other than the tolerance and do not part, so both are one touch, that of the goal.
+   */
+  function isStruckNext(
+    a: IPart,
+    b: IPart,
+    second: number,
+    sample: (at: number) => AutoMoviePhysicsClearanceReading.IReading | null,
+  ): boolean {
+    return staging.statements.some(({ statement, from }, number): boolean => {
+      if (statement.type !== "goal" || !(seconds[from]! >= second)) return false;
+      return strikesOf(timed, number).some((strike): boolean =>
+        isTouchPair(strike, a, b) &&
+        [...cutsOf(a, b).filter((cut) => second < cut && cut < strike.second), strike.second].every((at) => {
+          const gap: number | undefined = sample(at)?.distance;
+          return gap !== undefined && Math.abs(gap) <= tolerance.distance;
+        }) &&
+        arrivesAt(timed, pieces, strike, read) !== null);
     });
   }
 
