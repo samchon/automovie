@@ -179,9 +179,11 @@ describe("props that stand, light, press and turn in high detail", (): void => {
       (options: Options) => fan({ ...fans.folding, kind: "folding", ribs: 5, ...options }),
       ["rivet", "rib0", "rib1", "rib2", "rib3", "rib4"], 0.006, [{ spread: [openAngle / 2] }, { spread: [openAngle] }],
     )("rib0");
-    // Three lights are cut through the stick and each has a lower and an upper point.
-    const low = -greatest(rib, ({ y }) => -y);
-    const points = rib.filter(({ x, y }) => Math.abs(x) < 1e-9 && y > low + 1e-6 && y < 0.7 * radius);
+    // Three lights are cut through the stick past its rivet and each has a lower and an upper point.
+    const front = greatest(rib, ({ z }) => z);
+    const face = rib.filter(({ z }) => z > front - 1e-9);
+    const low = -greatest(face, ({ y }) => -y);
+    const points = face.filter(({ x, y }) => Math.abs(x) < 1e-9 && y > low + 1e-6 && y < 0.7 * radius);
     assert.equal(new Set(points.map(({ y }) => y.toFixed(6))).size, 6);
     assertDetailNear((options: Options) => fan({ ...fans.paddle, kind: "paddle", ...options }), ["handle", "blade"], 0.004);
 
@@ -190,8 +192,8 @@ describe("props that stand, light, press and turn in high detail", (): void => {
       (options: Options) => jewel({ ...jewels.earring, kind: "earring", side: "left", ...options }), ["stone"], 0.003,
       [{ dropSwing: [30] }],
     )("stone");
-    const front = greatest(stone, ({ z }) => z);
-    const table = stone.filter(({ z }) => z > front - 1e-9);
+    const top = greatest(stone, ({ z }) => z);
+    const table = stone.filter(({ z }) => z > top - 1e-9);
     near(greatest(table, ({ x }) => x) - middle(stone, "x"), 0.29 * jewels.earring.stoneDiameter);
     assertDetailNear(
       (options: Options) => jewel({ ...jewels.decorativeHairpin, kind: "decorativeHairpin", ...options }),

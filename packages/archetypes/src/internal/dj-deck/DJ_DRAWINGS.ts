@@ -24,8 +24,8 @@ export const DJ_DRAWINGS = [
     part: "console",
     // Two shells that meet in a seam round the housing.
     form: piecedForm(
-      { dress: plateForm("y", cornered(0.08, 0.05), [], { inset: 0.02, run: 0.3 }), size: [0.996, 0.5, 0.994], at: [0, -0.25, 0] },
-      { dress: plateForm("y", cornered(0.08, 0.05), [], { inset: 0.01, run: 0.1 }), size: [1, 0.48, 1], at: [0, 0.26, 0] },
+      { dress: plateForm("y", cornered(0.076, 0.048), [], { inset: 0.02, run: 0.3 }), size: [0.996, 0.5, 0.994], at: [0, -0.25, 0] },
+      { dress: plateForm("y", cornered(0.076, 0.048), [], { inset: 0.01, run: 0.1 }), size: [1, 0.48, 1], at: [0, 0.26, 0] },
     ),
   },
   { part: "channelFaderLeftCap", form: CAP },

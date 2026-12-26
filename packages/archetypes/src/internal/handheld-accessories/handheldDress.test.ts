@@ -65,7 +65,8 @@ describe("hand props in high detail", (): void => {
     const { REFERENCE: board, create } = AutoMovieArchetypeChessBoard;
     for (const border of [0.006, 0.05]) {
       const points = assertDetailNear((options: Options) => create({ ...board, border, ...options }), ["board"], border);
-      const top = points("board").filter(({ y }) => y > -1e-9);
+      const height = greatest(points("board"), ({ y }) => y);
+      const top = points("board").filter(({ y }) => y > height - 1e-9);
       // The moulding draws in by three fifths of the border and leaves every square its ground.
       const half = 4 * board.square + 0.4 * border;
       assert.ok(Math.abs(greatest(top, ({ x }) => x) - half) <= 1e-9);
@@ -166,10 +167,13 @@ describe("hand props in high detail", (): void => {
       (options: Options) => AutoMovieArchetypeLipstick.create({ ...lipstick, capLength: 0.03, ...options }),
       ["base", "case", "cap", "capEnd", "bullet"], 0.01, [{ twist: [180] }],
     )("bullet");
+    const width = greatest(bullet, ({ y }) => y) + greatest(bullet, ({ y }) => -y);
+    assert.ok(Math.abs(width - lipstick.tipDiameter) <= 0.02 * lipstick.tipDiameter, `a bullet ${width} wide`);
+    // The slanted face falls by three quarters of the bullet's width to its far side.
     const end = greatest(bullet, ({ z }) => z);
-    const face = bullet.filter(({ z }) => z > end - 0.8 * lipstick.tipDiameter);
-    // The slanted face falls by three quarters of the bullet's width.
-    assert.ok(Math.abs(end + greatest(face, ({ z }) => -z) - 0.75 * lipstick.tipDiameter) <= 1e-6);
+    const upper = bullet.find(({ z }) => z === end)!.y;
+    const lower = greatest(bullet.filter(({ y }) => Math.abs(y - upper) >= 0.999 * lipstick.tipDiameter), ({ z }) => z);
+    assert.ok(Math.abs(end - lower - 0.75 * lipstick.tipDiameter) <= 1e-4, `${end} and ${lower}`);
 
     assertDetailNear(
       (options: Options) => AutoMovieArchetypeToothbrush.create({ ...AutoMovieArchetypeToothbrush.REFERENCE, ...options }),
@@ -192,7 +196,12 @@ describe("hand props in high detail", (): void => {
     );
     assertDetailNear(
       (options: Options) => AutoMovieArchetypeInfant.create({ ...AutoMovieArchetypeInfant.REFERENCE, ...options }),
-      ["bundle"], 0.03,
+      ["bundle"], 0.03, [],
+      // Wrapped cloth has no corners: it is broad in the middle and drawn in at the head and the foot.
+      { bundle: ({ x, y, z }) => [-1, 1].flatMap((up) => [-1, 1].flatMap((side) => [
+        [side * x, 0.5 * up * y, 0], [0, 0.5 * up * y, side * z],
+        [0.66 * side * x, up * y, 0.62 * z], [0.66 * side * x, up * y, -0.62 * z],
+      ] as const)) },
     );
   });
 

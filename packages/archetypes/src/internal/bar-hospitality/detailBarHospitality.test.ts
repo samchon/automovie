@@ -65,7 +65,7 @@ test("high detail works the edges of a machine and hollows its spouts", () => {
     [{ portafilter: [45] }, { brewButton: [REFERENCE.espressoMachine.buttonTravel] }],
   );
   const top = points("head").filter(({ y }) => Math.abs(y - height) <= 1e-9);
-  assert.ok(Math.abs(reach(points("head"), "x") - reach(top, "x") - 0.28 * headHeight) <= 1e-9);
+  assert.ok(Math.abs(reach(points("head"), "x") - reach(top, "x") - 0.26 * headHeight) <= 1e-9);
   assert.ok(Math.abs(reach(points("portafilterHandle"), "x") - handleDiameter) <= 1e-9);
   const spout = points("spoutLeft");
   const mouth = Math.min(...spout.map(({ y }) => y));

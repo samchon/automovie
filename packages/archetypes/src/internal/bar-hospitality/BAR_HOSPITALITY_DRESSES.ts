@@ -17,7 +17,7 @@ export const BAR_HOSPITALITY_DRESSES: Readonly<
   tamper: [TAMPER_FACE],
   espressoMachine: [
     TAMPER_FACE,
-    [/^(plinth|head)$/, roundedBox(0.14)],
+    [/^(plinth|head)$/, roundedBox(0.13)],
     [/^column$/, roundedBox(0.08)],
     [/^tray$/, roundedBox(0.2)],
     // A heavy collar with the groove above its locking ring.

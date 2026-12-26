@@ -18,7 +18,9 @@ for (const share of [0.8, 1.2])
       ["floor", "wall"],
       0.012,
     )("wall");
-    assert.ok(Math.abs(reach(wall, "y") - height) <= 0.02);
+    // The wall stands on the floor, which lies over the foot, and ends under the rim.
+    const { footHeight, floorThickness, wallThickness } = REFERENCE.bowl;
+    assert.ok(Math.abs(reach(wall, "y") - (height - footHeight - floorThickness - wallThickness)) <= 1e-9);
     assert.ok(Math.abs(reach(wall, "x") - REFERENCE.bowl.baseDiameter) <= 1e-9);
   });
 
