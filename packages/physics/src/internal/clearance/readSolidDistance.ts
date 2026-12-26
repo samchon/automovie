@@ -5,6 +5,7 @@ import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import type { ISurfaceFrontier } from "./ISurfaceFrontier";
 import type { ISurfaceWitness } from "./ISurfaceWitness";
 import { copyReadout } from "./copyReadout";
+import { placePoint } from "./placePoint";
 import { readGroundDistance } from "./readGroundDistance";
 import { readReliefDistance } from "./readReliefDistance";
 import { readSurfaceDistance } from "./readSurfaceDistance";
@@ -36,6 +37,7 @@ export function readSolidDistance(
   },
 ): boolean {
   const { trial, found } = work;
+  if (type === "apart" && isBeyond(a, atA, b, atB, places, within, work)) return false;
   if (a.type === "convex" && b.type === "convex" && type === "apart") {
     if (
       !AutoMovieGeometrySeparationOperations.separateCores(a.corners, places, atA, b.corners, places, atB, within, work.separation, found)
@@ -77,4 +79,32 @@ export function readSolidDistance(
     turnReadout(trial);
     return nearer;
   }
+}
+
+/**
+ * Whether the balls around two solids alone prove them that far apart.
+ *
+ * A ground may go on below its triangles, so no ball holds it.
+ */
+function isBeyond(
+  a: IClearanceSolid,
+  atA: number,
+  b: IClearanceSolid,
+  atB: number,
+  places: Float64Array,
+  within: number,
+  { point, way }: IClearanceWorkspace,
+): boolean {
+  if (a.solid.kind === "terrain" || a.type === "ground" || b.solid.kind === "terrain" || b.type === "ground")
+    return false;
+  const apart: number = within + a.corners.reach + b.corners.reach;
+  if (apart <= 0) return true;
+  if (apart === Infinity) return false;
+  placePoint(places, atA, a.corners.centre, 0, point);
+  placePoint(places, atB, b.corners.centre, 0, way);
+  // As shares of the limit, so that no square leaves the numbers in any unit.
+  const x: number = (way[0]! - point[0]!) / apart;
+  const y: number = (way[1]! - point[1]!) / apart;
+  const z: number = (way[2]! - point[2]!) / apart;
+  return x * x + y * y + z * z >= 1;
 }
