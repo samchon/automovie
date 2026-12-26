@@ -11,6 +11,7 @@ import type { IHumanUnderwearMount } from "./IHumanUnderwearMount";
 import type { IHumanUnderwearRegion } from "./IHumanUnderwearRegion";
 import { describeHumanGarmentCoverage } from "./describeHumanGarmentCoverage";
 import { prepareHumanWearerBinding } from "./prepareHumanWearerBinding";
+import { releaseHumanOutfit } from "./releaseHumanOutfit";
 
 // IEEE 754 binary32, the largest normal significand times the largest power
 // of two in a position attribute. The fit itself reads the unrounded metres.
@@ -30,11 +31,9 @@ export function mountHumanDressingFit(
   }));
   const obstacles = surfaces.length
     ? new Map(surfaces.map(({ solid, points }) => [solid.id, points])) : undefined;
-  const fit: IAutoMovieGarmentStretchFit = acquire();
-  const posed: Float64Array = new Float64Array(skin.coordinates.length);
-  const written = new Uint8Array(posed.length / 3);
-  // Render may split a source row across more than one morph region.
-  // Inspect every drawn copy instead of choosing whichever was visited last.
+  // Source order and the first occurrence of every row are fixed at binding.
+  // Render may split a source across several morph regions or UV seams.
+  const seen = new Uint8Array(skin.coordinates.length / 3);
   const regions: IHumanUnderwearRegion[] = binding.pieces.map((
     part: THREE.SkinnedMesh,
   ): IHumanUnderwearRegion => {
@@ -44,8 +43,19 @@ export function mountHumanDressingFit(
       source !== undefined && (!(source instanceof Int32Array) || source.length !== count)
     )
       throw new Error("Invalid garment region mapping.");
-    return { part, source, count };
+    const order = new Int32Array(count);
+    for (let i = 0; i < count; ++i) {
+      const row = source?.[i] ?? i;
+      if (row < 0 || row >= seen.length)
+        throw new Error("Invalid garment source vertex.");
+      order[i] = seen[row] ? ~row : row;
+      seen[row] = 1;
+    }
+    return { part, source, order };
   });
+  if (seen.includes(0)) throw new Error("Missing garment vertex binding.");
+  const fit: IAutoMovieGarmentStretchFit = acquire();
+  const posed = new Float64Array(skin.coordinates.length);
   const draws: IHumanUnderwearDraw[] = fit.layers.map((
     layer: IAutoMovieGarmentStretchFit.ILayer,
   ): IHumanUnderwearDraw => {
@@ -73,44 +83,42 @@ export function mountHumanDressingFit(
   );
   for (const { mesh } of draws) instance.model.object.add(mesh);
   const point: THREE.Vector3 = new THREE.Vector3();
+  let disposed = false;
+  function checkWearer(): void {
+    if (disposed) throw new Error("Disposed garment mount.");
+    binding.check();
+  }
   return {
-    checkWearer: binding.check,
+    checkWearer,
     update(): IAutoMovieGarmentStretchFit.IReport {
       for (const { mesh } of draws) mesh.visible = false;
-      binding.check();
+      checkWearer();
       // An uncovered part can obstruct a witness. Read the complete surface
       // once and use that same snapshot for both interpolation and inspection.
-      written.fill(0);
-      let total: number = 0;
-      for (const { part, source, count } of regions) {
+      for (const { part, source, order } of regions) {
         if (!part.matrixWorld.equals(instance.model.object.matrixWorld) ||
-            part.geometry.getAttribute("position").count !== count ||
+            part.geometry.getAttribute("position").count !== order.length ||
             readSource(part.geometry) !== source)
           throw new Error("Changed garment skin region.");
-        for (let i: number = 0; i < count; ++i) {
-          const row: number = source?.[i] ?? i;
-          if (row < 0 || row >= written.length)
-            throw new Error("Invalid garment source vertex.");
+        for (let i: number = 0; i < order.length; ++i) {
+          const slot = order[i]!;
+          const row = slot < 0 ? ~slot : slot;
+          if (source && source[i] !== row) throw new Error("Changed garment source mapping.");
           const offset: number = 3 * row;
           read(part, i);
-          if (!written[row]) {
-            point.toArray(posed, offset);
-            written[row] = 1;
-            total += 3;
-          } else if (posed[offset] !== point.x || posed[offset + 1] !== point.y ||
+          if (slot >= 0) point.toArray(posed, offset);
+          else if (posed[offset] !== point.x || posed[offset + 1] !== point.y ||
                      posed[offset + 2] !== point.z)
             throw new Error("Divergent garment skin copies at vertex " + offset / 3);
         }
       }
-      if (total !== posed.length)
-        throw new Error("Missing garment vertex binding.");
       for (const [i, { layer, mesh, attribute }] of draws.entries()) {
         const { index, drawRange } = mesh.geometry;
         if (mesh.parent === instance.model.object &&
             mesh.matrixWorld.equals(instance.model.object.matrixWorld) &&
             mesh.geometry.getAttribute("position") === attribute && attribute.array === layers[i] &&
             attribute.itemSize === 3 && !attribute.normalized &&
-            index !== null && index.count === layer.indices.length &&
+            index !== null && index.itemSize === 1 && !index.normalized && index.count === layer.indices.length &&
             drawRange.start === 0 && drawRange.count >= index.count) {
           for (let j: number = 0; j < index.count; ++j)
             if (index.getX(j) !== layer.indices[j])
@@ -129,7 +137,7 @@ export function mountHumanDressingFit(
           read(part, i / 3).toArray(points, i);
       }
       const report: IAutoMovieGarmentStretchFit.IReport = fit.update(posed, layers, false, obstacles);
-      if (!report.success) {
+      if (!report.success || report.findings?.length) {
         const faults: string = `Garment coverage failed: ${describeHumanGarmentCoverage(report) || "no reason supplied"}.`;
         // Without regions the pass ended early, and the layers still lie as in another pose.
         if (required || !report.regions.length) throw new Error(faults, { cause: report });
@@ -144,11 +152,13 @@ export function mountHumanDressingFit(
       return report;
     },
     dispose(): void {
-      for (const { mesh } of draws) {
-        mesh.removeFromParent();
-        mesh.geometry.dispose();
-        mesh.material.dispose();
-      }
+      if (disposed) return;
+      disposed = true;
+      releaseHumanOutfit(draws.flatMap(({ mesh }) => [
+        () => { mesh.removeFromParent(); },
+        () => mesh.geometry.dispose(),
+        () => mesh.material.dispose(),
+      ]));
     },
   };
 

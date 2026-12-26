@@ -14,7 +14,7 @@ The Three.js vertex reader supplies posed XYZ in model metres. Triangles index t
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-The mount owns its buffers and revision. It hides all layers before reading the next pose. The original report accompanies a failure of required coverage and the same report is returned when a diagnostic drawing can show an uncovered area. The method of measuring the fit is supplied by the caller. The measurement path through `fitHumanUnderwear` still depends on host transcendental functions in `measureGarmentWearer.ts`. Replace those calls with deterministic geometry operations.
+Before acquiring the fit, the mount checks that its regions cover all original skin rows and records which drawn copies share a row. It checks their order and positions on every placement. It hides every layer before reading the pose. Either an uncovered region or an independent physical finding keeps a required outfit hidden with the original report as the cause. A diagnostic drawing may display the measured layers with that report. Disposal retires this mount before releasing its resources. The method of measuring the fit is supplied by the caller. The measurement path through `fitHumanUnderwear` still depends on host transcendental functions in `measureGarmentWearer.ts`. Replace those calls with deterministic geometry operations.
 
 - satisfied: false
 

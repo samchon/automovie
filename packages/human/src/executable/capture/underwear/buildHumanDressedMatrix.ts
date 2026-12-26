@@ -16,6 +16,7 @@ import type { IHumanSkinPainter } from "../skin-appearance/IHumanSkinPainter";
 import { tellHumanSkinStage } from "../tellHumanSkinStage";
 import type { IHumanDressedMounts } from "./IHumanDressedMounts";
 import { buildHumanUnderwearMatrix } from "./buildHumanUnderwearMatrix";
+import { releaseHumanOutfit } from "./releaseHumanOutfit";
 
 /**
  * Draw a person's own appearance in the underwear that the person wears, or in a sports set
@@ -53,13 +54,7 @@ export function buildHumanDressedMatrix(
   }
 
   function release(): void {
-    const failures: unknown[] = [];
-    while (layers.length !== 0)
-      try {
-      layers.pop()!.dispose(); } catch (error) {
-      failures.push(error); }
-    if (failures.length !== 0)
-      throw new AggregateError(failures, "Dressed layer disposal failed.");
+    releaseHumanOutfit(layers.splice(0).reverse().map((layer) => () => layer.dispose()));
   }
 
   try {
@@ -106,11 +101,7 @@ export function buildHumanDressedMatrix(
       {
         ...figure,
         dispose(): void {
-          try {
-            release();
-          } finally {
-            figure.dispose();
-          }
+          releaseHumanOutfit([release, () => figure.dispose()]);
         },
       },
       shots,

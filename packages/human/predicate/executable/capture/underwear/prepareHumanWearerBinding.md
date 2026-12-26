@@ -14,7 +14,7 @@ The scene graph supplies each parent and model matrix. Each distinct edge betwee
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-The mount owns its references to one instance, preparation, rest shape and set of parents. The scene and the fit share that check. A missing surface prevents acquisition. A broken binding stops fitting or inspection before a changed drawing can be shown as measured. Returning to the original parent restores the binding. The operation has no state shared between instances.
+The mount owns its references to one instance, preparation, rest shape and set of parents. The scene and the fit share that check. A changed rest shape, missing surface or parent cycle prevents acquisition. A parent shared with another part is accepted only after its path has reached the model. A broken binding stops fitting or inspection before a changed drawing can be shown as measured. Returning to the original parent restores the binding. The operation has no state shared between instances.
 
 - satisfied: true
 

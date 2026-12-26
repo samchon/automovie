@@ -51,7 +51,9 @@ export function prepareHumanOutfitInspection(
           mesh.layers.test(view.layers) && mesh.matrixWorld.equals(model.matrixWorld) &&
           mesh.geometry === geometry && geometry.getAttribute("position") === position &&
           position.array === places && position.version === version &&
+          position.itemSize === 3 && !position.normalized &&
           geometry.index === index && index.array === rows && index.version === triangles &&
+          index.itemSize === 1 && !index.normalized &&
           geometry.drawRange.start === 0 && geometry.drawRange.count >= index.count;
       if (!bound) throw new Error(`Missing or changed layer ${name}.`);
       const original: unknown = mesh.material;
@@ -82,8 +84,11 @@ export function prepareHumanOutfitInspection(
     }
   }
   const before: THREE.Scene["onBeforeRender"] = scene.onBeforeRender;
-  scene.onBeforeRender = (renderer, _scene, view): void => {
+  scene.onBeforeRender = (...draw): void => {
     try {
+      // Check what the scene has finally selected for this camera.
+      before.apply(scene, draw);
+      const [renderer, , view] = draw;
       if (!root.visible || renderer.clippingPlanes.length)
         throw new Error("The subject is hidden or sectioned.");
       verify(view);

@@ -408,6 +408,53 @@ test("a required finish reports the wearer, pose and failed layer and releases t
   }
 });
 
+test("a dressed figure retains both a failed finish release and a failed figure release", (): void => {
+  const subject: IFigure = figure(bindHumanTube(false).skin);
+  const record = blank();
+  const owner = new Error("The figure did not release.");
+  const finish = new Error("The lash buffer did not release.");
+  const source = mounts(record, subject.root);
+  const matrix = buildHumanDressedMatrix(
+    scene(subject, () => { throw owner; }),
+    shots(subject),
+    {
+      ...source,
+      lashes(...args) {
+        const layer = source.lashes(...args);
+        return {
+          ...layer,
+          dispose(): void {
+            layer.dispose();
+            throw finish;
+          },
+        };
+      },
+      garment() {
+        return {
+          update: () => assert.fail("Disposal needs no placement."),
+          dispose: () => { record.disposed.push("garment"); },
+        };
+      },
+    },
+    AUTHOR,
+  );
+  function leaves(error: unknown): unknown[] {
+    return error instanceof AggregateError ? error.errors.flatMap(leaves) : [error];
+  }
+  try {
+    assert.throws(() => matrix.dispose(), (error: Error): boolean => {
+      assert.deepEqual(leaves(error), [finish, owner]);
+      return true;
+    });
+    matrix.dispose();
+    assert.deepEqual(record.disposed, ["garment", "lashes", "appearance", "paint"]);
+    assert.equal(subject.root.visible, false);
+  } finally {
+    subject.instance.dispose();
+    subject.template.dispose();
+  }
+});
+
 test("a required finish follows the same wearer through stale, detached and hidden attachments", async (): Promise<void> => {
   const subject: IFigure = figure(bindHumanTube(false).skin);
   const { root, instance }: IFigure = subject;

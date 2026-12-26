@@ -14,7 +14,7 @@ The scene graph supplies each parent and model matrix. Each distinct edge betwee
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-The mount owns its references to one instance, preparation, rest shape and set of parents. The scene and the fit share that check. A missing surface prevents acquisition. A broken binding stops fitting or inspection before a changed drawing can be shown as measured. Returning to the original parent restores the binding. The operation has no state shared between instances.
+The mount owns its references to one instance, preparation, rest shape and set of parents. The scene and the fit share that check. A missing surface, cyclic path or changed rest shape prevents acquisition. A broken binding or a released mount stops fitting or inspection before a changed drawing can be shown as measured. Returning to the original parent restores the binding. The operation has no state shared between instances.
 
 - satisfied: true
 
@@ -40,7 +40,7 @@ Unproven. This member of `IHumanUnderwearMount` is a declaration without computa
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-`prepareHumanUnderwearMount` detaches each mesh of this mount and disposes its geometry and material in draw order. The source mapping in `prepareHumanDrawSource` belongs to the caller. Verify that independent mounts retain their geometry when one mount is disposed, including after a failed update.
+The mount retires its checks and updates before releasing any resource. It detaches each mesh and attempts geometry and material release even if an earlier step failed. `prepareHumanUnderwearMount.test.ts` verifies independent mounts and a failed geometry release. The test does not cover resource substitution after measurement. Check ownership if a consumer replaces the material or geometry before disposal.
 
 - satisfied: false
 
@@ -66,7 +66,7 @@ Unproven. This member of `IHumanUnderwearMount` is a declaration without computa
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-`prepareHumanUnderwearMount` checks the current shape revision and the posed copies before running `fit.update` on the actual draw buffers. A required garment stays hidden after a failed update and the error carries the report. The fit still depends on host `Math.hypot` and `Math.atan2` in `src/internal/garment-wearer/measureGarmentWearer.ts`. Route these calls through `AutoMovieGeometryMath` and verify the measurements.
+`prepareHumanUnderwearMount` checks the current shape revision, retained source order and posed copies before running `fit.update` on the actual draw buffers. A required garment stays hidden after a failed update and the error carries the report. The fit still depends on host `Math.hypot` and `Math.atan2` in `src/internal/garment-wearer/measureGarmentWearer.ts`. Route these calls through `AutoMovieGeometryMath` and verify the measurements.
 
 - satisfied: false
 

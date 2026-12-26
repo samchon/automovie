@@ -72,6 +72,7 @@ interface IFigure {
 }
 
 interface IRecord {
+  readonly clock: ReturnType<typeof placementClock>;
   paint?: IHumanSkinPaint;
   choice?: IHumanAppearanceChoice;
   hair?: THREE.Mesh<THREE.BoxGeometry, THREE.MeshPhysicalMaterial>;
@@ -154,6 +155,7 @@ function surfaces(instance: IAutoMovieRenderModelInstance): THREE.Mesh[] {
 function failedPose(
   skin: IAutoMovieHumanPreparedSkin, instance: IAutoMovieRenderModelInstance, pose: string,
 ): string {
+  const start = performance.now();
   const rest = skin.bodyMesh.positions;
   const seen = new Uint8Array(rest.length / 3);
   const xyz = new THREE.Vector3();
@@ -179,24 +181,40 @@ function failedPose(
       }
     }
   }
-  return JSON.stringify({ pose, changed, rounded, largest, first });
+  return JSON.stringify({ pose, changed, rounded, largest, first, inspectSkinMs: performance.now() - start });
 }
 
-/** Independent triangle-pair witness on the submitted draw, distinct from edge counts. */
-function drawCrossings(model: THREE.Object3D): string {
-  return JSON.stringify(PIECES.map((name) => {
+/** Reuse one hierarchy for the declared draw topology. Its face pairs differ from solver edge events. */
+function prepareDrawInspection(model: THREE.Object3D) {
+  const layers = PIECES.map((name) => {
     const layer = model.getObjectByName(name);
     assert.ok(layer instanceof THREE.Mesh);
     const positions: Float32Array = layer.geometry.getAttribute("position").array;
+    const rest = positions.slice();
     const indices: number[] = Array.from(layer.geometry.index!.array);
-    const { crossings } = Crossing.prepareSelf({ positions, indices, uvs: null, normals: null, skin: null })(positions);
-    const pair = crossings.find(({ coplanar }) => !coplanar);
-    const corners = (triangle: number) => indices.slice(3 * triangle, 3 * triangle + 3)
-      .map((row) => [row, ...positions.subarray(3 * row, 3 * row + 3)]);
-    return { name, pairs: crossings.length, pair,
-      ...(pair && { vertices: [corners(pair.triangle), corners(pair.other)] }),
+    let vertices: readonly number[] = [];
+    let measure: ReturnType<typeof Crossing.prepareSelf> | undefined;
+    return (): unknown => {
+      measure ??= Crossing.prepareSelf(
+        { positions: rest, indices, uvs: null, normals: null, skin: null },
+        (rows) => { vertices = rows; },
+      );
+      const { crossings } = measure(positions);
+      const transverse = crossings.filter(({ coplanar }) => !coplanar);
+      const pair = transverse[0];
+      const corners = (face: number) => indices.slice(3 * face, 3 * face + 3)
+        .map((row) => [row, vertices[row], ...positions.subarray(3 * row, 3 * row + 3)]);
+      return {
+        name, visible: layer.visible, transverse: transverse.length, coplanar: crossings.length - transverse.length,
+        pair, ...(pair && { vertices: [corners(pair.triangle), corners(pair.other)] }),
+      };
     };
-  }));
+  });
+  return (): string => {
+    const start = performance.now();
+    const draws = layers.map((read) => read());
+    return JSON.stringify({ draws, inspectDrawMs: performance.now() - start });
+  };
 }
 
 function colors(mesh: THREE.Object3D | undefined): THREE.BufferAttribute {
@@ -235,8 +253,53 @@ function restored(instance: IAutoMovieRenderModelInstance, before: ITemplateStat
   assert.deepEqual(lashes(instance), []);
 }
 
+/** Split a single request at the actual update call. Camera and finish work follow it. */
+function placementClock(label: string) {
+  let count = 0;
+  let entered = 0;
+  let returned = 0;
+  let measurement: string | undefined;
+  let thrown: string | undefined;
+  return {
+    update(read: IHumanUnderwearMount["update"]): IAutoMovieGarmentStretchFit.IReport {
+      ++count;
+      entered = performance.now();
+      try {
+        const report = read();
+        returned = performance.now();
+        if (!report.success || report.findings?.length) measurement = describeHumanGarmentCoverage(report);
+        return report;
+      } catch (error) {
+        returned = performance.now();
+        thrown = String(error);
+        throw error;
+      }
+    },
+    async seek(matrix: IHumanCaptureActionScene, seconds: number): Promise<void> {
+      const before = count;
+      measurement = undefined;
+      thrown = undefined;
+      const start = performance.now();
+      try {
+        await matrix.seek(seconds);
+      } finally {
+        const end = performance.now();
+        const picture = matrix.instants!.find((instant) => instant.seconds === seconds);
+        console.info(JSON.stringify({
+          label, seconds, picture: picture?.label, updates: count - before,
+          ...(count === before ? { seekMs: end - start } : {
+            placementMs: entered - start, updateMs: returned - entered, remainingMs: end - returned,
+          }),
+          measurement, thrown,
+        }));
+      }
+    },
+    failure: (): string | undefined => thrown ?? measurement,
+  };
+}
+
 function blank(): IRecord {
-  return { mounted: [], updates: [], covered: [], disposed: [] };
+  return { mounted: [], updates: [], covered: [], disposed: [], clock: placementClock("finish") };
 }
 
 function placements(count: number): [string, boolean][] {
@@ -266,12 +329,46 @@ describe("averageWoman sports set", (): void => {
   let wearer: IAutoMovieHumanPreparedSkin;
   let compiler: AutoMovieCompiler;
 
+  const work: { name: string; type: "execute" | "reuse"; ms?: number }[] = [];
+  const observe: NonNullable<AutoMovieCompiler.IProps["observe"]> = ({ name, type }, end) => {
+    if (type !== "execute" && type !== "reuse") return;
+    if (!["human.test.masterSurface", "human.test.masterSkin", "human.layers", "garment.cut", "human.wearer"].includes(name))
+      return;
+    const step: (typeof work)[number] = { name, type };
+    work.push(step);
+    if (end) {
+      const start = performance.now();
+      end(() => { step.ms = performance.now() - start; });
+    }
+  };
+
+  function mountSet(
+    label: string,
+    prepared: IAutoMovieHumanPreparedSkin,
+    current: IAutoMovieRenderModelInstance,
+    choice: IAutoMovieHumanUnderwear,
+    source?: Parameters<typeof prepareHumanUnderwearMount>[3],
+    required?: boolean,
+  ): IHumanUnderwearMount {
+    work.length = 0;
+    const start = performance.now();
+    try {
+      return prepareHumanUnderwearMount(prepared, current, choice, source, compiler, required);
+    } finally {
+      console.info(JSON.stringify({ label, mountMs: performance.now() - start, work: work.splice(0) }));
+    }
+  }
+
   beforeAll((): void => {
     const shared = humanTestSharedStore.acquire();
     sessionReleases.push(() => humanTestSharedStore.release());
-    compiler = new AutoMovieCompiler({ shared });
+    compiler = new AutoMovieCompiler({ shared, observe });
     sessionReleases.push(() => compiler.close());
-    wearer = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
+    const start = performance.now();
+    wearer = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, { observe });
+    console.info(JSON.stringify({
+      vertices: wearer.bodyMesh.positions.length / 3, prepareMs: performance.now() - start, work: work.splice(0),
+    }));
   }, 900_000);
 
   afterAll((): void => {
@@ -373,18 +470,12 @@ describe("averageWoman sports set", (): void => {
       },
       garment: (...args: Parameters<IHumanDressedMounts["garment"]>): ReturnType<IHumanDressedMounts["garment"]> => {
         record.mounted.push("garment");
-        const fitted: ReturnType<IHumanDressedMounts["garment"]> = prepareHumanUnderwearMount(
-          args[0],
-          args[1],
-          args[2],
-          args[3],
-          compiler,
-        );
+        const fitted = mountSet("finish", args[0], args[1], args[2], args[3], args[5]);
         const model: THREE.Object3D = args[1].model.object;
         return {
           update(): ReturnType<typeof fitted.update> {
             record.updates.push(["garment", !root.visible]);
-            const report: ReturnType<typeof fitted.update> = fitted.update();
+            const report = record.clock.update(fitted.update);
             record.covered.push(report.success);
             if (record.drop !== undefined) model.getObjectByName(record.drop)!.visible = false;
             return report;
@@ -447,7 +538,7 @@ describe("averageWoman sports set", (): void => {
         return target;
       };
       body.add(copy);
-      mount = prepareHumanUnderwearMount(wearer, instance, CHOICE, undefined, compiler);
+      mount = mountSet("rest", wearer, instance, CHOICE);
       releases.push(() => mount.dispose());
       const model: THREE.Object3D = instance.model.object;
       model.updateMatrixWorld(true);
@@ -473,51 +564,72 @@ describe("averageWoman sports set", (): void => {
       if (hasError) throw firstError;
     });
 
-    function shown(): void {
-      const report: IAutoMovieGarmentStretchFit.IReport = mount.update();
+    function update(stage: string): IAutoMovieGarmentStretchFit.IReport {
+      const start = performance.now();
+      try {
+        return mount.update();
+      } finally {
+        console.info(JSON.stringify({ stage, updateMs: performance.now() - start, shift, pull }));
+      }
+    }
+
+    function shown(stage: string): void {
+      const report = update(stage);
       assert.ok(report.success, report.success ? undefined :
-        describeHumanGarmentCoverage(report) + " " + failedPose(wearer, instance, "rest"));
+        describeHumanGarmentCoverage(report) + " " + failedPose(wearer, instance, stage));
       assert.ok(top.visible && bottom.visible);
     }
 
     function hidden(reason: RegExp): void {
-      assert.throws(() => mount.update(), reason);
+      assert.throws(() => update(reason.source), reason);
       assert.ok(!top.visible && !bottom.visible);
     }
 
     it("needs a drawn seam copy to agree with its original even outside both panels", (): void => {
-      shown();
+      shown("original seam");
       shift = 0.001;
-      hidden(/Divergent garment skin copies/u);
-      shift = 0;
-      shown();
+      try {
+        hidden(/Divergent garment skin copies/u);
+      } finally {
+        shift = 0;
+      }
+      shown("restored seam");
     });
 
     it("draws both layers over an uncovered pelvis and names its area", (): void => {
       assert.ok(top.geometry.index!.count && bottom.geometry.index!.count);
       pull = 0.1;
-      const report: IAutoMovieGarmentStretchFit.IReport = mount.update();
-      assert.ok(top.visible && bottom.visible && !report.success);
-      const pelvis = report.regions.find(({ name }) => name === "pelvis");
-      assert.ok(pelvis && !pelvis.success && pelvis.uncovered > 0);
-      assert.ok(describeHumanGarmentCoverage(report).includes(`pelvis: ${pelvis.uncovered.toPrecision(6)} uncovered`));
-      pull = 0;
-      shown();
+      try {
+        const report = update("pelvic displacement");
+        assert.ok(top.visible && bottom.visible && !report.success);
+        const pelvis = report.regions.find(({ name }) => name === "pelvis");
+        assert.ok(pelvis && !pelvis.success && pelvis.uncovered > 0);
+        assert.ok(describeHumanGarmentCoverage(report).includes(`pelvis: ${pelvis.uncovered.toPrecision(6)} uncovered`));
+      } finally {
+        pull = 0;
+      }
+      shown("restored pelvis");
     });
 
     it("hides both layers until a changed triangle or a replaced draw buffer is repaired", (): void => {
       const index: THREE.BufferAttribute = bottom.geometry.index!;
       const first: number = index.getX(0);
       index.setX(0, index.getX(1));
-      hidden(/Changed garment triangle/u);
-      index.setX(0, first);
+      try {
+        hidden(/Changed garment triangle/u);
+      } finally {
+        index.setX(0, first);
+      }
       const positions = top.geometry.getAttribute("position");
       assert.ok(positions instanceof THREE.BufferAttribute);
       const { array } = positions;
       positions.array = array.slice();
-      hidden(/Invalid garment draw binding/u);
-      positions.array = array;
-      shown();
+      try {
+        hidden(/Invalid garment draw binding/u);
+      } finally {
+        positions.array = array;
+      }
+      shown("restored triangle and draw buffer");
     });
 
     it("refuses a set without a colour", (): void => {
@@ -525,7 +637,7 @@ describe("averageWoman sports set", (): void => {
     });
 
     it("hides both layers once the rest shape they were fitted to has changed", (): void => {
-      shown();
+      shown("before changing the rest shape");
       instance.applyShape({ positions: new Map([["body", wearer.bodyMesh.positions]]) });
       assert.ok(instance.shapeRevision > 0);
       hidden(/Changed garment rest shape/u);
@@ -574,7 +686,7 @@ describe("averageWoman sports set", (): void => {
         assert.deepEqual(Array.from(colors(instance.model.parts.get("eye.globe")).array), Array.from(iris.factors));
 
         // The figure appears only after the first refit and lash pose, with every layer's own surface.
-        await matrix.seek(0);
+        await record.clock.seek(matrix, 0);
         assert.deepEqual(record.updates, placements(1));
         assert.equal(root.visible, true);
         assert.ok(lashes(instance).every((mesh: THREE.Object3D): boolean => mesh.visible));
@@ -596,13 +708,13 @@ describe("averageWoman sports set", (): void => {
         // Each new pose refits the garment and poses the lashes while hidden. A
         // failed lash pose or a missing piece is named, and the person is drawn.
         assert.equal(matrix.instants![1]!.label, "hip-abduction | body | front");
-        await matrix.seek(1);
+        await record.clock.seek(matrix, 1);
         assert.deepEqual(record.updates, placements(2));
         const abducted: ArrayLike<number> = shells[1]!.geometry.getAttribute("position").array;
         assert.ok(neutral.some((value: number, i: number): boolean => Math.abs(value - abducted[i]!) > 0.01));
         told.mockClear();
         record.stale = true;
-        await matrix.seek(0);
+        await record.clock.seek(matrix, 0);
         assert.equal(root.visible, true);
         assert.ok(shells.every(({ visible }) => visible));
         assert.equal(told.mock.calls.length, 1, told.mock.calls.length === 1 ? undefined :
@@ -610,13 +722,13 @@ describe("averageWoman sports set", (): void => {
         assert.match(told.mock.calls[0]!.join(" "), /lashes.*Stale lash skin generation/u);
         record.stale = undefined;
         record.drop = "underwear.boxerBriefs";
-        await matrix.seek(1);
+        await record.clock.seek(matrix, 1);
         assert.equal(root.visible, true);
         assert.deepEqual(shells.map(({ visible }) => visible), [true, false]);
         assert.equal(told.mock.calls.length, 2);
         assert.match(String(told.mock.calls[1]![0]), /opaque garment surface underwear\.boxerBriefs/u);
         record.drop = undefined;
-        await matrix.seek(0);
+        await record.clock.seek(matrix, 0);
         assert.equal(root.visible, true);
         assert.deepEqual(record.updates, placements(5));
         assert.deepEqual(shells[1]!.geometry.getAttribute("position").array, neutral);
@@ -667,7 +779,7 @@ describe("averageWoman sports set", (): void => {
           { ...mounts(record, subject.root), textured: { sources } }, {},
         );
         assert.deepEqual(record.mounted, ["appearance", "lashes", "garment"]);
-        await matrix.seek(0);
+        await record.clock.seek(matrix, 0);
         assert.deepEqual(record.updates, placements(1));
         assert.ok(skinMaterial(subject.instance).color.equals(before.color));
         matrix.dispose();
@@ -706,7 +818,7 @@ describe("averageWoman sports set", (): void => {
             return target;
           };
         }
-        await matrix.seek(0);
+        await record.clock.seek(matrix, 0);
         assert.deepEqual(record.covered, [false]);
         assert.equal(root.visible, true);
         assert.deepEqual(record.updates, placements(1));
@@ -736,6 +848,7 @@ describe("averageWoman sports set", (): void => {
         const subject: IHumanCaptureFigure = createHumanCaptureTubeFigure(wearer);
         const { root, instance: { model: { object } } }: IHumanCaptureFigure = subject;
         model = object;
+        const clock = placementClock("sports");
         let latest: IAutoMovieGarmentStretchFit.IReport | undefined;
         const failures: string[] = [];
         matrix = buildHumanUnderwearMatrix(subject, garmentShots(subject, ["neutral", "seated", "hip-abduction"]), (
@@ -743,28 +856,29 @@ describe("averageWoman sports set", (): void => {
           current: IAutoMovieRenderModelInstance,
           choice: IAutoMovieHumanUnderwear,
         ) => {
-          const { update, dispose } = prepareHumanUnderwearMount(prepared, current, choice, undefined, compiler);
+          const { update, dispose } = mountSet("sports", prepared, current, choice);
           return {
             dispose,
             // The mount also draws a pose that it does not cover. No pose here may be one.
             update: (): void => {
-              const report: ReturnType<typeof update> = update();
+              const report = clock.update(update);
               latest = report;
               assert.ok(report.success, describeHumanGarmentCoverage(report));
             },
           };
         }, RECOLORED, { mannequin: true });
+        const inspect = prepareDrawInspection(object);
         // A non-required inspection logs a failed placement. Assert it outside the callback too.
         const show = async (name: string): Promise<void> => {
           latest = undefined;
-          await matrix!.seek(timeOf(matrix!, `${name} | body | front`));
-          assert.ok(latest, `Missing fit for ${name}`);
+          await clock.seek(matrix!, timeOf(matrix!, `${name} | body | front`));
+          assert.ok(latest, `Missing fit for ${name}: ${clock.failure() ?? "no update"}`);
           check(latest, name);
         };
         function check(report: IAutoMovieGarmentStretchFit.IReport, name: string): void {
           if (!report.success)
             failures.push([describeHumanGarmentCoverage(report), failedPose(wearer, subject.instance, name),
-              drawCrossings(object)].join(" "));
+              inspect()].join(" "));
         }
         await show("neutral");
         const shorts: THREE.Object3D | undefined = model.getObjectByName("underwear.boxerBriefs");
@@ -1047,6 +1161,226 @@ it.each(["body", "branch/fin"] as const)(
     }
   },
 );
+
+/** A measured shell with an independently owned source map for every drawn region. */
+function measuredShell() {
+  const skin = withFin();
+  const template = AutoMovieRenderPreparedModel.prepare(skin.model);
+  const instance = template.instantiate();
+  const { object } = instance.model;
+  const regions = new Map<THREE.BufferGeometry, Int32Array>();
+  for (const piece of surfaces(instance)) {
+    const { geometry } = piece;
+    const source = geometry.userData.automovieSourceVertices;
+    regions.set(geometry, source ? Int32Array.from(source) :
+      Int32Array.from({ length: geometry.getAttribute("position").count }, (_, i) => i));
+  }
+  const layer: IAutoMovieGarmentStretchFit.ILayer = {
+    name: "shield", color: { r: 0, g: 0, b: 0, a: 1, hex: null },
+    positions: new Float64Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), indices: [0, 1, 2],
+  };
+  const covered: IAutoMovieGarmentStretchFit.IReport = {
+    success: true, regions: [{ name: "side", success: true, required: 1, uncovered: 0, unresolved: 0, reason: null }],
+  };
+  const state = { acquired: 0, updates: 0, report: covered };
+  let mount: IHumanUnderwearMount | undefined;
+  function bind(): IHumanUnderwearMount {
+    mount = mountHumanDressingFit(skin, instance, () => {
+      ++state.acquired;
+      return {
+        layers: [layer],
+        update(_skin, drawn) {
+          ++state.updates;
+          drawn[0]!.set(layer.positions);
+          return state.report;
+        },
+      };
+    }, (geometry) => regions.get(geometry), true);
+    object.updateMatrixWorld(true);
+    return mount;
+  }
+  function dispose(): void {
+    mount?.dispose();
+    instance.dispose();
+    template.dispose();
+  }
+  return { bind, state, covered, instance, regions, dispose, skin };
+}
+
+it("the measured shell keeps its source order through an in-place permutation and recovery", () => {
+  const f = measuredShell();
+  try {
+    const mount = f.bind();
+    const layer = f.instance.model.object.getObjectByName("underwear.shield")!;
+    assert.equal(mount.update(), f.covered);
+    assert.ok(layer.visible);
+    function swap(): void {
+      for (const rows of f.regions.values()) {
+        for (let i = 0; i < rows.length; ++i) {
+          if (rows[i] === 0) rows[i] = 1;
+          else if (rows[i] === 1) rows[i] = 0;
+        }
+      }
+    }
+    swap();
+    assert.throws(() => mount.update(), /garment.*(?:mapping|source|region)/iu);
+    assert.equal(f.state.updates, 1);
+    assert.ok(!layer.visible);
+    swap();
+    assert.equal(mount.update(), f.covered);
+    assert.ok(layer.visible);
+    assert.equal(f.state.acquired, 1);
+    assert.equal(f.state.updates, 2);
+  } finally {
+    f.dispose();
+  }
+});
+
+it("the measured shell does not accept a closed parent cycle as a mounted obstacle", () => {
+  const f = measuredShell();
+  const piece = f.instance.model.parts.get("branch/fin")!;
+  const parent = piece.parent!;
+  const a = new THREE.Group();
+  const b = new THREE.Group();
+  try {
+    a.add(piece, b);
+    b.add(a);
+    assert.throws(f.bind, /garment.*(?:detached|cycle|part)|detached garment/iu);
+    assert.equal(f.state.acquired, 0);
+  } finally {
+    b.remove(a);
+    parent.add(piece);
+    f.dispose();
+  }
+});
+
+it("the measured shell keeps independent physical failures beside fully covered regions", () => {
+  const f = measuredShell();
+  try {
+    const mount = f.bind();
+    const layer = f.instance.model.object.getObjectByName("underwear.shield")!;
+    assert.equal(mount.update(), f.covered);
+    f.state.report = { ...f.covered, findings: ["A seam opened.", "A face collapsed."] };
+    assert.throws(() => mount.update(), (error: Error) =>
+      error.cause === f.state.report && /seam opened.*face collapsed/u.test(error.message));
+    assert.ok(!layer.visible);
+    f.state.report = f.covered;
+    assert.equal(mount.update(), f.covered);
+    assert.ok(layer.visible);
+    assert.equal(f.state.updates, 3);
+    assert.equal(f.state.acquired, 1);
+  } finally {
+    f.dispose();
+  }
+});
+
+it("a released shell cannot refit or dispose again while another wearer keeps drawing", () => {
+  const f = measuredShell();
+  const g = measuredShell();
+  try {
+    const first = f.bind();
+    const second = g.bind();
+    const top = f.instance.model.object.getObjectByName("underwear.shield");
+    assert.ok(top instanceof THREE.Mesh && top.material instanceof THREE.Material);
+    let materials = 0;
+    let geometries = 0;
+    top.material.addEventListener("dispose", () => { ++materials; });
+    top.geometry.addEventListener("dispose", () => { ++geometries; });
+    assert.equal(first.update(), f.covered);
+    assert.equal(second.update(), g.covered);
+    f.state.report = { success: false, regions: [], findings: ["no placement"] };
+    assert.throws(() => first.update(), /no placement/u);
+    first.dispose();
+    first.dispose();
+    assert.equal(second.update(), g.covered);
+    assert.equal(g.state.updates, 2);
+    assert.deepEqual([materials, geometries], [1, 1]);
+    assert.throws(() => first.checkWearer?.(), /disposed/iu);
+    assert.throws(() => first.update(), /disposed/iu);
+    assert.equal(f.state.updates, 2);
+  } finally {
+    f.dispose();
+    g.dispose();
+  }
+});
+
+it.each(["missing", "outside"] as const)(
+  "the shell rejects a %s source row before acquiring a fit",
+  (problem) => {
+    const f = measuredShell();
+    try {
+      for (const rows of f.regions.values())
+        for (let i = 0; i < rows.length; ++i)
+          if (rows[i] === 1) rows[i] = problem === "missing" ? 0 : -1;
+      assert.throws(f.bind, /garment.*(?:mapping|source|region|vertex)/iu);
+      assert.equal(f.state.acquired, 0);
+    } finally {
+      f.dispose();
+    }
+  },
+);
+
+it("the shell rejects a modified rest shape before acquiring a fit for the original", () => {
+  const f = measuredShell();
+  try {
+    const body = f.instance.model.parts.get("body");
+    assert.ok(body instanceof THREE.SkinnedMesh);
+    const original = f.skin.bodyMesh.positions;
+    const edited = Float32Array.from(original);
+    edited[0] = edited[0]! + 0.01;
+    f.instance.applyShape({ positions: new Map([["body", edited]]) });
+    assert.ok(f.instance.shapeRevision > 0);
+    assert.throws(f.bind, /rest shape/iu);
+    assert.equal(f.state.acquired, 0);
+  } finally {
+    f.dispose();
+  }
+});
+
+it("the shell reports disposal for both wearer checks and updates without another skin read", () => {
+  const f = measuredShell();
+  try {
+    const mount = f.bind();
+    assert.equal(mount.update(), f.covered);
+    mount.dispose();
+    const calls = [mount.checkWearer!, mount.update];
+    const failures = calls.map((read) => {
+      try {
+        read();
+        return "";
+      } catch (error) {
+        return String(error);
+      }
+    });
+    assert.equal(f.state.updates, 1);
+    assert.deepEqual(failures.map((message) => /disposed/iu.test(message)), [true, true], failures.join(", "));
+  } finally {
+    f.dispose();
+  }
+});
+
+it("the shell releases its material when the geometry reports a disposal fault", () => {
+  const f = measuredShell();
+  const failure = new Error("A pending upload failed.");
+  const refuseUpload = (): never => { throw failure; };
+  try {
+    const mount = f.bind();
+    const layer = f.instance.model.object.getObjectByName("underwear.shield");
+    assert.ok(layer instanceof THREE.Mesh && layer.material instanceof THREE.Material);
+    let count = 0;
+    layer.material.addEventListener("dispose", () => { ++count; });
+    layer.geometry.addEventListener("dispose", refuseUpload);
+    try {
+      assert.throws(() => mount.dispose(), (error: Error) => error === failure);
+      assert.equal(layer.parent, null);
+      assert.equal(count, 1);
+    } finally {
+      layer.geometry.removeEventListener("dispose", refuseUpload);
+    }
+  } finally {
+    f.dispose();
+  }
+});
 
 it("draws nothing on a body whose pelvis is open", (): void => {
   refuse(bindHumanTube(false).skin, CHOICE,

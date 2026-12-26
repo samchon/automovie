@@ -35,8 +35,17 @@ beforeAll((): void => {
 });
 
 /** A fitted layer pair on a synthetic tube, with no raster or display. */
-function fixture() {
-  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(skin);
+function fixture(stage?: THREE.Scene) {
+  const original: IHumanCaptureFigure = createHumanCaptureTubeFigure(skin);
+  const figure: IHumanCaptureFigure = {
+    ...original,
+    scene: stage?.add(original.root) ?? original.scene,
+    dispose(): void {
+      original.dispose();
+      const failure = state.cleanup.shift();
+      if (failure) throw failure;
+    },
+  };
   const { root, scene, camera, instance } = figure;
   const pose = prepareHumanCapturePoses(skin, figure.touch);
   const shots: IHumanCaptureShot[] = listHumanCaptureShots([{
@@ -48,7 +57,7 @@ function fixture() {
   top.name = "underwear.bra";
   bottom.name = "underwear.boxerBriefs";
   const state = {
-    coverage: COVERED, count: 0, disposed: 0, stale: false, failed: false, mounted: true,
+    coverage: COVERED, count: 0, disposed: 0, cleanup: [] as Error[], stale: false, failed: false, mounted: true,
   };
   function build(choice: IAutoMovieHumanUnderwear = SET): IHumanCaptureActionScene {
     return buildHumanUnderwearMatrix(figure, shots, () => {
@@ -66,6 +75,8 @@ function fixture() {
           ++state.disposed;
           top.removeFromParent();
           bottom.removeFromParent();
+          const failure = state.cleanup.shift();
+          if (failure) throw failure;
         },
       };
     }, choice, {
@@ -100,6 +111,144 @@ function fixture() {
   }
   return { build, state, root, top, bottom, figure, inspect, shots, dispose };
 }
+
+test("overlapping outfit requests keep the failing action beside its own cause", async (): Promise<void> => {
+  const f = fixture();
+  const matrix = f.build();
+  const retired = { ...COVERED, success: false, findings: ["the first panel came loose"] };
+  try {
+    f.state.coverage = retired;
+    const first = matrix.seek(0);
+    f.state.coverage = COVERED;
+    const second = matrix.seek(1);
+    const [failed, current] = await Promise.allSettled([first, second]);
+    assert.equal(current.status, "fulfilled");
+    assert.equal(f.root.visible, true);
+    assert.equal(f.state.count, 2);
+    assert.equal(failed.status, "rejected");
+    const error: unknown = failed.reason;
+    assert.ok(error instanceof Error && error.cause instanceof Error);
+    assert.equal(error.cause.cause, retired);
+    assert.match(error.message, /neutral.*the first panel came loose/u);
+    await matrix.seek(1);
+    f.inspect({});
+    assert.equal(f.state.count, 2);
+  } finally {
+    f.dispose(matrix);
+  }
+});
+
+test("a required outfit retains the scene check, its exception and recovery at one placement", async (): Promise<void> => {
+  const failure = new Error("The carrier is missing.");
+  class CheckedScene extends THREE.Scene {
+    public checks = 0;
+    public blocked = false;
+    public override onBeforeRender(_renderer: THREE.WebGLRenderer, scene: THREE.Scene): void {
+      assert.equal(scene, this);
+      ++this.checks;
+      if (this.blocked) throw failure;
+    }
+  }
+  const scene = new CheckedScene();
+  const prior = scene.onBeforeRender;
+  const f = fixture(scene);
+  const matrix = f.build();
+  try {
+    await matrix.seek(0);
+    f.inspect({});
+    assert.equal(f.root.visible, true);
+    scene.blocked = true;
+    assert.throws(() => f.inspect({}), (error: Error) =>
+      error.cause === failure && error.message.includes("neutral"));
+    assert.equal(f.root.visible, false);
+    scene.blocked = false;
+    await matrix.seek(0);
+    f.inspect({});
+    assert.equal(f.state.count, 1);
+    assert.equal(scene.checks, 3);
+    assert.equal(f.root.visible, true);
+  } finally {
+    f.dispose(matrix);
+  }
+  assert.equal(scene.onBeforeRender, prior);
+});
+
+test("a required outfit checks the final surface after the scene selects what to draw", async (): Promise<void> => {
+  class SelectedScene extends THREE.Scene {
+    public hide?: THREE.Mesh;
+    public override onBeforeRender(): void {
+      if (this.hide) this.hide.visible = false;
+    }
+  }
+  const scene = new SelectedScene();
+  const f = fixture(scene);
+  const matrix = f.build();
+  try {
+    await matrix.seek(1);
+    f.inspect({});
+    scene.hide = f.bottom;
+    assert.throws(() => f.inspect({}), /seated.*boxerBriefs/u);
+    assert.equal(f.root.visible, false);
+    scene.hide = undefined;
+    f.bottom.visible = true;
+    await matrix.seek(1);
+    f.inspect({});
+    assert.equal(f.root.visible, true);
+    assert.equal(f.state.count, 1);
+  } finally {
+    f.dispose(matrix);
+  }
+});
+
+test.each(["vertex", "triangle"] as const)(
+  "a required outfit checks the measured %s format even when the draw still has the same storage",
+  async (attribute): Promise<void> => {
+    const f = fixture();
+    const matrix = f.build();
+    try {
+      await matrix.seek(0);
+      f.inspect({});
+      const geometry = f.top.geometry;
+      const target = attribute === "vertex" ? geometry.getAttribute("position") : geometry.index;
+      assert.ok(target instanceof THREE.BufferAttribute);
+      const size = target.itemSize;
+      const version = target.version;
+      target.itemSize = size + 1;
+      assert.equal(target.version, version);
+      assert.throws(() => f.inspect({}), /neutral.*bra/u);
+      assert.equal(f.root.visible, false);
+      target.itemSize = size;
+      await matrix.seek(0);
+      f.inspect({});
+      assert.equal(f.state.count, 1);
+      assert.equal(f.root.visible, true);
+    } finally {
+      f.dispose(matrix);
+    }
+  },
+);
+
+test("a required outfit keeps the garment and figure disposal failures in release order", async (): Promise<void> => {
+  const f = fixture();
+  const matrix = f.build();
+  try {
+    await matrix.seek(0);
+    const garment = new Error("Unable to release the garment.");
+    const figure = new Error("Unable to release the figure.");
+    f.state.cleanup.push(garment, figure);
+    assert.throws(() => matrix.dispose(), (error: Error): boolean => {
+      assert.ok(error instanceof AggregateError);
+      assert.deepEqual(error.errors, [garment, figure]);
+      return true;
+    });
+    assert.equal(f.root.visible, false);
+    assert.equal(f.state.disposed, 1);
+    assert.equal(f.state.cleanup.length, 0);
+  } finally {
+    f.dispose(matrix);
+  }
+});
+
 
 test("a required outfit never admits a missing layer or an impossible mount", (): void => {
   const f = fixture();

@@ -32,9 +32,11 @@ export function prepareHumanWearerBinding(
   const { object, parts } = instance.model;
   const body: THREE.Object3D | undefined = parts.get("body");
   if (!(body instanceof THREE.SkinnedMesh)) throw new Error("Missing skinned wearer.");
-  const shape: number = instance.shapeRevision;
+  if (instance.disposed || instance.shapeRevision !== 0)
+    throw new Error("The garment needs the original prepared rest shape.");
   const { revision, bodyMesh } = skin;
   const parents: Map<THREE.Object3D, THREE.Object3D> = new Map();
+  const path = new Set<THREE.Object3D>();
   const pieces: THREE.SkinnedMesh[] = listHumanBodyPieces(body).filter(
     (part): part is THREE.SkinnedMesh => part instanceof THREE.SkinnedMesh,
   );
@@ -52,7 +54,7 @@ export function prepareHumanWearerBinding(
     pieces,
     surfaces,
     check(): void {
-      if (instance.disposed || instance.shapeRevision !== shape ||
+      if (instance.disposed || instance.shapeRevision !== 0 ||
           skin.revision !== revision || skin.bodyMesh !== bodyMesh)
         throw new Error("Changed garment rest shape on the wearer.");
       if (instance.model.object !== object || instance.model.parts.get("body") !== body ||
@@ -67,12 +69,15 @@ export function prepareHumanWearerBinding(
   };
 
   function retain(piece: THREE.Object3D): void {
+    path.clear();
     let node: THREE.Object3D = piece;
     while (node !== object && !parents.has(node)) {
       const parent: THREE.Object3D | null = node.parent;
       if (!parent) throw new Error(`Detached garment wearer part ${piece.name}.`);
+      path.add(node);
       parents.set(node, parent);
       node = parent;
     }
+    if (path.has(node)) throw new Error(`Parent cycle on garment wearer part ${piece.name}.`);
   }
 }

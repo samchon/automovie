@@ -14,7 +14,7 @@ The mount uses the IEEE 754 binary32 position range for its draw buffers. The di
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-The wrapper supplies the fitted set to `mountHumanDressingFit` after that operation has found the body and each required attachment. It passes the required flag to both the product reader and the mount. A failed required fit retains its report and keeps both layers hidden. The wearer measurement still calls host `Math.hypot` and `Math.atan2` in `src/internal/garment-wearer/measureGarmentWearer.ts`. Replace these calls with deterministic geometry operations.
+The wrapper supplies the fitted set to `mountHumanDressingFit` after that operation has found the body and each required attachment. It passes the required flag to both the product reader and the mount. The mount verifies the original rest shape, parent chains and source mapping before acquiring the fit. A failed required fit retains its report and keeps both layers hidden, including when the measured areas are covered but the cloth fails an independent limit. The wearer measurement still calls host `Math.hypot` and `Math.atan2` in `src/internal/garment-wearer/measureGarmentWearer.ts`. Replace these calls with deterministic geometry operations.
 
 - satisfied: false
 

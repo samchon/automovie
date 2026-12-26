@@ -14,7 +14,7 @@ Broken. `src/executable/capture/measureHumanCaptureBones.ts:74` `SHARED = 0.25` 
 
 ## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
 
-The instance owns its source mapping, layers and current placement. A required outfit records each new appearance mesh with its parent at mounting. A failed mount identifies the wearer and initial pose. A stale brow or lash update or a detached mesh keeps the wearer hidden. The capture camera still computes the close-up field angle with host functions in `prepareHumanCaptureCamera.ts`. Replace them with the deterministic geometry operations.
+The instance owns its source mapping, layers and current placement. A required outfit records each new appearance mesh with its parent at mounting. A failed mount identifies the wearer and initial pose. A stale brow or lash update or a detached mesh keeps the wearer hidden. The dressed matrix releases the finish in reverse layer order before releasing the figure. If both fail, the caller receives both exceptions. The capture camera still computes the close-up field angle with host functions in `prepareHumanCaptureCamera.ts`. Replace them with the deterministic geometry operations.
 
 - satisfied: false
 

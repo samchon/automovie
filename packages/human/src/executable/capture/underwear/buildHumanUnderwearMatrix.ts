@@ -14,6 +14,7 @@ import type { IHumanCaptureSurveyScene } from "../IHumanCaptureSurveyScene";
 import { buildHumanCaptureSurvey } from "../buildHumanCaptureSurvey";
 import { mountHumanCaptureLayer } from "../mountHumanCaptureLayer";
 import { prepareHumanOutfitInspection } from "./prepareHumanOutfitInspection";
+import { releaseHumanOutfit } from "./releaseHumanOutfit";
 
 /**
  * Draw an opaque sports set on a private, single-instance figure.
@@ -132,13 +133,17 @@ export function buildHumanUnderwearMatrix(
         if (disposed) throw new Error("Disposed garment inspection.");
         const seeking: number = ++generation;
         root.visible = false;
+        // The survey selects the action synchronously. A newer request can
+        // change shown() while this continuation waits to report a failure.
+        const placement = matrix.seek(seconds);
+        const action = matrix.shown().action.name;
         try {
-          await matrix.seek(seconds);
+          await placement;
           if (disposed || generation !== seeking) return;
           inspection?.check();
           root.visible = true;
         } catch (error) {
-          if (required) throw failure(matrix.shown().action.name, error);
+          if (required) throw failure(action, error);
           throw error;
         }
       },
@@ -146,18 +151,16 @@ export function buildHumanUnderwearMatrix(
         if (disposed) return;
         disposed = true;
         root.visible = false;
-        inspection?.dispose();
-        try {
-          garment?.dispose();
-        } finally {
-          figure.dispose();
-        }
+        releaseHumanOutfit([
+          () => inspection?.dispose(),
+          () => garment?.dispose(),
+          () => figure.dispose(),
+        ]);
       },
     };
   } catch (error) {
-    inspection?.dispose();
     try {
-      garment?.dispose();
+      releaseHumanOutfit([() => inspection?.dispose(), () => garment?.dispose()]);
     } catch (cleanup) {
       throw new AggregateError([error, cleanup], `Outfit mount and cleanup failed: ${String(error)}`);
     }
