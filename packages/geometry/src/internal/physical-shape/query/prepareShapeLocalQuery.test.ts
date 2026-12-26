@@ -47,6 +47,59 @@ function read(
 }
 
 describe("prepareShapeLocalQuery through its callers", () => {
+  test("projects capsule points when the axis square is out of range", () => {
+    const failures: string[] = [];
+    for (const size of [1e-200, 1, 1e200]) {
+      const shape: IAutoMoviePhysicalShape = {
+        id: "capsule",
+        kind: "capsule",
+        material: "solid",
+        radius: size / 2,
+        halfLength: size,
+        transform: LOCAL,
+      };
+      const distance = preparePhysicalShapeDistanceRead(shape)(LOCAL);
+      for (const taper of [undefined, [0, 0]] as const) {
+        const nearest = preparePhysicalShapeNearestQuery(shape, taper)(LOCAL);
+        for (const x of [0, size]) {
+          const point = v(x, 0, 0);
+          const gap = x - size / 2;
+          for (const end of [point, { ...point }]) {
+            const label = [size, x, taper, point === end].join("/");
+            const scalar = distance(point, end, taper);
+            const full = nearest(point, end);
+            if (scalar !== gap) failures.push(label + "/scalar/" + scalar);
+            if (full.distance !== gap) failures.push(label + "/full/" + full.distance);
+          }
+        }
+      }
+    }
+    assert.deepEqual(failures, []);
+  });
+
+  test("retains a radial contact for tiny and translated spheres", () => {
+    const failures: string[] = [];
+    for (const [x, radius] of [[0, 0.5], [0, 1e-310], [1099511627776, 0.5]] as const) {
+      const shape: IAutoMoviePhysicalShape = {
+        id: "sphere",
+        kind: "sphere",
+        material: "solid",
+        radius,
+        transform: LOCAL,
+      };
+      const pose = { ...LOCAL, position: v(x, 0, 0) };
+      const point = v(x, 2 * radius, 0);
+      for (const taper of [undefined, [0, 0]] as const) {
+        const hit = preparePhysicalShapeNearestQuery(shape, taper)(pose)(point, point);
+        if (hit.distance !== radius || hit.normal.x !== 0 ||
+          hit.normal.y !== 1 || hit.normal.z !== 0 ||
+          hit.point.x !== x || hit.point.y !== radius || hit.point.z !== 0)
+          failures.push([x, radius, taper, hit.distance, hit.normal.y, hit.point.y].join("/"));
+      }
+    }
+    assert.deepEqual(failures, []);
+  });
+
   test("measures a box turned a quarter about +Z at its world faces", () => {
     // Half extents (1, 2, 3) turned onto world x in [8, 12], y in [-1, 1], z in [-3, 3].
     const box: IAutoMoviePhysicalShape = {

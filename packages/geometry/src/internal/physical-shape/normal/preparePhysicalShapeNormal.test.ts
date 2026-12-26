@@ -9,6 +9,52 @@ import type {
 import { preparePhysicalShapeNormal } from "./preparePhysicalShapeNormal";
 
 describe("preparePhysicalShapeNormal", () => {
+  it("preserves the nearest plane under a common translation", () => {
+    const half = [-0.5, 0.5];
+    const hull: IAutoMoviePhysicalShape = {
+      id: "cube",
+      kind: "hull",
+      material: "solid",
+      transform: POSE,
+      points: half.flatMap((x) =>
+        half.flatMap((y) => half.map((z) => ({ x, y, z }))),
+      ),
+    };
+    const failures: string[] = [];
+    for (const shape of [BOX, hull]) {
+      const prepare = preparePhysicalShapeNormal(shape);
+      for (const x of [0, 1099511627776, -1099511627776]) {
+        const normal = prepare({ ...POSE, position: { x, y: 0, z: 0 } });
+        for (const y of half) {
+          const axis = normal({ x, y, z: 0 }, { x: 0, y: 0, z: 1 });
+          if (axis.x !== 0 || axis.y !== Math.sign(y) || axis.z !== 0)
+            failures.push([shape.kind, x, y, axis.x, axis.y, axis.z].join("/"));
+        }
+      }
+    }
+    assert.deepEqual(failures, []);
+  });
+
+  it("preserves the radial direction under a common translation", () => {
+    const prepare = preparePhysicalShapeNormal({
+      id: "sphere",
+      kind: "sphere",
+      material: "solid",
+      transform: POSE,
+      radius: 0.5,
+    });
+    const fallback = { x: 1, y: 0, z: 0 };
+    const failures: number[] = [];
+    for (const x of [0, 1099511627776, -1099511627776]) {
+      const centre = { x, y: 0, z: 0 };
+      const normal = prepare({ ...POSE, position: centre });
+      const axis = normal({ x, y: 0.5, z: 0 }, fallback);
+      if (axis.x !== 0 || axis.y !== 1 || axis.z !== 0 ||
+        normal(centre, fallback) !== fallback) failures.push(x);
+    }
+    assert.deepEqual(failures, []);
+  });
+
   it("reads a collider offset once across frames and surface points", () => {
     let reads: number = 0;
     const normal = preparePhysicalShapeNormal({
