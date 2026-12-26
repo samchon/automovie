@@ -22,20 +22,25 @@ const WEARERS: Readonly<Record<string, IAutoMovieHumanParameters>> = {
   jun: HUMAN_CAST.jun!.parameters,
 };
 
-/** Cells of the test over those of the skin. The crossings and their shifts are the same, and the cells are six times as few. */
-const COARSE: number = 2.5;
+/**
+ * Cells of the test over those of the skin. The crossings and their shifts are the same, and the cells are up to six
+ * times as few. Toes stand three cells of the skin apart, and a join fills less than two, so wider cells would web them.
+ */
+const COARSE = { body: 2.5, toes: 1.5 } as const;
 
 /** Turned faces of a person whose places are told. */
 const TOLD: number = 5;
 
 const digits = (forms: object): string[] => Object.keys(forms).flatMap((name) => [name, `${name}Nail`]);
 
+const TOES: readonly string[] = ["foot", ...digits(HUMAN_TOE_FORMS)];
+
 /** Parts that meet each other, apart from the rest of the body. */
 const JOINS: Readonly<Record<string, readonly string[]>> = {
   armpit: ["trunk", "arm"],
   groin: ["trunk", "leg"],
   hand: ["arm", ...digits(HUMAN_FINGER_FORMS)],
-  foot: ["foot", ...digits(HUMAN_TOE_FORMS)],
+  foot: TOES,
 };
 
 /** Smallest angle of a triangle in degrees with its place, and the faces that lie against their normals, by the start of each. */
@@ -82,7 +87,7 @@ describe("the net of an average woman fits her and other adults", () => {
     if (known) return known;
     const sketches: Record<string, IHumanSkinSketch> = Object.fromEntries(
       Object.entries(drawHumanTestBody(params).sketches)
-        .map(([part, sketch]) => [part, { ...sketch, detail: COARSE * sketch.detail }]));
+        .map(([part, sketch]) => [part, { ...sketch, detail: (TOES.includes(part.replace(".right", "")) ? COARSE.toes : COARSE.body) * sketch.detail }]));
     drawn.set(params, sketches);
     return sketches;
   };
