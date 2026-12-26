@@ -1,9 +1,11 @@
 import type {
   IAutoMovieCompilerRecords,
+  IAutoMovieCoordinateReference,
   IAutoMovieRig,
   IAutoMovieRigidTransform,
   IAutoMovieStagedMotion,
   IAutoMovieStaging,
+  IAutoMovieStagingMeasure,
   IAutoMovieStagingScalar,
 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
@@ -55,8 +57,27 @@ function createHinged(id: string, count: number, length: number): IAutoMovieRig 
   };
 }
 
+/** The first hinge of a body. */
+const hingeOf = (body: string): IAutoMovieCoordinateReference => ({ body, of: "hinge-0", axis: "turn" });
+
+/** The angle of the first hinge as the value of its joint. */
+const byJoint = (body: string): IAutoMovieStagingMeasure => ({ type: "coordinate", coordinate: hingeOf(body) });
+
+/** The same angle as the one between both links, which only the solve of a pose turns into the value of the joint. */
+const byLinks = (body: string): IAutoMovieStagingMeasure => ({
+  type: "angle", a: { type: "body", body, frame: "link-0" }, axisA: { x: 1, y: 0, z: 0 },
+  b: { type: "body", body, frame: "link-1" }, axisB: { x: 1, y: 0, z: 0 }, about: { x: 0, y: 0, z: 1 },
+});
+
+/** The staging whose poses are counted. */
+const createFew = (angle: number): IAutoMovieStaging => createStaging(angle, FEW, byLinks);
+
 /** A lever of 0.6 m and a chain of five links that share nothing. The lever has `angle` degrees at 4 s. */
-function createStaging(angle: number, [lever, chain]: readonly [Asked, Asked] = [LEVER, CHAIN]): IAutoMovieStaging {
+function createStaging(
+  angle: number,
+  [lever, chain]: readonly [Asked, Asked] = [LEVER, CHAIN],
+  measureOf: (body: string) => IAutoMovieStagingMeasure = byJoint,
+): IAutoMovieStaging {
   const bodies: readonly (readonly [rig: IAutoMovieRig, x: number, asked: Asked])[] = [
     [createHinged("lever", 1, 0.6), 0, lever.map(([second, value]) => [second, second === 4 ? angle : value])],
     [createHinged("chain", 4, 0.25), 5, chain],
@@ -74,10 +95,7 @@ function createStaging(angle: number, [lever, chain]: readonly [Asked, Asked] = 
         { type: "instant", id, at: { type: "second", second } },
         {
           type: "goal", id: `${id}-angle`, when: { type: "moment", at: { type: "instant", id } },
-          aim: {
-            type: "measure", measure: { type: "coordinate", coordinate: { body: rig.id, of: "hinge-0", axis: "turn" } },
-            within: { least: value, most: value },
-          },
+          aim: { type: "measure", measure: measureOf(rig.id), within: { least: value, most: value } },
         },
       ];
     })),
@@ -181,13 +199,13 @@ describe("An edit of one angle in a staging of two bodies that share nothing", (
   test("solves one pose of all again, since a pose takes only what holds at its moment", (): void => {
     const session: ReturnType<typeof open> = open();
     try {
-      session.compile(createStaging(30, FEW));
+      session.compile(createFew(30));
       const moments: number = FEW[0].length + FEW[1].length;
       const cold: readonly string[] = session.take().computed(POSE);
       assert.equal(cold.length, moments);
       assert.equal(new Set(cold).size, moments);
 
-      session.compile(createStaging(35, FEW));
+      session.compile(createFew(35));
       const edited: IWork = session.take();
       assert.equal(edited.computed(POSE).length, 1);
       assert.match(edited.computed(POSE)[0]!, /lever-4\b.*\/lever$/);
@@ -201,7 +219,7 @@ describe("An edit of one angle in a staging of two bodies that share nothing", (
 });
 
 describe("A lever in a staging that is edited around it", (): void => {
-  const both: IAutoMovieStaging = createStaging(30, FEW);
+  const both: IAutoMovieStaging = createFew(30);
   const alone: IAutoMovieStaging = {
     ...both, bodies: both.bodies.filter(({ id }) => id === "lever"), statements: both.statements.filter(({ id }) => id.startsWith("lever")),
   };
@@ -210,6 +228,7 @@ describe("A lever in a staging that is edited around it", (): void => {
 
   for (const [edit, after] of [
     ["another body that comes behind it", both],
+    ["another body that comes before it", { ...both, bodies: [...both.bodies].reverse() }],
     ["another order of its statements", { ...alone, statements: [...alone.statements].reverse() }],
   ] as const)
     test(`keeps its poses through ${edit}, as a new session gives them`, (): void => {
@@ -230,7 +249,7 @@ describe("A lever in a staging that is edited around it", (): void => {
     const session: ReturnType<typeof open> = open();
     try {
       const [first, , back] = [30, 35, 30].map((angle, turn): IAutoMovieStagedMotion => {
-        const motion: IAutoMovieStagedMotion = session.compile(createStaging(angle, FEW));
+        const motion: IAutoMovieStagedMotion = session.compile(createFew(angle));
         // A session keeps the last answer to each question, so the way back asks for the one that changed.
         assert.equal(session.take().computed(POSE).length, turn === 0 ? FEW[0].length + FEW[1].length : 1);
         return motion;
@@ -244,15 +263,15 @@ describe("A lever in a staging that is edited around it", (): void => {
 
 describe("A moment that comes a quarter of a second later", (): void => {
   const retime = (second: number, angle: IAutoMovieStagingScalar, named: boolean): IAutoMovieStaging => {
-    const source: IAutoMovieStaging = createStaging(40, FEW);
+    const source: IAutoMovieStaging = createFew(40);
     return {
       ...source,
       statements: source.statements.map((statement) => {
         if (statement.type === "instant" && statement.id === "lever-4") return { ...statement, at: { type: "second", second } };
         if (statement.type !== "goal" || statement.id !== "lever-4-angle") return statement;
-        assert.ok(statement.aim.type === "measure" && statement.aim.measure.type === "coordinate");
+        assert.ok(statement.aim.type === "measure");
         return {
-          ...statement, ...(named ? { by: [statement.aim.measure.coordinate] } : {}),
+          ...statement, ...(named ? { by: [hingeOf("lever")] } : {}),
           aim: { ...statement.aim, within: { least: angle, most: angle } },
         };
       }),
