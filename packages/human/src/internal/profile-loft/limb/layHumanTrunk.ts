@@ -9,6 +9,7 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanTrunk } from "./IHumanTrunk";
 import { humanHipHeightsOf } from "./humanHipHeightsOf";
+import { layHumanBust } from "./layHumanBust";
 import { layHumanHipLevels } from "./layHumanHipLevels";
 import { layHumanNeckBase } from "./layHumanNeckBase";
 import { layHumanTrunkWay } from "./layHumanTrunkWay";
@@ -17,10 +18,13 @@ import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 
 /** The front axis of the trunk starts straight ahead. */
 const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
+/** A bust that moves farther than this, in bones, comes to lie on another part of the ribs, so its tape is read there again. */
+const FAR: number = 0.1;
+const ROUNDS: number = 3;
 
 type IMeasures = IHumanGirths
   & Pick<IAutoMovieHumanBodyMeasures, "sex" | "stature" | "acromialHeight" | "biacromialBreadth" | "cervicaleHeight" | "cervicaleForward" | "sideNeckPointHeight" | "suprasternaleHeight">
-  & Partial<Pick<IAutoMovieHumanBodyMeasures, "inseam" | "buttockHeight" | "waistHeight" | "backNeckToWaist">>;
+  & Partial<Pick<IAutoMovieHumanBodyMeasures, "inseam" | "buttockHeight" | "waistHeight" | "backNeckToWaist" | "sideNeckToBustPoint">>;
 
 /**
  * Lay the trunk's form on one person and fit its skin once, for the head and the body alike: its
@@ -29,15 +33,32 @@ type IMeasures = IHumanGirths
  *
  * @param joints Joints of the person, in millimetres: left, up and forward.
  * @param notes Takes what the trunk does not reach.
+ * @param throatEnd Foremost place at which the throat may meet the floor under the person's chin, in millimetres.
  */
 export function layHumanTrunk(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: IMeasures,
-  notes: IAutoMovieConstructionDiagnostic[] = [], form: IHumanLimbForm = HUMAN_TRUNK_FORM,
+  notes: IAutoMovieConstructionDiagnostic[] = [], form: IHumanLimbForm = HUMAN_TRUNK_FORM, throatEnd?: AutoMovieVector3Tuple,
 ): IHumanTrunk {
   const [hips, root, atlas, foot] = ["hips", "neck", "atlas", "leftFoot"].map((name) => readHumanJoint(joints, name)) as
     [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
   const way: AutoMovieVector3Tuple[] = [...layHumanTrunkWay(hips, root), placeHumanNeckMiddle(root, atlas)];
-  const laid: IHumanLimbForm = layHumanNeckBase(adaptTrunkForm(form, way, humanHipHeightsOf(foot[1], body), notes), way, body, noteHumanGirths(notes, "trunk"));
+  const hip: IHumanLimbForm = adaptTrunkForm(form, way, humanHipHeightsOf(foot[1], body), notes);
+  let busted: IHumanLimbForm = hip;
+  for (let round: number = 1; ; ++round) {
+    // The neck needs the chest under it, and the tape down to the bust starts at the neck.
+    const necked: IHumanLimbForm = layHumanNeckBase(busted, way, body, undefined, throatEnd);
+    const waist: number = necked.stations.findIndex(({ section }) => section === "waist");
+    const told: IAutoMovieConstructionDiagnostic[] = [];
+    const next: IHumanLimbForm = layHumanBust(busted, way, {
+      form: necked, tube: prepareHumanLimbTube(necked, way, AHEAD, body, undefined, undefined, true, Math.max(0, waist)),
+    }, body, noteHumanGirths(told, "trunk"));
+    const moved: number = Math.abs((next.breast?.place ?? 0) - (busted.breast?.place ?? 0));
+    busted = next;
+    if (moved > FAR && round < ROUNDS) continue;
+    notes.push(...told);
+    break;
+  }
+  const laid: IHumanLimbForm = layHumanNeckBase(busted, way, body, noteHumanGirths(notes, "trunk"), throatEnd);
   const joint: number = way.length - 2;
   // The nape runs freely from the chest up to cervicale, so only the fit of the whole trunk gives the trunk's own neck.
   const tube: IHumanLimbTube = prepareHumanLimbTube(laid, way, AHEAD, body, noteHumanGirths(notes, "trunk"), undefined, true);

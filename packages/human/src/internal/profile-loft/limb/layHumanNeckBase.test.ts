@@ -133,6 +133,20 @@ describe("layHumanNeckBase", (): void => {
     assert.ok(Math.abs(part - whole) <= 0.5, `${part} for ${whole}`);
   });
 
+  test("leaves the chin its floor and gives the girth to the sides", (): void => {
+    const { body, form, tube } = lay();
+    const place: number = neckOf(form);
+    const [, y, z]: AutoMovieVector3Tuple = tube.at(place, 90);
+    const under = (end: number): IHumanLimbForm => layHumanNeckBase(HUMAN_TRUNK_FORM, WAY, body, undefined, [0, y, end]);
+    assert.deepEqual(under(z + 1), form);
+    const { at }: IHumanLimbTube = prepareHumanLimbTube(under(z - 6), WAY, AHEAD, body, undefined, undefined, true);
+    const throat: number = at(place, 90)[2];
+    assert.ok(throat <= z - 6 + 0.5 + CALLIPER, `${throat} before ${z - 6}`);
+    const ring: AutoMovieVector3Tuple[] = Array.from({ length: 73 }, (_, i) => at(place, 5 * i));
+    const girth: number = ring.slice(1).reduce((sum, [x, , ahead], i) => sum + Math.hypot(x - ring[i]![0], ahead - ring[i]![2]), 0);
+    assert.ok(Math.abs(girth - body.neckCircumference) <= BUDGET, `${girth} for ${body.neckCircumference}`);
+  });
+
   test("tells of a tape that no breadth reaches and draws the nearest one", (): void => {
     // The neck above it alone is longer than this.
     const laid: ILaid = lay({ neckBaseCircumference: 0.8 * BODY.neckCircumference });

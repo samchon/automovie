@@ -2,6 +2,7 @@ import { AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@a
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { findHumanNeckSide } from "./findHumanNeckSide";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 
 /** Directions between two points of the tape, in degrees. */
@@ -32,13 +33,7 @@ export function tapeHumanNeckBase(
   },
 ): number {
   const back: AutoMovieVector3Tuple = at(cervicale, -90);
-  // The sides narrow by more than they rise, so a section that leans is widest at another height than the points have.
-  let side: AutoMovieVector3Tuple = [0, sideNeck, back[2]];
-  for (let turn: number = TURN - 90; turn < 90; turn += TURN) {
-    const level: number | null = AutoMovieGeometryIllinois.root((place) => at(place, turn)[1] - sideNeck, low, high, PLANE, ROUNDS);
-    const point: AutoMovieVector3Tuple | null = level === null ? null : at(level, turn);
-    if (point && point[0] > side[0]) side = point;
-  }
+  const side: AutoMovieVector3Tuple = findHumanNeckSide(at, { sideNeck, low, high }, [0, sideNeck, back[2]]);
   const way: AutoMovieVector3Tuple = [0, side[1] - back[1], side[2] - back[2]];
   const reach: number = V.norm(way);
   const normal: AutoMovieVector3Tuple = [0, way[2] / reach, -way[1] / reach];

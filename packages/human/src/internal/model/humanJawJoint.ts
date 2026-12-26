@@ -17,6 +17,7 @@ import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyRe
 import { humanMouthAccuracy } from "../head/mouth/humanMouthAccuracy";
 import { placeHumanMouthTeeth } from "../head/mouth/placeHumanMouthTeeth";
 import type { IHumanHead } from "../profile-loft/face/IHumanHead";
+import { floorHumanChin } from "../profile-loft/face/floorHumanChin";
 import { layHumanHead } from "../profile-loft/face/layHumanHead";
 import { prepareHumanFeatures } from "../profile-loft/face/prepareHumanFeatures";
 import { prepareHumanHeadForm } from "../profile-loft/face/prepareHumanHeadForm";
@@ -24,6 +25,7 @@ import { prepareHumanLipProfile } from "../profile-loft/face/prepareHumanLipProf
 import type { IHumanLimbForm } from "../profile-loft/limb/IHumanLimbForm";
 import { layHumanTrunk } from "../profile-loft/limb/layHumanTrunk";
 import { prepareHumanSections } from "../profile-loft/limb/prepareHumanSections";
+import { readHumanJoint } from "../profile-loft/readHumanJoint";
 import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
 import { humanJawConstraint } from "../skin-rig/humanJawConstraint";
 import { HUMAN_SKIN_FACE_AXES } from "../skin-rig/HUMAN_SKIN_FACE_AXES";
@@ -77,7 +79,8 @@ export function humanJawJoint(
     const trunk: IHumanLimbForm | undefined = sections.length
       ? prepareHumanSections(joints, measures, undefined, sections, factories, 1000 * construction.accuracy, []).left.trunk
       : undefined;
-    const laid: IHumanHead = layHumanHead(joints, measures, head, layHumanTrunk(joints, measures, [], trunk).neck, notes, prepareHumanHeadForm(features));
+    const { end } = floorHumanChin(readHumanJoint(joints, "leftEye"), measures, head);
+    const laid: IHumanHead = layHumanHead(joints, measures, head, layHumanTrunk(joints, measures, [], trunk, end).neck, notes, prepareHumanHeadForm(features));
     const { stomion, landmarks: { labraleSuperius } } = laid;
     const accuracy: number = humanMouthAccuracy(construction.accuracy);
     const sex: number = humanBodyAnatomySexOf(parameters) === "female" ? 1 : -1;

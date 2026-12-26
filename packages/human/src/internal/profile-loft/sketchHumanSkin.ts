@@ -14,11 +14,13 @@ import type { IHumanSkinForms } from "./IHumanSkinForms";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
 import type { IHumanFace } from "./face/IHumanFace";
 import { drawHumanFace } from "./face/drawHumanFace";
+import { floorHumanChin } from "./face/floorHumanChin";
 import { prepareHumanFeatures } from "./face/prepareHumanFeatures";
 import type { IHumanTrunk } from "./limb/IHumanTrunk";
 import { layHumanTrunk } from "./limb/layHumanTrunk";
 import { prepareHumanSections } from "./limb/prepareHumanSections";
 import { sketchHumanBody } from "./limb/sketchHumanBody";
+import { readHumanJoint } from "./readHumanJoint";
 
 /**
  * Draw every part of one person's skin round the person's joints from the
@@ -47,8 +49,9 @@ export function sketchHumanSkin(
   const body = parts?.sections?.length
     ? prepareHumanSections(joints, measures, forms, parts.sections, factories, accuracyMm, notes)
     : undefined;
-  // The head and the trunk meet on one neck.
-  const trunk: IHumanTrunk = layHumanTrunk(joints, measures, notes, (body?.left ?? forms)?.trunk);
+  // The head and the trunk meet on one neck, whose throat leaves the chin its floor.
+  const { end } = floorHumanChin(readHumanJoint(joints, "leftEye"), measures, head);
+  const trunk: IHumanTrunk = layHumanTrunk(joints, measures, notes, (body?.left ?? forms)?.trunk, end);
   const face: IHumanFace = drawHumanFace(joints, measures, head, trunk.neck, notes, forms, parts?.ears, factories, accuracy, features);
   return {
     ...(features && { features }),

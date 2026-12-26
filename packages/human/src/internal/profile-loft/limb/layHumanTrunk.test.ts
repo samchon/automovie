@@ -11,9 +11,11 @@ import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanTrunk } from "./IHumanTrunk";
+import { findHumanNeckSide } from "./findHumanNeckSide";
 import { layHumanShoulder } from "./layHumanShoulder";
 import { layHumanTrunk } from "./layHumanTrunk";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
+import { tapeHumanPoints } from "./tapeHumanPoints";
 
 /** A calliper reads a tenth of a millimetre. */
 const CALLIPER: number = 0.1;
@@ -145,6 +147,28 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
     const [edge, middle, neck]: number[] = [0, 0.5, 1].map((share) => side(acromialHeight + share * (sideNeckPointHeight - acromialHeight)));
     assert.ok(Math.abs(edge! - biacromialBreadth / 2) <= BUDGET, `${edge} for ${biacromialBreadth / 2}`);
     assert.ok(edge! > middle! && middle! > neck!, `${edge}, ${middle}, ${neck}`);
+  });
+
+  test("has its bust point as far from the side neck point as the tape over the skin says", (): void => {
+    const { trunk: { form }, whole } = lay();
+    const [waist, chest, notch]: number[] = [
+      form.stations.find(({ section }) => section === "waist")!, form.stations.find(({ section }) => section === "chest")!, form.stations.find(({ level }) => level === "suprasternale")!,
+    ].map(({ place }) => place);
+    const bust: number = body.sex === "female" ? form.breast!.place : chest!;
+    const turn: number = AutoMovieGeometryIllinois.root((one) => whole.at(bust, one)[0] - body.bustPointWidth / 2, 0, 90, 1e-3, 40)!;
+    const [x, y, z]: AutoMovieVector3Tuple = whole.at(bust, turn);
+    const [side, up, before]: AutoMovieVector3Tuple = findHumanNeckSide(whole.at, { sideNeck: body.sideNeckPointHeight, low: notch!, high: whole.reach.tip! }, [0, 0, 0]);
+    const way: number = Math.hypot(x - side, y - up);
+    // Seen in the plane that runs straight ahead through both points: out of it, along it and forward.
+    const flat: AutoMovieVector3Tuple[][] = rowsOf(whole, bust - 0.1, whole.reach.tip!).map((row) => row.map(([px, py, pz]) =>
+      [((px - side) * (y - up) - (py - up) * (x - side)) / way, ((px - side) * (x - side) + (py - up) * (y - up)) / way, pz - before]));
+    const met: (readonly [number, number])[] = flat.slice(1).flatMap((row, i) => row.slice(1).flatMap((__, k) =>
+      cut([flat[i]![k]!, flat[i]![k + 1]!, row[k + 1]!, row[k]!], 0, 0).map(([, along, forward]) => [along, forward] as const)))
+      .filter(([along, forward]) => along > 0 && along < way && forward > along / way * (z - before));
+    const tape: number = tapeHumanPoints([[0, 0], [way, z - before], ...met]) - Math.hypot(way, z - before);
+    // A breast whose base would reach the waist or the notch goes no farther.
+    const free: boolean = bust - waist! > form.breast!.fold + 0.01 && notch! - bust > form.breast!.upper + 0.01;
+    assert.ok(!free || Math.abs(tape - body.sideNeckToBustPoint) <= BUDGET, `${tape} for ${body.sideNeckToBustPoint} at ${bust.toFixed(2)}`);
   });
 
   test("bends at cervicale once, from the back into the nape", (): void => {
