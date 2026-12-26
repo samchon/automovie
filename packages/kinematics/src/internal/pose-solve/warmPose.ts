@@ -33,7 +33,9 @@ const PARALLEL_DOT: number = 0.99;
  * Start the search by placing a free root and folding the chains that reach from it.
  *
  * Translate toward the requested root position before measuring reach. A pin can already
- * be met but need a bend once the root moves. Only unstated freedoms may move.
+ * be met but need a bend once the root moves. Only unstated freedoms may move, and beside them the
+ * chains at their full length that have to get shorter and can bend to one side alone. Such a chain has
+ * no other posture that the search could lose.
  *
  * @reference [ajian-motion](https://github.com/Ajian-Motion/ajian-motion): smooth reach-ceiling clamping.
  */
@@ -315,6 +317,12 @@ function solveTwoLinkChain(
   const l1: number = V.length(upperVec);
   const l2: number = V.length(lowerVec);
   if (l1 === 0 || l2 === 0) return false;
+  const toTarget: Vector = V.subtract(wanted, upperWorld.position);
+  const rawDist: number = V.length(toTarget);
+  const maxReach: number = l1 + l2;
+  const curDist: number = V.distance(sitePos, upperWorld.position);
+  // At its full length no slope shows a chain how it gets shorter.
+  const stretched: boolean = maxReach - curDist <= tolerance && rawDist < curDist;
 
   // A joint can have several intrinsic axes. Each earlier turn carries the next axis.
   const turnOf = (link: number, parallel: Vector | null): ITurn | null => {
@@ -332,7 +340,7 @@ function solveTwoLinkChain(
       if (axis.motion !== "turn") continue;
       const coord: number = info.first + index;
       const unknown: number = columns[coord]!;
-      if (unknown >= 0 && freedoms[unknown]!.habit) {
+      if (unknown >= 0 && (stretched || freedoms[unknown]!.habit)) {
         const direction: Vector = Q.rotateVector(rotation, axis.direction);
         const arm: number = parallel === null
           ? V.length(V.cross(direction, lowerVec))
@@ -355,17 +363,12 @@ function solveTwoLinkChain(
   const counter: ITurn | null = distal < 0 ? null : turnOf(distal, hingeAxisWorld);
   if (!isBallUpper && (upper === null || (distal >= 0 && counter === null)))
     return false;
-  const toTarget: Vector = V.subtract(wanted, upperWorld.position);
-  const rawDist: number = V.length(toTarget);
-  const maxReach: number = l1 + l2;
-  const curDist: number = V.distance(sitePos, upperWorld.position);
   if (upper !== null) {
     const outOfPlane: number = V.dot(V.subtract(wanted, sitePos), upper.direction);
     if (Math.abs(outOfPlane) > tolerance) return false;
     // Away from extension the bend already has leverage. Let the ranked solve
     // choose the distal attitude instead of imposing a translation on the chain.
-    if (counter !== null && (maxReach - curDist > tolerance || rawDist >= curDist))
-      return false;
+    if (counter !== null && !stretched) return false;
   }
   // Keep an interior request exact, especially when another rank already pins the end.
   const targetDist: number = rawDist < curDist
@@ -385,19 +388,16 @@ function solveTwoLinkChain(
       if (!rigid) break;
     }
   }
+  const [least, most] = [(room.least - current) * RAD_PER_DEG, (room.most - current) * RAD_PER_DEG];
+  const posed: boolean = !freedoms[hingeUnknown]!.habit;
+  if (posed && !rigid) return false;
   let appliedHingeRad: number;
   if (rigid) {
-    appliedHingeRad = hingeTurn(
-      upperVec,
-      lowerVec,
-      hingeAxisWorld,
-      l1,
-      l2,
-      targetDist,
-      (room.least - current) * RAD_PER_DEG,
-      (room.most - current) * RAD_PER_DEG,
-      tolerance,
-    );
+    appliedHingeRad = hingeTurn(upperVec, lowerVec, hingeAxisWorld, l1, l2, targetDist, least, most, tolerance);
+    // A chain that begins at a stated posture is folded only where its range leaves it one side.
+    const straight: number = posed ? hingeTurn(upperVec, lowerVec, hingeAxisWorld, l1, l2, maxReach, -Math.PI, Math.PI, 0) : 0;
+    const other: number = 2 * straight - appliedHingeRad;
+    if (posed && other >= least && other <= most) return false;
   } else {
     // Start a compound chain with its local change in interior angle. A turn
     // about a nearly axial joint can sweep a full circle for negligible gain.
@@ -464,8 +464,7 @@ function solveTwoLinkChain(
     if (
       xUnknown >= 0 &&
       yUnknown >= 0 &&
-      freedoms[xUnknown]!.habit &&
-      freedoms[yUnknown]!.habit
+      (stretched || (freedoms[xUnknown]!.habit && freedoms[yUnknown]!.habit))
     ) {
       const lenA: number = V.length(newEndVec);
       const lenB: number = V.length(toTarget);
@@ -583,7 +582,7 @@ function solveTwoLinkChain(
         outStep[yUnknown] = yStep;
         // 1e-5 rad (~0.0006 deg) minimum angular step threshold to report a warm-start move.
         movedRoot = Math.abs(xStep) > 1e-5 || Math.abs(yStep) > 1e-5;
-        if (twistUnknown >= 0 && freedoms[twistUnknown]!.habit) {
+        if (twistUnknown >= 0 && (stretched || freedoms[twistUnknown]!.habit)) {
           const twistRad: number =
             2 *
             M.atan2(

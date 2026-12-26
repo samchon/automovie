@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPose,
   IAutoMovieRig,
@@ -307,6 +307,30 @@ describe("warmPose", (): void => {
       solved.answers.every(({ outcome }) => outcome.type === "met"),
       `expected full solvePose to meet across-trunk touch: ${JSON.stringify(solved.answers)}`,
     );
+  });
+
+  test("folds a straight chain of a stated posture only where its range leaves it one side", (): void => {
+    const reach: number = 0.9;
+    const foldFrom = (least: number, most: number, value: number): number | null => {
+      const stated: stateBodies.IStated = stateBodies({
+        bodies: [{
+          rig: drawChain("leg", [{ length: 0.5 }, { length: 0.5, freedom: { range: { least, most } } }], {
+            ends: [{ id: "end", from: "base", site: "tip", rest: { position: { x: 0, y: 1, z: 0 }, rotation: STILL } }],
+          }),
+          fixed: true, values: [{ of: "joint-2", axis: "turn", value }],
+        }],
+        statements: [wishFrame({ id: "nearer", of: { type: "body", body: "leg", frame: "tip" }, hold: { x: 0, y: reach, z: 0 } })],
+      });
+      const problem: IPoseProblem = stateProblem(askPose(stated));
+      return warmPose(problem, beginPose(problem))?.bodies[0]!.values[1] ?? null;
+    };
+    // Two links of half a metre whose ends are 0.9 m apart.
+    const bend: number = 2 * AutoMovieGeometryMath.acos(reach) * 180 / Math.PI;
+    for (const [least, most, value, wanted] of [[-110, 5, 4, -bend], [0, 110, 0, bend]] as const)
+      assert.ok(Math.abs(foldFrom(least, most, value)! - wanted) <= 1e-6, `${value} of ${least} to ${most}`);
+    // Either side would serve, or the chain is bent already.
+    assert.equal(foldFrom(-110, 110, 0), null);
+    assert.equal(foldFrom(-110, 5, -30), null);
   });
 
   test("keeps rejecting planar non-ball chains with a movable distal hinge", (): void => {
