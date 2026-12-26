@@ -40,7 +40,10 @@ function blow(law: IAutoMovieStagingMeetingLaw): { readonly motion: IAutoMovieSt
   assert.ok(reader.success);
   return {
     motion,
-    at: (second) => reader.value.read({ second }).bodies.map((body) => (body.type === "present" ? body.frames[0]! : Number.NaN)) as [number, number],
+    at: (second) => reader.value.read({ second }).bodies.map((body) => {
+      assert.ok(body.type === "present", `A body is absent at ${second} s.`);
+      return body.frames[0]!;
+    }) as [number, number],
   };
 }
 

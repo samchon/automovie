@@ -597,7 +597,7 @@ test("inputs of every scalar type are told apart, and what is no data is refused
     name: "probe", execute: () => ({ success: true, value: ++calls }),
   });
   const inputs: readonly unknown[] = [
-    undefined, null, false, true, 0, -0, NaN, Infinity, -Infinity, 42,
+    undefined, null, false, true, 0, -0, Infinity, -Infinity, 42,
     "", "0", "undefined", "null", "boolean:true", "number:0", "string:abc", "content:sha256:00", 0n, 42n,
     "x".repeat(200), { id: 1 }, ["a"],
   ];

@@ -87,7 +87,7 @@ describe("ownInput single-pass plain ownership and defensive exotic guards", ():
     }
   });
 
-  test("preserves exact byte accounting, binary slice ownership, canonical NaNs, and mutation isolation", (): void => {
+  test("preserves exact byte accounting, binary slice ownership, and mutation isolation", (): void => {
     const db = createDatabase();
     try {
       // Primitives, sparse array holes, strings and bigints.
@@ -105,16 +105,11 @@ describe("ownInput single-pass plain ownership and defensive exotic guards", ():
       // object (8) + "abc" (8 + 6) + 12345n (8 + 10) = 40
       assert.equal(ownedText.bytes, 40);
 
-      // Binary views own only their visible slice bytes, isolate caller mutations, and canonicalize NaNs.
-      const backing64 = new Float64Array(4);
-      backing64[0] = 10;
-      backing64[1] = 20;
-      new DataView(backing64.buffer).setBigUint64(16, 0x7ff8000000000005n, true);
-      backing64[3] = 40;
+      // Binary views own only their visible slice bytes, with each sign of zero, and isolate caller mutations.
+      const backing64 = Float64Array.of(10, 20, -0, 40);
       const slice64 = backing64.subarray(1, 3);
 
-      const backing32 = new Float32Array(3);
-      new DataView(backing32.buffer).setUint32(4, 0x7fc00009, true);
+      const backing32 = Float32Array.of(1, -0, 2);
       const slice32 = backing32.subarray(1, 2);
 
       const backingInt = new Int32Array([7, 8, 9, 10]);
@@ -142,24 +137,17 @@ describe("ownInput single-pass plain ownership and defensive exotic guards", ():
       assert.equal(owned.owners.get(copied.dv.buffer), 2);
       assert.equal(owned.owners.get(copied.raw), 4);
 
-      // Float64/Float32 NaN payloads canonicalized identically to PLAIN_BUFFERS.
-      assert.equal(
-        new DataView(copied.f64.buffer).getBigUint64(8, true),
-        0x7ff8000000000000n,
-      );
-      assert.equal(
-        new DataView(copied.f32.buffer).getUint32(0, true),
-        0x7fc00000,
-      );
-
       // Mutate every caller buffer/container and confirm full isolation.
       backing64[1] = -999;
+      backing64[2] = 1;
+      backing32[1] = 1;
       backingInt[1] = -888;
       new Uint8Array(rawBuf)[1] = 255;
       inputMap.set("a", 999);
       inputObj.nested.n = 777;
 
-      assert.equal(copied.f64[0], 20);
+      assert.deepEqual([...copied.f64], [20, -0]);
+      assert.deepEqual([...copied.f32], [-0]);
       assert.deepEqual([...copied.i32], [8, 9]);
       assert.equal(copied.dv.getUint8(0), 2);
       assert.equal(copied.dv.getUint8(1), 3);

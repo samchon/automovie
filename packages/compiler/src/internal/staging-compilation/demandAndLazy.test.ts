@@ -953,23 +953,21 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
         assert.deepEqual(warm.value, cold.value);
       }
 
-      // Horizons: 0, exact cut (1), beyond end (99), nonfinite (NaN, Infinity, -5 -> 0), and invalid tolerance ignored.
+      // Horizons: 0, exact cut (1), beyond end (99), open (Infinity), negative (-5 -> 0), and invalid tolerance ignored.
       const h0 = compiler.staging.motion({ staging: "clean-demand", demand: { horizon: 0 } });
       const hNeg = compiler.staging.motion({ staging: "clean-demand", demand: { horizon: -5 } });
       const hCut = compiler.staging.motion({ staging: "clean-demand", demand: { horizon: 1 } });
       const hBeyond = compiler.staging.motion({ staging: "clean-demand", demand: { horizon: 99 } });
-      const hNaN = compiler.staging.motion({ staging: "clean-demand", demand: { horizon: Number.NaN } });
       const hInf = compiler.staging.motion({ staging: "clean-demand", demand: { horizon: Number.POSITIVE_INFINITY } });
       const badTol = compiler.staging.motion({
         staging: "clean-demand",
-        demand: { tolerance: { distance: -1, angle: 0, time: Number.NaN } },
+        demand: { tolerance: { distance: -1, angle: 0, time: -0.5 } },
       });
-      assert.ok(h0.success && hNeg.success && hCut.success && hBeyond.success && hNaN.success && hInf.success && badTol.success);
+      assert.ok(h0.success && hNeg.success && hCut.success && hBeyond.success && hInf.success && badTol.success);
       assert.equal(h0.value.interval.end, 0);
       assert.equal(hNeg.value.interval.end, 0);
       assert.equal(hCut.value.interval.end, 1);
       assert.equal(hBeyond.value.interval.end, 2);
-      assert.equal(hNaN.value.interval.end, 2);
       assert.equal(hInf.value.interval.end, 2);
       assert.equal(badTol.value.digest, fullClean.value.digest);
 

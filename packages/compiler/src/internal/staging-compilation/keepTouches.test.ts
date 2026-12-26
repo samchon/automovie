@@ -20,12 +20,13 @@ describe("Touches from one plan to the next", (): void => {
   test("while the declared moments stand, all of them stay", (): void => {
     const touches = [touch(1), touch(3, { until: 3.5 })];
     assert.equal(kept(touches, 2, 2.0005), touches);
-    assert.equal(kept(touches, Number.NaN, Number.NaN), touches);
+    // One that moves behind all of them changes nothing before it.
+    assert.equal(kept(touches, 5, 6), touches);
   });
 
   test("behind the first moment that moves only what hangs on a moment stays", (): void => {
     const [early, late, goal, parts] = [touch(1), touch(3), touch(3, { moment: "hits" }), touch(1.5, { until: 2.5 })];
-    for (const [from, to] of [[2, 2.5], [2.5, 2], [2, Number.NaN]] as const)
+    for (const [from, to] of [[2, 2.5], [2.5, 2], [2, 6]] as const)
       assert.deepEqual(kept([early, parts, late, goal], from, to), [early, { ...parts, until: null }, goal]);
   });
 
