@@ -4,6 +4,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import {
+  type AutoMovieKinematicsMotionDemand,
   AutoMovieKinematicsMovementWriting,
   AutoMovieKinematicsStagingReading,
   type AutoMovieKinematicsStepPlaying,
@@ -19,8 +20,8 @@ import { resolveDemand } from "./resolveDemand";
  * Play a staging from one decision to the next and write its motion, deferring
  * full staging report generation until requested.
  *
- * When `demand` supplies `outputs`, `AutoMovieKinematicsMotionDemand.trace` is
- * wired into `passes.foldMotion` so unread bodies and coordinates are pruned.
+ * A demand for selected outputs excludes independent unread goals from pose
+ * planning and drops unread curves when the motion is folded.
  * When `demand` supplies `horizon`, leg execution and motion output are capped
  * upfront.
  */
@@ -57,6 +58,7 @@ export function playStagingMotion(
           ? asked.passes
           : {
               ...asked.passes,
+              orderSolve: planPoses(asked, traced),
               foldMotion: (foldProps) => {
                 const folded = asked.passes.foldMotion({
                   ...foldProps,
@@ -138,5 +140,33 @@ export function playStagingMotion(
         loose,
       },
     },
+  };
+}
+
+/**
+ * Keep the declaration intact for time setting, diagnostics and the report.
+ * A goal that can move any body in the trace stays in the solve, even when
+ * the picture requests only one of that body's channels.
+ */
+function planPoses(
+  { staging, reads, passes }: AutoMovieKinematicsStepPlaying.ILegAsked,
+  demand: AutoMovieKinematicsMotionDemand.IDemand,
+): AutoMovieKinematicsStepPlaying.IPasses["orderSolve"] {
+  const needed = new Set(demand.unknowns.map(({ unknown }) => unknown.body));
+  const omitted = new Set<number>();
+  for (const number of demand.unread) {
+    const { statement } = staging.statements[number]!;
+    if (statement.type !== "goal" || statement.required) continue;
+    const { may } = reads.statements[number]!;
+    if (may.length > 0 && may.every(({ body }) => !needed.has(body)))
+      omitted.add(number);
+  }
+  if (omitted.size === 0) return passes.orderSolve;
+  return (props) => {
+    const skip = (number: number): boolean =>
+      omitted.has(number) && props.staging.statements[number]!.statement === staging.statements[number]!.statement;
+    return passes.orderSolve(props.active.some(skip)
+      ? { ...props, active: props.active.filter((number) => !skip(number)) }
+      : props);
   };
 }
