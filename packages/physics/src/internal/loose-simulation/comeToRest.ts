@@ -37,6 +37,8 @@ export function comeToRest(
   let since: number = start;
   // Anderson acceleration history (m = 5) on quasi-static mesh relaxation after closing holds shut.
   const ANDERSON_M: number = 5;
+  const accelerates: boolean = one.meshes !== null && one.solids.length === 0 &&
+    one.cords.length === 0 && one.rigids.length === 0;
   const histX: Float64Array[] = [];
   const histG: Float64Array[] = [];
   let prevResidual: number = Infinity;
@@ -63,8 +65,11 @@ export function comeToRest(
     frames.push({ start: begin, end, fault });
     ({ span: holds, state } = read);
     lastProjected = state;
-    const stepDelta: number = measureApart(one, state, beforeStep);
     const markDelta: number = measureApart(one, state, mark);
+    // Only the accelerator needs the previous frame. After a reset the mark
+    // already is that frame, unless an extrapolation supplied the next start.
+    const stepDelta: number = !accelerates ? 0 :
+      mark === beforeStep ? markDelta : measureApart(one, state, beforeStep);
     if (markDelta > way) {
       [mark, since] = [state, stop];
     } else if (
@@ -79,10 +84,7 @@ export function comeToRest(
     if (
       frame + 1 < totalFrames &&
       markDelta > way &&
-      one.meshes !== null &&
-      one.solids.length === 0 &&
-      one.cords.length === 0 &&
-      one.rigids.length === 0 &&
+      accelerates &&
       stop >= start + shuts &&
       stepDelta > way * 0.25 &&
       stepDelta < prevResidual * 0.995

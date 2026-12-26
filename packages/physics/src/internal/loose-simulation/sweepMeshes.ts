@@ -292,7 +292,10 @@ export function sweepMeshes(
     sheet.fabrics.some(({ contraction }) => contraction === null),
   );
   const mayRepeat: boolean = hasOrthotropic && own.holds.length > 0 && budget.left > 0;
-  const holdTotals: Float64Array | undefined = mayRepeat
+  // Reactions decide breakage only. Keep the same projections, per-pass loads
+  // and rollback for permanent holds and for the first step after a jump.
+  const holdTotals: Float64Array | undefined = mayRepeat && !before.jumped &&
+    own.holds.some((hold) => holds[hold]!.breaks !== null)
     ? new Float64Array(6 * holds.length)
     : undefined;
   const holdCache: IHoldPassCache | undefined = mayRepeat
@@ -732,8 +735,7 @@ export function sweepMeshes(
     const [middle, out, goes]: readonly (readonly number[])[] = [place, normal, approach].map(
       (values) => values.map((value) => (size > 0 ? value / size : 0)),
     );
-    const wide: number = Math.sqrt(out[0] ** 2 + out[1] ** 2 + out[2] ** 2) ||
-      1;
+    const wide: number = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]) || 1;
     return {
       place: [middle[0], middle[1], middle[2]],
       normal: [out[0] / wide, out[1] / wide, out[2] / wide],
@@ -843,8 +845,7 @@ export function sweepMeshes(
 
   /** Whether both sides of a cut were once as far apart as their thickness. */
   function isOpen(a: number, b: number): boolean {
-    return Math.sqrt((places[3 * a] - places[3 * b]) ** 2 + (places[3 * a + 1] - places[3 * b + 1]) ** 2 + (places[3 * a + 2] - places[3 * b + 2]) ** 2) >
-      one.radii[a] + one.radii[b];
+    return edgeLength(places, a, b) > one.radii[a] + one.radii[b];
   }
 }
 
@@ -863,12 +864,16 @@ function wayOf(from: Float64Array, to: Float64Array, point: number, cx: number, 
 /** Mean length of edges, each given by its two points. */
 function meanEdge(edges: Uint32Array, places: Float64Array): number {
   let sum: number = 0;
-  for (let at: number = 0; at < edges.length; at += 2) {
-    const [a, b]: readonly number[] = [3 * edges[at], 3 * edges[at + 1]];
-    sum += Math.sqrt((places[a] - places[b]) ** 2 + (places[a + 1] - places[b + 1]) ** 2 +
-      (places[a + 2] - places[b + 2]) ** 2);
-  }
+  for (let at: number = 0; at < edges.length; at += 2)
+    sum += edgeLength(places, edges[at]!, edges[at + 1]!);
   return (2 * sum) / edges.length;
+}
+
+function edgeLength(places: Float64Array, a: number, b: number): number {
+  const dx: number = places[3 * a]! - places[3 * b]!;
+  const dy: number = places[3 * a + 1]! - places[3 * b + 1]!;
+  const dz: number = places[3 * a + 2]! - places[3 * b + 2]!;
+  return Math.sqrt(dx * dx + dy * dy + dz * dz);
 }
 
 /** What a small step over the sheets and volumes found. */

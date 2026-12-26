@@ -238,11 +238,19 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     const strong = makeOrthotropicHoldCase(totalMag * 1.01);
     const sweptStrong = sweepMeshes(strong.one, strong.span, strong.state, makeDummyStep(strong.state, dt, dt), 0, null, { left: 1e9 }, false);
     assert.deepEqual(sweptStrong.step.parted, []);
+    assert.deepEqual(sweptStrong.step.loads, swept.step.loads);
+    assert.deepEqual(sweptStrong.step.state.places, swept.step.state.places);
+    assert.deepEqual(sweptStrong.step.state.speeds, swept.step.state.speeds);
+    assert.equal(sweptStrong.step.missed, swept.step.missed);
 
     // 3. After a jump (`before.jumped === true`): must not part even below limit.
     const jumpedState = { ...weak.state, jumped: true };
     const sweptJumped = sweepMeshes(weak.one, weak.span, jumpedState, makeDummyStep(jumpedState, dt, dt), 0, null, { left: 1e9 }, false);
     assert.deepEqual(sweptJumped.step.parted, []);
+    assert.deepEqual(sweptJumped.step.loads, sweptWeak.step.loads);
+    assert.deepEqual(sweptJumped.step.state.places, sweptWeak.step.state.places);
+    assert.deepEqual(sweptJumped.step.state.speeds, sweptWeak.step.state.speeds);
+    assert.equal(sweptJumped.step.missed, sweptWeak.step.missed);
   });
 
   test("Rank #6: fresh searchMeshes streams first close pass in N calls (not 2N), evaluates folded edges once, and reused watch recomputes", (): void => {
