@@ -21,6 +21,14 @@ test("a copy equals the general one, and nobody writes through it", (): void => 
   assert.throws(() => copyPlainContent({ call: (): void => undefined }), { name: "DataCloneError" });
 });
 
+test("a corner that a face and the list of corners hold stays one corner", (): void => {
+  const corners = [{ x: 0 }, { x: 1 }];
+  const copy = copyPlainContent({ corners, faces: [{ loop: [corners[1], corners[0]] }] });
+  assert.equal(copy.faces[0]!.loop[0], copy.corners[1]);
+  assert.equal(copy.faces[0]!.loop[1], copy.corners[0]);
+  assert.notEqual(copy.corners[0], corners[0]);
+});
+
 test("a large part that several places hold is copied once, and a shared one not at all", (): void => {
   let reads: number = 0;
   const large = {
