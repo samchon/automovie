@@ -43,6 +43,12 @@ export const HUMAN_HEAD_ANATOMY_FACE = {
   /** Palpebral fissure height at the pupil; Gao 2025, Caucasian adults: 11.63 (1.04) and 11.61 (1.02). */
   palpebralFissureHeight: { mean: [11.63, 11.61], along: "face" },
 
+  /** Palpebral fissure length of the people whose lids Gao 2025 measured: 29.69 (1.63) and 31.15 (1.96). */
+  lidFissureLength: { mean: [29.69, 31.15], along: "breadth" },
+
+  /** Margin of the upper lid to its crease over the pupil, eye open; Gao 2025: 3.39 (1.22) and 3.35 (1.23). */
+  lidCreaseHeight: { mean: [3.39, 3.35], along: "face" },
+
   /** Intercanthal width en-en; Weinberg 2016: 31.3 (2.8) and 32.7 (3.0). */
   intercanthalWidth: { mean: [31.3, 32.7], along: "breadth" },
 

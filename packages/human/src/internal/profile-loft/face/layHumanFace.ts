@@ -36,7 +36,7 @@ export function layHumanFace(
 ): Omit<IHumanFace, "sketches"> & { readonly head: IHumanHead; readonly lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening] } {
   const head: IHumanHead = layHumanHead(joints, measures, identity, neck, notes, prepareHumanHeadForm(features, headForm));
   const opening = (eye: AutoMovieVector3Tuple, side: "left" | "right"): IHumanLidOpening => {
-    const anatomical = (): IHumanLidOpening => openHumanLids(eye, identity, side);
+    const anatomical = (): IHumanLidOpening => openHumanLids(eye, measures.sex, identity, side);
     return features?.draw("lids", side, eye, anatomical, (part: IHumanLidOpening): boolean =>
       part.eye.every((value: number, i: number): boolean => value === eye[i]) && part.radius > 0 && part.axial > 0 &&
       part.half[0] > 0 && part.half[1] > 0 && part.lap > 0 && part.lap < 1) ?? anatomical();

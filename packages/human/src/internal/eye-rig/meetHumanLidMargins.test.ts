@@ -88,7 +88,7 @@ test("the ring's chart is that of the drawn lids", (): void => {
   const eye: AutoMovieVector3Tuple = [F1_PARAMETERS.head.interpupillaryDistance! / 2, 0, 0];
   // The lids need no more of the head than how far its skin lies before the eye.
   const head: IHumanHead = { front: (): number => 14, steep: (): number => 1 } as Partial<IHumanHead> as IHumanHead;
-  const rows: readonly (readonly AutoMovieVector3Tuple[])[] = drawHumanLids(head, openHumanLids(eye, F1_PARAMETERS.head)).rows;
+  const rows: readonly (readonly AutoMovieVector3Tuple[])[] = drawHumanLids(head, openHumanLids(eye, "female", F1_PARAMETERS.head)).rows;
   assert.equal(rows.length, HUMAN_LID_RING.stations);
   rows.forEach((row, s): void => {
     // The back edges of two sections with the same share of the length lie over each other.

@@ -1,8 +1,9 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 
 import { humanEyeGlobeDerive } from "../../head/eye-globe/humanEyeGlobeDerive";
 import { resolveHumanEyeGlobe } from "../../head/eye-globe/resolveHumanEyeGlobe";
+import { shareHumanHeadMean } from "../../head/head-anatomy/shareHumanHeadMean";
 import { HUMAN_LID_FILM as FILM } from "./HUMAN_LID_FILM";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 
@@ -14,14 +15,15 @@ import type { IHumanLidOpening } from "./IHumanLidOpening";
  * `MRD1 ≈ 4.3–5.4 mm` upper lid margin reflex distance (Farkas 1994; Bobrow et al.).
  */
 const CORNERS: number = -0.019;
-/** How far the line from the inner to the outer corner rises where the person states no tilt, in degrees. */
-const TILT: number = 6.4;
 /**
- * Way from the margin of the upper lid to its supratarsal crease, and how far
- * the skin recesses there, where the person states none, as shares of the
- * fissure's length (~7.5 mm height and ~1.65 mm depth on a 30 mm eye; Farkas 1994).
+ * How far the line from the inner to the outer corner rises where the person states no tilt, women then men, in degrees.
+ *
+ * @reference [Gao et al. 2025](https://doi.org/10.21037/qims-24-1113): table 2, 59 Caucasian women and 42 men of 18 to 30 years,
+ *   seen from the front: 2.4 (2.6) and 0.8 (2.8)
  */
-const CREASE = { height: 0.25, depth: 0.055 } as const;
+const TILT: readonly [women: number, men: number] = [2.4, 0.8];
+/** How far the skin goes back in the crease of the upper lid where the person states none, as a share of the fissure's length. ESTIMATE: read on one woman. */
+const CREASE_DEPTH: number = 0.00347;
 /** Shares of the fissure's height over and under the intercanthal line. */
 const UPPER: number = 0.508;
 const LOWER: number = 0.492;
@@ -64,11 +66,15 @@ const POINTS: number = 24;
  * whose margins they follow within 0.3 mm.
  *
  * @param eye Middle of the eyeball, left of the midline. That of a right eye is its reflection.
+ * @param sex The person's sex, whose means stand for a tilt or a crease that they leave open.
  */
-export function openHumanLids(eye: AutoMovieVector3Tuple, { face }: IAutoMovieHumanHeadIdentity, side: "left" | "right" = "left"): IHumanLidOpening {
+export function openHumanLids(
+  eye: AutoMovieVector3Tuple, sex: IAutoMovieHumanBodyMeasures["sex"], { face }: Pick<IAutoMovieHumanHeadIdentity, "face">, side: "left" | "right" = "left",
+): IHumanLidOpening {
   const {
     palpebralFissureLength: length, palpebralFissureHeight: height,
-    canthalTilt = TILT, creaseHeight = CREASE.height * length, creaseDepth = CREASE.depth * length,
+    canthalTilt = TILT[sex === "female" ? 0 : 1],
+    creaseHeight = shareHumanHeadMean(sex, "lidCreaseHeight", "lidFissureLength") * length, creaseDepth = CREASE_DEPTH * length,
   } = face.eyePair[side];
   const rise: number = AutoMovieGeometryMath.tan(canthalTilt * Math.PI / 180);
   const upward: number = Math.max(BREADTH.up * length, (creaseHeight + OVER * length) / LAP);

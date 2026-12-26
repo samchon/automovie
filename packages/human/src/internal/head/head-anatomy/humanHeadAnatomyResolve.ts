@@ -14,6 +14,7 @@ import { estimateHumanMeasures } from "../../measure-estimate/estimateHumanMeasu
 import { readHumanMeasures } from "../../measure-estimate/readHumanMeasures";
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import { HUMAN_HEAD_ANATOMY_FACE } from "./HUMAN_HEAD_ANATOMY_FACE";
+import { shareHumanHeadMean } from "./shareHumanHeadMean";
 
 /**
  * Every head measure of a person, supplied or derived. The body predicts the length, the
@@ -57,15 +58,13 @@ export function humanHeadAnatomyResolve(
   function eye(
     side: Partial<IAutoMovieHumanEye> | undefined,
   ): IAutoMovieHumanEye {
-    const { palpebralFissureLength, palpebralFissureHeight, ...detail } = side ??
-      {};
-    return {
-      palpebralFissureLength:
-        palpebralFissureLength ?? of("palpebralFissureLength"),
-      palpebralFissureHeight:
-        palpebralFissureHeight ?? of("palpebralFissureHeight"),
-      ...detail,
-    };
+    const {
+      palpebralFissureLength = of("palpebralFissureLength"),
+      // An eye is as round as those on which both its height and its length were measured.
+      palpebralFissureHeight = shareHumanHeadMean(body.sex, "palpebralFissureHeight", "lidFissureLength") * palpebralFissureLength,
+      ...detail
+    } = side ?? {};
+    return { palpebralFissureLength, palpebralFissureHeight, ...detail };
   }
   function ear(
     side: Partial<IAutoMovieHumanEar> | undefined,

@@ -35,8 +35,8 @@ const CLOSE: number = 0.188;
  * than `full`. Shares of the opening's length. ESTIMATE: read on one woman, who
  * shows 2 to 3 mm of skin below it.
  */
-const CREASE: number = 0.036;
-const FOLD = { depth: 0.018, over: 0.042, wide: 0.072, full: 0.055 } as const;
+const CREASE: number = 0.0309;
+const FOLD = { depth: 0.0112, over: 0.0364, wide: 0.0695, full: 0.00347 } as const;
 
 /** The margin between both edges is this much fuller than a straight line, as a share of the opening's length. ESTIMATE: read on one woman. */
 const FULL: number = 0.00905;

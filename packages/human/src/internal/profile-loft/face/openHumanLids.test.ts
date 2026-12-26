@@ -12,9 +12,9 @@ import { openHumanLids } from "./openHumanLids";
 
 const LENGTH: number = 30;
 
-function open(eye: Partial<IAutoMovieHumanEye> = {}): IHumanLidOpening {
+function open(eye: Partial<IAutoMovieHumanEye> = {}, sex: "female" | "male" = "female"): IHumanLidOpening {
   const own: IAutoMovieHumanEye = { palpebralFissureLength: LENGTH, palpebralFissureHeight: 11, ...eye };
-  return openHumanLids([31, 1600, 80], { face: { intercanthalWidth: 32, eyePair: { left: own, right: own } } } as IAutoMovieHumanHeadIdentity);
+  return openHumanLids([31, 1600, 80], sex, { face: { intercanthalWidth: 32, eyePair: { left: own, right: own } } as IAutoMovieHumanHeadIdentity["face"] });
 }
 
 /** Forward place of the skin over the middle of the eye at each of its heights over the margin, on a flat face 12 mm before the eye. */
@@ -40,6 +40,19 @@ describe("openHumanLids", () => {
       assert.ok(Math.abs(outer[1] - inner[1] - (outer[0] - inner[0]) * Math.tan(tilt * Math.PI / 180)) < 1e-9, `${tilt}`);
       assert.ok(Math.abs(inner[1] + outer[1] - 2 * own.middle[1]) < 1e-9, `${tilt}`);
     }
+  });
+
+  test.each(["female", "male"] as const)("opens the eye of a %s adult who states nothing within the spread of the survey", (sex) => {
+    const [women, men] = [
+      { tilt: [2.4, 2.57], crease: [3.39 / 29.69, 1.22 / 29.69] }, { tilt: [0.78, 2.75], crease: [3.35 / 31.15, 1.23 / 31.15] },
+    ] as const;
+    const { tilt, crease } = sex === "female" ? women : men;
+    const { margin, crease: { height } }: IHumanLidOpening = open({}, sex);
+    const [inner, outer] = [margin(0, "upper"), margin(1, "upper")];
+    const drawn: number = Math.atan2(outer[1] - inner[1], outer[0] - inner[0]) * 180 / Math.PI;
+    // Gao et al. 2025, table 2: the mean of the sex and its spread.
+    assert.ok(Math.abs(drawn - tilt[0]) < tilt[1], `tilt ${drawn}`);
+    assert.ok(Math.abs(height / LENGTH - crease[0]) < crease[1], `crease ${height}`);
   });
 
   test("sets the corners as far apart in space as the person's fissure is long", () => {
@@ -79,13 +92,13 @@ describe("openHumanLids", () => {
     const globeInput = { diameter: 24.2, axialLength: 26, cornealRadius: 9.2 };
     const resolved = resolveHumanEyeGlobe(globeInput);
     const derived = humanEyeGlobeDerive(resolved);
-    const wideCornea: IHumanLidOpening = openHumanLids([31, 1600, 80], {
+    const wideCornea: IHumanLidOpening = openHumanLids([31, 1600, 80], "female", {
       face: {
         intercanthalWidth: 32,
         eyePair: { left: own, right: own },
         eyeGlobe: { left: globeInput, right: globeInput },
-      },
-    } as IAutoMovieHumanHeadIdentity);
+      } as IAutoMovieHumanHeadIdentity["face"],
+    });
     const pocket = drawHumanEyePocket(wideCornea);
     const radius: number = resolved.radial + 0.2;
     const axialRadius: number = derived.axial + 0.2;
