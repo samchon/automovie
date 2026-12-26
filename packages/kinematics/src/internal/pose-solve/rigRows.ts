@@ -153,6 +153,7 @@ export function rigRows(
       rows.push(
         poseRow(freedoms, row, {
           statement: -1,
+          ask,
           limit: {
             type: "limit",
             body: id,

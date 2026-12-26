@@ -2,6 +2,7 @@ import { takeStaged } from "../staged-answers/takeStaged";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseState } from "./IPoseState";
 import type { ISolvedSteps } from "./ISolvedSteps";
+import { MET } from "./MET";
 import { SMALL } from "./SMALL";
 import { bringBack } from "./bringBack";
 import { closeIn } from "./closeIn";
@@ -148,8 +149,9 @@ export function solveSteps(
       now = trial;
       if (small) {
         stopped = "settled";
-        if (compareMisses(trial.misses, best.misses, 0) >= 0) best = trial;
-        eased = compareMisses(best.misses, answer.misses, 0) >= 0;
+        if (standsFor(trial, best)) best = trial;
+        eased = standsFor(best, answer);
+        if (eased) answer = best;
         break;
       }
     }
@@ -157,6 +159,17 @@ export function solveSteps(
     if (compareMisses(best.misses, answer.misses, 0) >= 0) answer = best;
   }
   return { state: answer, rounds, stopped, eased };
+}
+
+/**
+ * Whether a pose on which the steps have settled stands for one that they passed.
+ *
+ * A pose on the way may leave a stronger rank open by a tenth of a tolerance, and a weaker one then seems to
+ * miss less. So it is no better where no rank of the settled pose misses more than that beyond it.
+ */
+function standsFor(settled: IPoseState, passed: IPoseState): boolean {
+  return compareMisses(settled.misses, passed.misses, 0) >= 0 ||
+    settled.misses.every(({ most }, rank) => most <= passed.misses[rank]!.most + MET);
 }
 
 /** Part of the longest step below which no step is tried any more. */

@@ -42,6 +42,8 @@ export type StatementAsk =
       readonly velocity: Required<IAutoMovieStagingVelocity> | null;
       readonly shift: boolean;
       readonly turn: boolean;
+      /** Whether nobody asks for it, so that it only stays as far as everything asked lets it. Absent, it is asked. */
+      readonly kept?: boolean;
       readonly tolerance: Pick<IAutoMovieTolerance, "distance" | "angle">;
     }
   | {

@@ -3,6 +3,8 @@ import type {
   IAutoMovieStagingOpponentLimit,
 } from "@automovie/interface";
 
+import type { StatementAsk } from "../statement-measuring/StatementAsk";
+
 /** One compared number over the unknowns. An error of 1 is just met, whatever its unit is. */
 export interface IPoseRow {
   /** Number of the statement, or -1. */
@@ -19,6 +21,9 @@ export interface IPoseRow {
    * two solids or the place of a common mass. Else `null`.
    */
   readonly limit: IAutoMovieStagingOpponentLimit | null;
+
+  /** What the statement, the rig or the addition asks for with it. Absent for a value that is no part of an ask. */
+  readonly ask?: StatementAsk;
 
   /** The value of the pose. */
   readonly value: number;

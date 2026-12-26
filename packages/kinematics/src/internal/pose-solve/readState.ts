@@ -58,7 +58,7 @@ export function readState(
         const { asked: { least, most }, tolerance } = row;
         // One that does not bind now asks for nothing.
         if (least > -Infinity || most < Infinity)
-          rankOf(0, 1).push(poseRow(freedoms, { ...row, tolerance: RIG_SHARE * tolerance }, { statement: number }));
+          rankOf(0, 1).push(poseRow(freedoms, { ...row, tolerance: RIG_SHARE * tolerance }, { statement: number, ask }));
       }
 
   for (const [number, target] of [
@@ -70,8 +70,9 @@ export function readState(
     for (const ask of ground.asks.get(number)!) {
       // Pairs of solids have ranks of their own and are read together.
       if (ask.type === "solids" && solids !== null) continue;
+      const own: IPoseRow[] = ask.type === "place" && ask.kept === true ? rankOf(2, 1) : target;
       for (const row of measureAsk(staging, scene, ask, number, findings))
-        target.push(poseRow(freedoms, row, { statement: number, weight: weightOf(staging, number), spared: later[place++] }));
+        own.push(poseRow(freedoms, row, { statement: number, ask, weight: weightOf(staging, number), spared: later[place++] }));
     }
   }
 

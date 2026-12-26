@@ -107,7 +107,7 @@ export function tryDirect(
     );
     const solve = (
       sense: Float64Array | null,
-    ): { readonly step: Float64Array; readonly loads: Float64Array; readonly matrix: readonly Float64Array[] } => {
+    ) => {
       const matrix: readonly Float64Array[] = equations.map(
         ({ row }): Float64Array => (sense === null ? null : row.along?.(sense)) ?? row.change,
       );
@@ -123,7 +123,25 @@ export function tryDirect(
       const step: Float64Array = balance.pull(loads).map(
         (change: number, unknown: number): number => change + fixed[unknown]!,
       );
-      return { step, loads, matrix };
+      return { step, loads, matrix, balance };
+    };
+    /**
+     * Bring a pose at the end of a small step to the middle of what it holds. The slopes have hardly changed on
+     * that step, so its matrix serves again. The next solve that begins there would take this step otherwise.
+     */
+    const centre = (state: IPoseState): IPoseState => {
+      if (worstMiss(state) <= SETTLED) return state;
+      const rows: readonly IPoseRow[] = state.rows.flat();
+      const places: ReadonlyMap<string, number> = new Map(keys.map((key, index) => [key, index]));
+      const left: Float64Array = Float64Array.from(equations, ({ key, side }): number => {
+        const row: IPoseRow | undefined = rows[places.get(key) ?? -1];
+        return row === undefined ? 0 : side === 1 ? row.directUpper ?? row.upper : row.lower;
+      });
+      const shift: Float64Array = answer.balance.pull(answer.balance.load(left));
+      const { least, most } = state.box;
+      if (shift.some((change, unknown) => change < least[unknown]! || change > most[unknown]!)) return state;
+      const centred: IPoseState = readState(problem, movePose(problem, state.pose, shift), spared, true);
+      return holds(centred) && worstMiss(centred) < worstMiss(state) ? centred : state;
     };
     let answer = solve(null);
     const { step: first } = answer;
@@ -202,7 +220,7 @@ export function tryDirect(
         wrong = true;
       });
       if (!wrong) {
-        if (holds(next)) return { state: next, rounds: round };
+        if (holds(next)) return { state: centre(next), rounds: round };
         return unmetOf(next) > unmetOf(start) ? { state: null, nearest: next, rounds: round } : { state: null, rounds: round };
       }
       series(null);

@@ -1,6 +1,7 @@
 import type { IAutoMovieStagingOpponentLimit } from "@automovie/interface";
 
 import type { IComparedRow } from "../statement-measuring/IComparedRow";
+import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 
@@ -8,7 +9,7 @@ import type { IPoseRow } from "./IPoseRow";
 export function poseRow(
   freedoms: readonly IPoseProblem.IFreedom[],
   { part, pair, value, unit, asked, tolerance, change, along, drifts }: IComparedRow,
-  { statement, weight = 1, limit, spared = 0 }: IRowSource,
+  { statement, ask, weight = 1, limit, spared = 0 }: IRowSource,
 ): IPoseRow {
   const least: number = asked.least + spared;
   const most: number = asked.most + spared;
@@ -24,6 +25,7 @@ export function poseRow(
     pair,
     part,
     limit: limit ?? null,
+    ...(ask && { ask }),
     value,
     unit,
     tolerance,
@@ -56,6 +58,9 @@ export function poseRow(
 interface IRowSource {
   /** Number of the statement, or -1. */
   readonly statement: number;
+
+  /** What is asked for with it, where it is a part of an ask. */
+  readonly ask?: StatementAsk;
 
   /** Its weight. Absent, 1. */
   readonly weight?: number;

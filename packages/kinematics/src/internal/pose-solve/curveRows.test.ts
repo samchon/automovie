@@ -54,7 +54,7 @@ test("the curve of what two hands miss of each other is the change of its slope"
     const { rows } = readState(problem, movePose(problem, bent, step));
     return Float64Array.from(step, (_, other) => rows[rank]!.reduce((sum, { change }, row) => sum + pulls[row]! * change[other]!, 0));
   };
-  const curves: readonly Float64Array[] = curveRows(problem, here, rank);
+  const curves: readonly Float64Array[] = curveRows(problem, here, here.rows[rank]!.map((row, index) => [row, pulls[index]!] as const));
   assert.ok(curves.length > 0);
   // The slope of a pull that stays, beside this pose. The length of an arm gives its size.
   const [far, scale] = [1e-4, Math.max(...pulls.map(Math.abs)) / stated.staging.staging.tolerance.distance];

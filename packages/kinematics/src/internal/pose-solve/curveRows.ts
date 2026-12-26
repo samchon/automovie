@@ -1,59 +1,59 @@
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import { moveFrameColumns } from "../statement-measuring/moveFrameColumns";
 import type { IAskedPlace } from "./IAskedPlace";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import { placeOfAsk } from "./placeOfAsk";
-import { rowError } from "./rowError";
 
 /**
- * Tell how the misses of the places beyond reach curve, as rows that ask for no change.
+ * Tell how the pulls at places change with the turns of their chains, as rows that ask for no change.
  *
- * What a wish misses for good pulls at every turn of its chain. Near the stretched pose that pull
- * changes with the turns more than the slopes do, so a step from the slopes alone goes far beyond the
- * pose and back. Beside the rows of its rank the square of these rows is that change, so the step ends
- * where the pull does.
+ * What a wish misses for good pulls at every turn of its chain, and so does a contact that keeps it from
+ * being met. Near the stretched pose such a pull changes with the turns more than the slopes do, so a
+ * step from the slopes alone goes far beyond the pose and back. Beside the rows of the rank that misses,
+ * the square of these rows is that change, so the step ends where the pulls hold each other.
  *
- * What stays pulls along the way to the wanted place. The rest of a miss goes with the steps, and counted
- * as a pull it would bend the end of a long chain aside.
+ * At a place beyond reach, what stays pulls along the way to it. The rest of its miss goes with the steps,
+ * and counted as a pull it would bend the end of a long chain aside.
  *
  * A turn carries along everything that hangs behind it, so the second derivative of a place by two
  * unknowns is the turn of the first one across the way that the second one gives. An unknown that also
  * moves the frame in whose axes the place counts has no such row, and neither has one whose turn the
  * pull drives on instead of holding it.
  *
- * @reference [Pfeiffer, Escande, Gergondet and Kheddar 2023](https://arxiv.org/abs/2303.04428): the residuals of a rank times the second derivatives of its rows, beside the square of the slopes.
+ * @param pulls The pull of each row in its tolerances: above 0 toward a smaller value.
+ * @reference [Pfeiffer, Escande, Gergondet and Kheddar 2023](https://arxiv.org/abs/2303.04428): equation 15, the residuals of a rank and the loads of all stronger ones times the second derivatives of their rows, beside the square of the slopes.
  * @reference [Pinocchio](https://github.com/stack-of-tasks/pinocchio): second derivatives of a place from the columns of its Jacobian.
  *
  * @returns Shares of the unknowns, radians and metres, in tolerances. They count with weight 1.
  */
 export function curveRows(
-  { ground, freedoms, beyond }: IPoseProblem,
-  { scene, rows }: IPoseState,
-  rank: number,
+  { freedoms, beyond }: Pick<IPoseProblem, "freedoms" | "beyond">,
+  { scene }: Pick<IPoseState, "scene">,
+  pulls: Iterable<readonly [IPoseRow, number]>,
 ): readonly Float64Array[] {
   const size: number = freedoms.length;
   const { dot, scale } = AutoMovieGeometryVector3;
+  const pulled: Map<StatementAsk, IPulledPlace> = new Map();
+  for (const [{ ask, statement, part, tolerance }, pull] of pulls) {
+    if (ask === undefined || pull === 0) continue;
+    const placed: IAskedPlace | null = pulled.get(ask)?.placed ?? placeOfAsk(ask);
+    const way = placed?.parts.find((one) => one === part);
+    if (placed === null || way === undefined) continue;
+    const at: IPulledPlace = pulled.get(ask) ?? { placed, statement, pull: { x: 0, y: 0, z: 0 } };
+    pulled.set(ask, { ...at, pull: { ...at.pull, [way]: at.pull[way] + pull / tolerance } });
+  }
   const matrix: Float64Array[] = [];
-  for (const [statement, toward] of beyond ?? []) {
-    const placed: IAskedPlace | null = placeOfAsk(ground.asks.get(statement)![0]!);
-    if (placed === null) continue;
-    const own: readonly IPoseRow[] = rows[rank]!.filter((row) =>
-      row.statement === statement && row.pair < 0 && placed.parts.some((part) => part === row.part) && rowError(row) !== 0,
-    );
-    if (own.length === 0) continue;
+  for (const { placed, statement, pull } of pulled.values()) {
     // What cannot be placed was told with the rows of the pose.
     const [from, to] = [moveFrameColumns(scene, placed.a), moveFrameColumns(scene, placed.b)];
     if (!from.success || !to.success) continue;
-    const pull = { x: 0, y: 0, z: 0 };
-    for (const row of own) {
-      const part = row.part as "x" | "y" | "z";
-      pull[part] = pull[part] + (row.weight * rowError(row)) / row.tolerance;
-    }
     const whole: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(from.value.at.rotation, pull);
+    const toward: IAutoMovieVector3 | null = beyond?.get(statement) ?? null;
     while (matrix.length < size) matrix.push(new Float64Array(size));
     addCurve(
       matrix, freedoms, from.value.columns, to.value.columns,
@@ -61,6 +61,17 @@ export function curveRows(
     );
   }
   return matrix.length === 0 ? [] : factorCurve(matrix);
+}
+
+/** One place with all that pulls at it. */
+interface IPulledPlace {
+  readonly placed: IAskedPlace;
+
+  /** Number of the statement that asks for it, or -1. */
+  readonly statement: number;
+
+  /** In the axes of the frame in which the place counts. */
+  readonly pull: IAutoMovieVector3;
 }
 
 /** Add the second derivatives of the place of `b` along a pull, which has the axes of the world. */
