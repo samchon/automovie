@@ -35,10 +35,10 @@ describe("settleTimelineRow", (): void => {
     assert.deepEqual([back.start, back.end, back.liveFrames], [1, 1, [48, 48]]);
   });
 
-  test("replaces what is no number, a standing speed and a blend without length", (): void => {
+  test("replaces what has no end, a part of a frame, a standing speed and a blend without length", (): void => {
     const settled: IAutoMovieCompilerFilm.ICutEntry = settleTimelineRow(
       row(
-        { end: NaN, activeStart: NaN, activeEnd: Infinity, liveFrames: [24, NaN] },
+        { end: Infinity, activeStart: -Infinity, activeEnd: Infinity, liveFrames: [24, 47.5] },
         {
           playbackRate: 0, central: { start: Infinity, end: 4, duration: 1 },
           transition: { kind: "fade", inOffset: 0, outOffset: 0 },

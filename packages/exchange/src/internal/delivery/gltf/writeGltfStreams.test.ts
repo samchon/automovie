@@ -55,10 +55,11 @@ describe("glTF scalar stream packing", (): void => {
     assert.ok(bytes.subarray(start + 37).every((value: number): boolean => value === 0xaa));
   });
 
-  test("refuses signaling and quiet NaNs before a FLOAT stream is admitted", (): void => {
+  test("refuses a component past the largest float before a FLOAT stream is admitted", (): void => {
     const buffer: IGltfBuffer = { length: 0, limit: 128, views: [], streams: [], accessors: [] };
-    for (const bits of [0x7f800001, 0xffc00001]) {
-      const input: Float32Array = new Float32Array(Uint32Array.of(0, bits, 0).buffer);
+    for (const value of [Number.MAX_VALUE, -Number.MAX_VALUE]) {
+      // Narrowing it to binary32 has overflowed already.
+      const input: Float32Array = Float32Array.of(0, value, 0);
       const result: ReturnType<typeof planGltfAttribute> =
         planGltfAttribute(buffer, "POSITION", input, 1, "point");
       assert.ok(typeof result !== "number" && result.kind === "binding" && result.value === 1);

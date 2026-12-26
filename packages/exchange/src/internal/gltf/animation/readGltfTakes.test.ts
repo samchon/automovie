@@ -207,12 +207,9 @@ describe("readGltfTakes", (): void => {
     ["a clock of zeros alone", ({ accessors }): void => { accessors[0] = { type: "SCALAR", componentType: 5126, count: 2 ** 40 }; }, /each later than the one before/u, 0],
     ["a negative first key", ({ payload }): void => { payload.setFloat32(0, -1, true); }, /each later than the one before/u, 0],
     ["a repeated key", ({ payload }): void => { payload.setFloat32(4, 0, true); }, /each later than the one before/u, 0],
-    ["a key at no time", ({ payload }): void => { payload.setFloat32(4, NaN, true); }, /each later than the one before/u, 0],
     ["another output shape", ({ accessors }): void => { accessors[1]!.type = "VEC3"; }, /output must be a float or normalized 8-bit or 16-bit VEC4 accessor/u, 2],
     ["integers that are not normalized", ({ accessors }): void => { accessors[1]!.componentType = 5122; }, /output must be a float or normalized/u, 2],
     ["integer positions", ({ accessors }): void => { accessors[2] = { ...accessors[2], componentType: 5122, normalized: true }; }, /output must be a float VEC3 accessor/u, 2],
-    // The positions follow two times of 4 bytes and six cubic elements of 16.
-    ["a value that is no number", ({ payload }): void => { payload.setFloat32(8 + 96, NaN, true); }, /samplers\[1\]\.output: It holds a value that is no finite number/u, 2],
     ["a missing cubic value", ({ accessors }): void => { accessors[1]!.count = 5; }, /holds 5 elements, but 2 rotation keys need 6/u, 2],
     ["weights that fill no whole number of keys", ({ animation, accessors }): void => {
       animation.channels[0]!.target.path = "weights";

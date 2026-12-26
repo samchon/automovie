@@ -144,7 +144,7 @@ describe("capture portable delivery", (): void => {
     let calls: number = 0;
     const invalid: IAutoMovieExportRequest = {
       ...options, type: "selection", scene: "",
-      revision: "", target: { ...options.target, recipient: "", spotPenumbra: NaN },
+      revision: "", target: { ...options.target, recipient: "", spotPenumbra: -0.5 },
       limits: { captureBytes: 0, outputBytes: Infinity, samples: 1.5 },
       placements: [{ id: "a", parts: ["a", "a"] }, { id: "b", parts: [] }],
       evaluation: { type: "snapshot", clip: "", seconds: -1 },

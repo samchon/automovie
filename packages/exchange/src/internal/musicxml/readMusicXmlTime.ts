@@ -1,4 +1,5 @@
 import type { IXmlElement } from "./IXmlElement";
+import { finiteNumber } from "./finiteNumber";
 import { leastCommonMultiple } from "./leastCommonMultiple";
 import { xmlChildren } from "./xmlChildren";
 
@@ -17,10 +18,10 @@ export function readMusicXmlTime(
 ): { numerator: number; denominator: number; groups: number[] | null } | null {
   const beats: IXmlElement[] = xmlChildren(time, "beats");
   const types: number[] = xmlChildren(time, "beat-type").map(
-    ({ text }: IXmlElement): number => Number(text.trim()),
+    ({ text }: IXmlElement): number => countOf(text),
   );
   const counts: number[][] = beats.map(({ text }: IXmlElement): number[] =>
-    text.split("+").map((count: string): number => Number(count.trim())),
+    text.split("+").map(countOf),
   );
   const whole: boolean =
     counts.length !== 0 &&
@@ -44,4 +45,9 @@ export function readMusicXmlTime(
     denominator,
     groups: groups.length > 1 ? groups : null,
   };
+}
+
+/** The number that a text writes. Zero, which no time has, stands for any other text. */
+function countOf(text: string): number {
+  return finiteNumber(text) ?? 0;
 }

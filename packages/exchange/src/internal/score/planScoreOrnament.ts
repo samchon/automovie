@@ -40,7 +40,7 @@ export function planScoreOrnament(
   // A longer mordent repeats its notes at the pace of a plain one.
   let last: number = (stated("last-beat") ??
     kind.last + (long ? 2 * (kind.last - kind.second) : 0)) / 100;
-  if (!(second > 0 && last < 1 && (count === 2 || second < last))) {
+  if (second <= 0 || last >= 1 || (count !== 2 && second >= last)) {
     second = 1 / count;
     last = 1 - second;
   }

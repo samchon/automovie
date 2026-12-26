@@ -71,7 +71,7 @@ export function writeExportTimeline(
       frameOf(marker.outputStartSeconds, frameRate),
       frameOf(marker.outputEndSeconds, frameRate),
     ];
-    if (clip === undefined || !(first >= clip.first && first < clip.end)) {
+    if (clip === undefined || first < clip.first || first >= clip.end) {
       losses.push({
         kind: "marker",
         path: `markers[${index}]`,
@@ -79,7 +79,8 @@ export function writeExportTimeline(
       });
       continue;
     }
-    if (!(end >= first && end < Infinity))
+    const spans: boolean = end >= first && end < Infinity;
+    if (!spans)
       losses.push({
         kind: "marker",
         path: `markers[${index}]`,
@@ -94,7 +95,7 @@ export function writeExportTimeline(
             (rate.denominator * frameRate.numerator),
         ),
       startRate: rate,
-      duration: end >= first && end < Infinity ? end - first : 0,
+      duration: spans ? end - first : 0,
       durationRate: frameRate,
     }));
   }

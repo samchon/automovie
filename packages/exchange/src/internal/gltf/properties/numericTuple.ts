@@ -14,6 +14,7 @@ export function numericTuple(
   if (
     Array.isArray(value) === false ||
     value.length !== fallback.length ||
+    // A number text such as 1e999 overflows when the JSON is parsed.
     (value as unknown[]).some(
       (entry: unknown): boolean =>
         typeof entry !== "number" || Math.abs(entry) === Infinity,

@@ -1,5 +1,5 @@
 /**
- * Invert a column-major 4x4 matrix, returning `null` when singular or non-finite.
+ * Invert a column-major 4x4 matrix, returning `null` when it is singular or its inverse overflows.
  *
  * Each entry `m[col * 4 + row]` holds row `row`, column `col`. Cofactors are
  * assembled directly in column-major adjugate order `adj(M)[col * 4 + row] =
@@ -72,9 +72,12 @@ export function invertMatrix4(m: readonly number[]): number[] | null {
   ];
   const det: number =
     n00 * out[0]! + n01 * out[1]! + n02 * out[2]! + n03 * out[3]!;
-  if (!(Math.abs(det) > 0) || !Number.isFinite(det)) return null;
+  if (det === 0) return null;
   const inv: number = 1 / det;
-  if (!Number.isFinite(inv)) return null;
   const result: number[] = out.map((value: number): number => value * inv);
-  return result.every(Number.isFinite) ? result : null;
+  // The cofactors, their sum and the reciprocal of a tiny determinant can overflow.
+  const bounded: boolean =
+    Math.abs(det) < Infinity &&
+    result.every((value: number): boolean => Math.abs(value) < Infinity);
+  return bounded ? result : null;
 }

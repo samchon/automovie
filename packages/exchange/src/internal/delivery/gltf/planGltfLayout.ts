@@ -52,7 +52,7 @@ export function planGltfLayout(
   const required: string[] = Array.from(asset.required);
   const used: string[] = required.slice();
   if (asset.lights.length > 0) used.push("KHR_lights_punctual");
-  let finite: boolean = true;
+  let unlimited: boolean = false;
   const text: string = JSON.stringify(
     {
       asset: { version: "2.0" },
@@ -90,17 +90,15 @@ export function planGltfLayout(
         : [{ byteLength: binary, uri: glb ? undefined : "scene.bin" }],
     },
     (_key: string, value: unknown): unknown => {
-      // Reject non-finite numbers before JSON serialization replaces them with null.
-      if (typeof value === "number") {
-        const validNumber: boolean = value > -Infinity && value < Infinity;
-        if (!validNumber) finite = false;
-      }
+      // JSON has no infinity and would write null.
+      if (typeof value === "number" && Math.abs(value) === Infinity)
+        unlimited = true;
       return value;
     },
   );
-  if (!finite)
-    return exportError("binding", "metadata", null, "Finite JSON numbers",
-      "A non-finite value would be replaced with null.", "Correct the source metadata.");
+  if (unlimited)
+    return exportError("binding", "metadata", null, "Numbers that JSON can write",
+      "An infinite value would be replaced with null.", "Correct the source metadata.");
   // UTF-8 uses at least one byte per UTF-16 code unit in well-formed JSON.
   if (text.length > limit - external - binary) return capacity();
   const json: Uint8Array<ArrayBuffer> = new TextEncoder().encode(text);

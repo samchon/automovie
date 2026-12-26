@@ -47,18 +47,16 @@ export function planOtioLayers(
         };
         const { central, playbackRate } = clip.play;
         if (
-          !(
-            Math.abs(central.start) < Infinity &&
-            playbackRate > 0 &&
-            playbackRate < Infinity
-          )
+          Math.abs(central.start) === Infinity ||
+          playbackRate <= 0 ||
+          playbackRate === Infinity
         ) {
           tell(`Clip "${clip.entryId}" names no moment or no speed of its shot, so it is left out.`);
           continue;
         }
         const [begin, end]: readonly [number, number] = frames(clip, at);
         const first: number = Math.max(begin, cursor);
-        if (!(first < end && end < Infinity)) {
+        if (first >= end || end === Infinity) {
           tell(`Clip "${clip.entryId}" has no whole frame of its own on its layer, so it is left out.`);
           continue;
         }

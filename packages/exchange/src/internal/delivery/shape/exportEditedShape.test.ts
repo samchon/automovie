@@ -416,7 +416,7 @@ describe("committed rest shape", (): void => {
     assert.equal(shape.model.rig, props.model.rig);
     assert.deepEqual(shape.weights, new Float64Array(3));
     props.frame.positions[0] = Number.MAX_VALUE;
-    props.frame.morphDeltas![1]!.normals![0] = NaN;
+    props.frame.morphDeltas![1]!.normals![0] = Number.MAX_VALUE;
     const unfit: ReturnType<typeof settle> = settle(props);
     assert.deepEqual(unfit.paths, ["frame.positions", "frame.morphDeltas[1].normals"]);
     // The one part uses the vertex without a position, so its shape stays the template's.

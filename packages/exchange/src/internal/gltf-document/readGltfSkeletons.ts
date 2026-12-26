@@ -67,35 +67,15 @@ export function readGltfSkeletons(doc: Document): IAutoMovieDocumentSkeleton[] {
         index,
         name: skin.getName() === "" ? null : skin.getName(),
         joints: joints.map(
-          (joint: Node, slot: number): IAutoMovieDocumentSkeleton.IJoint => {
-            const nodeIndex: number = places.get(joint)!;
-            let inverseBind: number[] =
+          (joint: Node, slot: number): IAutoMovieDocumentSkeleton.IJoint => ({
+            node: places.get(joint)!,
+            name: joint.getName() === "" ? null : joint.getName(),
+            ...readRest(joint, index, slot, parents, slots, findings),
+            inverseBind:
               slot < bound
                 ? binds!.getElement(slot, [])
-                : AutoMovieGeometryMatrix4.identity();
-            if (!inverseBind.every(Number.isFinite)) {
-              findings.push({
-                path: `skins[${index}].inverseBindMatrices[${slot}]`,
-                reason:
-                  "The inverse bind matrix holds a non-finite number. The identity matrix was used.",
-              });
-              inverseBind = AutoMovieGeometryMatrix4.identity();
-            }
-            return {
-              node: nodeIndex,
-              name: joint.getName() === "" ? null : joint.getName(),
-              ...readRest(
-                joint,
-                nodeIndex,
-                index,
-                slot,
-                parents,
-                slots,
-                findings,
-              ),
-              inverseBind,
-            };
-          },
+                : AutoMovieGeometryMatrix4.identity(),
+          }),
         ),
         ...(findings.length === 0 ? {} : { findings }),
       };
@@ -105,7 +85,6 @@ export function readGltfSkeletons(doc: Document): IAutoMovieDocumentSkeleton[] {
 /** Multiplies the nodes from below the nearest joint above down to the joint. */
 function readRest(
   joint: Node,
-  nodeIndex: number,
   skinIndex: number,
   slot: number,
   parents: ReadonlyMap<Node, Node>,
@@ -124,16 +103,16 @@ function readRest(
   const parent: number | null = above === undefined ? null : slots.get(above)!;
   // A joint right below its parent keeps the parts the file states.
   if (product === null)
-    return {
-      parent,
-      rest: readGltfNodeTransform(joint, `nodes[${nodeIndex}]`, findings),
-      matrix: null,
-    };
-  if (!product.every(Number.isFinite)) {
+    return { parent, rest: readGltfNodeTransform(joint), matrix: null };
+  // The product of large node matrices can overflow.
+  const bounded: boolean = product.every(
+    (value: number): boolean => Math.abs(value) < Infinity,
+  );
+  if (!bounded) {
     findings.push({
       path: `skins[${skinIndex}].joints[${slot}]`,
       reason:
-        "The composed joint rest transform holds a non-finite number. The identity transform was used.",
+        "The nodes above the joint multiply beyond the range of a number. The identity transform was used.",
     });
     return {
       parent,

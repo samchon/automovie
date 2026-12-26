@@ -144,7 +144,7 @@ function palette(
   const { indices, weights } = influences!;
   for (const [bank, slots] of indices.entries())
     for (let i: number = 0; i < slots.length; ++i) {
-      if (!(weights[bank]![i]! > 0)) continue;
+      if (weights[bank]![i]! <= 0) continue;
       const slot: number = slots[i]!;
       const v: number = 3 * Math.floor(i / 4);
       const m: number = 16 * slot;

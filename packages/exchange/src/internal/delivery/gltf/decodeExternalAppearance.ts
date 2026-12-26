@@ -870,7 +870,8 @@ function decodePrimitiveSkin(
         const c01: number = m2 * m9 - m1 * m10;
         const c02: number = m1 * m6 - m2 * m5;
         const det: number = m0 * c00 + m4 * c01 + m8 * c02;
-        if (Math.abs(det) > 0 && Number.isFinite(det)) {
+        // The determinant of a large blend can overflow.
+        if (Math.abs(det) > 0 && Math.abs(det) < Infinity) {
           const invDet: number = 1 / det;
           hasNm = true;
           nm0 = c00 * invDet;
@@ -1292,7 +1293,9 @@ function inverseTranspose3x3(
   const c21: number = m1 * m8 - m0 * m9;
   const c22: number = m0 * m5 - m1 * m4;
   const det: number = m0 * c00 + m4 * c01 + m8 * c02;
-  if (!(Math.abs(det) > 0) || !Number.isFinite(det)) return null;
+  // The determinant of a large transform can overflow.
+  const invertible: boolean = Math.abs(det) > 0 && Math.abs(det) < Infinity;
+  if (!invertible) return null;
   const inv: number = 1 / det;
   return [
     c00 * inv,
@@ -2090,10 +2093,11 @@ function decodeMaterials(structure: IGltfStructure): {
           volume.thicknessTexture,
           "linear",
         );
+      // An infinite distance is the default of the format and attenuates nothing.
       if (
         typeof volume.attenuationDistance === "number" &&
         volume.attenuationDistance > 0 &&
-        Number.isFinite(volume.attenuationDistance)
+        volume.attenuationDistance < Infinity
       ) {
         const ac = Array.isArray(volume.attenuationColor)
           ? (volume.attenuationColor as number[])
@@ -2294,5 +2298,5 @@ function minFilterMode(
 }
 
 function clamp01(value: number): number {
-  return Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
+  return Math.min(1, Math.max(0, value));
 }

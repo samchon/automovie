@@ -38,7 +38,7 @@ export function inspectShapeRig(
   /** Whether a place has no direction or leaves the range of binary32. */
   function unusable({ position: p, rotation: q }: IAutoMovieRigidTransform): boolean {
     return levelGltfTransform({ translation: p, rotation: q, scale: { x: 1, y: 1, z: 1 } }) === null ||
-      ![p.x, p.y, p.z, q.x, q.y, q.z, q.w].every((value) => Math.abs(Math.fround(value)) < Infinity);
+      [p.x, p.y, p.z, q.x, q.y, q.z, q.w].some((value) => Math.abs(Math.fround(value)) === Infinity);
   }
 
   function invalid(link: string, reason: string): void {

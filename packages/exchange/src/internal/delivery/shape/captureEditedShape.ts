@@ -289,6 +289,6 @@ export function captureEditedShape(
 /** Index of the first component that binary32 cannot hold as a number, or -1. */
 function unfit(values: Float64Array | Float32Array): number {
   for (let i: number = 0; i < values.length; ++i)
-    if (!(Math.abs(Math.fround(values[i]!)) < Infinity)) return i;
+    if (Math.abs(Math.fround(values[i]!)) === Infinity) return i;
   return -1;
 }

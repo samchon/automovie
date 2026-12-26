@@ -21,8 +21,8 @@ import { readBvhRows } from "./readBvhRows";
 
 /**
  * Fallback interval in seconds (30 Hz, the Biovision BVH standard sample rate)
- * used only when a file states a non-positive, non-finite, or overflowing
- * `Frame Time`, always accompanied by a `Frame Time` finding.
+ * used only when a file states a `Frame Time` that is not positive or overflows its
+ * clock, always accompanied by a `Frame Time` finding.
  */
 const FRAME_TIME: number = 1 / 30;
 
@@ -43,10 +43,8 @@ export function readBvhMotion(
 ): IAutoMovieMotionImport {
   const { metersPerUnit, maxValues, basis }: IAutoMovieMotionImport.IBvh = options;
   positiveInteger(maxValues, "BVH maxValues");
-  const validScale: boolean =
-    Number.isFinite(metersPerUnit) && metersPerUnit > 0;
-  if (!validScale)
-    throw new Error("BVH metersPerUnit must be finite and positive.");
+  if (metersPerUnit <= 0)
+    throw new Error("BVH metersPerUnit must be positive.");
   const findings: IAutoMovieMotionImport.IFinding[] = [];
   const turns: boolean =
     basis !== undefined &&
@@ -98,7 +96,7 @@ export function readBvhMotion(
       findings,
       (): number => {
         const declared: number = input.number();
-        if (!(Number.isFinite(declared) && declared > 0))
+        if (declared <= 0)
           throw new ImportFault("Frame Time", `${declared} gives no clock.`);
         return declared;
       },

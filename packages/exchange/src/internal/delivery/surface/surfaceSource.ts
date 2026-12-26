@@ -41,9 +41,10 @@ export function surfaceSource(
   const surfaces: AutoMovieExport.ISurface[] = [];
   for (const surface of props.surfaces) {
     const { interval } = surface;
+    // The length of a distant interval can overflow.
     if (
-      !(interval.start <= interval.end &&
-      interval.end - interval.start < Infinity)
+      interval.start > interval.end ||
+      interval.end - interval.start === Infinity
     ) {
       faults.push(
         exportError(
@@ -162,7 +163,7 @@ export function surfaceSource(
       const { interval } = surface;
       const opening: number = interval.start - origin;
       const closing: number = interval.end - origin;
-      if (!(first >= opening && last <= closing))
+      if (first < opening || last > closing)
         tell(exportError("interval", "evaluation", surface.id,
           `Seconds from ${interval.start} to ${interval.end} of the recorded surface.`,
           "The surface is read outside its recorded interval. It keeps its nearest recorded shape there.",

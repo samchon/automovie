@@ -494,14 +494,18 @@ function heightOf(pitch: IXmlElement): number | null {
   const step: number | undefined = Object.hasOwn(STEPS, stepName)
     ? STEPS[stepName]
     : undefined;
-  const octave: number = Number(xmlText(pitch, "octave") ?? "none");
-  const height: number =
-    12 * (octave + 1) + (step ?? 0) + Number(xmlText(pitch, "alter") ?? "0");
-  const known: boolean =
-    step !== undefined &&
-      Number.isInteger(octave) &&
-      Math.abs(height) < Infinity;
-  return known ? height : null;
+  const octave: number | null = finiteNumber(xmlText(pitch, "octave") ?? "");
+  const alter: number | null = finiteNumber(xmlText(pitch, "alter") ?? "0");
+  if (
+    step === undefined ||
+    octave === null ||
+    alter === null ||
+    !Number.isInteger(octave)
+  )
+    return null;
+  const height: number = 12 * (octave + 1) + step + alter;
+  // The height of a huge octave can overflow.
+  return Math.abs(height) === Infinity ? null : height;
 }
 
 /** One written mark with everything inside it. */
@@ -516,6 +520,6 @@ function markOf(element: IXmlElement): IAutoMovieScore.IMark {
 
 /** A `divisions` value, or null unless it is a positive whole number. */
 function divisionsOf(element: IXmlElement): number | null {
-  const value: number = Number(element.text.trim());
-  return Number.isInteger(value) && value >= 1 ? value : null;
+  const value: number | null = finiteNumber(element.text);
+  return value !== null && Number.isInteger(value) && value >= 1 ? value : null;
 }

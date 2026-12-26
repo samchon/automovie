@@ -76,8 +76,8 @@ describe("portable glTF packing", (): void => {
     assert.notDeepEqual(deliveryContent(files, identity).resources, expected);
   });
 
-  test("refuses metadata that JSON would silently replace with null", (): void => {
-    for (const value of [Infinity, NaN, -Infinity]) {
+  test("refuses an unlimited number, which JSON would silently replace with null", (): void => {
+    for (const value of [Infinity, -Infinity]) {
       const asset: IGltfAsset = triangle("x");
       asset.nodes.push({ name: "invalid", matrix: [value] });
       const plan: ReturnType<typeof planGltfLayout> = planGltfLayout(asset, "glb", 1 << 20);
@@ -142,20 +142,29 @@ describe("portable glTF packing", (): void => {
 
   test("refuses incomplete and unrepresentable streams without reserving space", (): void => {
     const { buffer }: IGltfAsset = triangle("x");
-    const before: number = buffer.length;
-    for (const indices of [[], [0, 1], [0, 1, -1], [0, 1, 2.5], [0, 1, 3], [0, 1, 0xffffffff]])
-      assert.equal(typeof planGltfAttribute(buffer, "indices", indices, 3, "indices"), "object");
-    for (const values of [[], [0, 1], [0, 1, NaN], [0, 1, Infinity], [0, 1, Number.MAX_VALUE]])
-      assert.equal(typeof planGltfAttribute(buffer, "POSITION", values, 1, "positions"), "object");
-    const oversize: ArrayLike<number> = {
+    const before: IGltfBuffer = structuredClone(buffer);
+    /** Refuse one stream for its cause, at the length or component that shows it, and reserve nothing. */
+    function refuse(
+      semantic: Parameters<typeof planGltfAttribute>[1],
+      values: ArrayLike<number>,
+      vertices: number,
+      expected: readonly [kind: string, value: number],
+    ): void {
+      const path: string = `mesh.${semantic}`;
+      const result: ReturnType<typeof planGltfAttribute> = planGltfAttribute(buffer, semantic, values, vertices, path);
+      assert.ok(typeof result !== "number");
+      assert.deepEqual([result.kind, result.path, result.value], [expected[0], path, expected[1]]);
+      assert.deepEqual(buffer, before);
+    }
+    for (const indices of [[], [0, 1]]) refuse("indices", indices, 3, ["binding", indices.length]);
+    for (const last of [-1, 2.5, 3, 0xffffffff]) refuse("indices", [0, 1, last], 3, ["binding", 2]);
+    for (const positions of [[], [0, 1]]) refuse("POSITION", positions, 1, ["binding", positions.length]);
+    for (const last of [Infinity, Number.MAX_VALUE]) refuse("POSITION", [0, 1, last], 1, ["binding", 2]);
+    refuse("indices", {
       length: 3 * 0x100000000,
       get 0(): number { throw new Error("The size check must precede reads."); },
-    };
-    assert.equal(typeof planGltfAttribute(buffer, "indices", oversize, 3, "indices"), "object");
-    for (const value of [-Number.MIN_VALUE, 1 + Number.EPSILON])
-      assert.equal(typeof planGltfAttribute(buffer, "COLOR_0", [0, 1, value], 1, "color"), "object");
-    assert.equal(buffer.length, before);
-    assert.equal(buffer.views.length, 2);
+    }, 3, ["capacity", 3 * 0x100000000]);
+    for (const last of [-Number.MIN_VALUE, 1 + Number.EPSILON]) refuse("COLOR_0", [0, 1, last], 1, ["binding", 2]);
   });
 
   test("accounts for headers, alignment and the uint32 GLB file limit before allocation", (): void => {

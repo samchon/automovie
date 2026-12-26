@@ -95,7 +95,8 @@ describe("readGltfNodes", (): void => {
       [{ matrix: MOVED, scale: [2, 2, 2] }, [5, 6, 7], [1, 1, 1], "nodes[0]"],
       [{ matrix: [1], scale: [2, 2, 2] }, [0, 0, 0], [2, 2, 2], "nodes[0].matrix"],
       [{ translation: [0, 0], scale: [2, 2, 2] }, [0, 0, 0], [2, 2, 2], "nodes[0].translation"],
-      [{ translation: [Infinity, 0, 0] }, [0, 0, 0], [1, 1, 1], "nodes[0].translation"],
+      // The text is a number of JSON, and no double holds it.
+      [{ translation: JSON.parse("[1e999, 0, 0]") }, [0, 0, 0], [1, 1, 1], "nodes[0].translation"],
       [{ name: 4, translation: [5, 6, 7] }, [5, 6, 7], [1, 1, 1], "nodes[0].name"],
     ] as const) {
       const { nodes, findings }: IRead = read([node]);

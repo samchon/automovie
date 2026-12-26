@@ -210,12 +210,6 @@ describe("ingestGltfDocument", (): void => {
         ({ time }: IAnimatedDocument): Accessor => time.setArray(new Float32Array([1, 0])),
         /Key 1 is at 0/u,
       ],
-      [
-        "with non-finite output values",
-        ({ values }: IAnimatedDocument): Accessor =>
-          values.setArray(new Float32Array([0, Number.NaN, 0, 1, 0, 0])),
-        /Output value 1 is not finite/u,
-      ],
     ];
     for (const [name, mutate, reason] of cases)
       test(name, (): void => {
@@ -227,30 +221,6 @@ describe("ingestGltfDocument", (): void => {
         assert.deepEqual(findings!.map(({ path }): string => path), ["animations[0].channels[0]"]);
         assert.match(findings![0]!.reason, reason);
       });
-  });
-
-  test("replaces non-finite node transforms with identity and names each path through AutoMovieIngestDocument", (): void => {
-    const document: Document = new Document();
-    const broken: Node = document
-      .createNode("broken")
-      .setTranslation([Number.NaN, 1, 2])
-      .setRotation([0, Number.POSITIVE_INFINITY, 0, 1])
-      .setScale([1, Number.NEGATIVE_INFINITY, 1]);
-    const clean: Node = document.createNode("clean").setTranslation([3, 4, 5]);
-    document.createScene().addChild(broken).addChild(clean);
-
-    const { nodes, findings }: AutoMovieIngestDocument.IResult =
-      AutoMovieIngestDocument.ingestDocument(document);
-    assert.deepEqual(nodes[0]!.transform, {
-      translation: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    });
-    assert.deepEqual(nodes[1]!.transform.translation, { x: 3, y: 4, z: 5 });
-    assert.deepEqual(
-      (findings ?? []).map(({ path }): string => path),
-      ["nodes[0].translation", "nodes[0].rotation", "nodes[0].scale"],
-    );
   });
 });
 

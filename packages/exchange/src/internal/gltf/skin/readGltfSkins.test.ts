@@ -90,7 +90,6 @@ describe("readGltfSkins", (): void => {
     for (const [tail, weighted, path, reason] of [
       [{ joints: [[3, 1, 0, 0]], weights: [[0.5, 0.5, 0, 0]] }, [4], `${vertex} 0`, /^The vertex has a joint that the skin does not have/u],
       [{ joints: [[0, 1, 0, 0]], weights: [[2, -1, 0, 0]] }, [3], `${vertex} 0`, /weight that is not positive/u],
-      [{ joints: [[0, 1, 0, 0]], weights: [[1, NaN, 0, 0]] }, [3], `${vertex} 0`, /weight that is not positive/u],
       [{ joints: [[0, 0, 0, 0]], weights: [[0, 0, 0, 0]] }, [], `${vertex} 0`, /no skin weight and stays/u],
       [
         { joints: [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], weights: [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]] },

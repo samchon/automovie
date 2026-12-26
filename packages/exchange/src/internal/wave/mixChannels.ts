@@ -7,14 +7,11 @@ export function mixChannels(
     const output: Float32Array = new Float32Array(channels[0]!.length);
     for (let frame: number = 0; frame < output.length; ++frame) {
       let sum: number = 0;
-      for (let channel: number = 0; channel < row.length; ++channel) {
-        const weight: number = row[channel]!;
-        const sample: number = channels[channel]![frame]!;
-        if (Number.isFinite(weight) && Number.isFinite(sample))
-          sum += weight * sample;
-      }
+      for (let channel: number = 0; channel < row.length; ++channel)
+        sum += row[channel]! * channels[channel]![frame]!;
       const stored: number = Math.fround(sum);
-      output[frame] = Number.isFinite(stored) ? stored : 0;
+      // A large weight can overflow the 32-bit sample.
+      output[frame] = Math.abs(stored) < Infinity ? stored : 0;
     }
     return output;
   });
