@@ -61,9 +61,9 @@ export namespace runHelpers {
       const { x, z, turn } = placeOf(index);
       return { frame: onPart(person), in: wayFrom(held(onPart(person), stood), { x, z }), place: { x: 0, y: limbs.leg(y), z: 0 }, facing: turn, spread: spreads.going };
     };
-    /** Turn of the hips as a foot leaves; its place is left open to the way between the feet. */
+    /** Keep the starting upright through a flight while the hips turn and travel freely. */
     const hipsTurn = (index: number, left: number): IAutoMovieMotionPlacing => ({
-      frame: onPart(person), in: held(onPart(person), stood), facing: placeOf(index).turn + left, spread: spreads.going,
+      frame: onPart(person), in: held(onPart(person), stood), facing: placeOf(index).turn + left, leans: 0, tips: 0, spread: spreads.going,
     });
     const startRoot: IAutoMovieFrameReference = held(onPart(person), stood);
     const firstStep = placeOf(1);
@@ -99,6 +99,28 @@ export namespace runHelpers {
       const { x, z } = placeOf(index);
       return { frame: sole, in: wayFrom(facing(held(sole, stood)), { x, z }), place: limbs.legs({ x: 0, y: lifts, z: -0.16 }), spread: spreads.swinging };
     };
+    /** The advancing foot is already clear as the other foot pushes off. */
+    const lifted = (index: number): IAutoMovieMotionPlacing => {
+      const sole = onPart(person, `${footed(index)}Sole`);
+      return { frame: facing(sole), in: facing(held(sole, stood)), place: { y: limbs.leg(lifts) }, leans: 0, spread: spreads.swinging };
+    };
+    /** On landing, the trailing foot is still aloft between the two footfalls. */
+    const trails = (index: number): IAutoMovieMotionPlacing => {
+      const sole = onPart(person, `${footed(index - 1)}Sole`);
+      const origin = facing(held(sole, stood));
+      return {
+        frame: sole,
+        in: {
+          type: "between",
+          members: [index - 1, index].map((step) => {
+            const { x, z } = placeOf(step);
+            return { frame: wayFrom(origin, { x, z }), weight: 1 };
+          }),
+        },
+        place: limbs.legs({ x: 0, y: lifts, z: 0 }),
+        spread: spreads.swinging,
+      };
+    };
     const on = (index: number, side: AutoMovieBodySide, from: string, to: string | null, middle: string | null): readonly AutoMovieMotionPassage.ICourse.IContact[] => {
       const { x, z, turn } = placeOf(index);
       return FOOT_PARTS.filter((part) => heels || part !== "Heel").map((part) =>
@@ -114,7 +136,12 @@ export namespace runHelpers {
           const sign: number = outOf(footed(index));
           const armBendsAt = armsAt(index);
           return [
-            beat(`leaves${index}`, index === 1 ? stands : stands / 2, { root: hipsTurn(index - 1, sign * pelvis), named: chest(index - 1, sign * shoulders, shoulders !== 0), ...(armBendsAt.length === 0 ? {} : { bends: armBendsAt }) }), beat(`land${index}`, flies),
+            beat(`leaves${index}`, index === 1 ? stands : stands / 2, {
+              root: hipsTurn(index - 1, sign * pelvis),
+              named: [...chest(index - 1, sign * shoulders, shoulders !== 0), lifted(index)],
+              ...(armBendsAt.length === 0 ? {} : { bends: armBendsAt }),
+            }),
+            beat(`land${index}`, flies, { root: hipsTurn(index, sign * pelvis), named: [trails(index)] }),
             ...(index === each.length ? [] : [beat(`mid${index}`, steps[index]!.stands / 2, { root: hipsOver(index, -0.06), named: [passes(index)] })]),
           ];
         }),

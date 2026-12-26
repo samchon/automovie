@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import { runHelpers } from "../../../internal/locomotion/runHelpers";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -20,10 +21,10 @@ const STEPS: readonly [AutoMovieMotionRun.IStep, ...AutoMovieMotionRun.IStep[]] 
 ];
 
 describe("Running and running to a stop through the SDK", (): void => {
-  test("run covers first, leans, lifts, swings, trunk, heels, beat order, and continuity", (): void => {
+  test.each([false, true])("run covers first, leans, lifts, swings, trunk, heels, beat order, and continuity (ground %s)", (ground): void => {
     const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
     const played = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: ground ? [GROUND, body] : [body], declarations: [declaration],
       statements: [AutoMovieMotionRun.run({
         id: "runs", from: STAGE_START, body: "a", by: "leg", steps: STEPS,
         first: "left", leans: 0.35, lifts: 0.14, swings: ["right"], trunk: AutoMovieMotionRun.TRUNK, heels: false,
@@ -40,16 +41,24 @@ describe("Running and running to a stop through the SDK", (): void => {
     // Airborne mid-flight clears ground.
     const air2: number = (played.second("runs/leaves2") + played.second("runs/land2")) / 2;
     assert.ok(played.frame("a", "leftSole", air2).position.y > 0.03 && played.frame("a", "rightSole", air2).position.y > 0.03, "both feet airborne during flight");
+    for (const side of ["left", "right"] as const)
+      assert.ok(played.frame("a", `${side}ToePads`, air2).position.y > 0, `${side} toes clear the ground`);
+    for (const [step, side] of [[1, "right"], [2, "left"], [3, "right"]] as const) {
+      const off = played.second(`runs/leaves${step}`);
+      assertNear(played.frame("a", `${side}ToePads`, off, "left").position.y, 0, `${side} pushes off at step ${step}`);
+    }
+    const final = played.second("runs/land3");
+    assertNear(played.frame("a", "leftToePads", final).position.y, 0, "the last landing bears the runner");
     // Continuity at landing join.
     const l = played.frame("a", null, land1, "left").position;
     const r = played.frame("a", null, land1).position;
     assertNear(distanceOf(l, r), 0, "hip continuity at landing join", 0.005);
   });
 
-  test("runAndStop covers deceleration stop, continuity from last landing, and quiet standing", (): void => {
+  test.each([false, true])("runAndStop covers deceleration stop, continuity from last landing, and quiet standing (ground %s)", (ground): void => {
     const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
     const played = playActs({
-      bodies: [body], declarations: [declaration],
+      bodies: ground ? [GROUND, body] : [body], declarations: [declaration],
       statements: [AutoMovieMotionRun.runAndStop({
         id: "halts", from: STAGE_START, body: "a", by: "leg", steps: STEPS,
         first: "right", leans: 0.35, lifts: 0.12, heels: true,

@@ -232,10 +232,10 @@ export function wishMass(
           () => !covered.some((axis) => Math.abs(AutoMovieGeometryVector3.dot(axis, up)) > DEPENDENT),
         );
         if (axes.length === 0) continue;
-        const caught: boolean = landing && targets.some((one) =>
-          one.second === second && one.laid.some((part) => part.body === body),
+        const posed: boolean = targets.some((one) =>
+          one.second === second && one.laid.some((part) => part.body === body && part.root),
         );
-        const placed = overSupport(phase, second, landing ? "right" : "left", axes, base.value.centre, caught);
+        const placed = overSupport(phase, second, landing ? "right" : "left", axes, base.value.centre, posed);
         if (!placed.success) return placed;
         if (placed.value.length > 0)
           wishes.push({ second, along: placed.value, statement: -1, rank: null, weight: 1 });
@@ -260,7 +260,7 @@ export function wishMass(
     side: AutoMovieCompilerSide,
     axes: readonly IAutoMovieVector3[],
     centre: IAutoMovieVector3,
-    caught: boolean,
+    posed: boolean,
   ): IAutoMovieStagingResult<IWish["along"]> {
     const contacts = phase.contacts.flatMap(({ at: { relation } }) => {
       const support = supportAnchor(staging, body, relation);
@@ -268,20 +268,25 @@ export function wishMass(
     });
     if (contacts.length === 0) return { success: true, value: [] };
     const sites = contacts.map((one) => one.own);
-    const anchors = frameMotion(timed, pieces, contacts.map((one) => one.anchor), second, side);
+    const frames = contacts.map((one) => one.anchor);
+    const anchors = frameMotion(timed, pieces, posed ? [...frames, ...sites] : frames, second, side);
     if (!anchors.success) return anchors;
-    // At a catch use the joints as laid, including the ones that the pose
-    // did not ask to move. Before they are laid only the start is known.
-    const placed = frameMotion(timed, pieces, sites, caught ? second : start, "right");
-    if (!placed.success) return placed;
-    if (caught) {
-      const mass = massOver(timed, pieces, [body])(second, "right");
+    // A laid root carries the actual joints, including those that its target
+    // did not ask to move. Before it is laid only the start is known.
+    let own: readonly IMoving[];
+    if (posed) {
+      own = anchors.value.slice(frames.length);
+      const mass = massOver(timed, pieces, [body])(second, side);
       if (!mass.success) return mass;
       centre = mass.value.centre;
+    } else {
+      const placed = frameMotion(timed, pieces, sites, start, "right");
+      if (!placed.success) return placed;
+      own = placed.value;
     }
     const amounts = axes.map(() => ({ sum: 0, count: 0 }));
     for (const [index, support] of contacts.entries()) {
-      const site = placed.value[index]!;
+      const site = own[index]!;
       const anchor = support.read(site, anchors.value[index]!);
       const shift = AutoMovieGeometryVector3.subtract(anchor.position, site.at.position);
       for (const [i, direction] of axes.entries()) {
