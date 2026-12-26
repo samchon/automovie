@@ -46,6 +46,7 @@ export function partHumanToes(
   const soft: number = SOFT * (detail / HUMAN_DIGIT_DETAIL);
   return toes.map((toe, i) => {
     const beside: readonly IHumanLimbTube[] = [toes[i - 1], toes[i + 1]].filter((other) => other !== undefined);
+    if (beside.length === 0) return toe;
     return { ...toe, at: (place, direction) => {
       const point: AutoMovieVector3Tuple = toe.at(place, direction);
       const bone: AutoMovieVector3Tuple = toe.frame(place).origin;
@@ -59,10 +60,14 @@ export function partHumanToes(
         // Each toe reaches as far towards the other bone as that bone does not stand out of it.
         const [own, its]: [number, number] = [apart - toe.over(next, place), apart - other.over(bone, level)];
         const out: number = V.dot(across, V.sub(point, bone));
-        const share: number = Math.min(1, Math.max(0, ((place + level) / 2 - WEB.from) / (WEB.to - WEB.from))) ** 2;
-        const back: number = share * soften(out - (own - its + apart - gap) / 2, soft);
-        const web: number = (1 - share) * soften(apart - own - its + gap, soft) / 2
-          * AutoMovieGeometryMath.exp(-(((own - out) / (ROUND * own)) ** 2));
+        const along: number = Math.min(1, Math.max(0, ((place + level) / 2 - WEB.from) / (WEB.to - WEB.from)));
+        const share: number = along * along;
+        const back: number = share === 0 ? 0 : share * soften(out - (own - its + apart - gap) / 2, soft);
+        let web: number = 0;
+        if (share < 1) {
+          const offset: number = (own - out) / (ROUND * own);
+          web = (1 - share) * soften(apart - own - its + gap, soft) / 2 * AutoMovieGeometryMath.exp(-(offset * offset));
+        }
         return V.add(moved, V.scale(across, web - back));
       }, point);
     } };

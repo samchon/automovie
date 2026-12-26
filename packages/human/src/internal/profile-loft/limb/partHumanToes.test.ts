@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -19,13 +19,13 @@ function toeAt(left: number, root: number): IHumanLimbTube {
   return {
     reach: { from: 0, root: 0, to: 3, depth: 0 }, girdle: RADIUS,
     frame: (place) => ({ origin: [left, 0, root + LENGTH * place], side: [1, 0, 0], front: [0, 1, 0], along: [0, 0, 1] }),
-    bearing: ([x, y]) => ({ direction: Math.atan2(y, x - left) * 180 / Math.PI, out: V.unit([x - left, y, 0]) ?? [1, 0, 0] }),
+    bearing: ([x, y]) => ({ direction: AutoMovieGeometryMath.atan2(y, x - left) * 180 / Math.PI, out: V.unit([x - left, y, 0]) ?? [1, 0, 0] }),
     at: (place, direction) => {
       const turn: number = direction * Math.PI / 180;
-      return [left + RADIUS * Math.cos(turn), RADIUS * Math.sin(turn), root + LENGTH * place];
+      return [left + RADIUS * AutoMovieGeometryMath.cos(turn), RADIUS * AutoMovieGeometryMath.sin(turn), root + LENGTH * place];
     },
     placeOf: ([, , z]) => (z - root) / LENGTH,
-    over: ([x, y]) => Math.hypot(x - left, y) - RADIUS,
+    over: ([x, y]) => AutoMovieGeometryMath.hypot(x - left, y) - RADIUS,
   };
 }
 
@@ -77,5 +77,7 @@ test("the back and the sole of a toe keep their skin", (): void => {
 test("a toe alone keeps its skin", (): void => {
   const plain: IHumanLimbTube = toeAt(0, 0);
   const point: AutoMovieVector3Tuple = plain.at(WEB, 30);
-  assert.deepEqual(partHumanToes([plain])[0]!.at(WEB, 30), point);
+  const [single]: IHumanLimbTube[] = partHumanToes([plain]);
+  assert.equal(single, plain);
+  assert.deepEqual(single!.at(WEB, 30), point);
 });

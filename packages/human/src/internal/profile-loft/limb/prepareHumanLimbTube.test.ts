@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -16,6 +16,7 @@ import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { HumanLimbTape } from "./HumanLimbTape";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { tapeHumanSkin } from "./tapeHumanSkin";
@@ -43,7 +44,7 @@ function radiusOf(tube: IHumanLimbTube, place: number, [side, front]: readonly [
   const frame: ReturnType<IHumanLimbTube["frame"]> = tube.frame(place);
   return (direction) => {
     const off: AutoMovieVector3Tuple = V.sub(tube.at(place, direction), frame.origin);
-    return Math.hypot(V.dot(off, frame.side) - side, V.dot(off, frame.front) - front);
+    return AutoMovieGeometryMath.hypot(V.dot(off, frame.side) - side, V.dot(off, frame.front) - front);
   };
 }
 
@@ -207,4 +208,54 @@ describe.each(Object.entries(LIMBS))("the %s", (_, [form, joints]): void => {
     }
     assert.equal(tube.placeOf(V.add(joints[0]!, V.scale(V.sub(joints[0]!, joints[1]!), 5))), null);
   });
+});
+
+test("changing the heel path keeps one fit and reads the new section planes", (): void => {
+  let reads: number = 0;
+  const body = humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS);
+  const foot = {
+    ...body,
+    get heelBreadth(): number {
+      ++reads;
+      return body.heelBreadth;
+    },
+  };
+  const up: AutoMovieVector3Tuple = [0, 1, 0];
+  const across: AutoMovieVector3Tuple = [50, 0, 6];
+  const ball: AutoMovieVector3Tuple = [0, 18, 155];
+  const fit: ReturnType<typeof prepareHumanLimbFit> = prepareHumanLimbFit(HUMAN_FOOT_FORM, foot);
+  const before: number = reads;
+  assert.ok(before > 0);
+  const first: IHumanLimbTube = fit([[0, 8, 0], ball], up, across);
+  const raised: AutoMovieVector3Tuple[] = [[0, 24, 0], ball];
+  const other: IHumanLimbTube = fit(raised, up, across);
+  const isolated: IHumanLimbTube = prepareHumanLimbTube(HUMAN_FOOT_FORM, raised, up, body, undefined, across);
+  assert.notDeepEqual(other.at(0, 90), first.at(0, 90));
+  for (const place of [0.85, 0, 0.25, 0.85]) {
+    const point: AutoMovieVector3Tuple = isolated.at(place, 270);
+    assert.deepEqual(other.at(place, 270), point);
+    assert.equal(other.placeOf(point), isolated.placeOf(point));
+  }
+  assert.equal(reads, before);
+});
+
+test("a far point needs no new section after both end planes are known", (): void => {
+  let reads: number = 0;
+  const [form, joints] = LIMBS.leg!;
+  const counted: AutoMovieVector3Tuple[] = joints.map((joint) => new Proxy(joint, {
+    get(target, key, receiver) {
+      if (key === "0" || key === "1" || key === "2") ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  }));
+  const tube: IHumanLimbTube = prepareHumanLimbTube(form, counted, [0, 0, 1], PEOPLE["average man"]!);
+  reads = 0;
+  assert.equal(tube.placeOf([0, 2000, 0]), null);
+  assert.ok(reads > 0);
+  reads = 0;
+  assert.equal(tube.placeOf([0, -1000, 0]), null);
+  assert.equal(reads, 0);
+  const middle: AutoMovieVector3Tuple = V.scale(V.add(joints[0]!, joints[1]!), 0.5);
+  near(tube.placeOf(middle)!, 0.5, 1e-7, "the first bone's midpoint");
+  assert.ok(reads > 0);
 });

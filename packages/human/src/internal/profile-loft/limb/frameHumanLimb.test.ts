@@ -37,3 +37,30 @@ test("the middle runs through the middle of each bone and along it", (): void =>
 test("joints that coincide are refused", (): void => {
   assert.throws(() => frameHumanLimb([[0, 0, 0], [0, 0, 0]], [0, 0, 1]), RangeError);
 });
+
+test("a section search uses the same plane as the drawing at bends, on bones and beyond the ends", (): void => {
+  const path: ReturnType<typeof frameHumanLimb> = frameHumanLimb(JOINTS, [0, 0, 1]);
+  const point: AutoMovieVector3Tuple = [7, -326, 2];
+  for (const place of [3.2, -0.2, 1.5, 0.5, 1.2, 2, 1.2]) {
+    const { along, origin } = path(place);
+    assert.equal(path.ahead(point, place), V.dot(along, V.sub(point, origin)));
+  }
+});
+
+test("a bend reads the three joint positions once without drawing the straight segment underneath", (): void => {
+  let reads: number = 0;
+  const counted: AutoMovieVector3Tuple[] = JOINTS.map((point) => new Proxy(point, {
+    get(target, key, receiver) {
+      if (key === "0" || key === "1" || key === "2") ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  }));
+  const drawn: ReturnType<typeof frameHumanLimb> = frameHumanLimb(counted, [0, 0, 1]);
+  const point: AutoMovieVector3Tuple = [5, -280, 4];
+  for (const [place, joints] of [[1.25, 3], [2.8, 2]] as const) {
+    const { origin, along } = frame(place);
+    reads = 0;
+    assert.equal(drawn.ahead(point, place), V.dot(along, V.sub(point, origin)));
+    assert.equal(reads, 3 * joints);
+  }
+});
