@@ -43,13 +43,11 @@ describe("The rates that an impact gives to joints", (): void => {
     // The upper one rested at 0 and turns on by 8 degrees each second.
     for (const [second, value, rate] of [[1, 0, 0], [HIT, 0, 8], [2, 4, 8], [3, 12, 8]] as const)
       reads(high, second, value, rate, "high");
-  });
-
-  test("change nothing where they are those of the movement", (): void => {
-    const [low, high] = strike(HIT, new Map([[0, 10], [1, 0]]));
+    // An impact that gives them the rates of the movement leaves both as they are.
+    const [same, still] = strike(HIT, new Map([[0, 10], [1, 0]]));
     for (const [second, value, rate] of [[1, 10, 10], [HIT, 15, 10], [2, 20, 10], [2.5, 23.75, 5], [3, 25, 0]] as const) {
-      reads(low, second, value, rate, "low");
-      reads(high, second, 0, 0, "high");
+      reads(same, second, value, rate, "low");
+      reads(still, second, 0, 0, "high");
     }
   });
 });

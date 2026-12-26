@@ -35,6 +35,12 @@ describe("A touch of two solid links that lasts", (): void => {
       assert.deepEqual([goal.from, goal.to].map((moment) => laid.staging.moments[moment]!.second), [1, 2]);
       assert.equal(goal.rank, AutoMovieKinematicsStagingReading.defaultRank({ of: "clearance" }));
     }
+    // Where both part at once, or where nothing can give way, there is only the push.
+    for (const found of [{ outside: "a", until: 1 + TRIAL_SETTING.tolerance.time / 2 }, { until: null }] as const) {
+      const { timed, laid } = append({}, found);
+      assert.equal(laid.staging, timed.staging);
+      assert.deepEqual(laid.touches.map(({ relation, outside }) => [relation, outside]), [[-1, undefined]]);
+    }
   });
 
   test("moves the joints of the side that the law lets move, and never a root", (): void => {
@@ -46,14 +52,6 @@ describe("A touch of two solid links that lasts", (): void => {
       assert.ok(goal.statement.type === "goal");
       assert.equal(goal.statement.by?.length, moves === undefined ? undefined : by.length);
       assert.deepEqual(goal.statement.roots, []);
-    }
-  });
-
-  test("lays nothing where both part at once or nothing can give way", (): void => {
-    for (const found of [{ outside: "a", until: 1 + TRIAL_SETTING.tolerance.time / 2 }, { until: null }] as const) {
-      const { timed, laid } = append({}, found);
-      assert.equal(laid.staging, timed.staging);
-      assert.deepEqual(laid.touches.map(({ relation, outside }) => [relation, outside]), [[-1, undefined]]);
     }
   });
 
