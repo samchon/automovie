@@ -10,7 +10,6 @@ import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
-import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
@@ -164,7 +163,7 @@ function led(armed: boolean): IStagedCase {
       standsUntil("a", at("leads/closed")), standsUntil("b", at("leads/closed")),
       ...(armed ? [knifeIn("a")] : []),
       AutoMovieMotionGrappling.hold({ id: "leads", location: here(), from: BEGIN, holds: [on("leftPalm", "leftShoulderTop")], arrives: 0.5, loads: 0.1, lasts: at("b walks/end"), stance: UNSTATED, returns: [] }),
-      ...["a", "b"].map((person) => AutoMovieMotionPassage.steps({ ...gaitOf({ ...gait, person, begins: `${person} walks/begin`, stops: `${person} walks/end` }), id: `${person} walks`, location: here(), from: at("leads/closed") })),
+      ...["a", "b"].map((person) => gaitOf.walks({ ...gait, person, id: `${person} walks`, location: here(), from: at("leads/closed") })),
       ...(armed ? [AutoMovieMotionReach.bring({
         id: "points", location: here(), from: BEGIN, end: onPart("knife", "tip"), target: shifted(onPart("b", "rightShoulderTop"), { y: 0.1 }), arrives: at("leads/closed"), stays: at("leads/leaves"), stance: UNSTATED,
       })] : []),

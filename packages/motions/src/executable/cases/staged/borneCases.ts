@@ -16,7 +16,6 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMotionBend";
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
-import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
@@ -168,14 +167,14 @@ function seatedOnHands(): IStagedCase {
 
 /** The one behind walks back and draws the other one by the ribs. The heels stay on the ground and trail. */
 function dragged(): IStagedCase {
-  const gait = { step: 0.25, seconds: 0.45, steps: 6, way: -1, begins: "drags/begin", stops: "drags/end" } as const;
+  const gait = { step: 0.25, seconds: 0.45, steps: 6, way: -1 } as const;
   const hips = onPart("b");
   return companyCase("social-rescue-drag", {
     seconds: 0.3 + 0.7 + 0.2 + gaitOf.lasts(gait) + 0.4, persons: [{ id: "a", moves: true }, { id: "b", person: "f-small", at: { x: 0, y: 0, z: 0.35 }, moves: true }],
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at("holds/closed"))),
       AutoMovieMotionGrappling.hold({ id: "holds", location: here(), from: BEGIN, holds: [palm("left", "leftRibs"), palm("right", "rightRibs")], arrives: 0.7, loads: 0.2, lasts: at("drags/end", 0.3), stance: UNSTATED, returns: [] }),
-      AutoMovieMotionPassage.steps({ ...gaitOf(gait), id: "drags", location: here(), from: at("holds/closed") }),
+      gaitOf.walks({ ...gait, id: "drags", location: here(), from: at("holds/closed") }),
       // The hips hang low before the bearer, and the trunk leans on them.
       AutoMovieMotionReach.bring({ id: "leans", location: here(), from: at("holds/closed"), end: hips, target: shifted(onPart("a"), { y: -0.35, z: 0.42 }, turnedBy("x", -35)), hold: { turnX: LEVEL, turnY: LEVEL, turnZ: LEVEL }, arrives: 0.6, stays: null, stance: UNSTATED }),
       ...SIDES.map((side) => AutoMovieMotionContact.rest({
