@@ -100,6 +100,7 @@ export function reachMass(
             velocity: placed!.velocity.linear,
             rotation: null,
             angular: placed!.velocity.angular,
+            open: [],
             holds: () => true,
           }),
         };

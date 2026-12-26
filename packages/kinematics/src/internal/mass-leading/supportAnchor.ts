@@ -38,6 +38,8 @@ interface ISupport {
     readonly rotation: Quaternion | null;
     /** Degrees per second with which that attitude turns. */
     readonly angular: Vector;
+    /** Unit directions in the world along which the relation leaves the place free. */
+    readonly open: readonly Vector[];
     readonly holds: (direction: Vector) => boolean;
   };
 }
@@ -121,13 +123,15 @@ export function supportAnchor(
         const rotate = (vector: Vector): Vector =>
           AutoMovieGeometryQuaternion.rotateVector(frame.at.rotation, vector);
         const arm: Vector = rotate(shift);
+        const free: readonly Vector[] = open.map(rotate);
         return {
           position: V.add(bearer!.at.position, arm),
           velocity: speedOfPoint({ linear: bearer!.velocity.linear, angular: frame.velocity.angular }, arm),
           rotation: attitude && AutoMovieGeometryQuaternion.multiply(bearer!.at.rotation, attitude),
           angular: bearer!.velocity.angular,
+          open: free,
           // A projection onto a free axis leaves the requested direction open.
-          holds: (direction) => open.every((axis) => Math.abs(V.dot(direction, rotate(axis))) <= ACROSS),
+          holds: (direction) => free.every((axis) => Math.abs(V.dot(direction, axis)) <= ACROSS),
         };
       },
     },

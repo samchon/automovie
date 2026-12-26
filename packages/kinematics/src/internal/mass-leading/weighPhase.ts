@@ -23,6 +23,7 @@ import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
 import { forceOfBurden } from "./forceOfBurden";
 import { joinsBetween } from "./joinsBetween";
+import { leadsOfContacts } from "./leadsOfContacts";
 import { massOver } from "./massOver";
 import { prepareMassReaders } from "./prepareMassReaders";
 import { reachMass } from "./reachMass";
@@ -113,6 +114,10 @@ export function weighPhase(
   if (!reaches.success) return reaches;
   const rise: ReturnType<typeof riseMass> | null = group.isLed ? riseMass(timed, pieces, group, own, massOf) : null;
   if (rise && !rise.success) return rise;
+  const leads: ReturnType<typeof leadsOfContacts> = group.isLed
+    ? leadsOfContacts(timed, pieces, group, own, massOf)
+    : { success: true, value: [] };
+  if (!leads.success) return leads;
   const joins: ReturnType<typeof joinsBetween> =
     index === 0
       ? { success: true, value: [] }
@@ -147,6 +152,7 @@ export function weighPhase(
       inner: inner.value,
       ...(rise ? { rise: rise.value } : {}),
       ...(reaches.value.length === 0 ? {} : { reaches: reaches.value }),
+      ...(leads.value.length === 0 ? {} : { leads: leads.value }),
       ...(joins.value.length === 0 ? {} : { joins: joins.value }),
       ...(pushes.length === 0 ? {} : { pushes }),
     },

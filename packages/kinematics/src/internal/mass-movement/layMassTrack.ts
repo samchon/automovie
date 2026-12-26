@@ -11,6 +11,7 @@ import type {
 import type { IMassBurden } from "./IMassBurden";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLean } from "./IMassLean";
+import type { IMassLed } from "./IMassLed";
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassTrack } from "./IMassTrack";
@@ -79,6 +80,7 @@ const SWING: number = 8;
  * @param level The level way for the height, or `null` where the level way itself is asked for.
  * @param leans The ways on which the mass balances, by stretch.
  * @param burdens What other groups lay on this one, for a place of its centre.
+ * @param leads What contacts without a joint to the root settle, by stretch.
  */
 export function layMassTrack(
   course: IMassCourse,
@@ -87,6 +89,7 @@ export function layMassTrack(
   level: IMassTrack | null,
   leans: readonly (IMassLean | null)[],
   burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => readonly IMassBurden[],
+  leads: readonly (readonly IMassLed[])[],
 ): IMassTrack {
   const { stretches, start, wants, base, repeats } = course;
   const { frame, fall, near, close } = world;
@@ -162,7 +165,7 @@ export function layMassTrack(
       const next: number = key + 1;
       const aimed: Vector = aim(key, next);
       const low: Vector = lower(key, next, aimed);
-      comes[next] = next === count && end ? only(end.place) : settle(next, low);
+      comes[next] = next === count && end ? only(end.place) : keepLed(next, aimed, settle(next, low));
       unbound[next] = level !== null && !base && aimed.y <= caps[next]! && V.distance(comes[next]!, low) <= close;
       arrives[next] = next === count && end && !repeats ? only(end.rate) : null;
       enter(next);
@@ -303,6 +306,18 @@ export function layMassTrack(
     // On its way the mass may be beside its supports, so it is never held farther off than there.
     const borne: Vector = bound(key, pulled, true);
     return V.distance(way, pulled) < V.distance(borne, pulled) ? way : borne;
+  }
+
+  /**
+   * Leave a key that nobody wants anywhere where the contacts without a joint to the root have brought it. No
+   * other contact and no reach takes the root off them.
+   */
+  function keepLed(key: number, aimed: Vector, settled: Vector): Vector {
+    if (wanted[key]!.length > 0) return settled;
+    return leads[inside[key - 1]!]!.reduce((place, one) => {
+      if (level) return one.upright ? aimed : place;
+      return one.level.reduce((at, direction) => V.addScaled(at, direction, V.dot(direction, V.subtract(aimed, at))), place);
+    }, settled);
   }
 
   /**

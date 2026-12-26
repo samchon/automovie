@@ -127,6 +127,12 @@ export namespace AutoMovieKinematicsMassMovement {
     /** How far the chains to the contacts let the centre of mass go. Absent, nothing bounds it. */
     readonly reaches?: readonly IReach[];
 
+    /**
+     * Ways that contacts without a joint between themselves and the root give the centre of mass, the
+     * strongest last. A mass that is borne keeps to them between its wishes. Absent, none does.
+     */
+    readonly leads?: readonly ILead[];
+
     /** Masses that join or leave at the begin of the phase. Absent, none. */
     readonly joins?: readonly IJoin[];
 
@@ -147,6 +153,19 @@ export namespace AutoMovieKinematicsMassMovement {
      * with the mass, and only the height is bounded.
      */
     readonly fixed: boolean;
+  }
+
+  /** The way of the centre of mass with which one contact keeps its place, as the root turns over it. */
+  export interface ILead {
+    /** Metres in the world over the phase. */
+    readonly way: IAutoMovieStagedCurve;
+
+    /**
+     * Unit directions in the world along which the contact lets the body go, at right angles to each other.
+     *
+     * @maxItems 2
+     */
+    readonly open: readonly IAutoMovieVector3[];
   }
 
   /** A mass that is taken up or let go, with its motion at that second. */

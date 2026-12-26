@@ -8,13 +8,16 @@ import type { IMassBurden } from "./IMassBurden";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLaid } from "./IMassLaid";
 import type { IMassLean } from "./IMassLean";
+import type { IMassLed } from "./IMassLed";
 import type { IMassTrack } from "./IMassTrack";
 import type { IMassWorld } from "./IMassWorld";
+import { followMassLeads } from "./followMassLeads";
 import { layMassTrack } from "./layMassTrack";
 import { leanBase } from "./leanBase";
 import { leanMass } from "./leanMass";
 import { listCurveKnots } from "./listCurveKnots";
 import { prepareMassCarry } from "./prepareMassCarry";
+import { readMassLeads } from "./readMassLeads";
 import { sortSeconds } from "./sortSeconds";
 
 /**
@@ -30,9 +33,19 @@ export function layMassCourse(
   burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => readonly IMassBurden[],
 ): IMassLaid {
   const { stretches, base } = course;
+  const leads: readonly (readonly IMassLed[])[] = stretches.map((one) => (base ? [] : readMassLeads(one, world.frame)));
   const leans: readonly (IMassLean | null)[] = base
     ? leanBase(course, base, world, burdens)
-    : leanMass(course, world, burdens, rises() ? layBoth(stretches.map(() => null))[1] : null);
+    : leanMass(course, world, burdens, rises() ? layBoth(stretches.map(() => null))[1] : null).map((lean, index) => {
+        const own: readonly IMassLed[] = leads[index]!;
+        return lean && own.length > 0
+          ? {
+              ...lean,
+              read: (second: number, side: AutoMovieCompilerSide) =>
+                followMassLeads(own, lean.read(second, side), own.map(({ read }) => read(second, side)), null),
+            }
+          : lean;
+      });
   const [level, height]: readonly [IMassTrack, IMassTrack] = layBoth(leans);
   const from: number = stretches[0]!.begin;
   const to: number = stretches[stretches.length - 1]!.end;
@@ -42,10 +55,11 @@ export function layMassCourse(
     ...level.seconds,
     ...height.seconds,
     ...(base ? listCurveKnots(base) : []),
-    ...stretches.flatMap(({ begin, end, holders, source: { contacts, applied, inner, rise } }) =>
+    ...stretches.flatMap(({ begin, end, holders, source: { contacts, applied, inner, rise, leads: led } }) =>
       [
         inner,
         rise,
+        ...(led ?? []).map(({ way }) => way),
         ...contacts.flatMap(({ moves }) => [moves?.place, moves?.attitude]),
         ...applied.map(({ force }) => force),
       ]
@@ -71,8 +85,8 @@ export function layMassCourse(
     return stretches.some(({ law, source: { contacts } }) => law === "borne" && contacts.length > 0) && (
       start.rate.y !== 0 || (end?.place ?? start.place).y !== start.place.y || Boolean(repeats?.shift.y) ||
       wants.some(({ along }) => along.some(({ direction }) => direction.y !== 0)) ||
-      stretches.some(({ law, joins, pushes, source: { reaches, rise } }) =>
-        law === "free" || joins.length > 0 || pushes.length > 0 || Boolean(reaches?.length) || Boolean(rise))
+      stretches.some(({ law, joins, pushes, source: { reaches, rise } }, index) =>
+        law === "free" || leads[index]!.length > 0 || joins.length > 0 || pushes.length > 0 || Boolean(reaches?.length) || Boolean(rise))
     );
   }
 
@@ -80,20 +94,22 @@ export function layMassCourse(
     const first: IMassTrack = layMassTrack(
       course,
       world,
-      prepareMassCarry(course, world, null, leans, leaders),
+      prepareMassCarry(course, world, null, leans, leaders, leads),
       null,
       leans,
       burdens,
+      leads,
     );
     return [
       first,
       layMassTrack(
         course,
         world,
-        prepareMassCarry(course, world, first, leans, leaders),
+        prepareMassCarry(course, world, first, leans, leaders, leads),
         first,
         leans,
         burdens,
+        leads,
       ),
     ];
   }
