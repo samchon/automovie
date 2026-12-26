@@ -8,8 +8,19 @@ import { leastDistance } from "./leastDistance";
 import { loadStructuredRanks } from "./loadStructuredRanks";
 import { measurePressures } from "./measurePressures";
 import { partitionRankComponents } from "./partitionRankComponents";
+import { serveByLength } from "./serveByLength";
 import { serveRank } from "./serveRank";
 import { settleRows } from "./settleRows";
+
+/**
+ * Serve structured ranks one after the other, and within a rank the far longer rows before the
+ * short ones.
+ */
+export function solveStructuredRanks(
+  props: IStructuredProps,
+): AutoMovieKinematicsRankedProgram.IStep {
+  return serveByLength(props, solveComponents);
+}
 
 /**
  * Serve structured ranks one after the other, splitting genuinely independent row/column
@@ -22,10 +33,10 @@ import { settleRows } from "./settleRows";
  *
  * @reference [DAQP](https://github.com/darnstrom/daqp): hierarchical quadratic programming driver.
  */
-export function solveStructuredRanks(
+function solveComponents(
   props: IStructuredProps,
 ): AutoMovieKinematicsRankedProgram.IStep {
-  const { size, ranks, weights, rounds, tolerance } = props;
+  const { size, ranks, weights, rounds, tolerance, miss } = props;
   const rankCount: number = ranks.length;
   const ends: Int32Array = new Int32Array(rankCount + 1);
   for (let r: number = 0; r < rankCount; ++r)
@@ -150,6 +161,7 @@ export function solveStructuredRanks(
       weights: cWeights,
       rounds,
       ...(tolerance !== undefined ? { tolerance } : {}),
+      ...(miss !== undefined ? { miss } : {}),
     };
     activeComps.push({
       cols: Int32Array.from(cols),
@@ -689,7 +701,10 @@ interface IStructuredProps {
   readonly ranks: readonly IStructuredRank[];
   readonly weights: Float64Array;
   readonly rounds: number;
+  /** Part of the unknowns' own size, whatever the rows count in, that may stay undone. */
   readonly tolerance?: number;
+  /** Greatest miss of a row, in its own unit, that the softness may leave. */
+  readonly miss?: number;
 }
 
 interface IActiveComponent {

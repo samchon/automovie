@@ -21,12 +21,14 @@ export function loadStructuredRanks(
     weights,
     rounds,
     tolerance,
+    miss = Infinity,
   }: {
     readonly size: number;
     readonly ranks: readonly IStructuredRank[];
     readonly weights: Float64Array;
     readonly rounds: number;
     readonly tolerance?: number;
+    readonly miss?: number;
   },
   apart: boolean,
   forcedScales?: Float64Array,
@@ -300,6 +302,7 @@ export function loadStructuredRanks(
       tolerance !== undefined && tolerance > 0
         ? Math.max(RANKED_LIMITS.exact, tolerance)
         : RANKED_LIMITS.exact,
+    miss,
     progress:
       tolerance !== undefined && tolerance > 0
         // Dimensionless 1e-4 safety margin below `tolerance^2` ensures objective progress stops only well inside caller tolerance.

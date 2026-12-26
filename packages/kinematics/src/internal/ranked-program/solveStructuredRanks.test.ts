@@ -11,6 +11,29 @@ import { settleRows } from "./settleRows";
 import { solveRanks } from "./solveRanks";
 import { solveStructuredRanks } from "./solveStructuredRanks";
 
+test("what the softness may leave of a row counts in the unit of that row", (): void => {
+  for (const length of [1e-3, 1, 1e6, 1e12])
+    for (const weights of [null, Float64Array.of(4, 9)]) {
+      const rows: readonly Float64Array[] = [Float64Array.of(length, length), Float64Array.of(length, -length)];
+      const goals: Float64Array = Float64Array.of(3 * length, length);
+      const { missed, step } = solveStructuredRanks({
+        size: 2,
+        weights: Float64Array.of(1, 4),
+        rounds: 100,
+        // Coarse for the unknowns, but no row may miss its goal by more than a hundredth.
+        tolerance: 1e-4,
+        miss: 0.01,
+        ranks: [
+          { kind: "room", lower: new Float64Array(2).fill(-5), upper: new Float64Array(2).fill(5), lines: [] },
+          { kind: "rows", rows, lower: goals, upper: goals, weights },
+        ],
+      });
+      // x + y = 3 and x - y = 1.
+      assert.ok(Math.abs(step[0]! - 2) <= 1e-4 && Math.abs(step[1]! - 1) <= 1e-4, `${length}: ${step.join()}`);
+      for (const miss of missed[1]!) assert.ok(Math.abs(miss) <= 0.01, `${length}: ${missed[1]!.join()}`);
+    }
+});
+
 test("isolates angular preferences from a mixed component in either order", (): void => {
   for (const size of [2, 4, 12]) {
     for (const reverse of [false, true]) {

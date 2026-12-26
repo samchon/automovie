@@ -142,6 +142,9 @@ export interface IRankedState {
   /** Scaled softening residual below which proximal rounds stop. */
   readonly exact: number;
 
+  /** The same residual as a miss in the units that the rows had when they came. */
+  readonly miss: number;
+
   /** Least squared-distance progress in least-distance programming. */
   readonly progress: number;
 }

@@ -91,6 +91,7 @@ export function serveRank(
     return "rounds";
   }
   let exact: boolean = false;
+  const residuals: Float64Array = new Float64Array(end - start);
   for (
     let round: number = 0;
     !damp && round < state.exactRounds && !exact;
@@ -99,15 +100,16 @@ export function serveRank(
     const activeRows: readonly number[] = state.active;
     const activeMults: readonly number[] = state.multipliers;
     let needsExact: boolean = false;
+    // A row in conflict keeps its miss from round to round. One that can be met loses it.
+    let closes: boolean = false;
     for (let position: number = 0; position < activeRows.length; ++position) {
       const row: number = activeRows[position]!;
-      if (
-        soft[row] === 1 &&
-        Math.abs(RANKED_LIMITS.softness * activeMults[position]!) > state.exact
-      ) {
-        needsExact = true;
-        break;
-      }
+      if (soft[row] !== 1) continue;
+      const left: number = Math.abs(RANKED_LIMITS.softness * activeMults[position]!);
+      const missed: boolean = left > state.miss * state.factors[row]!;
+      if (missed || left > state.exact) needsExact = true;
+      if (missed && left < residuals[row - start]! / 2) closes = true;
+      residuals[row - start] = left;
     }
     if (!needsExact) break;
     if (centre === null) centre = new Float64Array(size);
@@ -121,7 +123,7 @@ export function serveRank(
       way += centre[column]! * centre[column]!;
       vector[column] = 0;
     }
-    exact = round > 0 && step <= state.exactStep * way;
+    exact = round > 0 && !closes && step <= state.exactStep * way;
     if (!exact && leastDistance(state, end) !== "met") return "rounds";
   }
   if (centre !== null) {
