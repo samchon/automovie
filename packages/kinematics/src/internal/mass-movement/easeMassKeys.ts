@@ -97,20 +97,11 @@ function easeNodes(
   const isOne: boolean = count === 2 && begun > 0 && ended > 0 && begun + ended >= opens;
   if (isOne)
     [begun, ended] = [(opens * begun) / (begun + ended), (opens * ended) / (begun + ended)];
-  // A shorter duration can still round onto an existing key when added
-  // to the absolute time. Only strictly interior keys have two slopes.
-  const opening: number = first!.second + begun;
-  const closing: number = last!.second - ended;
-  const added: INode[] = [];
-  if (first!.second < opening && opening < next!.second)
-    added.push(
-      add(opening, first!, leaves!, 1, first!, next!),
-    );
-  if (ahead!.second < closing && closing < last!.second)
-    added.push(
-      add(closing, last!, arrives!, -1, ahead!, last!),
-    );
-  if ((isOne || opening === closing) && added.length === 2)
+  const added: INode[] = [
+    ...(begun > 0 ? settle(first!, next!, leaves!, begun, 1) : []),
+    ...(ended > 0 ? settle(last!, ahead!, arrives!, ended, -1) : []),
+  ];
+  if (added.length === 2 && (isOne || added[0]!.second === added[1]!.second))
     added.splice(0, 2, {
       second: added[0]!.second,
       place: V.scale(V.add(added[0]!.place, added[1]!.place), 0.5),
@@ -150,17 +141,32 @@ function easeNodes(
     rate: (given(index) ?? limited[index])!,
   }));
 
-  function add(
-    second: number,
+  /**
+   * The key at which a rate at one end is taken up, or none where that goes on to the next key.
+   *
+   * From rest to rest the way `D` to the next key asks for `6 D / t^2` over the time `t` that is left,
+   * and the taking up of a rate `r` over `T` for `4 r / T`. Where the first is more, a key would only
+   * throw the mass from one to the other.
+   */
+  function settle(
     edge: INode,
+    other: INode,
     rate: Vector,
+    seconds: number,
     sign: 1 | -1,
-    from: INode,
-    to: INode,
-  ): INode {
+  ): readonly INode[] {
+    // A shorter duration can still round onto an existing key when added
+    // to the absolute time. Only strictly interior keys have two slopes.
+    const second: number = edge.second + sign * seconds;
+    if (sign * (second - edge.second) <= 0 || sign * (other.second - second) <= 0) return [];
+    const [from, to]: readonly [INode, INode] = sign > 0 ? [edge, other] : [other, edge];
     const share: number = (second - from.second) / (to.second - from.second);
     const chord: Vector = V.addScaled(V.scale(from.place, 1 - share), to.place, share);
-    return { second, place: placeAt(second, edge, rate, sign, chord) };
+    const place: Vector = placeAt(second, edge, rate, sign, chord);
+    const left: number = Math.abs(other.second - second);
+    const isThrown: boolean = !isOne && left < seconds &&
+      2 * V.length(rate) * left * left < 3 * V.distance(place, other.place) * seconds;
+    return isThrown ? [] : [{ second, place }];
   }
 }
 

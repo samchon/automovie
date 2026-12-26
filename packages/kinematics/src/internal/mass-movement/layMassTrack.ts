@@ -43,8 +43,11 @@ const ASIDE: number = 1e-6;
 /** Deepest place of a cubic that leaves a key with a rate and comes back to it, by rate and time. */
 const DIP: number = 4 / 27;
 
+/** Least part of the weight that contacts bear while the mass comes to rest. Friction holds nothing without it. */
+const BORNE: number = 1 / 3;
+
 /** Least part of its time in which a landing is taken up. It loads the contacts with 9 weights. */
-const HARD: number = 1 / 4;
+const HARD: number = (1 - BORNE) / 4;
 
 /** Seconds, as a part of a stretch, over which the change of a rate is read. */
 const BESIDE: number = AutoMovieGeometryMath.pow(2, -12);
@@ -297,7 +300,7 @@ export function layMassTrack(
    * Bring a height that nobody states so low that what bears the mass never has to pull it down.
    *
    * One cubic goes the way `D` over the time `T` between the rates `r` and `s`. At its ends it asks
-   * for no more than the fall `g` where `(4 r + 2 s) T - g T² <= 6 D <= (2 r + 4 s) T + g T²`. So a
+   * for no more than a part `g` of the fall, which leaves the rest of the weight on the contacts, where `(4 r + 2 s) T - g T² <= 6 D <= (2 r + 4 s) T + g T²`. So a
    * mass that comes down goes on down until it can rest, and one that has to be low soon is low
    * in time.
    */
@@ -331,7 +334,7 @@ export function layMassTrack(
     return heightsAt(inside[key]!, seconds[at]!, side, level!.read(seconds[at]!, side).place)?.[1] ?? Infinity;
   }
 
-  /** How far the mass gets down between a key and the next one, from rest to rest, by its weight and what pulls it. */
+  /** How far the mass gets down between a key and the next one, from rest to rest, by what it leaves of its weight and what pulls it. */
   function fallOver(key: number): number {
     const { holders, source: { contacts, mass } } = stretches[inside[key]!]!;
     const pull: number = contacts.reduce(
@@ -339,7 +342,7 @@ export function layMassTrack(
       holders.length > 0 ? Infinity : 0,
     );
     const time: number = seconds[key + 1]! - seconds[key]!;
-    return (time * time * (fall + pull / mass)) / 6;
+    return (time * time * (fall * (1 - BORNE) + pull / mass)) / 6;
   }
 
   /** The way on which the mass balances in the time behind a key. */
@@ -856,7 +859,7 @@ export function layMassTrack(
   /**
    * Seconds in which a rate at one end of a run is taken up.
    *
-   * Upright it is the time in which half a weight more than its own takes it, but no longer than
+   * Upright it is the time that leaves a part of the weight on the contacts to its end, but no longer than
    * the reach of the chains allows. Level it is that of a body that tips over its contacts.
    */
   function timeOf(
@@ -877,7 +880,8 @@ export function layMassTrack(
       const height: number = Math.abs(guessHeight(second) - ground);
       return 3 * Math.sqrt(height / fall);
     }
-    const time: number = (2 * Math.abs(rate.y)) / fall;
+    // A cubic from a rate `r` back to its height presses `2 r / T` less than the weight at its end.
+    const time: number = (2 * Math.abs(rate.y)) / (fall * (1 - BORNE));
     const side: AutoMovieCompilerSide = sign > 0 ? "right" : "left";
     const heights = heightsAt(inside[key]!, second, side, level.read(second, side).place);
     if (!heights) return time;

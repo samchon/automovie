@@ -10,6 +10,8 @@ import { near } from "../test/trial/near";
 const FALL = 9.81;
 /** Seconds in the air. The mass comes down as fast as it went up. */
 const FLIGHT = 0.4;
+/** Part of the weight that stays on the ground while a mass comes to rest, without the rounding of a load. */
+const BORNE = 1 / 3 - 1e-6;
 
 /** Masses at heights of their own, over regions of their own. */
 const BODIES = [
@@ -21,9 +23,14 @@ const BODIES = [
 describe("A landing whose end follows soon", (): void => {
   test.each(BODIES)("$name goes on down, because its contacts only push", (body): void => {
     const masses = land(body, 0.15);
-    for (const force of forcesOf(masses)) assert.ok(force >= -1e-6 * body.mass * FALL, `the ground pulls with ${force} N`);
-    // At rest after 0.15 s from 1.962 m/s with no pull at the last second: (2 v T - g T²) / 6 lower.
-    near(heightAt(masses, FLIGHT + 0.15), body.height - 0.0613, 1e-3, "end");
+    for (const force of forcesOf(masses)) assert.ok(force >= BORNE * body.mass * FALL, `the ground gives ${force} N`);
+    // At rest after 0.15 s from 1.962 m/s with a third of the weight at the last second: (2 v T - 2 g T² / 3) / 6 lower.
+    near(heightAt(masses, FLIGHT + 0.15), body.height - 0.0736, 1e-3, "end");
+  });
+
+  test.each(BODIES)("$name that goes on along the ground is held by friction to the end", (body): void => {
+    for (const [aside, upward] of loadsOf(land(body, 1.2, undefined, 0.2)))
+      assert.ok(Math.abs(aside) <= 0.6 * upward, `${aside} N along the ground under ${upward} N`);
   });
 
   test.each(BODIES)("$name comes back to its height when there is time", (body): void => {
@@ -41,9 +48,9 @@ describe("A landing whose end follows soon", (): void => {
 describe("A mass whose reach falls soon", (): void => {
   test.each(BODIES)("$name is as low before as its weight needs to bring it down in time", (body): void => {
     const masses = shorten(body, null);
-    for (const force of forcesOf(masses)) assert.ok(force >= -1e-6 * body.mass * FALL, `the ground pulls with ${force} N`);
-    // From rest to rest a weight gets g T² / 6 down, 0.102 m. The small machine has no farther to go and stays.
-    near(heightAt(masses, 1), Math.min(body.height, 0.86 * body.height + (FALL * 0.0625) / 6), 1e-3, "before");
+    for (const force of forcesOf(masses)) assert.ok(force >= BORNE * body.mass * FALL, `the ground gives ${force} N`);
+    // From rest to rest a mass that leaves a third of its weight on the ground gets g T² / 9 down, 0.068 m.
+    near(heightAt(masses, 1), Math.min(body.height, 0.86 * body.height + (FALL * 0.0625) / 9), 1e-3, "before");
     near(heightAt(masses, 1.25), 0.86 * body.height, 1e-3, "after");
   });
 
@@ -80,14 +87,14 @@ function standOn(half: number, pull: number | null): AutoMovieKinematicsMassMove
   return { at: { relation: 0, normal: { x: 0, y: 1, z: 0 }, friction: 0.6, most: null, share: null, force: null, habit: null, pull, corners }, moves: null };
 }
 
-function land({ mass, height, half }: typeof BODIES[number], lasts: number, ends?: number): readonly IAutoMovieResolvedMass[] {
+function land({ mass, height, half }: typeof BODIES[number], lasts: number, ends?: number, along: number = 0): readonly IAutoMovieResolvedMass[] {
   const still = { x: 0, y: 0, z: 0 };
   const phase = { mass, applied: [], inner: null };
   return acceptStaged(AutoMovieKinematicsMassMovement.move({
     gravity: { x: 0, y: -FALL, z: 0 }, holds: [], tolerance: 1e-3,
     groups: [{
       bodies: Int32Array.of(0), wishes: [],
-      start: { centre: { x: 0, y: height, z: 0 }, velocity: { x: 0, y: (FALL * FLIGHT) / 2, z: 0 } },
+      start: { centre: { x: 0, y: height, z: 0 }, velocity: { x: along, y: (FALL * FLIGHT) / 2, z: 0 } },
       end: ends === undefined ? null : { centre: { x: 0, y: ends, z: 0 }, velocity: still },
       phases: [
         { ...phase, phase: 0, interval: { start: 0, end: FLIGHT }, contacts: [] },
@@ -105,7 +112,15 @@ const heightAt = (masses: readonly IAutoMovieResolvedMass[], second: number): nu
 
 /** What the contacts give upward, over the whole time behind the landing. */
 function forcesOf(masses: readonly IAutoMovieResolvedMass[]): readonly number[] {
+  return loadsOf(masses).map(([, upward]) => upward);
+}
+
+/** What they give along the ground and upward. */
+function loadsOf(masses: readonly IAutoMovieResolvedMass[]): readonly (readonly [aside: number, upward: number])[] {
   return masses.flatMap(({ load, interval: { start, end } }) => load === null
     ? []
-    : Array.from({ length: 33 }, (_, index) => evaluateStagedCurve(load.force, start + (index * (end - start)) / 32)[1]!));
+    : Array.from({ length: 33 }, (_, index) => {
+        const force = evaluateStagedCurve(load.force, start + (index * (end - start)) / 32);
+        return [force[0]!, force[1]!] as const;
+      }));
 }
