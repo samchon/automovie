@@ -20,5 +20,6 @@ export interface IQuery {
   readonly execute: (
     context: IAutoMovieCompilerQueryContext,
     key: IAutoMovieCompilerContentKey<unknown>,
+    before?: unknown,
   ) => IAnswer;
 }

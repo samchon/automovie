@@ -104,10 +104,14 @@ export namespace IAutoMovieCompilerRegistry {
      * Attach current sources at each use.
      *
      * Reject retained request handles transitively, including in successful values and diagnostic payloads.
+     *
+     * `before` is a value that another version of the same identity was answered with, absent when none is
+     * held. It may spare work only: without it the answer has to be the same.
      */
     readonly execute: (
       context: IAutoMovieCompilerQueryContext,
       key: IAutoMovieCompilerContentKey<Key>,
+      before?: Value | Fallback,
     ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
   }
 }

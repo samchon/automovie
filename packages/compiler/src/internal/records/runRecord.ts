@@ -23,6 +23,7 @@ import { workOf } from "./workOf";
  * A run that throws leaves a record as it was, and gives up one that never held an
  * answer.
  *
+ * @param before The answer of another version of the same unit. Absent, the one that the record holds.
  * @reference [Salsa](https://github.com/salsa-rs/salsa): recording active query dependency reads in execution order.
  */
 export function runRecord(
@@ -30,6 +31,7 @@ export function runRecord(
   record: IRecord,
   place: IPlace,
   asked?: IAsked,
+  before: IAnswer | null = record.answer,
 ): IAnswer {
   const { store }: IRequest = request;
   const version: string = asked?.version ?? record.version;
@@ -109,7 +111,7 @@ export function runRecord(
         };
         request.frame = own;
         request.context = createContext(request, own);
-        return record.query.execute(request.context, liveKey);
+        return record.query.execute(request.context, liveKey, before?.value);
       },
     );
     if (record.query.key !== undefined && edges.length > 0)

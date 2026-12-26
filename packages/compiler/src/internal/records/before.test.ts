@@ -1,0 +1,33 @@
+import type { IAutoMovieCompilerQueryContext } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
+import { read } from "../test/read";
+import { createDatabase } from "./createDatabase";
+
+describe("A computation that runs again", (): void => {
+  test("is handed the value of the last version of its own unit, and none on its first run", (): void => {
+    const db = createDatabase();
+    const handed: (readonly [unit: string, before: unknown])[] = [];
+    const ask = AutoMovieCompilerRecording.create({ registry: db }).record<{ readonly unit: string; readonly size: number }, number, never>({
+      name: "doubled",
+      identity: ({ unit }) => unit,
+      compute: (_context, { unit, size }, before) => {
+        handed.push([unit, before]);
+        return { success: true, value: 2 * size };
+      },
+    });
+    const size = (unit: string, value: number) => (context: IAutoMovieCompilerQueryContext): unknown => ask(context, { unit, size: value }).value;
+    try {
+      assert.equal(read(db, size("one", 1)), 2);
+      assert.equal(read(db, size("other", 5)), 10);
+      assert.equal(read(db, size("one", 3)), 6);
+      // Two versions in one request: the second one stands beside the first.
+      assert.deepEqual(read(db, (context) => [size("one", 4)(context), size("one", 7)(context)]), [8, 14]);
+      assert.deepEqual(handed, [["one", undefined], ["other", undefined], ["one", 2], ["one", 6], ["one", 8]]);
+    } finally {
+      db.close();
+    }
+  });
+});

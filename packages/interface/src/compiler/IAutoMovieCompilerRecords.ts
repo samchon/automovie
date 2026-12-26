@@ -48,10 +48,14 @@ export namespace IAutoMovieCompilerRecords {
     /**
      * Compute the answer from the input and from what the context reads. It has
      * no other source and no effect.
+     *
+     * `before` is a value that another version of the same identity was answered with, absent when none is
+     * held. It may spare work only: without it the answer has to be the same.
      */
     readonly compute: (
       context: IAutoMovieCompilerQueryContext,
       input: Input,
+      before?: Output | Fallback,
     ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
 
     /**

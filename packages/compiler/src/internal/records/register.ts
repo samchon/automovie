@@ -99,11 +99,11 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
     const { record, input } = begin(query, frame, asked);
     record.address = placeOf(query, frame.view, asked);
     store.records.set(record.address, record);
-    return { record, answer: runRecord(request, record, frame, input) };
+    return { record, answer: runRecord(request, record, frame, input, known?.answer) };
   }
   if (known.busy) return findAside(request, frame, query, asked);
   if (known.version !== asked.version) return known.used === request.number
-    ? findAside(request, frame, query, asked)
+    ? findAside(request, frame, query, asked, known)
     : { record: known, answer: runRecord(request, known, frame, asked) };
   const state: ReturnType<typeof testRecord> = testRecord(
     request,
@@ -149,12 +149,15 @@ function findBeside(
  * Serve a call whose place this request uses for another input or for other
  * declarations. The record has no address in the request, and `keepBeside` gives it one
  * beside its unit. Where another one stands there, it lives as long as an edge names it.
+ *
+ * @param present The version that holds the place.
  */
 function findAside(
   request: IRequest,
   frame: IFrame,
   query: IQuery,
   asked: IAsked,
+  present?: IRecord,
 ): ReturnType<typeof find> {
   const unit: string = placeOf(query, frame.view, asked);
   const place: string = `${unit.length}:${unit}|${frame.forest.stamp}|${asked.version}`;
@@ -164,7 +167,7 @@ function findAside(
     return { record: known, answer: reuse(request.store, known, known.answer, frame) };
   }
   const { record, input } = begin(query, frame, asked);
-  const answer: IAnswer = runRecord(request, record, frame, input);
+  const answer: IAnswer = runRecord(request, record, frame, input, present?.answer);
   request.aside.set(place, { unit, record });
   return { record, answer };
 }
