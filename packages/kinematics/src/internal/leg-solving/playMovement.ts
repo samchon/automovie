@@ -14,6 +14,7 @@ import { holdLocks } from "../joint-keeping/holdLocks";
 import { keepLed } from "../joint-keeping/keepLed";
 import { keepLocks } from "../joint-keeping/keepLocks";
 import { keepRanges } from "../joint-keeping/keepRanges";
+import { keepSwings } from "../joint-keeping/keepSwings";
 import { layJoints } from "../loose-running/layJoints";
 import { cutPieces } from "../piece-joining/cutPieces";
 import { isSameList } from "../piece-joining/isSameList";
@@ -105,19 +106,17 @@ export function playMovement(
       // Only bodies whose joint inputs changed need a new reference for later corrections.
       if (beforeStops !== undefined)
         for (const body of bodies) beforeStops.delete(body);
+      // A joint that one stop has braked before keeps the curve from before that one.
+      const remember = (body: number, curves: ReadonlyMap<number, IAutoMovieStagedCurve>): void =>
+        void (beforeStops ??= new Map()).set(body, new Map([...curves, ...(beforeStops.get(body) ?? [])]));
       const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(
         timed,
-        keepRanges(timed, folded.value, (body, curves) => {
-          (beforeStops ??= new Map()).set(body, curves);
-        }),
+        keepSwings(timed, keepRanges(timed, folded.value, remember), inner, remember),
       );
       return stood.success
         ? endReleases(
             timed,
-            layJoints(standParted(staging, keepLed(timed, stood.value, (body, curves) => {
-              // A joint that a fixed stop has braked before keeps the curve from before that one.
-              (beforeStops ??= new Map()).set(body, new Map([...curves, ...(beforeStops.get(body) ?? [])]));
-            })), movement.runs),
+            layJoints(standParted(staging, keepLed(timed, stood.value, remember)), movement.runs),
             movement.runs,
             false,
           )
