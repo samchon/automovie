@@ -173,10 +173,18 @@ export function createPendantLampArchetype(
           rangeBy: {
             coordinate: { of: "swayX" },
             rows: Array.from({ length: 13 }, (_, row) => {
-              const angle: number = ((row - 6) * Math.PI) / 12;
-              const most: Bind = scaled(Math.cos(angle), sway);
+              const turn: number = 15 * (row - 6);
+              const most: Bind = {
+                operator: "*",
+                left: { function: "cos", of: turn },
+                right: sway,
+              };
               return {
-                at: scaled<Dimension>(Math.sin(angle), sway),
+                at: {
+                  operator: "*" as const,
+                  left: { function: "sin" as const, of: turn },
+                  right: sway,
+                },
                 least: scaled<Dimension>(-1, most),
                 most,
               };
