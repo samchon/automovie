@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { applyAuxiliaryMaterial } from "../raster-processing/applyAuxiliaryMaterial";
+import { listShownObjects } from "../scene-assembly/listShownObjects";
 import type { IRepeatPool } from "./IRepeatPool";
 import { REPEAT_BATCHES } from "./REPEAT_BATCHES";
 import { REPEAT_POOLS } from "./REPEAT_POOLS";
@@ -38,14 +39,16 @@ const SQUARE: number = 1 / 255_000;
  * @reference [three.js InstancedMesh](https://github.com/mrdoob/three.js/blob/r187/src/objects/InstancedMesh.js) and
  *   [its normals](https://github.com/mrdoob/three.js/blob/r187/src/renderers/shaders/ShaderChunk/defaultnormal_vertex.glsl.js):
  *   the instanced draw and what it cannot turn
+ * @param shown The visible objects of the scene, where the caller lists them.
  */
 export function drawWithRepeats(
   renderer: Pick<THREE.WebGLRenderer, "render">,
   scene: THREE.Scene,
   draw: () => void,
+  shown?: readonly THREE.Object3D[],
 ): void {
   const alike: readonly IRepeated[][] =
-    scene.overrideMaterial === null ? collect(scene) : [];
+    scene.overrideMaterial === null ? collect(shown ?? listShownObjects(scene)) : [];
   if (alike.length === 0) {
     draw();
     return;
@@ -106,11 +109,9 @@ export function drawWithRepeats(
 }
 
 /** The groups of enough meshes that differ by nothing but their places. */
-function collect(scene: THREE.Scene): IRepeated[][] {
+function collect(shown: readonly THREE.Object3D[]): IRepeated[][] {
   const shapes: IRepeated[] = [];
-  scene.traverseVisible((object: THREE.Object3D): void => {
-    if (isRepeatable(object)) shapes.push(object);
-  });
+  for (const object of shown) if (isRepeatable(object)) shapes.push(object);
   // Few scenes repeat much, so the cheapest difference is asked first.
   return split(shapes, ({ geometry }): THREE.BufferGeometry => geometry).flatMap(
     (meshes): IRepeated[][] =>

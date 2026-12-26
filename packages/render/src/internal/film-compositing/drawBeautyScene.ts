@@ -8,6 +8,7 @@ import { DIRECT_FAULTS } from "../draw-faults/DIRECT_FAULTS";
 import { withSceneLightPatterns } from "../light-kinds/withSceneLightPatterns";
 import { drawWithMaskEdges } from "../mask-coverage/drawWithMaskEdges";
 import { drawWithRepeats } from "../repeat-batching/drawWithRepeats";
+import { listShownObjects } from "../scene-assembly/listShownObjects";
 import { drawWithStrands } from "../strand-coverage/drawWithStrands";
 import { drawWithSubsurface } from "../subsurface-scattering/drawWithSubsurface";
 import type { IFilmHaze } from "../volumetric-lighting/IFilmHaze";
@@ -39,15 +40,35 @@ export function drawBeautyScene(
     }
     if (cartoon === undefined)
       disposeCartoonStage(renderer as THREE.WebGLRenderer);
-    drawWithStrands(scene, (): void =>
-      drawWithRepeats(renderer, scene, (): void =>
-        drawWithMaskEdges(renderer, scene, (): void =>
-          drawWithSubsurface(renderer, scene, camera, (): void => {
-            if (march === undefined) renderer.render(scene, camera);
-            else drawThroughMedium(renderer, scene, camera, march);
-          }),
+    // The meshes that an instance stands for and the instances themselves are
+    // opaque, without spread light, so the later stages need no other list.
+    const shown: readonly THREE.Object3D[] = listShownObjects(scene);
+    drawWithStrands(
+      scene,
+      (): void =>
+        drawWithRepeats(
+          renderer,
+          scene,
+          (): void =>
+            drawWithMaskEdges(
+              renderer,
+              scene,
+              (): void =>
+                drawWithSubsurface(
+                  renderer,
+                  scene,
+                  camera,
+                  (): void => {
+                    if (march === undefined) renderer.render(scene, camera);
+                    else drawThroughMedium(renderer, scene, camera, march, shown);
+                  },
+                  shown,
+                ),
+              shown,
+            ),
+          shown,
         ),
-      ),
+      shown,
     );
   });
 }

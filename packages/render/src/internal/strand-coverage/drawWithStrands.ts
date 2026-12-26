@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { DIRECT_FAULTS } from "../draw-faults/DIRECT_FAULTS";
 import { startSurfaceDrawing } from "../draw-faults/startSurfaceDrawing";
 import { applyAuxiliaryMaterial } from "../raster-processing/applyAuxiliaryMaterial";
+import { listShownObjects } from "../scene-assembly/listShownObjects";
 import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
 import type { IStrandLook } from "./IStrandLook";
 import type { IStrands } from "./IStrands";
@@ -19,19 +20,25 @@ import { prepareStrandLook } from "./prepareStrandLook";
  * with the opaque objects and the thin part after them, against their depth.
  *
  * Strands without offsets are drawn as an ordinary mesh, with a fault on it.
+ *
+ * @param shown The visible objects of the scene, where the caller lists them.
  */
-export function drawWithStrands(scene: THREE.Scene, draw: () => void): void {
+export function drawWithStrands(
+  scene: THREE.Scene,
+  draw: () => void,
+  shown?: readonly THREE.Object3D[],
+): void {
   const report: ReturnType<typeof startSurfaceDrawing> = startSurfaceDrawing(scene);
   const restore: Array<() => void> = [];
   try {
     if (scene.overrideMaterial === null)
-      scene.traverseVisible((object: THREE.Object3D): void => {
+      for (const object of shown ?? listShownObjects(scene)) {
         if (DIRECT_FAULTS.has(object)) DIRECT_FAULTS.delete(object);
         const strands: IStrands | undefined = MESH_STRANDS.get(
           object as THREE.Mesh,
         );
         if (strands !== undefined) split(object as THREE.Mesh, strands);
-      });
+      }
     draw();
   } finally {
     for (const step of restore.reverse()) step();

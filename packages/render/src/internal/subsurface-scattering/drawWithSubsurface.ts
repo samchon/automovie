@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { drawChosenMaterials } from "../raster-processing/drawChosenMaterials";
+import { listShownObjects } from "../scene-assembly/listShownObjects";
 import { isMesh } from "../three-kinds/isMesh";
 import type { ISubsurfaceStage } from "./ISubsurfaceStage";
 import { SUBSURFACE_UNIFORMS } from "./SUBSURFACE_UNIFORMS";
@@ -20,23 +21,25 @@ import { readSubsurfaceRadius } from "./readSubsurfaceRadius";
  *
  * Everything changed on the scene and the renderer is put back before it
  * returns or throws.
+ *
+ * @param shown The visible objects of the scene, where the caller lists them.
  */
 export function drawWithSubsurface(
   renderer: Pick<THREE.WebGLRenderer, "render">,
   scene: THREE.Scene,
   camera: THREE.Camera,
   draw: () => void,
+  shown?: readonly THREE.Object3D[],
 ): void {
   const meshes: THREE.Mesh[] = [];
   if (scene.overrideMaterial === null)
-    scene.traverseVisible((object: THREE.Object3D): void => {
+    for (const object of shown ?? listShownObjects(scene))
       if (
         isMesh(object) &&
         object.layers.test(camera.layers) &&
         [object.material].flat().some((one: THREE.Material): boolean => readSubsurfaceRadius(one) > 0)
       )
         meshes.push(object);
-    });
   if (meshes.length === 0) {
     draw();
     return;
