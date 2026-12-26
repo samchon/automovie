@@ -24,9 +24,7 @@ export function movedAt(
   return frames.flatMap((
     { targets, interval, curves, shift, turn },
   ): readonly AutoMovieKinematicsStatementMeasuring.IMoved[] => {
-    const first: IMovedFrame.ITarget | undefined = targets.find((one: IMovedFrame.ITarget): boolean =>
-      holds(one.interval) && sideWithin(one.interval, second, side) === side,
-    ) ?? targets.find((one: IMovedFrame.ITarget): boolean => holds(one.interval));
+    const first: IMovedFrame.ITarget | undefined = targets.find((one: IMovedFrame.ITarget): boolean => holds(one.interval));
     if (first === undefined || !holds(interval)) return [];
     const { at, velocity } = readFrameCurves(curves.place, curves.attitude, second, sideWithin(interval, second, side));
     return [{ statement: first.statement, target: first.target, at, velocity, shift, turn }];
