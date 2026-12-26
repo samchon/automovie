@@ -52,7 +52,7 @@ export function sourceTravel(
       const end: ITrackEnd | IMeasureOpen = track.read(second, side);
       return "type" in end
         ? end
-        : Math.sqrt(end.placeRate.reduce((sum, rate) => sum + rate ** 2, 0));
+        : Math.sqrt(end.placeRate.reduce((sum, rate) => sum + rate * rate, 0));
     },
     absent: () => null,
     order,

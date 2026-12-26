@@ -30,7 +30,7 @@ export function submergeSolid(solid: IAutoMovieRigSolid): ISubmergible | null {
             2 * radius,
             Math.max(0, radius - height),
           );
-          const volume: number = (Math.PI * depth ** 2 * (3 * radius - depth)) / 3;
+          const volume: number = (Math.PI * (depth * depth) * (3 * radius - depth)) / 3;
           return [volume, volume];
         },
       };
@@ -68,8 +68,8 @@ export function submergeSolid(solid: IAutoMovieRigSolid): ISubmergible | null {
       return between(
         [radius, radius / AutoMovieGeometryMath.cos(Math.PI / SIDES)],
         (one) => lathe([[one, -halfLength], [one, halfLength]], halfLength),
-        (x, y, z) => radius * Math.sqrt(x ** 2 + z ** 2) + halfLength * Math.abs(y),
-        2 * Math.PI * radius ** 2 * halfLength,
+        (x, y, z) => radius * Math.sqrt(x * x + z * z) + halfLength * Math.abs(y),
+        2 * Math.PI * (radius * radius) * halfLength,
       );
     }
     case "capsule": {
@@ -94,7 +94,7 @@ export function submergeSolid(solid: IAutoMovieRigSolid): ISubmergible | null {
             halfLength + one,
           ),
         (_x, y) => radius + halfLength * Math.abs(y),
-        Math.PI * radius ** 2 * (2 * halfLength + (4 * radius) / 3),
+        Math.PI * (radius * radius) * (2 * halfLength + (4 * radius) / 3),
       );
     }
     case "terrain":
@@ -207,7 +207,7 @@ function submergeFaces(
   );
   return {
     arm: Math.max(
-      ...points.map(([x, y, z]) => Math.sqrt(x ** 2 + y ** 2 + z ** 2)),
+      ...points.map(([x, y, z]) => Math.sqrt(x * x + y * y + z * z)),
     ),
     below: (height, x, y, z) => {
       const heights: readonly number[] = points.map(

@@ -22,7 +22,7 @@ export function outlineSurface(
     return null;
   const [a, b] = surface.points;
   const [dx, dz] = [b!.x - a!.x, b!.z - a!.z];
-  const length: number = Math.sqrt(dx ** 2 + dz ** 2);
+  const length: number = Math.sqrt(dx * dx + dz * dz);
   if (length === 0) return null;
   const [sx, sz] = [
     (-dz * surface.radius) / length,
