@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import { quantity } from "../authored-measures/quantity";
@@ -12,6 +11,7 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { figureOptions } from "../authored-measures/figureOptions";
 import { limitWithin } from "../authored-measures/limitWithin";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { dressModel } from "../detail-forms/dressModel";
 import { BOW_BRACES } from "../stage-prop-geometry/BOW_BRACES";
 import { BOW_CROSSBOW } from "../stage-prop-geometry/BOW_CROSSBOW";
 import { BOW_MODELS } from "../stage-prop-geometry/BOW_MODELS";
@@ -19,6 +19,7 @@ import { BOW_UNITS } from "../stage-prop-geometry/BOW_UNITS";
 import { BOW_WEIGHTS } from "../stage-prop-geometry/BOW_WEIGHTS";
 import { BOW_BANDS } from "./BOW_BANDS";
 import { BOW_COLORS } from "./BOW_COLORS";
+import { BOW_DRESS } from "./BOW_DRESS";
 import { HAND_BOW_BUILD } from "./HAND_BOW_BUILD";
 import { declareCrossbow } from "./declareCrossbow";
 import { declareHandBow } from "./declareHandBow";
@@ -173,35 +174,13 @@ export function createBowArchetype(
     : declareHandBow(draw, params.location, params.id, build!, braced, colors);
   model.parts = model.parts.map((part) => ({ roughness: 0.8, ...part }));
   model.lines = model.lines?.map((line) => ({ roughness: 0.8, ...line }));
-  if (detail !== "high") return model;
+  return dressModel(model, detail, BOW_DRESS, () =>
+    params.kind === "crossbow" ? [] : [{ part: "grip", form: palmSwell() }]);
+}
+
+/** A swell for the palm that wraps the rigid centre between the two bending limbs. */
+function palmSwell() {
   const depth = quantity<AutoMovieArchetypeBow.Dimension>("depth");
-  if (params.kind === "crossbow") {
-    // The rail stays flat along the top of the stock and fore-end.
-    const drawings = model.parts.flatMap(({ id, shape }) => {
-      if (shape.type !== "box" || (id !== "stock" && id !== "foreStock")) return [];
-      const section = (at: number) => {
-        const top = scaled(0.5, shape.height);
-        const left = scaled(0.5, depth);
-        const right = scaled(-0.5, depth);
-        const shoulder = scaled(-0.2, shape.height);
-        return Sketch.section<AutoMovieArchetypeBow.Dimension>(scaled(at, shape.depth), [
-          { point: [top, right], corner: true },
-          { point: [top, left], corner: true },
-          { point: [shoulder, left], corner: true },
-          { point: [scaled(-0.5, shape.height), 0] },
-          { point: [shoulder, right], corner: true },
-        ]);
-      };
-      return [{ part: id, form: Sketch.loft([section(-0.5), section(0.5)], {
-        type: "straight",
-        origin: { x: 0, y: 0, z: 0 },
-        u: { x: 0, y: 1, z: 0 },
-        v: { x: 1, y: 0, z: 0 },
-      }) }];
-    });
-    return Detail.apply(model, { detail, drawings });
-  }
-  // A palm swell wraps the rigid centre between the two bending limbs.
   const section = (at: number, breadth: number) => {
     const side = scaled(breadth, depth);
     const front = scaled(0.5, depth);
@@ -210,8 +189,7 @@ export function createBowArchetype(
       { point: [scaled(-1, side), 0] }, { point: [0, scaled(-1, front)] },
     ]);
   };
-  const form = Sketch.loft([
+  return Sketch.loft([
     section(-1.5, 0.58), section(-0.65, 0.68), section(0.5, 0.62), section(1.5, 0.58),
   ]);
-  return Detail.apply(model, { detail, drawings: [{ part: "grip", form }] });
 }
