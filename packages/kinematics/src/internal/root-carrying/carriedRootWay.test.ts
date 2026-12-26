@@ -18,6 +18,7 @@ import { turnBy } from "../test/trial/turnBy";
 import { withTimed } from "../test/trial/withTimed";
 import { waysOfRoot } from "../way-playing/waysOfRoot";
 import { carryRoots } from "./carryRoots";
+import { layBase } from "./layBase";
 import { rootSections } from "./rootSections";
 
 const pivotStaging = (
@@ -83,6 +84,51 @@ const pivotStaging = (
     statements,
   };
 };
+
+describe("A body that leans as its keyed way bends", (): void => {
+  // The root link of each lies in an attitude of its own, and the frame that goes stands upright.
+  for (const [name, size, lies] of [["a bird of 0.4 m", 0.4, turnBy("x", -90)], ["an aircraft of 9 m", 9, turnBy("y", 90)]] as const)
+    test(`${name} comes to each mark at its second and turns there without a jump`, (): void => {
+      // Under one gravity a way of twice the length takes the root of two as long for the same lean.
+      const pace: number = Math.sqrt(size / 0.4);
+      const marks = ([[0, 0, 0], [0.4, 0.8, 0.6], [1.6, 4, 7]] as const).map(([at, y, z]) => [pace * at, y, z] as const);
+      const goes: IAutoMovieFrameReference = {
+        type: "offset", from: onBody("flyer"),
+        by: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.inverse(lies) },
+      };
+      const at = (index: number) => atMoment(`mark${index}`);
+      withTimed({
+        ...TRIAL_SETTING, id: "flight", end: at(2),
+        bodies: [placeBody("flyer", createBlockRig({ id: "flyer", half: { x: size / 2, y: size / 8, z: size / 2 }, mass: 1, sites: [] }), { place: { position: { x: 0, y: size, z: 0 }, rotation: lies } })],
+        statements: [
+          ...marks.map(([second], index) => momentAt(`mark${index}`, second)),
+          {
+            type: "path", id: "flies", during: spanOf(at(0), at(2)), pace: { type: "keyed" },
+            course: {
+              type: "points", frame: goes, in: { type: "held", frame: goes, at: at(0) },
+              points: marks.map(([, y, z], index) => ({ at: at(index), place: { x: 0, y: y * size, z: z * size } })),
+              attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 }, balanced: true },
+            },
+          },
+        ],
+      }, (timed) => {
+        const { ways } = timed;
+        assert.equal(waysOfRoot(timed, 0).length, 1, "the way leads the root");
+        const base = layBase(timed);
+        assert.ok(base.success, JSON.stringify(base));
+        const { place, attitude } = base.value.pieces[0]!;
+        const told = JSON.stringify({ base: base.warnings, bends: ways[0]!.bends, times: attitude === null ? null : Array.from(attitude.times) });
+        assert.ok(place !== null && attitude !== null, told);
+        for (const [second, y, z] of marks) {
+          const { position } = readFrameCurves(place, attitude, second, "left").at;
+          near(position.y, size + y * size, 0.005, `height at ${second} s ${told}`);
+          near(position.z, z * size, 0.005, `way at ${second} s ${told}`);
+        }
+        const [before, after] = (["left", "right"] as const).map((side) => readFrameCurves(place, attitude, marks[1]![0], side).velocity.angular);
+        for (const axis of ["x", "y", "z"] as const) near(after![axis], before![axis], 1e-6, `rate about ${axis} ${told}`);
+      });
+    });
+});
 
 describe("Derived frames riding rigidly on link 0 lead the root along a way", (): void => {
   test("waysOfRoot and rootSections recognize carried and offset root frames and reject non-root or non-frozen ones", (): void => {

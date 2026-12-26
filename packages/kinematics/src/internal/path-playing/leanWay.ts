@@ -42,9 +42,9 @@ const SWING: number = 4 / 27;
  * `|d| |k × p‴| s′² / (2 |k|)`, so near enough both the lean and its cubic are smaller than the
  * tolerance.
  *
- * Where the bend of the way jumps the lean does too, and the curve has both values at that
- * second. Where the way runs along its up direction no side is known, and the lean goes over from
- * the last known one to the next.
+ * Where the bend of the way jumps the lean does too, and where it only changes how fast it bends the
+ * rate of the lean jumps. The curve has both sides at that second. Where the way runs along its up
+ * direction no side is known, and the lean goes over from the last known one to the next.
  *
  * @param fall Acceleration of free fall.
  * @param directionOf 1 where the frame travels ahead at a parameter of the way, -1 where back.
@@ -63,17 +63,19 @@ export function leanWay(
   const coefficients: number[] = [];
   const cubic: Float64Array = new Float64Array(4);
   const all: number = progress.times.at(-1)! - times[0]!;
+  // One half is for the cubics, and the other for what a jump of the rate moves when it is eased.
+  const half: number = tolerance / 2;
   let error: number = 0;
-  let before: number | null = null;
+  let before: IState | null = null;
   let upward: number | null = null;
   const jumps: ILeanJump[] = [];
   for (const span of listWaySpans(way, progress)) {
     const lean = prepare(span);
-    const jump: number = before === null
-      ? 0
-      : lean.read(span.from).value - before;
-    if (Math.abs(jump) > tolerance)
-      jumps.push({ second: span.from, value: jump });
+    if (before !== null) {
+      const behind: IState = lean.read(span.from);
+      const jump: ILeanJump = { second: span.from, value: behind.value - before.value, rate: behind.rate - before.rate };
+      if (Math.abs(jump.value) > half || Math.abs(jump.rate) > half) jumps.push(jump);
+    }
     const open: (readonly [from: number, to: number])[] = [
       [span.from, span.to],
     ];
@@ -84,7 +86,7 @@ export function leanWay(
         lean.read(to),
       ];
       const missed: number = lean.miss(from, to, begin, end);
-      const known: boolean = missed <= tolerance;
+      const known: boolean = missed <= half;
       const middle: number = (from + to) / 2;
       if (known || to - from <= SHORTEST * all || middle <= from || middle >= to) {
         // A part this short that still misses has no side, so its lean goes straight over.
@@ -102,7 +104,7 @@ export function leanWay(
         times.push(to);
         if (known) error = Math.max(error, missed);
         else upward ??= from;
-        before = end.value;
+        before = known ? end : { value: end.value, rate: even };
         if (times.length > MOST_PIECES) return times.length;
         continue;
       }
@@ -116,8 +118,9 @@ export function leanWay(
       times: Float64Array.from(times),
       coefficients: Float64Array.from(coefficients),
     },
-    error,
+    error: jumps.length === 0 ? error : error + half,
     jumps,
+    strays: half,
     upward,
   };
 

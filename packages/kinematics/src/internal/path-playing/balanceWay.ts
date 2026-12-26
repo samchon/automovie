@@ -35,8 +35,9 @@ const COMPONENTS: readonly number[] = [0, 1, 2, 3];
  * of the push by the rules for products and for functions of functions. A part that misses the
  * tolerance is halved.
  *
- * Where nothing pushes, as in free fall, or the push goes straight down, no turn is the least one.
- * There the frame goes over from the last known turn to the next one, on the nearer side.
+ * Where nothing pushes, as in free fall, or the push goes straight down within the tolerance, no turn
+ * is the least one. There the frame goes over from the last known turn to the next one, on the
+ * nearer side.
  *
  * @param fall Acceleration of free fall.
  * @param tolerance Greatest error, as the sine of half of its angle.
@@ -52,10 +53,13 @@ export function balanceWay(
     progress.times[0]!,
     progress.times.at(-1)!,
   ];
+  // One half is for what the eased push strays by, and the other for the cubics that follow it.
+  const half: number = tolerance / 2;
+  const pushes: readonly IPushStretch[] = listPushes(way, progress, fall);
   const { stretches, jumps } = easePushes(
-    listPushes(way, progress, fall),
+    pushes,
     fall,
-    2 * AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(tolerance, 1)),
+    2 * AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(half, 1)),
   );
   const none: number = NO_PUSH *
     Math.max(fall, ...stretches.map((
@@ -74,11 +78,11 @@ export function balanceWay(
       const middle: number = (from + to) / 2;
       if (
         missed === null ||
-        (missed > tolerance && (to - from <= SHORTEST * (last - first) || middle <= from || middle >= to))
+        (missed > half && (to - from <= SHORTEST * (last - first) || middle <= from || middle >= to))
       ) {
         loose ??= from;
         parts.push({ to, ends: null });
-      } else if (missed <= tolerance) {
+      } else if (missed <= half) {
         error = Math.max(error, missed);
         parts.push({ to, ends: [turnAt(stretch, from), turnAt(stretch, to)] });
       } else {
@@ -87,9 +91,12 @@ export function balanceWay(
       if (parts.length > MOST_PIECES) return parts.length;
     }
   }
-  return { curve: write(), error, jumps, loose };
+  return { curve: write(), error: stretches === pushes ? error : error + half, jumps, loose };
 
-  /** Greatest error of one cubic, infinite where no bound shows one, or `null` where nothing pushes up at all. */
+  /**
+   * Greatest error of one cubic, infinite where no bound shows one, or `null` where nothing pushes up at
+   * all: neither anything at all nor, within the tolerance of its direction, anything but straight down.
+   */
   function miss(
     stretch: IPushStretch,
     from: number,
@@ -101,10 +108,12 @@ export function balanceWay(
       stretch.read(to).value,
     ];
     const stray: number = ((to - from) * (to - from) / 8) * sizes[2];
-    if (Math.max(lift(begin), lift(end)) + 2 * stray <= none) return null;
     const least: number = leastLength(begin, end, stray);
-    const upward: number = least + Math.min(begin[1]!, end[1]!) - stray;
-    if (least <= 0 || upward <= 0) return Infinity;
+    // Next to straight down the least turn goes around with every small change, and its bound grows
+    // with the inverse square of what is left of it. So the turn ends where nobody can tell the two.
+    const down: number = 2 * half * half * least;
+    if (Math.max(lift(begin), lift(end)) + 2 * stray <= Math.max(none, down)) return null;
+    if (least <= 0) return Infinity;
     const size: Bounds = chainBounds(
       [
         sizes[0],
@@ -119,21 +128,28 @@ export function balanceWay(
     const plain = sizes.map(
       (one, order) => one + size[order]!,
     ) as readonly number[] as Bounds;
-    const square: number = 2 * least * upward;
-    const root: number = 1 / Math.sqrt(square);
-    const unit: Bounds = chainBounds(
-      [
-        root,
-        root / (2 * square),
-        (3 * root) / (4 * (square * square)),
-        (15 * root) / (8 * AutoMovieGeometryMath.pow(square, 3)),
-        (105 * root) / (16 * AutoMovieGeometryMath.pow(square, 4)),
-      ],
-      multiplyBounds(plain, plain),
-    );
-    return (AutoMovieGeometryMath.pow(to - from, 4) /
-      384) *
-      multiplyBounds(plain, unit)[4];
+    const share: number = AutoMovieGeometryMath.pow(to - from, 4) / 384;
+    const downward: number = -Math.max(begin[1]!, end[1]!) - stray;
+    if (downward < 0) {
+      const upward: number = least + Math.min(begin[1]!, end[1]!) - stray;
+      return upward <= 0
+        ? Infinity
+        : share * multiplyBounds(plain, inverseSize(plain, 2 * least * upward))[4];
+    }
+    // Below the level the part upward is a small difference. The same turn follows there from the
+    // direction of the level part `u` and from what the push goes down: `(Y 횞 u (|w| - w 쨌 Y) / |u|, |u|)`.
+    const level: number = leastLength(levelOf(begin), levelOf(end), stray);
+    if (level <= 0) return Infinity;
+    const beside: Bounds = [
+      Math.max(...[begin, end].map((one) => leastLength(levelOf(one), levelOf(one), 0))) + stray,
+      sizes[1], sizes[2], sizes[3], sizes[4],
+    ];
+    const facing: Bounds = multiplyBounds(beside, inverseSize(beside, level * level));
+    const [turn, rest]: readonly [Bounds, Bounds] = [multiplyBounds(facing, plain), multiplyBounds(beside, facing)];
+    return share * multiplyBounds(
+      turn.map((one, order) => one + rest[order]!) as readonly number[] as Bounds,
+      inverseSize(plain, 2 * least * (least + downward)),
+    )[4];
   }
 
   /** The curve of all parts, with those that show no turn between their neighbours. */
@@ -221,6 +237,31 @@ interface ITurn {
 interface IPart {
   readonly to: number;
   readonly ends: readonly [ITurn, ITurn] | null;
+}
+
+/**
+ * Bounds of one through the length of a vector.
+ *
+ * @param vector Bounds of the vector.
+ * @param square Least square of its length, above 0.
+ */
+function inverseSize(vector: Bounds, square: number): Bounds {
+  const root: number = 1 / Math.sqrt(square);
+  return chainBounds(
+    [
+      root,
+      root / (2 * square),
+      (3 * root) / (4 * (square * square)),
+      (15 * root) / (8 * AutoMovieGeometryMath.pow(square, 3)),
+      (105 * root) / (16 * AutoMovieGeometryMath.pow(square, 4)),
+    ],
+    multiplyBounds(vector, vector),
+  );
+}
+
+/** The part of a push that goes neither up nor down. */
+function levelOf([x, , z]: readonly number[]): readonly number[] {
+  return [x!, z!];
 }
 
 /** The size of a push and its part upward together, without the loss of digits where it goes down. */

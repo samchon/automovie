@@ -368,9 +368,11 @@ export function playWay(
         fix: "State the bank as an angle.",
       }, ["course", "attitude", "bank"]);
     if (found.jumps.length === 0) return found;
+    const eased: ILean = { ...found, curve: easeLean(found.curve, found.jumps, found.strays) };
     const greatest = found.jumps.reduce(
       (most, one) => (Math.abs(one.value) > Math.abs(most.value) ? one : most),
     );
+    if (Math.abs(greatest.value) <= found.strays) return eased;
     tell({
       kind: "conflict",
       value: Math.abs(greatest.value),
@@ -378,7 +380,7 @@ export function playWay(
       reason: `The balanced lean jumps by ${Math.abs(greatest.value)} degrees at ${greatest.second} s, because the bend of the way does. The frame begins to lean before it and ends behind it, and is off its balance by up to half of that.`,
       fix: "Ease the joint of both parts, or let the pace rest there.",
     }, ["course", "attitude", "bank"]);
-    return { ...found, curve: easeLean(found.curve, found.jumps) };
+    return eased;
   }
 
   /** Greatest speed of a curve of one number. */

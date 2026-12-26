@@ -1,91 +1,81 @@
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { IWayPart } from "../path-laying/IWayPart";
-import { fadeOffset } from "../path-laying/fadeOffset";
 import { remapPart } from "../path-laying/remapPart";
+import { EASES } from "./EASES";
 import type { ILeanJump } from "./ILeanJump";
+import { roundOfRate } from "./roundOfRate";
 
 /** Share of the seconds to the next jump, or to an end, over which half of a jump is taken. */
 const SHARE: number = 1 / 4;
 
 /**
- * Take the jumps out of a lean by leaning half of each one before it and half behind it.
+ * Take the jumps out of a lean and out of its rate, half of each one before it and half behind it.
  *
- * Each half runs in and out with a rate of 0, as `3 s² - 2 s³` of its share `s`, and the sum of two
- * cubics is one, so nothing is fitted.
+ * What is taken runs in and out as one cubic, and the sum of two cubics is one, so nothing is
+ * fitted. A jump of the rate is rounded: the lean moves only beside its second, by no more than
+ * `strays`, and turns no faster than on the faster side.
+ *
+ * @param jumps In rising order.
+ * @param strays Degrees by which a jump of the rate may move the lean.
  */
 export function easeLean(
   curve: IAutoMovieStagedCurve,
   jumps: readonly ILeanJump[],
+  strays: number,
 ): IAutoMovieStagedCurve {
   const [first, last]: readonly [number, number] = [
     curve.times[0]!,
     curve.times.at(-1)!,
   ];
-  const whole: IWayPart = {
-    times: [...curve.times],
-    coefficients: [...curve.coefficients],
-  };
+  const eases: readonly IEase[] = jumps.flatMap(({ second, value, rate }, index): readonly IEase[] => {
+    const early: number = SHARE * (second - (jumps[index - 1]?.second ?? first));
+    const late: number = SHARE * ((jumps[index + 1]?.second ?? last) - second);
+    const round: ReturnType<typeof roundOfRate> = roundOfRate(rate, strays, early, late);
+    return [
+      { from: second - early, to: second, amount: value / 2, shape: EASES.rises },
+      { from: second, to: second + late, amount: -value / 2, shape: EASES.falls },
+      { from: second - round.early, to: second, amount: round.height * rate, shape: EASES.bends },
+      { from: second, to: second + round.late, amount: round.height * rate, shape: EASES.straightens },
+    ].filter(({ from, to, amount }) => to > from && amount !== 0);
+  });
   const borders: readonly number[] = [
-    first,
-    ...jumps.map(({ second }) => second),
-    last,
-  ];
-  const times: number[] = [first];
-  const coefficients: number[] = [];
-  for (let run: number = 1; run < borders.length; ++run) {
-    const [from, to]: readonly [number, number] = [
-      borders[run - 1]!,
-      borders[run]!,
-    ];
-    if (to <= from) continue;
-    const length: number = to - from;
-    /** This run over its own seconds, read forward or backward. */
-    const read = (backward: boolean, part: IWayPart): IWayPart => (backward
-      ? turnBack(part, length)
-      : part);
-    let part: IWayPart = remapPart(whole, 1, [
-      [0, from],
-      [length, to],
-    ]);
-    const [came, goes]: readonly [ILeanJump | undefined, ILeanJump | undefined] = [
-      jumps[run - 2],
-      jumps[run - 1],
-    ];
-    if (came)
-      part = fadeOffset(part, [-came.value / 2], SHARE * length, length);
-    if (goes)
-      part =
-        read(true, fadeOffset(read(true, part), [goes.value / 2], SHARE * length, length));
-    times.push(
-      ...part.times.slice(1).map((at, index, all) => (index === all.length - 1 ? to : from + at)),
-    );
-    coefficients.push(...part.coefficients);
+    ...new Set([first, ...eases.flatMap(({ from, to }) => [from, to]), last]),
+  ].sort((a, b) => a - b);
+  const { times, coefficients }: IWayPart = remapPart(
+    { times: [...curve.times], coefficients: [...curve.coefficients] },
+    1,
+    borders.map((at) => [at, at] as const),
+  );
+  const all: Float64Array = Float64Array.from(coefficients);
+  for (const { from, to, amount, shape: [c0, c1, c2, c3] } of eases) {
+    const seconds: number = to - from;
+    times.slice(0, -1).forEach((at, piece) => {
+      if (at < from || at >= to) return;
+      const u: number = (at - from) / seconds;
+      // The cubic of the share, written anew from the begin of this piece.
+      const anew: readonly number[] = [
+        c0 + u * (c1 + u * (c2 + u * c3)),
+        (c1 + u * (2 * c2 + 3 * u * c3)) / seconds,
+        (c2 + 3 * u * c3) / (seconds * seconds),
+        c3 / (seconds * seconds * seconds),
+      ];
+      anew.forEach((value, power) => {
+        all[4 * piece + power] = all[4 * piece + power]! + amount * value;
+      });
+    });
   }
-  return {
-    ...curve,
-    times: Float64Array.from(times),
-    coefficients: Float64Array.from(coefficients),
-  };
+  return { ...curve, times: Float64Array.from(times), coefficients: all };
 }
 
-/** A curve of one number read from its end to its begin. */
-function turnBack({ times, coefficients }: IWayPart, end: number): IWayPart {
-  const pieces: readonly number[] = times.slice(1).map((_, piece) => piece).reverse();
-  return {
-    times: [...times].reverse().map((at) => end - at),
-    coefficients: pieces.flatMap((piece) => {
-      const length: number = times[piece + 1]! - times[piece]!;
-      const [k0, k1, k2, k3]: readonly number[] = coefficients.slice(
-        4 * piece,
-        4 * piece + 4,
-      );
-      return [
-        k0! + length * (k1! + length * (k2! + length * k3!)),
-        -(k1! + length * (2 * k2! + 3 * length * k3!)),
-        k2! + 3 * length * k3!,
-        -k3!,
-      ];
-    }),
-  };
+/** What is added to the lean between two seconds. */
+interface IEase {
+  readonly from: number;
+  readonly to: number;
+
+  /** Degrees. */
+  readonly amount: number;
+
+  /** Cubic of the share of these seconds. */
+  readonly shape: (typeof EASES)[keyof typeof EASES];
 }
