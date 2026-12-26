@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { ILinkedDrawProgram } from "./ILinkedDrawProgram";
 import { isProductionLinked } from "./isProductionLinked";
@@ -85,15 +84,25 @@ describe("writeLinkedDrawProgram", () => {
 
   test("removes the programs of ended processes and keeps those of running ones", () => {
     withProduction(true, (production: string): void => {
-      const ended: number = spawnSync(process.execPath, ["--version"]).pid;
       const packages: string = packagesOf(production);
-      const running: ILinkedDrawProgram = write(production);
-      fs.mkdirSync(path.join(packages, `draw-program-${ended}-killed`));
-      const next: ILinkedDrawProgram = write(production);
-      assert.deepEqual(
-        fs.readdirSync(packages).sort(),
-        [running.name, next.name].sort(),
-      );
+      const mine: ILinkedDrawProgram = write(production);
+      const [ended, running]: [string, string] = ["draw-program-11-killed", "draw-program-22-working"];
+      for (const name of [ended, running]) fs.mkdirSync(path.join(packages, name));
+      // The system knows every process but the eleventh.
+      const kill = vi.spyOn(process, "kill").mockImplementation((pid: number): true => {
+        if (pid === 11) throw Object.assign(new Error("kill ESRCH"), { code: "ESRCH" });
+        return true;
+      });
+      try {
+        const next: ILinkedDrawProgram = write(production);
+        assert.deepEqual(
+          fs.readdirSync(packages).sort(),
+          [running, mine.name, next.name].sort(),
+        );
+        assert.ok(kill.mock.calls.every(([, signal]): boolean => signal === 0));
+      } finally {
+        kill.mockRestore();
+      }
     });
   });
 });

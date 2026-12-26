@@ -1,18 +1,36 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import childProcess from "node:child_process";
 import * as fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { afterEach, beforeEach, describe, test, vi } from "vitest";
 
 import { createProductionSdkReader } from "./createProductionSdkReader";
 
-function git(cwd: string, args: readonly string[]): void {
-  execFileSync("git", ["-C", cwd, ...args], {
-    stdio: "pipe",
-    windowsHide: true,
-  });
-}
+/** What Git answers to each command, as its `-z` formats write it. No process starts. */
+const git: Record<string, string> = {};
+const asked: string[] = [];
+
+beforeEach((): void => {
+  asked.length = 0;
+  vi.spyOn(childProcess, "execFile").mockImplementation(((
+    program: string,
+    [, , , command]: readonly string[],
+    _options: object,
+    done: (error: Error | null, stdout: string) => void,
+  ): void => {
+    assert.equal(program, "git");
+    asked.push(command!);
+    setImmediate(done, null, git[command!]!);
+  }) as never);
+  syncBuiltinESMExports();
+});
+
+afterEach((): void => {
+  vi.restoreAllMocks();
+  syncBuiltinESMExports();
+});
 
 describe("createProductionSdkReader", (): void => {
   test("observes working-tree edits immediately, invalidates on HEAD change, and recovers from errors", async (): Promise<void> => {
@@ -23,79 +41,63 @@ describe("createProductionSdkReader", (): void => {
       const sdkDir: string = path.join(temp, "sdk-pkg");
       const prodDir: string = path.join(temp, "prod");
       fs.mkdirSync(path.join(sdkDir, "lib"), { recursive: true });
-      fs.mkdirSync(prodDir, { recursive: true });
+      // The folder that marks a checkout.
+      fs.mkdirSync(path.join(sdkDir, ".git"));
+      fs.mkdirSync(path.join(prodDir, "node_modules", "@automovie"), { recursive: true });
       fs.writeFileSync(
         path.join(sdkDir, "package.json"),
-        JSON.stringify({
-          name: "@automovie/test-sdk",
-          version: "1.0.0",
-          main: "lib/index.js",
-        }),
+        JSON.stringify({ name: "@automovie/test-sdk", version: "1.0.0", main: "lib/index.js" }),
       );
-      fs.writeFileSync(
-        path.join(sdkDir, "lib", "index.js"),
-        "exports.value = 1;\n",
-      );
-      git(sdkDir, ["init"]);
-      git(sdkDir, ["config", "user.email", "test@example.com"]);
-      git(sdkDir, ["config", "user.name", "Test"]);
-      git(sdkDir, ["add", "."]);
-      git(sdkDir, ["commit", "-m", "initial"]);
-
+      fs.writeFileSync(path.join(sdkDir, "lib", "index.js"), "exports.value = 1;\n");
       const prodPkg: string = path.join(prodDir, "package.json");
-      fs.writeFileSync(
-        prodPkg,
-        JSON.stringify({
-          name: "prod",
-          private: true,
-          dependencies: { "@automovie/test-sdk": "file:../sdk-pkg" },
-        }),
-      );
-      fs.mkdirSync(path.join(prodDir, "node_modules", "@automovie"), {
-        recursive: true,
+      const manifest: string = JSON.stringify({
+        name: "prod",
+        private: true,
+        dependencies: { "@automovie/test-sdk": "file:../sdk-pkg" },
       });
-      fs.symlinkSync(
-        sdkDir,
-        path.join(prodDir, "node_modules", "@automovie", "test-sdk"),
-        "junction",
-      );
+      fs.writeFileSync(prodPkg, manifest);
+      fs.symlinkSync(sdkDir, path.join(prodDir, "node_modules", "@automovie", "test-sdk"), "junction");
 
-      const reader: () => Promise<string> = createProductionSdkReader(
-        prodDir,
-        "production",
-      );
+      Object.assign(git, {
+        "rev-parse": "1".repeat(40) + "\n",
+        "ls-tree": `100644 blob ${"a".repeat(40)}\tlib/index.js\0`,
+        diff: "",
+        "ls-files": "",
+      });
+      const listings = (): number => asked.filter((command: string): boolean => command === "ls-tree").length;
+      const reader: () => Promise<string> = createProductionSdkReader(prodDir, "production");
       const first: string = await reader();
       assert.equal(await reader(), first);
+      assert.equal(listings(), 1, "the listing of one HEAD is kept");
 
       // Post-edit working-tree change is observed immediately on next call.
-      fs.writeFileSync(
-        path.join(sdkDir, "lib", "index.js"),
-        "exports.value = 2;\n",
-      );
+      fs.writeFileSync(path.join(sdkDir, "lib", "index.js"), "exports.value = 2;\n");
+      git["diff"] = "lib/index.js\0";
       const edited: string = await reader();
       assert.notEqual(edited, first);
+      assert.equal(listings(), 1);
 
-      // Committing a new HEAD invalidates the immutable ls-tree cache entry.
-      git(sdkDir, ["add", "lib/index.js"]);
-      git(sdkDir, ["commit", "-m", "second"]);
+      // Committing a new HEAD invalidates the kept listing.
+      Object.assign(git, {
+        "rev-parse": "2".repeat(40) + "\n",
+        "ls-tree": `100644 blob ${"b".repeat(40)}\tlib/index.js\0`,
+        diff: "",
+      });
       const committed: string = await reader();
+      assert.equal(new Set([first, edited, committed]).size, 3);
       assert.equal(await reader(), committed);
+      assert.equal(listings(), 2);
 
-      // A further commit with a new tracked runtime file changes identity again.
-      fs.writeFileSync(
-        path.join(sdkDir, "lib", "extra.js"),
-        "exports.extra = true;\n",
-      );
-      git(sdkDir, ["add", "lib/extra.js"]);
-      git(sdkDir, ["commit", "-m", "add extra"]);
+      // A new runtime file changes the identity before it is tracked.
+      fs.writeFileSync(path.join(sdkDir, "lib", "extra.js"), "exports.extra = true;\n");
+      git["ls-files"] = "lib/extra.js\0";
       const withExtra: string = await reader();
       assert.notEqual(withExtra, committed);
 
       // Transient error recovery: corrupting package.json rejects, restoring succeeds.
-      const savedManifest: string = fs.readFileSync(prodPkg, "utf8");
       fs.writeFileSync(prodPkg, "{ broken json");
       await assert.rejects(reader());
-      fs.writeFileSync(prodPkg, savedManifest);
+      fs.writeFileSync(prodPkg, manifest);
       assert.equal(await reader(), withExtra);
     } finally {
       fs.rmSync(temp, { recursive: true, force: true });

@@ -1,16 +1,44 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import childProcess from "node:child_process";
 import * as fs from "node:fs/promises";
-import { createRequire } from "node:module";
+import { createRequire, syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { afterEach, beforeEach, describe, test, vi } from "vitest";
 
 import type { IDigestCaptureSourceProps } from "./IDigestCaptureSourceProps";
 import { digestCaptureSource } from "./digestCaptureSource";
 
+/** Whether Git knows a checkout, and the files that it names, changed against HEAD and untracked. No process starts. */
+const git: { checkout: boolean; changed: string[]; untracked: string[] } = { checkout: false, changed: [], untracked: [] };
+const asked: (readonly string[])[] = [];
+
+beforeEach((): void => {
+  asked.length = 0;
+  vi.spyOn(childProcess, "execFile").mockImplementation(((
+    program: string,
+    args: readonly string[],
+    _options: object,
+    done: (error: Error | null, stdout: string) => void,
+  ): void => {
+    assert.equal(program, "git");
+    asked.push(args);
+    if (!git.checkout) setImmediate(done, new Error("fatal: not a git repository"), "");
+    else
+      setImmediate(done, null, (args[2] === "diff" ? git.changed : git.untracked)
+        .map((name: string): string => name + "\0").join(""));
+  }) as never);
+  syncBuiltinESMExports();
+});
+
+afterEach((): void => {
+  vi.restoreAllMocks();
+  syncBuiltinESMExports();
+});
+
 describe("digestCaptureSource", () => {
   test("returns null outside a git checkout", async () => {
+    git.checkout = false;
     await withRoot(async (root: string): Promise<void> => {
       await fs.writeFile(path.join(root, "film.ts"), "export {};\n");
       assert.equal(await digestCaptureSource(props(root)), null);
@@ -34,7 +62,6 @@ describe("digestCaptureSource", () => {
       await fs.writeFile(path.join(root, "a.json"), "{}\n");
       await fs.writeFile(path.join(root, "b.json"), "{}\n");
       await fs.writeFile(path.join(root, "c.json"), '{"x":1}\n');
-      await commit(root);
       const base: IDigestCaptureSourceProps = { ...props(root), props: "a.json" };
       const digests: (string | null)[] = await Promise.all([
         digestCaptureSource(base),
@@ -49,32 +76,38 @@ describe("digestCaptureSource", () => {
     });
   });
 
-  test("covers tracked edits, staged or not, deletions and untracked files git does not ignore", async () => {
+  test("covers the bytes of the files that Git names as changed, deleted or untracked", async () => {
     await withCheckout(async (root: string): Promise<void> => {
       const film: string = path.join(root, "src", "film.ts");
+      const added: string = path.join(root, "src", "a \u03c0.ts");
       const clean: string | null = await digestCaptureSource(props(root));
+      // Against HEAD a staged edit counts as one that is not, and Git leaves out what it ignores.
+      assert.deepEqual(asked.map((args: readonly string[]): readonly string[] => args.slice(0, 2)), [["-C", root], ["-C", root]]);
+      assert.deepEqual(asked.map((args: readonly string[]): readonly string[] => args.slice(2)), [
+        ["diff", "--name-only", "--relative", "-z", "HEAD", "--", "."],
+        ["ls-files", "-z", "--others", "--exclude-standard"],
+      ]);
 
+      git.changed = ["src/film.ts"];
       await fs.writeFile(film, "export const edited = 1;\n");
       const edited: string | null = await digestCaptureSource(props(root));
-      execFileSync("git", ["-C", root, "add", "-A"]);
       assert.equal(await digestCaptureSource(props(root)), edited);
-      assert.notEqual(edited, clean);
-
-      // Restoring the committed bytes restores the clean digest.
-      await fs.writeFile(film, "export {};\n");
-      execFileSync("git", ["-C", root, "add", "-A"]);
-      assert.equal(await digestCaptureSource(props(root)), clean);
-
+      await fs.writeFile(film, "export const edited = 2;\n");
+      const again: string | null = await digestCaptureSource(props(root));
       await fs.rm(film);
       const deleted: string | null = await digestCaptureSource(props(root));
-      assert.notEqual(deleted, clean);
-      assert.notEqual(deleted, edited);
-      await fs.writeFile(film, "export {};\n");
+      git.untracked = ["src/a \u03c0.ts"];
+      await fs.writeFile(added, "export {};\n");
+      const both: string | null = await digestCaptureSource(props(root));
+      assert.equal(new Set([clean, edited, again, deleted, both]).size, 5);
 
-      await fs.writeFile(path.join(root, "ignored.log"), "noise\n");
+      // The two lists name one set of files, whichever holds a name and in whatever order.
+      [git.changed, git.untracked] = [["src/a \u03c0.ts", "src/film.ts"], ["src/film.ts"]];
+      assert.equal(await digestCaptureSource(props(root)), both);
+
+      // A file that Git does not name is none of the source, and a clean tree has its first digest again.
+      git.changed = git.untracked = [];
       assert.equal(await digestCaptureSource(props(root)), clean);
-      await fs.writeFile(path.join(root, "src", "added.ts"), "export {};\n");
-      assert.notEqual(await digestCaptureSource(props(root)), clean);
     });
   });
 
@@ -153,19 +186,12 @@ async function writePackage(folder: string, manifest: object): Promise<void> {
   await fs.writeFile(path.join(folder, "package.json"), JSON.stringify(manifest));
 }
 
-async function commit(root: string): Promise<void> {
-  execFileSync("git", ["-C", root, "add", "-A"]);
-  execFileSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "c"]);
-}
-
+/** A folder that Git calls a clean checkout. */
 async function withCheckout(run: (root: string) => Promise<void>): Promise<void> {
   await withRoot(async (root: string): Promise<void> => {
-    execFileSync("git", ["-C", root, "init", "-q"]);
-    execFileSync("git", ["-C", root, "config", "core.autocrlf", "false"]);
+    Object.assign(git, { checkout: true, changed: [], untracked: [] });
     await fs.mkdir(path.join(root, "src"));
     await fs.writeFile(path.join(root, "src", "film.ts"), "export {};\n");
-    await fs.writeFile(path.join(root, ".gitignore"), "node_modules\n*.log\n");
-    await commit(root);
     await run(root);
   });
 }

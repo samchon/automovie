@@ -1,12 +1,31 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import childProcess from "node:child_process";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { afterEach, describe, test, vi } from "vitest";
 
 import { createProductionCheckInputScope } from "./createProductionCheckInputScope";
+
+afterEach((): void => {
+  vi.restoreAllMocks();
+  syncBuiltinESMExports();
+});
+
+/** Answer in place of Git, which names a checkout with slashes on every system. */
+function answerCheckout(checkout: string): void {
+  vi.spyOn(childProcess, "execFileSync").mockImplementation(((
+    program: string,
+    [, folder, ...command]: readonly string[],
+  ): string => {
+    assert.deepEqual([program, ...command], ["git", "rev-parse", "--show-toplevel"]);
+    if (path.relative(checkout, folder!).startsWith("..")) throw new Error("fatal: not a git repository");
+    return checkout.replaceAll("\\", "/") + "\n";
+  }) as never);
+  syncBuiltinESMExports();
+}
 
 describe("createProductionCheckInputScope", () => {
   /**
@@ -29,7 +48,7 @@ describe("createProductionCheckInputScope", () => {
       await fs.mkdir(standalone);
       await fs.writeFile(path.join(checkout, "shared", "model.txt"), "3");
       await fs.writeFile(path.join(scratch, "outside.txt"), "3");
-      execFileSync("git", ["-C", checkout, "init", "--quiet", "--template="], { windowsHide: true });
+      answerCheckout(checkout);
       await run({ scratch, checkout, nested, standalone });
     } finally {
       await fs.rm(scratch, { recursive: true });
