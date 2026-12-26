@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMeshInspectionOperations, AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
@@ -399,5 +399,22 @@ describe("prepareHumanMouthTargets", (): void => {
       for (let k: number = 0; k < e.normals!.length; ++k)
         assert.equal(Object.is(a.normals![k], e.normals![k]), true, `${a.name} norm[${k}]`);
     }
+
+    // Three shapes close the lips over the whole turn of the jaw, and two more under an expression.
+    const closing: IAutoMovieMeshMorphTarget[] = actual.filter((t) => t.name.startsWith("mouthClose"));
+    const under: IAutoMovieMeshMorphTarget[] = actual.filter((t) => t.name.startsWith("lowerDrop"));
+    assert.deepEqual(closing.map((t) => t.name), ["mouthClose", "mouthClose_jaw_1", "mouthClose_jaw_2", "mouthClose_jaw_3"]);
+    assert.deepEqual(under.map((t) => t.name), [
+      "lowerDrop", "lowerDrop_mouthClose", "lowerDrop_mouthClose_jaw_1", "lowerDrop_mouthClose_jaw_2",
+    ]);
+    const weigh = (target: IAutoMovieMeshMorphTarget, flexion: number): number => {
+      const turn = target.weight?.factors.find(({ coordinate }) => coordinate.of === "jaw");
+      return turn ? AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve(turn.curve)(flexion) : 1;
+    };
+    for (let flexion: number = 0; flexion <= 24; flexion += 0.5)
+      for (const targets of [closing, [...closing, ...under]]) {
+        const { skin } = fullPose(flexion, targets.map((target) => [target, weigh(target, flexion)] as const));
+        assert.ok(seal.separation(skin) < 1.5e-5, `${targets.length} shapes leave ${seal.separation(skin)} m at ${flexion} degrees`);
+      }
   });
 });

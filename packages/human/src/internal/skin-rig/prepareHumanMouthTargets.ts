@@ -1,12 +1,14 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieDrivenCurvePoint,
+  IAutoMovieDrivenCurve,
   IAutoMovieMeshMorphTarget,
+  IAutoMovieShapeWeight,
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_CLOSED } from "../head/mouth/HUMAN_MOUTH_CLOSED";
 import { HUMAN_LIP_CLOSURE } from "./HUMAN_LIP_CLOSURE";
 import type { IHumanMouthTargetInput } from "./IHumanMouthTargetInput";
+import { layHumanTurnCurves } from "./layHumanTurnCurves";
 import { leastHumanShift } from "./leastHumanShift";
 import { weighHumanExpression } from "./weighHumanExpression";
 
@@ -22,10 +24,10 @@ import { weighHumanExpression } from "./weighHumanExpression";
  * resting gap.
  *
  * `mouthClose` seals the lips whatever the jaw or another lip expression does.
- * The channel's own target closes the resting gap alone; keys that follow the
- * product of `mouthClose` and the jaw's flexion close what each jaw leaves open
- * (subdividing adaptively where curved jaw motion leaves more than half the
- * closed-mouth tolerance); and combination shapes driven by `mouthClose` and
+ * The channel's own target closes the resting gap alone; three keys that follow the
+ * product of `mouthClose` and the jaw's flexion close what the jaw leaves open over
+ * its whole turn (`layHumanTurnCurves`), with one more for an interval in which they
+ * leave more than the closed-mouth tolerance; and combination shapes driven by `mouthClose` and
  * each oral expression (plus jaw flexion where jaw rotation turns a moved lower
  * lip off the seam) keep the lips sealed under mixed speech shapes such as PP.
  *
@@ -309,22 +311,24 @@ export function prepareHumanMouthTargets(
         (a: number, b: number): number => a - b,
       ),
     );
-    const baseLevels: number[] = [0.5, 1, ...(limit > full ? [limit / full] : [])];
-    const keyByLevel: Map<number, Pick<IAutoMovieMeshMorphTarget, "indices" | "positions" | "normals">> = new Map();
-    const sepByLevel: Map<number, number> = new Map([[0, baseSeparation]]);
-    const buildJawClose = (
-      level: number,
-    ): Pick<IAutoMovieMeshMorphTarget, "indices" | "positions" | "normals"> => {
-      const existing = keyByLevel.get(level);
-      if (existing !== undefined) return existing;
-      const active: (readonly [IAutoMovieMeshMorphTarget, number])[] = [
-        [corrective, level],
-      ];
-      const { skin, turnBack, ensure, at }: ReturnType<typeof jaw.pose> = jaw.pose(
-        level * full,
-        active,
-        closureSubset,
-      );
+    const reach: number = Math.max(full, limit);
+    const steps: { target: IAutoMovieMeshMorphTarget; weigh: (flexion: number) => number }[] = [];
+
+    /** What `mouthClose` and the jaw drive at a flexion. */
+    const held = (flexion: number): IWeighed[] => [
+      [corrective, flexion / full],
+      ...(sealed ? [[sealed, 1] as const] : []),
+      ...steps
+        .map(({ target, weigh }): IWeighed => [target, weigh(flexion)])
+        .filter(([, weight]): boolean => weight !== 0),
+    ];
+    /** Close the lips at a flexion over what already drives them, in place of the shape `instead`. */
+    const settle = (
+      flexion: number,
+      active: readonly IWeighed[],
+      instead?: IAutoMovieMeshMorphTarget,
+    ): { separation: number; stored?: ReturnType<typeof store> } => {
+      const { skin, turnBack, ensure, at }: ReturnType<typeof jaw.pose> = jaw.pose(flexion, active, closureSubset);
       const moved: Set<number> = new Set();
       seal.close(skin, parting);
       gather(moved, turnBack);
@@ -332,159 +336,81 @@ export function prepareHumanMouthTargets(
         for (let axis: number = 0; axis < 3; ++axis)
           skin[3 * v + axis]! += parting[3 * i + axis]!;
       });
-      sepByLevel.set(level, seal.separation(skin));
-      if (sealed) {
-        carry(sealed, -1, moved);
-        active.push([sealed, 1]);
-      }
+      const separation: number = seal.separation(skin);
+      if (instead) carry(instead, -1, moved);
+      if (moved.size === 0) return { separation };
       ensure?.(moved);
-      const stored: ReturnType<typeof store> = store(
-        moved,
-        { at: at ?? ((v, out): void => copy(skin, v, out)), back: turnBack },
-        active,
-      );
-      keyByLevel.set(level, stored);
-      return stored;
-    };
-    const tempTarget = (
-      level: number,
-    ): IAutoMovieMeshMorphTarget => ({ name: CLOSE, ...buildJawClose(level) });
-
-    // Subdivide any jaw interval whose linear midpoint leaves more than
-    // `rimTolerance` interpolation error over its endpoint keys.
-    const levels: number[] = [...baseLevels];
-    for (const l of levels) buildJawClose(l);
-    const subdivide = (lo: number, hi: number, depth: number): void => {
-      if (depth >= 4) return;
-      const mid: number = (lo + hi) / 2;
-      const active: (readonly [IAutoMovieMeshMorphTarget, number])[] = [
-        [corrective, mid],
-        ...(sealed ? [[sealed, 1] as const] : []),
-        ...(lo > 0 ? [[tempTarget(lo), 0.5] as const] : []),
-        [tempTarget(hi), 0.5],
-      ];
-      const { skin }: ReturnType<typeof jaw.pose> = jaw.pose(
-        mid * full,
-        active,
-        rimSubset,
-      );
-      const floorSep: number = Math.max(sepByLevel.get(lo) ?? 0, sepByLevel.get(hi) ?? 0);
-      if (seal.separation(skin) <= floorSep + rimTolerance) return;
-      buildJawClose(mid);
-      levels.push(mid);
-      subdivide(lo, mid, depth + 1);
-      subdivide(mid, hi, depth + 1);
-    };
-    let prev: number = 0;
-    for (const next of baseLevels) {
-      subdivide(prev, next, 0);
-      prev = next;
-    }
-    levels.sort((a: number, b: number): number => a - b);
-
-    const keys: IAutoMovieMeshMorphTarget[] = [];
-    const keyTargetByLevel: Map<number, IAutoMovieMeshMorphTarget> = new Map();
-    levels.forEach((level: number, n: number): void => {
-      const stored = buildJawClose(level);
-      const points: IAutoMovieDrivenCurvePoint[] = [
-        { source: (levels[n - 1] ?? 0) * full, output: 0 },
-        { source: level * full, output: 1 },
-      ];
-      if (n + 1 < levels.length)
-        points.push({ source: levels[n + 1]! * full, output: 0 });
-      const keyTarget: IAutoMovieMeshMorphTarget = {
-        name: `${CLOSE}_jaw_${n + 1}`,
-        ...stored,
-        weight: {
-          factors: [
-            weighHumanExpression(CLOSE),
-            { coordinate: { of: "jaw", axis: "flexion" }, curve: { points } },
-          ],
-        },
+      return {
+        separation,
+        stored: store(
+          moved,
+          { at: at ?? ((v, out): void => copy(skin, v, out)), back: turnBack },
+          instead ? [...active, [instead, 1]] : active,
+        ),
       };
-      keys.push(keyTarget);
-      keyTargetByLevel.set(level, keyTarget);
-    });
-    correctives.push(...keys);
+    };
+    const left: Map<number, number> = new Map([[0, baseSeparation]]);
+    const step = (
+      flexion: number,
+      curve: IAutoMovieDrivenCurve,
+      active: readonly IWeighed[],
+      instead?: IAutoMovieMeshMorphTarget,
+    ): void => {
+      const { separation, stored } = settle(flexion, active, instead);
+      left.set(flexion, separation);
+      if (!stored) return;
+      const target: IAutoMovieMeshMorphTarget = {
+        name: `${CLOSE}_jaw_${steps.length + 1}`,
+        ...stored,
+        weight: { factors: [weighHumanExpression(CLOSE), { coordinate: JAW, curve }] },
+      };
+      steps.push({ target, weigh: AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve(curve) });
+      correctives.push(target);
+    };
+    const angles: number[] = [reach / 3, (2 * reach) / 3, reach];
+    layHumanTurnCurves(angles).forEach((curve: IAutoMovieDrivenCurve, n: number): void =>
+      step(angles[n]!, curve, [[corrective, angles[n]! / full]], sealed));
+
+    // Skin that both bones carry leaves the turn of the jaw. Where that opens
+    // the lips between two angles, a shape for this interval alone closes them.
+    const refine = (from: number, to: number, depth: number): void => {
+      const middle: number = (from + to) / 2;
+      const { skin }: ReturnType<typeof jaw.pose> = jaw.pose(middle, held(middle), rimSubset);
+      const floor: number = Math.max(left.get(from)!, left.get(to)!);
+      if (depth >= 4 || seal.separation(skin) <= floor + rimTolerance) return;
+      step(middle, {
+        points: [{ source: from, output: 0 }, { source: middle, output: 1 }, { source: to, output: 0 }],
+      }, held(middle));
+      refine(from, middle, depth + 1);
+      refine(middle, to, depth + 1);
+    };
+    angles.forEach((angle: number, n: number): void => refine(angles[n - 1] ?? 0, angle, 0));
 
     // When `mouthClose` seals a lip expression at rest, jaw flexion turns the
     // lower-lip portion of that expression with the mandible. Add 3-factor
     // keys where that turn opens the rim past `rimTolerance`.
-    const probeLevel: number = baseLevels[Math.min(1, baseLevels.length - 1)]!;
-    const probeJawKey: IAutoMovieMeshMorphTarget = keyTargetByLevel.get(probeLevel)!;
-    const probeFloor: number = sealedPairs.length === 0
-      ? 0
-      : seal.separation(
-          jaw.pose(
-            probeLevel * full,
-            [
-              [corrective, probeLevel],
-              ...(sealed ? [[sealed, 1] as const] : []),
-              [probeJawKey, 1],
-            ],
-            rimSubset,
-          ).skin,
-        );
+    const separationOf = (active: readonly IWeighed[]): number =>
+      seal.separation(jaw.pose(full, active, rimSubset).skin);
+    const probeFloor: number = sealedPairs.length === 0 ? 0 : separationOf(held(full));
+    const halves: number[] = [reach / 2, reach];
+    const curves: IAutoMovieDrivenCurve[] = layHumanTurnCurves(halves);
     for (const [expression, pairCorrective] of sealedPairs) {
-      const probeActive: (readonly [IAutoMovieMeshMorphTarget, number])[] = [
-        [corrective, probeLevel],
-        ...(sealed ? [[sealed, 1] as const] : []),
-        [probeJawKey, 1],
-        [expression, 1],
-        [pairCorrective, 1],
-      ];
-      const { skin: probeSkin }: ReturnType<typeof jaw.pose> = jaw.pose(
-        probeLevel * full,
-        probeActive,
-        rimSubset,
-      );
-      if (seal.separation(probeSkin) <= probeFloor + rimTolerance) continue;
-
-      baseLevels.forEach((level: number, n: number): void => {
-        const jawKey: IAutoMovieMeshMorphTarget = keyTargetByLevel.get(level)!;
-        const active: (readonly [IAutoMovieMeshMorphTarget, number])[] = [
-          [corrective, level],
-          ...(sealed ? [[sealed, 1] as const] : []),
-          [jawKey, 1],
-          [expression, 1],
-          [pairCorrective, 1],
-        ];
-        const { skin, turnBack, ensure, at }: ReturnType<typeof jaw.pose> = jaw.pose(
-          level * full,
-          active,
-          closureSubset,
-        );
-        const moved: Set<number> = new Set();
-        seal.close(skin, parting);
-        gather(moved, turnBack);
-        if (moved.size === 0) return;
-        seal.vertices.forEach((v: number, i: number): void => {
-          for (let axis: number = 0; axis < 3; ++axis)
-            skin[3 * v + axis]! += parting[3 * i + axis]!;
-        });
-        ensure?.(moved);
-        const stored: ReturnType<typeof store> = store(
-          moved,
-          { at: at ?? ((v, out): void => copy(skin, v, out)), back: turnBack },
-          active,
-        );
-        const points: IAutoMovieDrivenCurvePoint[] = [
-          { source: (baseLevels[n - 1] ?? 0) * full, output: 0 },
-          { source: level * full, output: 1 },
-        ];
-        if (n + 1 < baseLevels.length)
-          points.push({ source: baseLevels[n + 1]! * full, output: 0 });
-        correctives.push({
-          name: `${expression.name}_${CLOSE}_jaw_${n + 1}`,
-          ...stored,
-          weight: {
-            factors: [
-              weighHumanExpression(expression.name),
-              weighHumanExpression(CLOSE),
-              { coordinate: { of: "jaw", axis: "flexion" }, curve: { points } },
-            ],
-          },
-        });
+      const mixed: readonly IWeighed[] = [[expression, 1], [pairCorrective, 1]];
+      if (separationOf([...held(full), ...mixed]) <= probeFloor + rimTolerance) continue;
+      halves.forEach((flexion: number, n: number): void => {
+        const { stored } = settle(flexion, [...held(flexion), ...mixed]);
+        if (stored)
+          correctives.push({
+            name: `${expression.name}_${CLOSE}_jaw_${n + 1}`,
+            ...stored,
+            weight: {
+              factors: [
+                weighHumanExpression(expression.name),
+                weighHumanExpression(CLOSE),
+                { coordinate: JAW, curve: curves[n]! },
+              ],
+            },
+          });
       });
     }
   }
@@ -493,6 +419,10 @@ export function prepareHumanMouthTargets(
 
 /** The channel that seals the lips. */
 const CLOSE: string = "mouthClose";
+
+const JAW: IAutoMovieShapeWeight.IFactor["coordinate"] = { of: "jaw", axis: "flexion" };
+
+type IWeighed = readonly [target: IAutoMovieMeshMorphTarget, weight: number];
 
 function moves(
   target: IAutoMovieMeshMorphTarget,
