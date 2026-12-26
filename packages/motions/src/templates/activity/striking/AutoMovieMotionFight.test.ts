@@ -10,6 +10,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertMirrored } from "../../../internal/test/staging/assertMirrored";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawActs } from "../../../internal/test/staging/drawActs";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
@@ -23,7 +24,15 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionFight } from "./AutoMovieMotionFight";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 
-useStageCompiler();
+/** How often the compiler has done each kind of work, by the entry that it was done for. */
+const work: Map<string, Map<string, number>> = new Map();
+
+useStageCompiler({
+  observe: ({ type, name, entry }) => {
+    const entries: Map<string, number> = work.get(`${type} ${name}`) ?? new Map();
+    work.set(`${type} ${name}`, entries.set(entry, (entries.get(entry) ?? 0) + 1));
+  },
+});
 
 /** An act of one person with the one foot ahead and with the other. */
 function onBoth(act: (lead: AutoMovieBodySide) => IAutoMovieStagingGroup) {
@@ -87,7 +96,8 @@ describe("Blows by their names", (): void => {
     const rest = playActs({ seconds: 0.1, gravity: 0, bodies: [body], declarations: [declaration], statements: [] });
     const jawY: number = rest.frame("a", "head", 0).position.y - 0.1;
     const bag = placeBox({ id: "bag", half: { x: 0.12, y: 0.3, z: 0.12 }, mass: null, at: { x: 0, y: jawY, z: 0.84 } });
-    const played = playActs({
+    work.clear();
+    const { played, errors } = drawActs({
       seconds: 3, bodies: [body, bag], declarations: [declaration],
       statements: [AutoMovieMotionFight.strike({
         ...START, id: "jabs", lead: "left", blow: AutoMovieMotionFight.BLOWS.jab, timing: TIMING,
@@ -95,6 +105,13 @@ describe("Blows by their names", (): void => {
         speed: { value: 2.5, tolerance: 0.4 },
       })],
     });
+    // A failure tells what the play has cost, beside what is wrong with it.
+    assert.deepEqual(errors, [], JSON.stringify({
+      errors: errors.map(({ reason }) => reason),
+      work: [...work].map(([name, entries]) => ({ name, times: [...entries.values()].reduce((sum, times) => sum + times, 0), distinct: entries.size })),
+      masses: [...work.get("execute stagingCompilation.mass") ?? []],
+      rounds: played.report.rounds,
+    }));
     const contact: number = played.second("jabs/contact");
     assert.ok(played.second("jabs/guard") < played.second("jabs/turn") && played.second("jabs/turn") < contact, "guard -> turn -> contact order");
     assertNear(distanceOf(played.frame("a", "leftKnuckles", contact).position, { x: 0, y: jawY, z: 0.72 }), 0, "jab meets bag face", 0.02);
