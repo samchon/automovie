@@ -121,6 +121,8 @@ test("a symmetric composition keeps each half on its own side of the plane, howe
       assert.equal(mesh.positions[half + i], -mesh.positions[i]!);
       assert.equal(mesh.positions[half + i + 1], mesh.positions[i + 1]);
       assert.equal(mesh.positions[half + i + 2], mesh.positions[i + 2]);
+      assert.equal(mesh.partners![i / 3], (half + i) / 3);
+      assert.equal(mesh.partners![(half + i) / 3], i / 3);
     }
     // The faces across the plane keep their winding, so the closed mesh has one inside.
     const query = createSignedMeshQuery({
@@ -329,8 +331,49 @@ function judgePair(apart: number, radius: number): unknown[] {
   });
   // A blend lies on neither ball, so only the mesh itself can judge it.
   const opposed: string[] = radius ? [] : listOpposed(mesh, "union", [[-apart / 2, 0, 0], [apart / 2, 0, 0]]);
-  return mesh.turned.count || opposed.length ? [{ apart, radius, ...mesh.turned, opposed }] : [];
+  const doubled: number = countDoubled(mesh);
+  return mesh.turned.count || opposed.length || doubled ? [{ apart, radius, ...mesh.turned, opposed, doubled }] : [];
 }
+
+/** How many edges do not join two faces that run opposite ways along them. */
+function countDoubled({ indices }: ILoftMesh): number {
+  const edges: Map<string, number> = new Map();
+  indices.forEach((from, i): void => {
+    const edge: string = `${from},${indices[i % 3 === 2 ? i - 2 : i + 1]!}`;
+    edges.set(edge, (edges.get(edge) ?? 0) + 1);
+  });
+  return [...edges].filter(([edge, times]) => times > 1 || !edges.has(edge.split(",").reverse().join())).length;
+}
+
+test("no face lies turned over along a thin rim, however it lies on the cells", () => {
+  // A ball less another one leaves rims of 11 and 17 degrees.
+  assert.deepEqual([2, 3].flatMap((apart) => ([[0.8, 0.8], [2, 0.8], [0.8, 2]] as const).flatMap(([first, second], k) => {
+    const [u, v]: [number, number] = [0.3 + 0.5 * k, 0.2 + 0.37 * k];
+    const [cu, su, cv, sv] = [cosBinary64(u), sinBinary64(u), cosBinary64(v), sinBinary64(v)] as const;
+    const frame: ILoftFrame = { axes: [[cu, su, 0], [-su * cv, cu * cv, sv], [su * sv, -cu * sv, cv]], origin: [0, 0, 0] };
+    const { turned }: ILoftMesh = contourLoftComposition({
+      type: "difference", radius: 0,
+      children: [part("one", ball(-apart / 2, first), frame), part("other", ball(apart / 2, second), frame)],
+    });
+    return turned.count ? [{ apart, first, second, ...turned }] : [];
+  })), []);
+});
+
+test("no face lies turned over along a thin rim, alone or where a third body is laid over its end", () => {
+  // A ball less another one leaves rims of 17 and 29 degrees.
+  assert.deepEqual(([[3, 0.8, 0.8], [3, 2, 0.8], [5, 0.8, 2]] as const).flatMap(([apart, first, second]) => {
+    const one: ILoftSolid = ball(-apart / 2, first);
+    const rim: ILoftComposition = {
+      type: "difference", radius: 0, children: [part("one", one), part("other", ball(apart / 2, second))],
+    };
+    // The rim is a circle on x = 0 with a radius just below 10.
+    const third: ILoftFrame = { axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], origin: [apart / 2 - 3, 13, 5] };
+    return [rim, { type: "union", radius: 0, children: [rim, part("third", one, third)] } as ILoftComposition].flatMap((tree, k) => {
+      const { turned }: ILoftMesh = contourLoftComposition(tree);
+      return turned.count ? [{ apart, first, second, bodies: k + 2, ...turned }] : [];
+    });
+  }), []);
+});
 
 test("an edge that fades out in the middle of one skin turns no face over and stays sharp until then", () => {
   // An upright post, round but for one corner that stands out by 5 at its foot and by nothing at its head.

@@ -14,6 +14,7 @@ import { findTurnedLoftFaces } from "./findTurnedLoftFaces";
 import { groupLoftSheets } from "./groupLoftSheets";
 import { isSameLoftFrame } from "./isSameLoftFrame";
 import { leaveLoftFrame } from "./leaveLoftFrame";
+import { measureLoftRoom } from "./measureLoftRoom";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
@@ -104,7 +105,7 @@ export function contourLoftComposition(
     node: ILoftComposition,
   ): ILoftComposition {
     if (node.type !== "part")
-      return { ...node, children: node.children.map(seed) };
+      return { ...node, room: measureLoftRoom(node), children: node.children.map(seed) };
     if (node.middle !== undefined) return node;
     const b: Float64Array = node.solid.bounds;
     const sx: number = b[3]! - b[0]!;

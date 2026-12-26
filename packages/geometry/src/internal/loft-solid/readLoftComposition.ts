@@ -3,6 +3,7 @@ import type { ILoftSolidReading } from "./ILoftSolidReading";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { blendLoftReadings } from "./blendLoftReadings";
 import { cutLoftReading } from "./cutLoftReading";
+import { measureLoftRoom } from "./measureLoftRoom";
 import { readLoftSolid } from "./readLoftSolid";
 import { turnLoftFrame } from "./turnLoftFrame";
 
@@ -91,12 +92,16 @@ function readNode(
     };
   }
   const { radius, children } = tree;
+  // Skins that face each other matter as long as the distances to both add up to less.
+  const room: number = measureLoftRoom(tree);
   if (tree.type === "union") {
     let result: ILoftComposition.IReading | null = null;
     for (let i: number = 0; i < children.length; ++i) {
       const child: ILoftComposition = children[i]!;
       // Deep inside one child, another still matters where it is nearly as deep.
-      const reach: number = Math.max(result ? result.distance : limit, 0) + radius;
+      const reach: number = result
+        ? Math.max(Math.max(result.distance, 0) + radius, room - Math.abs(result.distance))
+        : Math.max(Math.max(limit, 0) + radius, room);
       const other: ILoftComposition.IReading | null = readNode(child, x, y, z, reach, windingEvidence, windSlot, false);
       if (other) result = result ? blendLoftReadings(result, other, radius) : other;
     }
@@ -105,7 +110,7 @@ function readNode(
   let result: ILoftComposition.IReading | null = readNode(children[0]!, x, y, z, limit, windingEvidence, windSlot, false);
   for (let i: number = 1; i < children.length; ++i) {
     if (!result) return null;
-    const reach: number = radius - result.distance;
+    const reach: number = Math.max(radius - result.distance, room - Math.abs(result.distance));
     if (reach <= 0) continue;
     const cut: ILoftComposition.IReading | null = readNode(children[i]!, x, y, z, reach, windingEvidence, windSlot, false);
     if (cut) result = cutLoftReading(result, cut, radius);

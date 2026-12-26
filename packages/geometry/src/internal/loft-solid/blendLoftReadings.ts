@@ -1,7 +1,5 @@
 import type { ILoftComposition } from "./ILoftComposition";
-
-/** Skins that face each other round over this many cells of the finest part, since a narrower round breaks into teeth. */
-const CELLS: number = 4;
+import { LOFT_ROOM } from "./LOFT_ROOM";
 
 /**
  * Join two solids at a point, within a radius of equal distance.
@@ -10,7 +8,9 @@ const CELLS: number = 4;
  * blend of Gourmel and others (ACM TOG 32(2), 2013). Surfaces that cross round
  * into each other by a compact cubic smooth minimum. A surface that runs on in
  * the other passes over into it by their mean, which cannot swell. Surfaces that
- * face each other join over a few cells alone, so a wider gap between them stays.
+ * face each other keep the gap between them as far as a ball of `LOFT_ROOM` cells
+ * of the finest part rolls into it, whatever the radius is. The cells would break the
+ * narrower end of a gap or a wall off in steps, whose sides lie turned over.
  *
  * Where both trace one skin, the share of each runs out towards the place at which
  * it leaves that skin, and the other takes over, as in the partition of unity of
@@ -27,7 +27,10 @@ export function blendLoftReadings(
   const [low, high] = a.distance <= b.distance ? [a, b] : [b, a];
   const apart: number = high.distance - low.distance;
   const radius: number = passing ? Math.min(widest, 1 / Math.max(low.fold, high.fold)) : widest;
-  if (apart >= widest) return low;
+  let cell: number = Infinity;
+  for (const { part } of low.parts) cell = Math.min(cell, part.solid.detail);
+  for (const { part } of high.parts) cell = Math.min(cell, part.solid.detail);
+  if (apart >= Math.max(widest, 2 * LOFT_ROOM * cell)) return low;
   const [ax, ay, az]: [number, number, number] = slope(low);
   const [bx, by, bz]: [number, number, number] = slope(high);
   // Where two skins have levelled each other out, as between two fingers, the slope is short and turns
@@ -35,19 +38,25 @@ export function blendLoftReadings(
   const cosine: number = ax * bx + ay * by + az * bz;
   const crossing: number = Math.max(0, 1 - cosine * cosine);
   const running: number = cosine > 0 ? 1 - crossing : 0;
-  const near: number = cosine < 0 ? Math.min(widest, CELLS * Math.min(...[...low.parts, ...high.parts].map(({ part }) => part.solid.detail))) : 0;
-  if (apart >= Math.max(radius, near)) return low;
-  const facing: number = near > 0 ? (1 - crossing) * Math.max(0, 1 - apart / near) : 0;
-  const h: number = Math.max(0, 1 - apart / radius);
+  // A ball that touches both skins has its middle at the radius from either. Behind it the gap is filled up to the ball.
+  // It shrinks to nothing where the skins stand at a right angle, so a wide edge stays sharp.
+  const ball: number = cosine < 0 ? cosine * cosine * LOFT_ROOM * cell : 0;
+  const [f, g]: [number, number] = [low.distance - ball, high.distance - ball];
+  const behind: number = cosine < 0 && f < cosine * g && g < cosine * f ? (g - cosine * f) / ((f + g) * (1 - cosine)) : 0;
+  if (apart >= radius && behind === 0) return low;
+  const filled: number = behind > 0
+    ? Math.min(ball, low.distance - ball + Math.sqrt((f * f + g * g - 2 * cosine * f * g) / crossing))
+    : 0;
+  const h: number = apart < radius ? 1 - apart / radius : 0;
   const share: number = h * h / 2;
   // Shares of both skins. Where the lower one runs out, the higher one remains.
   const own: number = passing ? low.hold : 1;
   const other: number = passing ? high.hold : 1;
   const both: number = own * other;
   const over: number = other * (1 - own) * h * h * (3 - 2 * h);
-  const weight: number = both * (crossing * share + running * h * (1.5 * h - 1) + facing / 2) + over;
+  const weight: number = both * (crossing * share * (1 - 2 * behind) + running * h * (1.5 * h - 1) + behind) + over;
   return {
-    distance: low.distance + both * (running * share * apart - crossing * h * share * radius / 3 - facing * (near - apart) / 4) + over * apart,
+    distance: low.distance + both * (running * share * apart - crossing * h * share * radius / 3 - filled) + over * apart,
     hold: own + h * (1 - own) * other,
     fold: low.fold + weight * (high.fold - low.fold),
     parts: [

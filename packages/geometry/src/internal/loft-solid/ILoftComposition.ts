@@ -39,8 +39,13 @@ export namespace ILoftComposition {
   export interface IBlend {
     /** A difference takes every later child away from the first. */
     readonly type: "union" | "difference";
-    /** Greatest width of the transition between children. Beside a fold it is narrower. Zero leaves an edge. */
+    /**
+     * Greatest width of the transition between children. Beside a fold it is narrower. Zero leaves
+     * an edge, but for skins that face each other so closely that no cell fits between them.
+     */
     readonly radius: number;
+    /** What `measureLoftRoom` finds, kept where a composition is read many times. */
+    readonly room?: number;
     readonly children: readonly ILoftComposition[];
   }
   /** Distance to the whole tree and the parts that shape it there. */

@@ -3,6 +3,7 @@ import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { containsLoftReach } from "./containsLoftReach";
 import { loftBoxDistance } from "./loftBoxDistance";
 import { loftBoxInReach } from "./loftBoxInReach";
+import { measureLoftRoom } from "./measureLoftRoom";
 import { needsLoftLength } from "./needsLoftLength";
 import { windLoftSolid } from "./windLoftSolid";
 
@@ -191,9 +192,8 @@ export function pruneLoftComposition(
       middle: { x: px, y: py, z: pz, turns },
     };
   }
-  // Two readings farther apart than the radius do not blend.
   const children: ILoftComposition[] = [];
-  const { radius } = tree;
+  const reach: number = Math.max(limit + tree.radius, measureLoftRoom(tree));
   for (const [order, child] of tree.children.entries()) {
     const kept: ILoftComposition | null = pruneLoftComposition(
       child,
@@ -201,7 +201,7 @@ export function pruneLoftComposition(
       y,
       z,
       spread,
-      limit + radius,
+      reach,
       windingEvidence,
     );
     const full: boolean = kept?.type === "part" && kept.root === null;
