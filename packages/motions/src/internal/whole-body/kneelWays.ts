@@ -76,33 +76,46 @@ export function kneelWays({ body, stood, ground, act }: kneelWays.IWho) {
     };
     // The weight goes over the first knee while the other foot leaves the ground.
     const shifting: IPose = { ...upright([side], leans), bears: { [`${side}Knee`]: 1 } };
+    const passing: IPose = { ...shifting, feet: [footRaised(other, legs({ y: 0.16, z: -BACK / 2 }))] };
     const { step, lower, settle, hold } = seconds;
     const ends: string = hold === 0 ? "settled" : "kept";
-    const knelt = (one: AutoMovieBodySide, from: string, sets: string, toes: string): readonly IContact[] => [
-      { ...footing(`${one}ToePads`, legs({ z: -BACK }), { from: toes, to: rises ? "up" : null, sets: null }), hold: KNELT },
+    // Coming up from both knees reverses the transfer. Keep the first knee down
+    // until the other foot is flat again, then rise as from a single knee.
+    const bothRise: boolean = on !== "one" && rises;
+    const knelt = (one: AutoMovieBodySide, from: string, sets: string, toes: string, kneeEnd: string | null, toeEnd: string | null): readonly IContact[] => [
+      { ...footing(`${one}ToePads`, legs({ z: -BACK }), { from: toes, to: toeEnd, sets: null }), hold: KNELT },
       // It comes down where the shank over its toes lets it.
-      { a: ground, b: onPart(body, `${one}Knee`), hold: { ...tilted(35), x: kept(from), y: ZERO, z: kept(from) }, from, to: rises ? ends : null, sets },
+      { a: ground, b: onPart(body, `${one}Knee`), hold: { ...tilted(35), x: kept(from), y: ZERO, z: kept(from) }, from, to: kneeEnd, sets },
     ];
     return {
       positions: [
         { ...above, name: "load", arrives: LOAD }, { ...swing, name: "out", arrives: step / 2 }, { ...apart, name: "back", arrives: step / 2 }, { ...down, name: "down", arrives: lower },
         ...(on === "one" ? [] : [
-          { ...shifting, name: "shifts", arrives: FOLLOWS }, { ...shifting, name: "passes", arrives: FOLLOWS, feet: [footRaised(other, legs({ y: 0.16, z: -BACK / 2 }))] },
+          { ...shifting, name: "shifts", arrives: FOLLOWS }, { ...passing, name: "passes", arrives: FOLLOWS },
           { ...upright(SIDES, leans), name: "second", arrives: FOLLOWS },
         ]),
         { ...last, name: "settled", arrives: settle }, ...(hold === 0 ? [] : [{ ...last, name: "kept", arrives: hold }]),
+        ...(!bothRise ? [] : [
+          { ...shifting, name: "shiftsUp", arrives: FOLLOWS }, { ...passing, name: "passesUp", arrives: FOLLOWS },
+          { ...down, name: "plants", arrives: FOLLOWS },
+        ]),
         ...(!rises ? [] : [
           { ...apart, name: "up", arrives: lower }, { ...swing, name: "returns", arrives: step / 2 }, { ...above, name: "home", arrives: step / 2 },
           { name: "rest", arrives: 0.4, hips: {}, arms: HANGING },
         ]),
       ],
       contacts: [
-        ...foot(side, { from: "begin", to: "load", sets: null }), ...knelt(side, "down", "back", "back"), ...(rises ? foot(side, { from: "home", to: null, sets: null }) : []),
-        ...foot(other, { from: "begin", to: on === "one" ? null : "shifts", sets: null }), ...(on === "one" ? [] : knelt(other, "second", "shifts", "second")),
+        ...foot(side, { from: "begin", to: "load", sets: null }),
+        ...knelt(side, "down", "back", "back", rises ? (bothRise ? "plants" : ends) : null, rises ? "up" : null),
+        ...(rises ? foot(side, { from: "home", to: null, sets: null }) : []),
+        ...foot(other, { from: "begin", to: on === "one" ? null : "shifts", sets: null }),
+        ...(on === "one" ? [] : knelt(other, "second", "shifts", "second", bothRise ? "shiftsUp" : null, bothRise ? "shiftsUp" : null)),
+        ...(bothRise ? foot(other, { from: "plants", to: null, sets: null }) : []),
       ],
       balanced: [
         { bodies: [bodyOf.id(body)], from: "begin", to: "load" }, { bodies: [bodyOf.id(body)], from: "down", to: on === "one" ? ends : "shifts" },
-        ...(on === "one" ? [] : [{ bodies: [bodyOf.id(body)] as const, from: "second", to: null }]), ...(rises ? [{ bodies: [bodyOf.id(body)] as const, from: "home", to: null }] : []),
+        ...(on === "one" ? [] : [{ bodies: [bodyOf.id(body)] as const, from: "second", to: bothRise ? "shiftsUp" : null }]),
+        ...(rises ? [{ bodies: [bodyOf.id(body)] as const, from: "home", to: null }] : []),
       ],
     };
   };
