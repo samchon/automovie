@@ -82,6 +82,23 @@ describe("layHumanShoulder", (): void => {
     }
   });
 
+  // The depth of the middle of the upper arm over its girth: 92.6 at 278 on 46 women, 108.3 at 301 on 31 men.
+  test.each([["female", 282, 92.6 / 278], ["male", 326, 108.3 / 301]] as const)("a relaxed %s upper arm is deeper than broad", (sex, upperArmCircumference, share): void => {
+    const body: IAutoMovieHumanBodyMeasures = { ...BODY, sex, upperArmCircumference, axillaryArmCircumference: upperArmCircumference + 10 };
+    const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, ARM, body);
+    const { place }: IHumanLimbForm.IStation = form.stations[ARMPIT + 2]!;
+    const { at, frame }: IHumanLimbTube = prepareHumanLimbTube(form, ARM, AHEAD, body);
+    const { origin, side, front } = frame(place);
+    const skin: AutoMovieVector3Tuple[] = Array.from({ length: 120 }, (_, i) => V.sub(at(place, 3 * i), origin));
+    const [breadth, depth]: number[] = [side, front].map((axis) => {
+      const ways: number[] = skin.map((point) => V.dot(point, axis));
+      return Math.max(...ways) - Math.min(...ways);
+    });
+    // Own: 2 mm, a fiftieth of the depth.
+    assert.ok(Math.abs(depth! - share * upperArmCircumference) <= 2, `${breadth} by ${depth} at ${upperArmCircumference}`);
+    assert.ok(depth! > 1.08 * breadth!, `${breadth} by ${depth} at ${upperArmCircumference}`);
+  });
+
   test("follows the breadth over the deltoids, until the trunk pushes the arms aside", (): void => {
     const [narrow, own, pushed, farther]: number[] = [416, 432, 600, 700].map((bideltoidBreadth) => outsideOf({ bideltoidBreadth }));
     assert.ok(narrow! < own! - 1 && own! < pushed!, `${narrow}, ${own}, ${pushed}`);

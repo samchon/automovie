@@ -22,7 +22,7 @@ const SEARCHES: number = 40;
 
 type IMeasures = Partial<Pick<IAutoMovieHumanBodyMeasures,
   "axillaHeight" | "acromialHeight" | "biacromialBreadth" | "bideltoidBreadth" | "axillaryArmCircumference" | "upperArmCircumference"
-  | "sideNeckPointHeight" | "neckCircumference">>;
+  | "sideNeckPointHeight" | "neckCircumference" | "sex">>;
 
 /**
  * Lay the root of the arm on the person's own shoulder.
@@ -38,6 +38,8 @@ type IMeasures = Partial<Pick<IAutoMovieHumanBodyMeasures,
  * changes with a raised arm, so the deltoid keeps its thickness over the humerus. A broad trunk
  * pushes the relaxed arms aside, and the breadth then holds that way as well. The arm's own
  * axillary girth therefore limits what the breadth may say.
+ *
+ * The sections have the proportions of the person's sex, where a station states them.
  *
  * Before the joint the arm lies under the shoulder, whose upper line falls straight from the side of
  * the neck to the acromion. A thick arm stands out over that line nowhere.
@@ -57,7 +59,8 @@ export function layHumanShoulder(form: IHumanLimbForm, joints: readonly AutoMovi
   const placeOf = (point: AutoMovieVector3Tuple, [from, to]: readonly [number, number]): number =>
     AutoMovieGeometryIllinois.root((place) => frame.ahead(point, place), from, to, LEVEL, SEARCHES)
       ?? (frame.ahead(point, from) < 0 ? from : to);
-  const stations: IHumanLimbForm.IStation[] = [...form.stations];
+  const stations: IHumanLimbForm.IStation[] = form.stations.map(({ sex, ...station }) =>
+    ({ ...station, ratio: station.ratio * (sex && body.sex ? sex[body.sex] : 1) }));
   const upper: IHumanLimbForm.IStation = stations[middle]!;
   if (body.axillaHeight !== undefined) {
     const place: number = placeOf(V.add(shoulder, V.scale(along, shoulder[1] - body.axillaHeight)), ARMPIT);

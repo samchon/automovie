@@ -31,13 +31,18 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     { place: 1.004, girth: { axillaryArmCircumference: 1.32 }, ratio: 0.75, square: 0.06, side: 0.12, front: -0.01 },
     { place: 1.18, girth: { axillaryArmCircumference: 1 }, ratio: 0.828, square: -0.028, side: -0.372, front: 0.047 },
     // From the armpit to the elbow, and below it, the tapes lie square to the bone. Farther up the plane of a tape runs through the trunk.
-    { place: 1.36, girth: { axillaryArmCircumference: 0.508, upperArmCircumference: 0.482 }, across: true, ratio: 0.901, square: -0.012, side: -0.06, front: 0 },
-    { place: 1.55, girth: { upperArmCircumference: 1 }, across: true, ratio: 0.858, square: -0.01, side: 0.105, front: -0.106 },
+    // ESTIMATE: half way to the middle of the upper arm a man's section has half of what sets it apart from a woman's there.
+    { place: 1.36, girth: { axillaryArmCircumference: 0.508, upperArmCircumference: 0.482 }, across: true, ratio: 0.901, sex: { female: 1, male: 1.118 }, square: -0.012, side: -0.06, front: 0 },
+    // A relaxed upper arm is deeper than broad, more so in men. Source: 92.6 of depth at a girth of 278 on 46 women (Young et al. 1983,
+    // FAA-AM-83-16) and 108.3 at 301 on 31 men (McConville et al. 1980, AFAMRL-TR-80-119). Derived: the ratios draw these
+    // depths, 0.333 and 0.36 of the girth, on the average woman and man.
+    { place: 1.55, girth: { upperArmCircumference: 1 }, across: true, ratio: 0.965, sex: { female: 1, male: 1.235 }, square: -0.01, side: 0.105, front: -0.106 },
     // An elbow is deeper than broad. `broadenHumanElbow` gives the breadth, and the tape the depth.
     { place: 1.998, girth: { elbowCircumference: 1 }, ratio: 1.11, square: 0.045, side: 0.15, front: -0.22, calipers: ["elbowSkinBreadth"] },
     // The forearm's tape is the greatest one below the elbow, so the fuller elbow of a slender arm has ended here.
-    // ESTIMATE: 3 cm below the joint, past the olecranon and the head of the radius. The section is that between its neighbours.
-    { place: 2.13, girth: { forearmCircumference: 0.99 }, across: true, ratio: 0.966, square: 0.013, side: 0.122, front: -0.261 },
+    // ESTIMATE: 3 cm below the joint, past the olecranon and the head of the radius. The breadth is that between its neighbours, so the
+    // outer line rises evenly into the forearm.
+    { place: 2.13, girth: { forearmCircumference: 0.99 }, across: true, ratio: 0.93, square: 0.013, side: 0.122, front: -0.261 },
     // The greatest girth of the forearm lies where both of its muscles are fullest, between the marks of the flexors and the extensors.
     { place: 2.21, girth: { forearmCircumference: 1 }, across: true, ratio: 0.851, square: -0.015, side: 0.097, front: -0.30, section: "forearm" },
     // The tape and the calipers lie over the tip of the radius, 1.5 mm from the joint.
