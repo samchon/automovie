@@ -281,10 +281,12 @@ test("the upper lip of averageWoman runs back beside the philtrum in a round, an
   const { subnasale } = head.landmarks;
   const deep: number[] = Array.from({ length: 12 }, (_, i): number => subnasale[2] - head.front(2 * i, subnasale[1]));
   // Pictures showed a block with walls of an eighth of a turn beside the philtrum, up to 12 mm aside. ESTIMATE: 5 degrees less is a slope.
-  // Farther aside the arch of the teeth is steeper: a parabola that lies 12.8 mm behind its top at 22 aside leans by 49 degrees there. The lip
-  // does not lie as deep as the hollow beside the wing, 12.8 mm behind the subnasale by the survey of `DEPTHS`, before it is past it.
-  const steepest = (i: number): number => (2 * i <= 12 ? 40 : 49) * Math.PI / 180;
-  assert.ok(deep.every((far, i) => i === 0 || far - deep[i - 1]! <= 2 * AutoMovieGeometryMath.sin(steepest(i)) / AutoMovieGeometryMath.cos(steepest(i)))
+  // Farther aside the lip follows the arch of the teeth, a parabola that lies 12.8 mm behind its top at 22 aside. That leans by 40 degrees at 16
+  // aside and by 49 at 22, and at no place the lip leans by more than the arch does there. The lip does not lie as deep as the hollow beside
+  // the wing, 12.8 mm behind the subnasale by the survey of `DEPTHS`, before it is past it.
+  const slope: number = AutoMovieGeometryMath.sin(40 * Math.PI / 180) / AutoMovieGeometryMath.cos(40 * Math.PI / 180);
+  const steepest = (left: number): number => (left <= 12 ? slope : Math.max(slope, 2 * 12.8 * left / (22 * 22)));
+  assert.ok(deep.every((far, i) => i === 0 || far - deep[i - 1]! <= 2 * steepest(2 * i))
     && deep.every((far, i) => 2 * i > head.landmarks.alarBase[0] || far < 12.8), `every 2 mm aside the skin lies ${deep.map((far) => far.toFixed(1)).join(" ")} behind the subnasale`);
   const row = drawHumanLips(head, mouth).rows.reduce((best, now) => Math.abs(now[0]![0]) < Math.abs(best[0]![0]) ? now : best);
   const contact = row.reduce((best, now) => Math.abs(now[1] - stomion[1]) < Math.abs(best[1] - stomion[1]) ? now : best);
