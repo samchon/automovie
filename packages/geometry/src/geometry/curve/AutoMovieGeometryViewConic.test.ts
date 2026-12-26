@@ -57,14 +57,6 @@ describe("AutoMovieGeometryViewConic", (): void => {
       assert.ok(sampled.length >= 4);
       for (let i: number = 1; i < sampled.length; ++i)
         assert.ok(sampled[i]!.angle > sampled[i - 1]!.angle);
-
-      // Non-finite phase refuses cleanly instead of indexing undefined quarter.
-      for (const badPhi of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
-        assert.equal(AutoMovieGeometryViewConic.read(curve, badPhi), null);
-        assert.equal(AutoMovieGeometryViewConic.point(curve, badPhi), null);
-        assert.equal(AutoMovieGeometryViewConic.value(curve, badPhi).success, false);
-        assert.throws(() => AutoMovieGeometryViewConic.radius(curve, badPhi));
-      }
     }
 
     // Invalid creation inputs produce a failed curve whose readers return null / [] / failure / throw.

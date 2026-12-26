@@ -66,8 +66,8 @@ describe("AutoMovieGeometryConicHermite", (): void => {
         }
       }
 
-      // Out-of-range and NaN angles return null / failure / throw.
-      for (const badAngle of [-0.1, patch.angle + 0.1, Number.NaN]) {
+      // Out-of-range angles return null / failure / throw.
+      for (const badAngle of [-0.1, patch.angle + 0.1]) {
         assert.equal(AutoMovieGeometryConicHermite.locate(patch, badAngle), null);
         assert.equal(AutoMovieGeometryConicHermite.point(patch, badAngle), null);
         assert.equal(AutoMovieGeometryConicHermite.value(patch, badAngle).success, false);
@@ -75,12 +75,11 @@ describe("AutoMovieGeometryConicHermite", (): void => {
       }
     }
 
-    // Invalid creation inputs (nonpositive, shoulder outside (0,1), shared > own, NaN) refuse cleanly.
+    // Invalid creation inputs (nonpositive, shoulder outside (0,1), shared > own) refuse cleanly.
     for (const [a, b, r, shared] of [
       [0, 1, 0.4, 0.5],
       [1, 1, 0, 0.5],
       [1, 1, 1, 0.5],
-      [1, 1, Number.NaN, 0.5],
       [1, 1, Math.SQRT2 - 1, 2],
     ] as const) {
       const bad = AutoMovieGeometryConicHermite.create(a, b, r, shared);

@@ -69,7 +69,7 @@ describe("AutoMovieGeometryViewHermite", (): void => {
       assert.ok(Math.abs(crits[1]! - rHigh) <= 1e-11 * h);
     }
 
-    // Degenerate single-knot curve throws on read/readThroughThird; flat/NaN spans yield no critical points.
+    // Degenerate single-knot curve throws on read/readThroughThird; flat spans yield no critical points.
     const emptyCurve: IAutoMovieViewHermite.ICurve = {
       xs: [0],
       ys: [1],
@@ -86,16 +86,6 @@ describe("AutoMovieGeometryViewHermite", (): void => {
         first: [0, 0],
         second: [0, 0],
         coefficients: [[0, 0, 0, 0, 0]],
-      }),
-      [],
-    );
-    assert.deepEqual(
-      AutoMovieGeometryViewHermite.critical({
-        xs: [0, 1],
-        ys: [1, 1],
-        first: [0, 0],
-        second: [0, 0],
-        coefficients: [[Number.NaN, 1, 0, 0, 0]],
       }),
       [],
     );

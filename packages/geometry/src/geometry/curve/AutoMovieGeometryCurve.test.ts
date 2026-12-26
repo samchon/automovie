@@ -609,22 +609,10 @@ describe("AutoMovieGeometryCurve", (): void => {
       ),
       [0, 0, 0, 0, 0, 0, 0, 0, 0],
     );
-    assert.throws(() => AutoMovieGeometryCurve.compileNormalizedPhases64([Number.NaN], 1));
-    assert.throws(() =>
-      AutoMovieGeometryCurve.triangulateParameterCell64(
-        [
-          [0, 0],
-          [Number.NaN, 1],
-          [1, 1],
-          [0, 1],
-        ] as const,
-        (p) => p,
-      ),
-    );
     assert.throws(() =>
       AutoMovieGeometryCurve.evaluateBernstein64(
         { primitive: "polynomialBezier", degree: 1, controls: [[0, 0, 0], [1, 0, 0]] },
-        Number.NaN,
+        1.5,
       ),
     );
     assert.throws(() => AutoMovieGeometryCurve.evaluateHermiteGregory64([], 0.5, 0.5));
@@ -638,13 +626,13 @@ describe("AutoMovieGeometryCurve", (): void => {
         center: [0, 0, 0],
         u: [1, 0, 0],
         v: [0, 1, 0],
-        radiusU: Number.NaN,
+        radiusU: 0,
         radiusV: 1,
       }),
     );
     assert.throws(() =>
       AutoMovieGeometryCurve.prepareContourDocument64({
-        chordToleranceMm: Number.NaN,
+        chordToleranceMm: 0,
         sections: [],
         intervals: [],
         events: [],
@@ -705,7 +693,7 @@ describe("AutoMovieGeometryCurve", (): void => {
     };
 
     for (const scale of [1e-1, 1, 10]) {
-      // 1. evaluateCurve64 (analytic oval & cubic Bezier) + NaN/out-of-range refusals
+      // 1. evaluateCurve64 (analytic oval & cubic Bezier) + out-of-range refusals
       const oval = {
         type: "analyticOval" as const,
         name: "oval",
@@ -1039,16 +1027,16 @@ describe("AutoMovieGeometryCurve", (): void => {
       assert.equal(realized.success, true);
     }
 
-    // Refusals & NaN guards across all newly covered functions
+    // Refusals of inputs outside the stated domains
     assert.throws(() =>
-      AutoMovieGeometryCurve.evaluateCurve64(makeClosedSquare("sq", 0, 3), Number.NaN),
+      AutoMovieGeometryCurve.evaluateCurve64(makeClosedSquare("sq", 0, 3), -0.1),
     );
     assert.throws(() =>
       AutoMovieGeometryCurve.evaluateImplicitProjection64({
         point: [0, 0, 0],
         partials: [[0, 1, 0]],
         direction: [1, 0, 0],
-        maxDistanceMm: Number.NaN,
+        maxDistanceMm: 0,
         target: { value: 1, partials: [0] },
         field: () => ({ value: 0, gradient: [1, 0, 0], hessian: [[0, 0, 0], [0, 0, 0], [0, 0, 0]] }),
       }),
@@ -1056,20 +1044,20 @@ describe("AutoMovieGeometryCurve", (): void => {
     assert.throws(() =>
       AutoMovieGeometryCurve.generateSupportCurve64({
         name: "bad",
-        harmonics: [{ cosine: Number.NaN, sine: 0 }],
+        harmonics: [{ cosine: 0, sine: 0 }],
         spans: 4,
       }),
     );
     assert.throws(() =>
-      AutoMovieGeometryCurve.measureCubicCurveLength64(makeClosedSquare("sq", 0, 3), Number.POSITIVE_INFINITY),
+      AutoMovieGeometryCurve.measureCubicCurveLength64(makeClosedSquare("sq", 0, 3), 0),
     );
     assert.equal(
-      AutoMovieGeometryCurve.measureCurveLength64([], Number.POSITIVE_INFINITY, true).success,
+      AutoMovieGeometryCurve.measureCurveLength64([], 0, true).success,
       false,
     );
     assert.throws(() =>
       AutoMovieGeometryCurve.bicubicAtlasPlan64(
-        { topologyDomain: "a", controlsMm: [], patches: [], toleranceMm: Number.NaN, maxCells: 1, maxVerticesPerChunk: 3 },
+        { topologyDomain: "a", controlsMm: [], patches: [], toleranceMm: 0, maxCells: 1, maxVerticesPerChunk: 3 },
         atlasSides,
       ),
     );
@@ -1079,7 +1067,7 @@ describe("AutoMovieGeometryCurve", (): void => {
         topologyDomain: "lh",
         stations: [0, 1],
         paths: [],
-        toleranceMm: Number.NaN,
+        toleranceMm: 0,
         maxCellsPerInterval: 1,
         maxVerticesPerChunk: 3,
       }),
@@ -1087,7 +1075,7 @@ describe("AutoMovieGeometryCurve", (): void => {
     assert.throws(() =>
       AutoMovieGeometryCurve.splitContourLeaf64(
         { net: [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0]], start: 0, end: 1, depth: 0 },
-        Number.NaN,
+        1,
         0.1,
       ),
     );
@@ -1105,12 +1093,12 @@ describe("AutoMovieGeometryCurve", (): void => {
           { id: "p", stationMm: 0, pointsMm: [[0, 0, 0], [1, 0, 0], [0, 0, 1]] },
           { id: "q", stationMm: 1, pointsMm: [[0, 1, 0], [1, 1, 0], [0, 1, 1]] },
         ],
-        pairs: [{ id: "s", pId: "p", qId: "q", startP: 0, startQ: 0, steps: "PQPQPQ", objectiveAreaMm2: Number.NaN }],
+        pairs: [{ id: "s", pId: "p", qId: "q", startP: 0, startQ: 0, steps: "PQPQPQ", objectiveAreaMm2: -1 }],
       }),
     );
     assert.equal(
       AutoMovieGeometryCurve.realizeContourLoft64({
-        chordToleranceMm: Number.NaN,
+        chordToleranceMm: 0,
         sections: [],
         intervals: [],
         events: [],

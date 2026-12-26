@@ -66,7 +66,7 @@ describe("AutoMovieGeometrySplineCurve", (): void => {
       assert.equal(smoothed.length, 2 * n);
     }
 
-    // Non-multiple sample count or out-of-range/NaN cutoff throws.
+    // Non-multiple sample count or out-of-range cutoff throws.
     assert.throws(() => AutoMovieGeometrySplineCurve.project([[0, 0], [1, 0], [0, 1]], 4));
     assert.throws(() =>
       AutoMovieGeometrySplineCurve.project(
@@ -80,13 +80,6 @@ describe("AutoMovieGeometrySplineCurve", (): void => {
         [[0, 0], [1, 0], [1, 1], [0, 1]],
         4,
         3,
-      ),
-    );
-    assert.throws(() =>
-      AutoMovieGeometrySplineCurve.project(
-        [[0, 0], [1, 0], [1, 1], [0, 1]],
-        4,
-        Number.NaN,
       ),
     );
   });

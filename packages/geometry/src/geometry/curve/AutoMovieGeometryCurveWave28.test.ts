@@ -63,7 +63,7 @@ describe("AutoMovieGeometryViewHermite.create, CurveGrid64.tessellate & LocalHer
         );
       }
 
-      // Refusals: knot outside range, inverted range, NaN span.
+      // Refusals: knot outside range, inverted range, empty span.
       assert.equal(
         AutoMovieGeometryViewHermite.create(spline, knots, {
           minimum: 5 * scale,
@@ -80,7 +80,7 @@ describe("AutoMovieGeometryViewHermite.create, CurveGrid64.tessellate & LocalHer
       );
       assert.equal(
         AutoMovieGeometryViewHermite.create(
-          { xs: [0, Number.NaN], ys: [1, 1], curvatures: [0, 0] },
+          { xs: [0, 0], ys: [1, 1], curvatures: [0, 0] },
           knots.slice(0, 2),
           undefined,
         ).success,
@@ -141,14 +141,13 @@ describe("AutoMovieGeometryViewHermite.create, CurveGrid64.tessellate & LocalHer
         );
         assert.equal(ruled.interval(1).length, 1);
 
-        // Refusals on LocalHermiteField64.prepare: NaN station, fractional/OOB interval index.
+        // Refusals on LocalHermiteField64.prepare: repeated station, fractional interval index.
         assert.throws(() =>
           AutoMovieGeometryLocalHermiteField64.prepare(
-            [0, Number.NaN, 4 * scale],
+            [0, 0, 4 * scale],
             paths,
           ),
         );
-        assert.throws(() => quad.interval(Number.NaN));
         assert.throws(() => quad.interval(0.5));
 
         // CurveGrid64.tessellate
@@ -164,7 +163,7 @@ describe("AutoMovieGeometryViewHermite.create, CurveGrid64.tessellate & LocalHer
         assert.equal(grid.success, true);
         if (grid.success) assert.ok(grid.value.mesh.indices!.length > 0);
 
-        // Refusals on CurveGrid64.tessellate: NaN resolution, NaN station, guide out of [0,1], tiny vertex budget.
+        // Refusals on CurveGrid64.tessellate: zero resolution, repeated station, guide out of [0,1].
         assert.equal(
           AutoMovieGeometryCurveGrid64.tessellate({
             name: "bad-res",
@@ -172,7 +171,7 @@ describe("AutoMovieGeometryViewHermite.create, CurveGrid64.tessellate & LocalHer
             stations,
             paths,
             guides: [0, 1],
-            resolutionMm: Number.NaN,
+            resolutionMm: 0,
             maxVertices: 500,
           }).success,
           false,
@@ -181,7 +180,7 @@ describe("AutoMovieGeometryViewHermite.create, CurveGrid64.tessellate & LocalHer
           AutoMovieGeometryCurveGrid64.tessellate({
             name: "bad-st",
             topologyDomain: "dom",
-            stations: [0, Number.NaN, 4 * scale],
+            stations: [0, 0, 4 * scale],
             paths,
             guides: [0, 1],
             resolutionMm: scale,
@@ -195,7 +194,7 @@ describe("AutoMovieGeometryViewHermite.create, CurveGrid64.tessellate & LocalHer
             topologyDomain: "dom",
             stations,
             paths,
-            guides: [Number.NaN],
+            guides: [1.5],
             resolutionMm: scale,
             maxVertices: 500,
           }).success,

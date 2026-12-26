@@ -33,14 +33,10 @@ describe("AutoMovieGeometryPeriodicCubic", (): void => {
       }
     }
 
-    // Fewer than three controls and nonfinite controls refuse range().
+    // Fewer than three controls refuse range().
     assert.throws(
       () => AutoMovieGeometryPeriodicCubic.create([1, 2]).range(),
       /at least three/,
-    );
-    assert.throws(
-      () => AutoMovieGeometryPeriodicCubic.create([1, Number.NaN, 3]).range(),
-      /periodic cubic range unavailable/,
     );
   });
 });

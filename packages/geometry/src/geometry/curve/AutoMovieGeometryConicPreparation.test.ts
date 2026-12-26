@@ -33,7 +33,8 @@ describe("AutoMovieGeometryConicPreparation", (): void => {
       assert.equal(patched.success, true);
       if (patched.success) assert.notEqual(patched.value, null);
 
-      const invalidEnd = AutoMovieGeometryConicPreparation.end(num, extents[0]!, extents[1]!, Number.NaN, 0.5 * own, own);
+      // A shoulder of one would be the corner itself.
+      const invalidEnd = AutoMovieGeometryConicPreparation.end(num, extents[0]!, extents[1]!, 1, 0.5 * own, own);
       assert.equal(invalidEnd.success, false);
 
       // source() station-only fast path vs phase-varying general AD path match primals.

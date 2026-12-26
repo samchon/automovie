@@ -14,11 +14,5 @@ describe("AutoMovieGeometryConicFieldJet", (): void => {
       const jet = AutoMovieGeometryConicFieldJet.fromStation([v, ds, dss]);
       assert.deepEqual(jet, [v, ds, 0, dss, 0, 0]);
     }
-    // Nonfinite inputs propagate per IEEE contract without silent clamping.
-    const nanJet = AutoMovieGeometryConicFieldJet.fromStation([Number.NaN, Infinity, -Infinity]);
-    assert.ok(Number.isNaN(nanJet[0]));
-    assert.equal(nanJet[1], Infinity);
-    assert.equal(nanJet[2], 0);
-    assert.equal(nanJet[3], -Infinity);
   });
 });

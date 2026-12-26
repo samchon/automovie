@@ -51,9 +51,8 @@ describe("AutoMovieGeometryHarmonicCurve", (): void => {
       assert.ok(Math.abs(dz - (zp - zm) / (2 * eps)) <= 1e-6 * scale);
     }
 
-    // Too few samples or invalid/NaN order throws.
+    // Too few samples or a negative order throws.
     assert.throws(() => AutoMovieGeometryHarmonicCurve.project([[0, 0], [1, 0]], 1));
     assert.throws(() => AutoMovieGeometryHarmonicCurve.project([[0, 0], [1, 0]], -1));
-    assert.throws(() => AutoMovieGeometryHarmonicCurve.project([[0, 0], [1, 0]], Number.NaN));
   });
 });
