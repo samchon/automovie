@@ -6,11 +6,13 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { extrudedForm } from "../detail-forms/extrudedForm";
 import { sectionedForm } from "../detail-forms/sectionedForm";
 import { FOLDING_KNIFE_SHAPE } from "./FOLDING_KNIFE_SHAPE";
 
 type Dimension = AutoMovieArchetypeFoldingKnife.Dimension;
+type Length = IDetailForm.Length<Dimension>;
 
 /** The way in from each corner of a scale's outline. */
 const INWARD: readonly (readonly [x: number, y: number])[] =
@@ -27,9 +29,9 @@ export function detailFoldingKnife(
   const [ricasso, point] = [quantityOf("ricasso"), quantityOf("pointLength")];
   const [body, keen] = [scaled(0.5, quantityOf("bladeThickness")), scaled(0.5, quantityOf("edgeThickness"))];
   /** One section of the blade, its lower side `front` thick and ground from above its middle. */
-  const row = (y: typeof blade, high: number, low: number, front: typeof blade) => {
+  const row = (y: Length, high: number, low: number, front: Length) => {
     const z = (share: number) => scaled(low + share * (high - low), half);
-    const x = (side: 1 | -1, width: typeof blade) => scaled(side, width);
+    const x = (side: 1 | -1, width: Length) => scaled(side, width);
     return {
       y,
       corners: [

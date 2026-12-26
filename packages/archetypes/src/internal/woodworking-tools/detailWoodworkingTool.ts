@@ -43,7 +43,7 @@ function handBlock(): Drawings[number]["form"] {
   const above = (share: number, drawn: number, power: number) =>
     section(sum(shoulder, scaled(share, difference(1, shoulder))), drawn, power);
   const section = (at: IDetailForm.Length<Dimension>, drawn: number, power: number) => {
-    const half = (whole: typeof width) => difference(scaled(0.5, whole), scaled(drawn, inset));
+    const half = (whole: IDetailForm.Length<Dimension>) => difference(scaled(0.5, whole), scaled(drawn, inset));
     return {
       at,
       section: {
