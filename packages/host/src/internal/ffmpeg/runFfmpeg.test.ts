@@ -1,129 +1,234 @@
 import assert from "node:assert/strict";
-import * as path from "node:path";
-import * as os from "node:os";
-import { describe, test } from "vitest";
+import childProcess from "node:child_process";
+import { syncBuiltinESMExports } from "node:module";
+import { afterEach, beforeEach, describe, test, vi } from "vitest";
 
+import type { IStandInChild } from "../test/process/IStandInChild";
+import { createStandInChild } from "../test/process/createStandInChild";
 import { runFfmpeg } from "./runFfmpeg";
 
-/** Node stands in for FFmpeg: a script writes to stdout and stderr and exits. */
-const NODE: string = process.execPath;
+/** What the started process does. No process starts: the test plays it. */
+let play: (child: IStandInChild) => void;
+const children: IStandInChild[] = [];
+const started: unknown[][] = [];
 
-function script(source: string): string[] {
-  return ["-e", source];
-}
+beforeEach((): void => {
+  children.length = started.length = 0;
+  vi.spyOn(childProcess, "spawn").mockImplementation(((
+    binary: string,
+    args: readonly string[],
+    options: { readonly stdio: readonly string[] },
+  ): IStandInChild => {
+    started.push([binary, args, options]);
+    const child: IStandInChild = createStandInChild(options.stdio);
+    children.push(child);
+    play(child);
+    return child;
+  }) as never);
+  syncBuiltinESMExports();
+});
 
-describe("runFfmpeg", () => {
-  test("resolves with the whole error output on an accepted exit", async () => {
-    const log: string = await runFfmpeg(
-      NODE,
-      script('process.stderr.write("probe\\n"); process.stderr.write("done\\n");'),
-    );
-    assert.equal(log, "probe\ndone\n");
+afterEach((): void => {
+  vi.restoreAllMocks();
+  syncBuiltinESMExports();
+});
+
+describe("runFfmpeg", (): void => {
+  test("resolves with the whole error output on an accepted exit, a character split between chunks included", async (): Promise<void> => {
+    play = (child: IStandInChild): void => {
+      // U+03C0 is CF 80 in UTF-8.
+      child.stderr.write(Buffer.from([0x70, 0xcf]));
+      child.stderr.write(Buffer.from([0x80, 0x0a]));
+      child.stderr.write("done\n");
+      child.exit(0);
+    };
+    assert.equal(await runFfmpeg("ffmpeg", ["-i", "a b.mp4"]), "p\u03c0\ndone\n");
+    // Without consumers the picture and the input stay closed, and no console window opens.
+    assert.deepEqual(started, [
+      ["ffmpeg", ["-i", "a b.mp4"], { stdio: ["ignore", "ignore", "pipe"], windowsHide: true }],
+    ]);
   });
 
-  test("accepts the exit statuses its caller allows", async () => {
-    const args: string[] = script('process.stderr.write("no output named"); process.exit(1);');
+  test("accepts the exit statuses its caller allows", async (): Promise<void> => {
+    play = (child: IStandInChild): void => {
+      child.stderr.write("no output named");
+      child.exit(1);
+    };
     assert.equal(
-      await runFfmpeg(NODE, args, (code: number | null): boolean => code === 1),
+      await runFfmpeg("ffmpeg", [], (code: number | null): boolean => code === 1),
       "no output named",
     );
   });
 
-  test("rejects another status naming the binary, the status and the last log lines", async () => {
-    const lines: string = Array.from({ length: 25 }, (_: unknown, index: number): string => "line " + index).join("\\n");
-    await assert.rejects(
-      runFfmpeg(NODE, script(`process.stderr.write("${lines}\\n"); process.exit(3);`)),
-      (error: Error): boolean => {
-        assert.equal(
-          error.message,
-          `FFmpeg ${NODE} exited with 3:\n` +
-            Array.from({ length: 20 }, (_: unknown, index: number): string => "line " + (index + 5)).join("\n"),
-        );
-        return true;
-      },
-    );
+  test("rejects another status naming the binary, the status and the last log lines", async (): Promise<void> => {
+    play = (child: IStandInChild): void => {
+      for (let line: number = 0; line < 25; ++line) child.stderr.write(`line ${line}\n`);
+      child.exit(3);
+    };
+    await assert.rejects(runFfmpeg("ffmpeg", []), {
+      message: [
+        "FFmpeg ffmpeg exited with 3:",
+        "line 5", "line 6", "line 7", "line 8", "line 9", "line 10", "line 11", "line 12", "line 13", "line 14",
+        "line 15", "line 16", "line 17", "line 18", "line 19", "line 20", "line 21", "line 22", "line 23", "line 24",
+      ].join("\n"),
+    });
   });
 
-  test("streams each output to its consumer while still collecting the log", async () => {
-    const stdout: Buffer[] = [];
+  test("streams each output to its consumer while still collecting the log", async (): Promise<void> => {
+    play = (child: IStandInChild): void => {
+      child.stdout!.write(Buffer.from([0, 255, 7]));
+      child.stderr.write("frame");
+      child.exit(0);
+    };
+    const stdout: number[] = [];
     const stderr: string[] = [];
-    const log: string = await runFfmpeg(
-      NODE,
-      script('process.stdout.write(Buffer.from([0, 255, 7])); process.stderr.write("frame");'),
-      undefined,
-      {
-        stdout: (chunk: Buffer): void => {
-          stdout.push(chunk);
-        },
-        stderr: (chunk: string): void => {
-          stderr.push(chunk);
-        },
+    const log: string = await runFfmpeg("ffmpeg", [], undefined, {
+      stdout: (chunk: Buffer): void => {
+        stdout.push(...chunk);
       },
-    );
-    assert.deepEqual([...Buffer.concat(stdout)], [0, 255, 7]);
-    assert.equal(stderr.join(""), "frame");
-    assert.equal(log, "frame");
+      stderr: (chunk: string): void => {
+        stderr.push(chunk);
+      },
+    });
+    assert.deepEqual([stdout, stderr.join(""), log], [[0, 255, 7], "frame", "frame"]);
   });
 
-  test("stops the process at the first consumer failure and rejects with it after the close", async () => {
+  test("stops the process at the first consumer failure and rejects with it after the close", async (): Promise<void> => {
+    const events: string[] = [];
+    play = (child: IStandInChild): void => {
+      child.stdout!.write("a");
+      child.on("killed", (signal: string): void => {
+        events.push(signal);
+        // A child may write on until the signal reaches it.
+        child.stderr.push("late");
+        setImmediate((): void => {
+          events.push("exit");
+          child.exit(null, signal);
+        });
+      });
+    };
     let calls: number = 0;
-    await assert.rejects(
-      runFfmpeg(
-        NODE,
-        script('process.stdout.write("a"); setInterval(() => process.stdout.write("b"), 5);'),
-        undefined,
-        {
-          stdout: (): void => {
-            calls += 1;
-            throw new Error("too much PCM");
-          },
-        },
-      ),
-      (error: Error): boolean => {
-        assert.equal(error.message, `FFmpeg ${NODE} stdout consumer failed: too much PCM`);
-        assert.equal((error.cause as Error).message, "too much PCM");
-        return true;
+    const failure: unknown = await runFfmpeg("ffmpeg", [], undefined, {
+      stdout: (): void => {
+        ++calls;
+        throw new Error("too much PCM");
       },
-    );
-    assert.equal(calls, 1);
+      stderr: (): void => {
+        ++calls;
+      },
+    }).catch((error: unknown): unknown => {
+      events.push("rejected");
+      return error;
+    });
+    assert.ok(failure instanceof Error);
+    assert.equal(failure.message, "FFmpeg ffmpeg stdout consumer failed: too much PCM");
+    assert.equal((failure.cause as Error).message, "too much PCM");
+    assert.deepEqual([events, calls], [["SIGTERM", "exit", "rejected"], 1]);
+    assert.deepEqual([children[0]!.stdout!.destroyed, children[0]!.stderr.destroyed], [true, true]);
   });
 
-  test("stops the child and rejects promptly when output.signal aborts", async () => {
-    const controller: AbortController = new AbortController();
-    const running: Promise<string> = runFfmpeg(
-      NODE,
-      script('process.stderr.write("ready\\n"); setInterval(() => {}, 1000);'),
-      undefined,
-      {
-        signal: controller.signal,
-        stderr: (chunk: string): void => {
-          if (chunk.includes("ready")) controller.abort();
-        },
-      },
-    );
-    await assert.rejects(running, (error: Error): boolean => {
-      assert.equal(error.message, `FFmpeg ${NODE} was stopped`);
-      return true;
-    });
-
-    const aborted: AbortController = new AbortController();
-    aborted.abort();
+  test("stops the child once when its signal aborts, before or during the run, and not after it", async (): Promise<void> => {
+    play = (child: IStandInChild): void => {
+      child.stderr.write("ready\n");
+      child.on("killed", (signal: string): void => child.exit(null, signal));
+    };
+    const during: AbortController = new AbortController();
     await assert.rejects(
-      runFfmpeg(NODE, script("setInterval(() => {}, 1000);"), undefined, {
-        signal: aborted.signal,
+      runFfmpeg("ffmpeg", [], undefined, {
+        signal: during.signal,
+        stderr: (): void => during.abort(),
       }),
-      (error: Error): boolean => {
-        assert.equal(error.message, `FFmpeg ${NODE} was stopped`);
-        return true;
-      },
+      { message: "FFmpeg ffmpeg was stopped" },
     );
+    await assert.rejects(
+      runFfmpeg("ffmpeg", [], undefined, { signal: AbortSignal.abort() }),
+      { message: "FFmpeg ffmpeg was stopped" },
+    );
+    const after: AbortController = new AbortController();
+    play = (child: IStandInChild): void => child.exit(0);
+    await runFfmpeg("ffmpeg", [], undefined, { signal: after.signal });
+    after.abort();
+    assert.deepEqual(children.map(({ kills }): string[] => kills), [["SIGTERM"], ["SIGTERM"], []]);
   });
 
-  test("rejects a binary that does not start", async () => {
-    const missing: string = path.join(os.tmpdir(), "automovie-no-ffmpeg-" + process.pid);
-    await assert.rejects(runFfmpeg(missing, []), (error: Error): boolean => {
-      assert.equal(error.message, `FFmpeg ${missing} did not start`);
+  test("rejects a binary that does not start", async (): Promise<void> => {
+    const missing: Error = Object.assign(new Error("spawn absent ENOENT"), { code: "ENOENT" });
+    play = (child: IStandInChild): void => {
+      setImmediate((): boolean => child.emit("error", missing));
+    };
+    await assert.rejects(runFfmpeg("absent", []), (error: Error): boolean => {
+      assert.equal(error.message, "FFmpeg absent did not start");
+      assert.equal(error.cause, missing);
       return true;
     });
+  });
+
+  test("asks its source for the next chunk only after the process has taken the last one", async (): Promise<void> => {
+    const events: string[] = [];
+    play = (child: IStandInChild): void => {
+      child.take = (chunk: Buffer, done: () => void): void => {
+        events.push(`offered ${chunk[0]}`);
+        // The process reads the lent bytes some time after they were offered.
+        setImmediate((): void => {
+          events.push(`taken ${chunk[0]}`);
+          done();
+        });
+      };
+      child.stdin!.on("finish", (): void => {
+        events.push("closed");
+        child.exit(0);
+      });
+    };
+    const lent: Uint8Array = new Uint8Array(1);
+    async function* source(): AsyncGenerator<Uint8Array> {
+      for (const value of [1, 2]) {
+        lent[0] = value;
+        yield lent;
+        events.push(`asked after ${value}`);
+      }
+    }
+    await runFfmpeg("ffmpeg", [], undefined, { stdin: source() });
+    assert.deepEqual(events, [
+      "offered 1", "taken 1", "asked after 1",
+      "offered 2", "taken 2", "asked after 2",
+      "closed",
+    ]);
+  });
+
+  test("reports the exit of a process that leaves input behind, and closes the source", async (): Promise<void> => {
+    let closed: boolean = false;
+    async function* source(): AsyncGenerator<Uint8Array> {
+      try {
+        for (;;) yield Uint8Array.of(1);
+      } finally {
+        closed = true;
+      }
+    }
+    play = (child: IStandInChild): void => {
+      child.take = (): void => {
+        child.stderr.write("encoder failed");
+        child.exit(2);
+      };
+    };
+    await assert.rejects(
+      runFfmpeg("ffmpeg", [], undefined, { stdin: source() }),
+      { message: "FFmpeg ffmpeg exited with 2:\nencoder failed" },
+    );
+    assert.equal(closed, true);
+  });
+
+  test("stops the process when its source fails", async (): Promise<void> => {
+    async function* source(): AsyncGenerator<Uint8Array> {
+      yield Uint8Array.of(1);
+      throw new Error("no second frame");
+    }
+    play = (child: IStandInChild): void => {
+      child.on("killed", (signal: string): void => child.exit(null, signal));
+    };
+    await assert.rejects(
+      runFfmpeg("ffmpeg", [], undefined, { stdin: source() }),
+      { message: "FFmpeg ffmpeg input failed: no second frame" },
+    );
+    assert.deepEqual([children[0]!.kills, children[0]!.input], [["SIGTERM"], [Buffer.of(1)]]);
   });
 });

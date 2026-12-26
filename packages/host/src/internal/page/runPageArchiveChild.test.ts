@@ -1,0 +1,165 @@
+import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+import * as fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+import os from "node:os";
+import * as path from "node:path";
+import { Readable } from "node:stream";
+import workerThreads from "node:worker_threads";
+import { afterEach, beforeEach, describe, test, vi } from "vitest";
+
+import { runPageArchiveChild } from "./runPageArchiveChild";
+
+type Entry = Parameters<typeof runPageArchiveChild>[0];
+type Host = Parameters<Entry>[1];
+
+let folder: string;
+let output: string;
+/** What the child writes to its standard output. */
+let written: string;
+
+beforeEach((): void => {
+  folder = fs.mkdtempSync(path.join(os.tmpdir(), "automovie-child-"));
+  output = path.join(folder, "archive");
+  written = "";
+});
+
+afterEach((): void => {
+  vi.restoreAllMocks();
+  syncBuiltinESMExports();
+  fs.rmSync(folder, { recursive: true, force: true });
+});
+
+/** Run the child in this process, with its input and its output in memory. */
+async function run(
+  entry: Entry,
+  input: object,
+  options?: Parameters<typeof runPageArchiveChild>[2],
+): Promise<void> {
+  const bytes: Buffer = Buffer.from(JSON.stringify({ spec: null, output, ...input }));
+  vi.spyOn(process, "stdin", "get").mockReturnValue(
+    // A pipe cuts its bytes anywhere, also inside a character.
+    Readable.from([...bytes].map((byte: number): Buffer => Buffer.of(byte))) as never,
+  );
+  const write = vi.spyOn(process.stdout, "write").mockImplementation(((text: string): boolean => {
+    written += text;
+    return true;
+  }) as never);
+  try {
+    await runPageArchiveChild(entry, "report:", options);
+  } finally {
+    write.mockRestore();
+  }
+}
+
+describe("runPageArchiveChild", (): void => {
+  test("writes the archive of the spec and reports its identity and size", async (): Promise<void> => {
+    let digest: string = "";
+    await run((spec: unknown, host: Host) => {
+      digest = Buffer.from(host.digest(Buffer.from("abc"))).toString("hex");
+      return { identity: `made of ${JSON.stringify(spec)}`, archive: Uint8Array.of(7, 0, 9) };
+    }, { spec: { name: "\u03c0" } });
+    assert.deepEqual([...fs.readFileSync(output)], [7, 0, 9]);
+    assert.equal(written, 'report: {"identity":"made of {\\"name\\":\\"\u03c0\\"}","bytes":3}\n');
+    // FIPS 180-4, SHA-256 of "abc".
+    assert.equal(digest, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  });
+
+  test("reports a failure with the innermost stage that did not finish, and writes nothing", async (): Promise<void> => {
+    const stages: string = path.join(folder, "stages");
+    const failure: Error = new Error("no fold");
+    await assert.rejects(
+      run((_spec: unknown, { keep }: Host) => {
+        keep!("cut", (): number => 1, null);
+        return keep!("sew", (): never => keep!("fold", (): never => {
+          throw failure;
+        }, null), null);
+      }, { stages }),
+      failure,
+    );
+    assert.equal(written, 'report: {"failure":"in fold: no fold"}\n');
+    written = "";
+    await assert.rejects(run(async (): Promise<never> => {
+      throw failure;
+    }, {}), failure);
+    assert.equal(written, 'report: {"failure":"no fold"}\n');
+    assert.equal(fs.existsSync(output), false);
+    await assert.rejects(run(undefined as never, {}), /exports no function of that name/u);
+  });
+
+  test("runs a stage again only when its program or its input changed", async (): Promise<void> => {
+    async function ran(size: number, bend: number, programs: Readonly<Record<string, string>>): Promise<string> {
+      const names: string[] = [];
+      await run((_spec: unknown, { keep }: Host) => {
+        const stage = (name: string, calculate: (value: number) => number, value: number): number =>
+          keep!(name, (kept: number): number => {
+            names.push(name);
+            return calculate(kept);
+          }, value);
+        const measured: number = stage("measured", (value: number): number => value + 1, size);
+        const folded: number = stage("folded", (value: number): number => 2 * value, measured + bend);
+        return { identity: "i", archive: Uint8Array.of(folded) };
+      }, { stages: path.join(folder, "stages") }, { programs });
+      return [...names, fs.readFileSync(output)[0]].join();
+    }
+    const programs: Record<string, string> = { measured: "m1", folded: "f1" };
+    assert.equal(await ran(1, 0, programs), "measured,folded,4");
+    assert.equal(await ran(1, 0, programs), "4");
+    assert.equal(await ran(1, 1, programs), "folded,6");
+    assert.equal(await ran(1, 1, { ...programs, folded: "f2" }), "folded,6");
+    assert.equal(await ran(2, 0, programs), "measured,6");
+    // A stage without a digest of its program is never kept.
+    assert.equal(await ran(1, 0, { folded: "f1" }), "measured,4");
+  });
+
+  test("offers no keeper without a folder, and tells a waiting parent of finished stages", async (): Promise<void> => {
+    const sent: unknown[] = [];
+    const { send }: { send?: unknown } = process;
+    const offered: boolean[] = [];
+    const entry: Entry = (_spec: unknown, host: Host) => {
+      offered.push(host.keep !== undefined, host.divide !== undefined, host.onStage !== undefined);
+      host.onStage?.("cut");
+      return { identity: "i", archive: new Uint8Array(0) };
+    };
+    try {
+      Object.assign(process, { send: (message: unknown): number => sent.push(message) });
+      await run(entry, {});
+      Object.assign(process, { send: undefined });
+      await run(entry, {});
+    } finally {
+      Object.assign(process, { send });
+    }
+    assert.deepEqual(offered, [false, false, true, false, false, false]);
+    assert.deepEqual(sent, [{ type: "stage", invocation: output, stage: "cut" }]);
+  });
+
+  test("divides work among half of the machine, four lanes at most, and itself", async (): Promise<void> => {
+    const files: string[] = [];
+    /** A thread that starts too late to take anything. */
+    class LateThread extends EventEmitter {
+      constructor(file: string) {
+        super();
+        files.push(file);
+      }
+      unref(): void {}
+    }
+    const { Worker } = workerThreads;
+    const machine = vi.spyOn(os, "availableParallelism");
+    try {
+      Object.assign(workerThreads, { Worker: LateThread });
+      for (const [cores, threads] of [[1, 0], [2, 0], [3, 0], [4, 1], [6, 2], [8, 3], [64, 3]] as const) {
+        machine.mockReturnValue(cores);
+        syncBuiltinESMExports();
+        files.length = 0;
+        await run((_spec: unknown, { divide }: Host) => ({
+          identity: "i",
+          archive: Uint8Array.from(divide!("scale", 3)([1, 2, 3]) as number[]),
+        }), {}, { divided: { scale: (factor: number) => (item: number): number => factor * item } });
+        assert.deepEqual([...fs.readFileSync(output)], [3, 6, 9]);
+        assert.deepEqual(files, Array.from({ length: threads }, (): string => process.argv[1]!));
+      }
+    } finally {
+      Object.assign(workerThreads, { Worker });
+    }
+  });
+});

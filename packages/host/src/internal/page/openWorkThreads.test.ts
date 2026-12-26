@@ -1,93 +1,154 @@
-import esbuild from "esbuild";
 import assert from "node:assert/strict";
-import * as fs from "node:fs";
-import * as os from "node:os";
-import * as path from "node:path";
-import { afterAll, beforeAll, describe, test } from "vitest";
+import { EventEmitter } from "node:events";
+import { syncBuiltinESMExports } from "node:module";
+import workerThreads, { receiveMessageOnPort, type MessagePort } from "node:worker_threads";
+import { afterEach, beforeEach, describe, test, vi } from "vitest";
 
-import type { IWorkKinds } from "./IWorkKinds";
+import type { IWorkAnswer } from "./IWorkAnswer";
+import type { IWorkMessage } from "./IWorkMessage";
+import type { IWorkThreadData } from "./IWorkThreadData";
+import type { IWorkThreads } from "./IWorkThreads";
+import { WORK_COUNTERS } from "./WORK_COUNTERS";
 import { openWorkThreads } from "./openWorkThreads";
 
-describe("openWorkThreads", (): void => {
-  let folder: string;
-  let file: string;
-  beforeAll(async (): Promise<void> => {
-    folder = fs.mkdtempSync(path.join(os.tmpdir(), "automovie-work-threads-"));
-    file = path.join(folder, "thread.cjs");
-    await esbuild.build({
-      stdin: {
-        contents: `import { threadId, workerData } from "node:worker_threads";
-import { serveWorkThread } from "./serveWorkThread";
+/**
+ * A thread that the test moves. No thread starts: the caller's own work, the only
+ * code that runs while the caller is busy, lets it take items and answer them.
+ */
+class StandInThread extends EventEmitter {
+  /** Every message that it read, the items without their counters. */
+  readonly read: unknown[] = [];
+  private readonly port: MessagePort;
+  private counters: Int32Array = new Int32Array(2);
 
-serveWorkThread({
-  scale: (factor) => (item) => {
-    for (const end = performance.now() + 5; performance.now() < end; );
-    if (item === -1) throw new RangeError("minus one");
-    return { by: threadId, value: factor * item };
-  },
-}, workerData);`,
-        resolveDir: __dirname,
-      },
-      bundle: true,
-      platform: "node",
-      format: "cjs",
-      outfile: file,
-    });
-  });
-  afterAll((): void => fs.rmSync(folder, { recursive: true, force: true }));
+  constructor(readonly file: string, options: { readonly workerData: IWorkThreadData }) {
+    super();
+    this.port = options.workerData.port;
+    threads.push(this);
+  }
 
-  /** The caller's own work leaves time for the threads. */
-  const kinds: IWorkKinds = {
-    scale:
-      (factor: number) =>
-      (item: number): IScaled => {
-        for (const end: number = performance.now() + 5; performance.now() < end; );
-        return { by: 0, value: factor * item };
-      },
-  };
+  unref(): void {}
 
-  test("answers in the order of the items, whoever does them", (): void => {
-    const { divide, close } = openWorkThreads(file, kinds, 2);
-    try {
-      const double = divide("scale", 2);
-      const triple = divide("scale", 3);
-      const workers: Set<number> = new Set();
-      for (let round: number = 0; round < 200 && workers.size < 3; ++round)
-        for (const [factor, run] of [[2, double], [3, triple]] as const) {
-          const items: number[] = Array.from({ length: 9 }, (_: unknown, i: number): number => round + i);
-          const answers: IScaled[] = run(items) as IScaled[];
-          assert.deepEqual(answers.map(({ value }): number => value), items.map((item): number => factor * item));
-          for (const { by } of answers) workers.add(by);
-        }
-      assert.equal(workers.size, 3);
-    } finally {
-      close();
+  /** Read what was sent and take the next free item of the last call. */
+  take(): number {
+    this.receive();
+    return Atomics.add(this.counters, WORK_COUNTERS.taken, 1);
+  }
+
+  receive(): void {
+    for (let got: { message: IWorkMessage } | undefined; (got = receiveMessageOnPort(this.port)); ) {
+      if (got.message !== null && "items" in got.message) {
+        const { counters, ...rest } = got.message;
+        this.counters = counters;
+        this.read.push(rest);
+      } else this.read.push(got.message);
     }
-  });
+  }
 
-  test("throws what a thread threw", (): void => {
-    const { divide, close } = openWorkThreads(file, kinds, 1);
-    try {
-      const run = divide("scale", 1);
-      assert.throws((): void => {
-        // The caller answers -1 itself without an error until the thread has started.
-        for (let round: number = 0; round < 400; ++round) run([-1, -1, -1, -1]);
-      }, /minus one/u);
-      assert.deepEqual((run([1, 2, 3]) as IScaled[]).map(({ value }): number => value), [1, 2, 3]);
-    } finally {
-      close();
-    }
-  });
+  answer(answer: IWorkAnswer): void {
+    this.port.postMessage(answer);
+    Atomics.add(this.counters, WORK_COUNTERS.done, 1);
+  }
 
-  test("works alone without threads, and refuses unknown work", (): void => {
-    const { divide, close } = openWorkThreads(file, kinds, 0);
-    assert.deepEqual(divide("scale", 2)([1, 2]), [{ by: 0, value: 2 }, { by: 0, value: 4 }]);
-    assert.throws((): unknown => divide("other", 2), /other/u);
-    close();
-  });
+  release(): void {
+    this.port.close();
+  }
+}
+
+const threads: StandInThread[] = [];
+const { Worker } = workerThreads;
+
+beforeEach((): void => {
+  threads.length = 0;
+  Object.assign(workerThreads, { Worker: StandInThread });
+  syncBuiltinESMExports();
 });
 
-interface IScaled {
-  readonly by: number;
-  readonly value: number;
+afterEach((): void => {
+  for (const thread of threads) thread.release();
+  vi.restoreAllMocks();
+  Object.assign(workerThreads, { Worker });
+  syncBuiltinESMExports();
+});
+
+/** Threads for a kind whose own work runs `during` with each item before it answers. */
+function open(count: number, during: (item: number) => void): IWorkThreads {
+  return openWorkThreads("program.cjs", {
+    scale: (factor: number) => (item: number): string => {
+      during(item);
+      return `caller ${factor * item}`;
+    },
+  }, count);
 }
+
+describe("openWorkThreads", (): void => {
+  test("answers in the order of the items, whoever does them and whoever ends first", (): void => {
+    const { divide, close }: IWorkThreads = open(2, (item: number): void => {
+      if (item !== 10) return;
+      const [first, second]: StandInThread[] = threads;
+      const taken: number[] = [first!.take(), second!.take(), first!.take()];
+      assert.deepEqual(taken, [1, 2, 3]);
+      second!.answer({ run: 0, index: 2, answer: "second 60" });
+      first!.answer({ run: 0, index: 1, answer: "first 40" });
+      first!.answer({ run: 0, index: 3, answer: "first 80" });
+    });
+    const double = divide("scale", 2);
+    assert.equal(threads.length, 0, "threads start with the first work");
+    assert.deepEqual(double([10, 20, 30, 40, 50]), [
+      "caller 20", "first 40", "second 60", "first 80", "caller 100",
+    ]);
+    // What the items share is sent once, however many calls follow.
+    assert.deepEqual(double([1, 2]), ["caller 2", "caller 4"]);
+    assert.deepEqual(divide("scale", 3)([1, 2]), ["caller 3", "caller 6"]);
+    close();
+    assert.deepEqual(threads.map(({ file }): string => file), ["program.cjs", "program.cjs"]);
+    for (const thread of threads) {
+      thread.receive();
+      assert.deepEqual(thread.read, [
+        { share: 0, kind: "scale", shared: 2 },
+        { share: 0, run: 0, items: [10, 20, 30, 40, 50] },
+        { share: 0, run: 1, items: [1, 2] },
+        { share: 1, kind: "scale", shared: 3 },
+        { share: 1, run: 2, items: [1, 2] },
+        null,
+      ]);
+    }
+  });
+
+  test("throws what a thread threw, and takes nothing of that call into the next", (): void => {
+    const thrown: unknown[] = [new RangeError("minus one"), "plain text"];
+    const { divide, close }: IWorkThreads = open(1, (item: number): void => {
+      if (item !== -1) return;
+      const thread: StandInThread = threads[0]!;
+      const [failed, late]: number[] = [thread.take(), thread.take()];
+      const { run } = thread.read.at(-1) as { run: number };
+      thread.answer({ run, index: failed!, error: thrown[run] });
+      thread.answer({ run, index: late!, answer: "late" });
+    });
+    const run = divide("scale", 1);
+    assert.throws((): unknown => run([-1, 5, 6]), { name: "RangeError", message: "minus one" });
+    assert.throws((): unknown => run([-1, 5, 6]), { name: "Error", message: "plain text" });
+    assert.deepEqual(run([1, 2, 3]), ["caller 1", "caller 2", "caller 3"]);
+    close();
+  });
+
+  test("does the item of a thread that never answers once its patience ends", (): void => {
+    const wait = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
+    const { divide, close }: IWorkThreads = open(1, (item: number): void => {
+      if (item === 1) threads[0]!.take();
+    });
+    assert.deepEqual(divide("scale", 2)([1, 2, 3]), ["caller 2", "caller 4", "caller 6"]);
+    // It waited for the third answer, for a minute at most.
+    assert.deepEqual(wait.mock.calls.map((call: unknown[]): unknown[] => call.slice(1)), [[1, 2, 60_000]]);
+    close();
+  });
+
+  test("works alone without threads or with one item, and refuses unknown work", (): void => {
+    const alone: IWorkThreads = open(0, (): void => {});
+    assert.deepEqual(alone.divide("scale", 2)([1, 2]), ["caller 2", "caller 4"]);
+    const single: IWorkThreads = open(3, (): void => {});
+    assert.deepEqual([single.divide("scale", 2)([]), single.divide("scale", 2)([7])], [[], ["caller 14"]]);
+    assert.equal(threads.length, 0);
+    assert.throws((): unknown => single.divide("other", 2), /No thread knows the work other\./u);
+  });
+});
