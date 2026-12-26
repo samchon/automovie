@@ -1,0 +1,170 @@
+import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
+import type { IAutoMovieGarmentCut, IAutoMovieGarmentDeclaration, IAutoMovieResolvedRig, IAutoMovieStagingBody } from "@automovie/interface";
+import { AutoMovieKinematicsReach, AutoMovieKinematicsRigAsking } from "@automovie/kinematics";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieMotionAnimal } from "../../../templates/locomotion/walking/AutoMovieMotionAnimal";
+import { ORIGIN } from "../../statement/ORIGIN";
+import { onPart } from "../../statement/onPart";
+import { GROUND } from "../staging/GROUND";
+import { HORSE_INPUTS } from "../staging/HORSE_INPUTS";
+import { STAGE_START } from "../staging/STAGE_START";
+import { placeBox } from "../staging/placeBox";
+import { placeModel } from "../staging/placeModel";
+import { useStageCompiler } from "../staging/useStageCompiler";
+import type { IMatrixPerformer } from "./IMatrixPerformer";
+import { MATRIX_ACTS } from "./MATRIX_ACTS";
+import { MATRIX_GARMENTS } from "./MATRIX_GARMENTS";
+import { MATRIX_MOTIONS } from "./MATRIX_MOTIONS";
+import { MATRIX_PERFORMERS } from "./MATRIX_PERFORMERS";
+import { girthOfLink } from "./girthOfLink";
+import { loopOfGarment } from "./loopOfGarment";
+import { reachOfStand } from "./reachOfStand";
+import { readActErrors } from "./readActErrors";
+import { readStillRigs } from "./readStillRigs";
+
+type Performer = keyof typeof MATRIX_PERFORMERS;
+type Garment = keyof typeof MATRIX_GARMENTS;
+type Motion = keyof typeof MATRIX_MOTIONS;
+
+const performers = Object.keys(MATRIX_PERFORMERS) as Performer[];
+const garments = Object.keys(MATRIX_GARMENTS) as Garment[];
+const motions = Object.keys(MATRIX_MOTIONS) as Motion[];
+
+/**
+ * Every performer with every garment, each time with the motion that is one further. There are as
+ * many motions as garments, so each two of a performer, a garment and a motion meet, and no three
+ * have to.
+ */
+const pairs = performers.flatMap((performer, row) =>
+  garments.map((garment, column) => ({ performer, garment, motion: motions[(row + column) % motions.length]! })));
+
+/** The gaits in which the staged cases show each horse. */
+const GAITS = {
+  horse: ["walk", "trot", "amble", "canter", "gallop", "limp", "rein-back", "two-track", "draught"],
+  cob: ["walk", "trot", "canter"],
+  foal: ["walk"],
+} as const satisfies Readonly<Record<string, readonly AutoMovieMotionAnimal.IGaitName[]>>;
+
+const { compiler } = useStageCompiler();
+
+/** The performers, and the two horses that only the gaits need. */
+const BODIES = {
+  ...MATRIX_PERFORMERS,
+  cob: () => horseOf("cob"),
+  foal: () => horseOf("foal"),
+} as const satisfies Readonly<Record<string, () => IMatrixPerformer>>;
+
+/** A body and its rig, read once in the session. */
+const readPerformer = (() => {
+  const known: Map<keyof typeof BODIES, { readonly one: IMatrixPerformer; readonly rig: IAutoMovieResolvedRig }> = new Map();
+  return (name: keyof typeof BODIES) => {
+    if (!known.has(name)) {
+      const one: IMatrixPerformer = BODIES[name]();
+      known.set(name, { one, rig: readStillRigs([one]).actor! });
+    }
+    return known.get(name)!;
+  };
+})();
+
+function horseOf(animal: keyof typeof HORSE_INPUTS): IMatrixPerformer {
+  return {
+    ...placeModel({ declaration: AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS[animal], id: "actor" }, 3), at: ORIGIN }),
+    takes: "leftFore", around: ["leftForeCannon", "leftForePastern"],
+  };
+}
+
+describe("Unlike performers, garments and motions", (): void => {
+  test("each two of them meet in some pair", (): void => {
+    const met = (a: "performer" | "garment", b: "garment" | "motion"): number => new Set(pairs.map((pair) => `${pair[a]} ${pair[b]}`)).size;
+    assert.equal(met("performer", "garment"), performers.length * garments.length);
+    assert.equal(met("performer", "motion"), performers.length * motions.length);
+    assert.equal(met("garment", "motion"), garments.length * motions.length);
+  });
+
+  test.each(pairs)("$performer $motion a $garment", ({ performer, garment, motion }): void => {
+    const { one, rig } = readPerformer(performer);
+    const girth: number = girthOfLink(rig, one.around);
+    const { draft, takes, loop } = MATRIX_GARMENTS[garment];
+    const declaration: IAutoMovieGarmentDeclaration = { ...draft(girth), id: "garment" };
+    const cut = compiler().model.product(declaration, { type: "cut" });
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+    // It closes round the limb that was measured, with no more ease than a fifth.
+    const round: number = loopOfGarment(cut.value satisfies IAutoMovieGarmentCut, loop);
+    assert.ok(round >= girth * (1 - 1e-6) && round <= 1.2 * girth, `${round} m of cloth round ${girth} m`);
+
+    const worn: IAutoMovieStagingBody = {
+      id: "garment", rig: { type: "reference", target: "garment", id: "garment" },
+      start: { in: { type: "world" }, place: { position: { x: 0, y: 1, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    };
+    const act = MATRIX_MOTIONS[motion]({ end: onPart("actor", one.takes), site: onPart("garment", `garment/${takes}`), limb: onPart("actor", one.around[0]) });
+    const rigs = { ...readStillRigs([{ body: worn, declaration }]), actor: rig };
+    assert.deepEqual(readActErrors({ bodies: [one.body, worn], rigs, act }), []);
+  });
+
+  test.each(Object.entries(MATRIX_ACTS).flatMap(([name, { by }]) => by.map((performer) => [name, performer] as const)))("the parts that %s names are parts of the performer %s", (name, performer): void => {
+    const { one, rig } = readPerformer(performer);
+    const stool: IAutoMovieStagingBody = placeBox({ id: "stool", half: { x: 0.2, y: 0.2, z: 0.2 }, mass: null, at: { x: 0, y: 0.2, z: -0.3 } });
+    const scene = readStillRigs([{ body: GROUND }, { body: stool }]);
+    assert.deepEqual(readActErrors({ bodies: [GROUND, stool, one.body], rigs: { ...scene, actor: rig }, act: MATRIX_ACTS[name]!.act() }), []);
+  });
+
+  test("the parts that the acts of animals name are parts of a horse", (): void => {
+    const { one, rig } = readPerformer("horse");
+    const rigs = { ...readStillRigs([{ body: GROUND }]), actor: rig };
+    const unknown = Object.keys(AutoMovieMotionAnimal.ACTS).flatMap((name) => readActErrors({
+      bodies: [GROUND, one.body], rigs,
+      act: AutoMovieMotionAnimal.does({
+        id: "act", from: STAGE_START, body: "actor", trunk: onPart("actor"), ground: onPart("ground", "top"),
+        size: one.body.start!.place.position.y, feet: AutoMovieMotionAnimal.FEET, what: name as AutoMovieMotionAnimal.IActName,
+      }),
+    }).map((reason) => `${name}: ${reason}`));
+    assert.deepEqual(unknown, []);
+  });
+});
+
+describe("What a limb is asked for lies inside its rig", (): void => {
+  test.each(["longArms", "small", "child"] as const)("the thumb of %s can meet each finger", (performer): void => {
+    const { rig } = readPerformer(performer);
+    const values: Float64Array = Float64Array.from(rig.coordinates, ({ rest }) => rest);
+    const site = (id: string): IAutoMovieResolvedRig.IFixed => {
+      const on = rig.rig.sites?.find((one) => one.id === id)?.on;
+      assert.ok(on?.type === "link", id);
+      return { link: rig.links.findIndex((link) => link.id === on.id), transform: on.frame };
+    };
+    for (const finger of ["Index", "Middle", "Ring", "Little"]) {
+      const bound = AutoMovieKinematicsReach.bound({ rig, from: site("rightThumbPad"), to: site(`right${finger}Pad`), free: null, values });
+      assert.ok(bound.success);
+      // A hem of cloth between both pads is a millimetre thick.
+      assert.ok(bound.value.least <= 0.001, `${finger}: ${bound.value.least} m stay open`);
+    }
+  });
+
+  test.each(performers)("at rest the parts of %s keep the distances that its rig states", (performer): void => {
+    const { rig } = readPerformer(performer);
+    const within = rig.coordinates.map(({ rest }, coordinate) => ({ coordinate, range: { least: rest, most: rest } }));
+    const answers = AutoMovieKinematicsRigAsking.ask({ rig, within, most: 1 }).value;
+    const near = answers.flatMap(({ relation, worst }) => {
+      const stated = rig.rig.relations?.find(({ id }) => id === relation);
+      return worst !== null && stated?.type === "apart" && worst.distance < stated.gap - 0.001
+        ? [`${worst.a} and ${worst.b}: ${worst.distance} m of ${stated.gap}`] : [];
+    });
+    assert.deepEqual(near, []);
+  });
+
+  test.each((["horse", "cob", "foal"] as const).flatMap((animal) => GAITS[animal].map((gait) => [animal, gait] as const)))("the legs of a %s reach its places in a %s", (animal, gait): void => {
+    const { one: { body }, rig } = readPerformer(animal);
+    // It stands on the ground at the origin, so its trunk is as high as its body begins.
+    const { position: { y: size }, rotation: stands } = body.start!.place;
+    const { feet, stride: { x = 0, z = 0 }, duty, sinks = 0 }: AutoMovieMotionAnimal.IGait = AutoMovieMotionAnimal.GAITS[gait];
+    // The trunk is over a foot half way through its stand, so it comes and goes by half of the way of that stand.
+    for (const foot of Object.keys(feet))
+      for (const half of [-duty / 2, duty / 2]) {
+        const { asked, least, most } = reachOfStand({
+          rig, foot, trunk: { x: half * x * size, y: -sinks * size, z: half * z * size }, stands,
+        });
+        assert.ok(asked >= least && asked <= most, `${foot} at ${half} of a pass: ${asked} m asked of ${least} to ${most} m`);
+      }
+  });
+});

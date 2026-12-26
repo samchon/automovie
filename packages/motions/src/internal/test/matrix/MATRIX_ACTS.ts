@@ -1,0 +1,40 @@
+import type { IAutoMovieStagingGroup } from "@automovie/interface";
+
+import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { AutoMovieMotionFloor } from "../../../templates/locomotion/floor/AutoMovieMotionFloor";
+import { AutoMovieMotionKneel } from "../../../templates/locomotion/floor/AutoMovieMotionKneel";
+import { AutoMovieMotionSeat } from "../../../templates/locomotion/floor/AutoMovieMotionSeat";
+import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
+import { UNSTATED } from "../../statement/UNSTATED";
+import { onPart } from "../../statement/onPart";
+import { STAGE_START } from "../staging/STAGE_START";
+import type { MATRIX_PERFORMERS } from "./MATRIX_PERFORMERS";
+
+type Performer = keyof typeof MATRIX_PERFORMERS;
+
+const START = { id: "act", from: STAGE_START, body: "actor" } as const;
+const GROUND = onPart("ground", "top");
+const PEOPLE = ["longArms", "small", "child"] as const satisfies readonly Performer[];
+
+/** Templates that name the parts of a body themselves, each with the performers that have such parts. The scene has a `ground` and a `stool`. */
+export const MATRIX_ACTS: Readonly<Record<string, IMatrixAct>> = {
+  walk: {
+    by: PEOPLE,
+    act: () => AutoMovieMotionWalk.walk({
+      ...START, steps: [{ side: "left", z: 0.3 }, { side: "right", z: 0.6 }, { side: "left", z: 0.6 }],
+      by: "leg", seconds: 0.6, loads: 0.3, shared: 0.2, on: AutoMovieMotionWalk.ROLLS, lifts: 0.05, arms: { swings: 0.1, out: 0.2 }, trunk: AutoMovieMotionWalk.TRUNK,
+    }),
+  },
+  sit: { by: PEOPLE, act: () => AutoMovieMotionSeat.sit({ ...START, on: onPart("stool", "top") }) },
+  kneel: { by: PEOPLE, act: () => AutoMovieMotionKneel.kneel({ ...START, ground: GROUND, side: "left", on: "both", rises: true, seconds: { step: 0.4, lower: 0.5, settle: 0.3, hold: 0.3 } }) },
+  lieDown: { by: PEOPLE, act: () => AutoMovieMotionFloor.down({ ...START, ground: GROUND, side: "right", onto: "back" }) },
+  dig: {
+    by: ["machine"],
+    act: () => AutoMovieMotionReach.bring({ ...START, end: onPart("actor", "teeth"), target: GROUND, hold: { turnX: { type: "held", value: -60 } }, arrives: 5, stance: UNSTATED }),
+  },
+};
+
+interface IMatrixAct {
+  readonly by: readonly Performer[];
+  readonly act: () => IAutoMovieStagingGroup;
+}
