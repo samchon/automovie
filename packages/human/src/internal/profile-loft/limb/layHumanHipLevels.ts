@@ -4,11 +4,11 @@ import type { IHumanHipHeights } from "./IHumanHipHeights";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import { placeHumanHeight } from "./placeHumanHeight";
 
-/** The levels of the hip that a person has heights for, upwards. */
-const LEVELS = ["crotch", "seat", "highHip"] as const;
+/** The levels from the crotch to the waist that a person has heights for, upwards. */
+const LEVELS = ["crotch", "seat", "highHip", "waist"] as const;
 
 /**
- * Take the levels of the hip in the trunk's form to the person's own heights.
+ * Take the levels of the hip and the waist in the trunk's form to the person's own heights.
  *
  * Sections, soft parts and ends between two levels keep their share of the way, and nothing
  * moves past the end that the form names. Bones stay with the joints.
@@ -30,7 +30,7 @@ export function layHumanHipLevels(form: IHumanLimbForm, way: readonly AutoMovieV
   };
   return {
     ...form,
-    hip: { ...hip, crotch: carry(hip.crotch), seat: carry(hip.seat), highHip: carry(hip.highHip) },
+    hip: { ...hip, crotch: carry(hip.crotch), seat: carry(hip.seat), highHip: carry(hip.highHip), waist: carry(hip.waist) },
     stations: form.stations.map((station) => ({ ...station, place: carry(station.place) })),
     swellings: Object.fromEntries(Object.entries(form.swellings).map(([name, swelling]) =>
       [name, swelling.tissue === "bone" ? swelling : { ...swelling, place: carry(swelling.place) }])),

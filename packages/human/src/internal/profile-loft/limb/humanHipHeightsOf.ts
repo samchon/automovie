@@ -12,5 +12,5 @@ export function humanHipHeightsOf(
   ankle: number, { inseam, buttockHeight, waistHeight }: Partial<Pick<IAutoMovieHumanBodyMeasures, "inseam" | "buttockHeight" | "waistHeight">>,
 ): IHumanHipHeights | null {
   return inseam === undefined || buttockHeight === undefined || waistHeight === undefined ? null
-    : { crotch: ankle + inseam, seat: buttockHeight, highHip: (buttockHeight + waistHeight) / 2 };
+    : { crotch: ankle + inseam, seat: buttockHeight, highHip: (buttockHeight + waistHeight) / 2, waist: waistHeight };
 }

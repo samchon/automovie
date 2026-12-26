@@ -11,7 +11,7 @@ import { layHumanHipLevels } from "./layHumanHipLevels";
 
 /** A trunk that leans forward from hips at 850 mm, with bones of different lengths. */
 const WAY: readonly AutoMovieVector3Tuple[] = [[0, 850, 0], [0, 990, 10], [0, 1200, 0], [0, 1390, -20], [0, 1450, -5]];
-const HEIGHTS: IHumanHipHeights = { crotch: 760, seat: 825, highHip: 940 };
+const HEIGHTS: IHumanHipHeights = { crotch: 760, seat: 825, highHip: 940, waist: 1055 };
 
 const heightOf = (place: number): number => frameHumanLimb(WAY, [0, 0, 1])(place).origin[1];
 
@@ -19,9 +19,10 @@ const first: IHumanLimbForm.IHip = HUMAN_TRUNK_FORM.hip!;
 const laid: IHumanLimbForm = layHumanHipLevels(HUMAN_TRUNK_FORM, WAY, HEIGHTS)!;
 const own: IHumanLimbForm.IHip = laid.hip!;
 
-test("the trunk has the crotch, the seat and the high hip at the person's heights", (): void => {
-  for (const level of ["crotch", "seat", "highHip"] as const)
+test("the trunk has the crotch, the seat, the high hip and the waist at the person's heights", (): void => {
+  for (const level of ["crotch", "seat", "highHip", "waist"] as const)
     assert.ok(Math.abs(heightOf(own[level]) - HEIGHTS[level]) < 1e-9, `${level} at ${heightOf(own[level])}`);
+  assert.equal(laid.stations.find(({ section }) => section === "waist")!.place, own.waist);
 });
 
 test("what lies between two levels keeps its share of the way", (): void => {
@@ -48,7 +49,7 @@ test("the bones stay with the joints and everything from the end on stays", (): 
 });
 
 test("there is no form where the levels lie in another order", (): void => {
-  for (const wrong of [{ seat: 755 }, { highHip: 820 }])
+  for (const wrong of [{ seat: 755 }, { highHip: 820 }, { waist: 935 }, { waist: 1250 }])
     assert.equal(layHumanHipLevels(HUMAN_TRUNK_FORM, WAY, { ...HEIGHTS, ...wrong }), null);
 });
 

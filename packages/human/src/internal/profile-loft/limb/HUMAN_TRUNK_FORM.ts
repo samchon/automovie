@@ -72,7 +72,8 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     { place: 2, female: 0.8, male: 0.5 },
     { place: 3, female: 0.7, male: 0.5 },
   ],
-  hip: { crotch: -0.526, seat: 0.196, highHip: 0.773, end: 1.346 },
+  // The chest stays with the ribs.
+  hip: { crotch: -0.526, seat: 0.196, highHip: 0.773, waist: 1.346, end: 2.018 },
   breast: { place: 2.068, half: 34.5, fold: 0.242, upper: 0.48 },
   // The floor runs in half an ellipse from the front of the seat over the crotch to its back.
   reach: { from: -0.515, root: 0.196, tip: 3.488, to: 4.086, sides: true, even: true, depth: 0.38, round: [{ from: 0.196, to: -0.526, power: 2 }] },

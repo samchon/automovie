@@ -54,7 +54,7 @@ function adaptTrunkForm(
   if (laid) return laid;
   notes.push({
     node: "trunk", contract: "the heights that were asked for",
-    detail: `The crotch at ${heights.crotch.toFixed(1)} mm, the seat at ${heights.seat.toFixed(1)} mm and the high hip at ${heights.highHip.toFixed(1)} mm do not follow one another upwards along the trunk, so its hip keeps the heights of the form.`,
+    detail: `The crotch at ${heights.crotch.toFixed(1)} mm, the seat at ${heights.seat.toFixed(1)} mm, the high hip at ${heights.highHip.toFixed(1)} mm and the waist at ${heights.waist.toFixed(1)} mm do not follow one another upwards along the trunk below the chest, so it keeps the heights of the form.`,
   });
   return form;
 }

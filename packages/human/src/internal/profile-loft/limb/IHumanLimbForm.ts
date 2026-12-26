@@ -119,6 +119,7 @@ export namespace IHumanLimbForm {
     /** Where the buttocks stand out farthest. */
     readonly seat: number;
     readonly highHip: number;
+    readonly waist: number;
     /** Nothing from here on moves with the levels. */
     readonly end: number;
   }

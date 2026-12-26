@@ -6,4 +6,6 @@ export interface IHumanHipHeights {
   readonly seat: number;
   /** Half-way from the seat to the waist, where the tape of the high hip is taken. */
   readonly highHip: number;
+  /** The trunk is narrowest here. */
+  readonly waist: number;
 }
