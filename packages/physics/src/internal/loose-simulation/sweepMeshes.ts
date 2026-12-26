@@ -617,8 +617,8 @@ export function sweepMeshes(
   // A pair counts in this step when its gap is no more than its thickness and the way of both sides. So a list tells
   // all of them while what a point has gone since the search and this way are no more than its slack. It serves for
   // several steps, but never looks farther ahead than a half of an edge on each side. So it holds a few pairs for each
-  // edge however fast a point goes. One that looks more than twice as far as this step asks is made anew: a search reads
-  // about as much as one step does, and a half of the way leaves about a fourth of the pairs.
+  // edge however fast a point goes. One that looks more than twice as far as this step asks is made anew: every step
+  // reads all of a list, and a search reads once what the boxes leave.
   const slack: number = way + Math.min((SERVES - 1) * way, spacingOf() / 2) + distance;
   const reuseWatch: boolean = known !== null && known.slack <= 2 * slack &&
     measureApart(known.places, before.places) + way <= known.slack;

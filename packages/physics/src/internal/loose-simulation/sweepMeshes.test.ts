@@ -326,23 +326,34 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
             let faces: number = 0;
             let searches: number = 0;
             let candidates: number = 0;
+            /** Distances read by all steps, those of the searches included, and what the first list alone would cost. */
+            let reads: number = 0;
+            let once: number = 0;
             for (let i: number = 0; i < steps; ++i) {
               const before: number = budget.left;
               const swept = sweepMeshes(
                 one, span, state, makeDummyStep(state, start + (i + 1) * dt, dt), start + i * dt, watch, budget, true,
               );
               history.push(swept.step);
+              const nearby: number = (swept.watch!.corners.length + swept.watch!.edges.length) / 2;
+              if (swept.watch === watch) reads += nearby;
+              else {
+                ++searches;
+                searchMeshes(one, { crosses: own.crosses }, state.places, swept.watch!.slack, undefined, {
+                  nearestOnFacet: (...args) => { ++reads; return nearestOnFacet(...args); },
+                  nearestShares: (...args) => { ++reads; return nearestShares(...args); },
+                });
+                if (watch === null) once = reads + (steps - 1) * nearby;
+              }
               state = swept.step.state;
-              if (swept.watch !== watch) ++searches;
               watch = swept.watch!;
-              const nearby: number = (watch.corners.length + watch.edges.length) / 2;
               candidates += nearby;
               const cost: number = meshSweepCost(triangles.length, own.pairCount, rest.length / 3, nearby);
               const repeat: number = meshSweepCost(triangles.length, 0, rest.length / 3, 0);
               extra += (before - budget.left - cost) / repeat;
               faces = Math.max(faces, watch.room.facets.size);
             }
-            return { history, budget, findings: one.report.findings, threads, built, worn, pulls, residuals, extra, pairs, faces, searches, candidates };
+            return { history, budget, findings: one.report.findings, threads, built, worn, pulls, residuals, extra, pairs, faces, searches, candidates, reads, once };
           };
           const plain = run(false);
           const counted = run(true);
@@ -370,6 +381,7 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
             assert.ok(held ? counted.extra >= 0 && counted.extra <= 7 * steps : counted.extra === 0, measured);
             assert.equal(counted.pulls, steps + counted.extra, measured);
             assert.equal(counted.residuals, (held ? 2 : 1) * steps + counted.extra, measured);
+            assert.ok(counted.reads <= counted.once, measured);
             assert.equal(counted.pairs > 0, raised, measured);
             assert.equal(counted.faces > 0, raised, measured);
             assert.equal(counted.history.some(({ touches }) => touches.length > 0), baseline[4] > 0, measured);
