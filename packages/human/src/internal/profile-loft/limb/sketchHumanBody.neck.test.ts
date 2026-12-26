@@ -72,11 +72,14 @@ function draw(params: IAutoMovieHumanParameters): INeck {
   assert.ok(trunk && head);
   // The rows round the neck alone, closed far enough off to leave the neck as it is.
   const [low, high]: readonly [number, number] = [body.suprasternaleHeight, joints.atlas![1]];
-  const near = ({ rows, detail, half }: IHumanSkinSketch): IHumanSkinSketch => {
+  const near = ({ rows, detail, half, turns = [] }: IHumanSkinSketch): IHumanSkinSketch => {
     const middles: AutoMovieVector3Tuple[] = rows.map((row) => row.reduce<AutoMovieVector3Tuple>(
       ([x, y, z], one) => [x + one[0] / row.length, y + one[1] / row.length, z + one[2] / row.length], [0, 0, 0]));
     const kept: number[] = middles.flatMap(([, y], i) => (y > low - 40 && y < high + 20 ? [i] : []));
-    return { detail, half, rows: kept.map((i) => rows[i]!), start: middles[kept[0]!]!, end: middles[kept.at(-1)!]! };
+    return {
+      detail, half, rows: kept.map((i) => rows[i]!), start: middles[kept[0]!]!, end: middles[kept.at(-1)!]!,
+      turns: turns.flatMap(({ row, points }) => (kept.includes(row) ? [{ row: kept.indexOf(row), points }] : [])),
+    };
   };
   const join: IHumanSkinNode.IBlend | null = joinOf(HUMAN_SKIN_ASSEMBLY);
   assert.ok(join);

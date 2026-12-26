@@ -8,6 +8,11 @@ import { findHumanSkinTape } from "../../garment-wearer/findHumanSkinTape";
 const LEFT: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const FRONT: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+/**
+ * Skin this near to the farthest is as far out for a tailor, in millimetres. The side of a neck is so flat that
+ * the farthest corner of a face may lie some millimetres before or behind its middle, and the tape's plane turns with it.
+ */
+const FLAT: number = 0.5;
 
 /**
  * Tape in the plane over the back neck point and both side neck points, run on to the
@@ -26,9 +31,18 @@ export function readHumanNeckBaseGirth({ cut, neckBack, sideNeckCenter }: {
 }): number {
   const level: IHumanSkinTape | null = findHumanSkinTape(cut(sideNeckCenter, UP), sideNeckCenter, { left: LEFT, front: FRONT, up: UP });
   if (level === null) throw new Error(`No neck skin at ${JSON.stringify(sideNeckCenter)}.`);
-  const { points } = level.contour;
-  const left: IAutoMovieVector3 = points.reduce((far, one) => (one.x > far.x ? one : far));
-  const right: IAutoMovieVector3 = points.reduce((far, one) => (one.x < far.x ? one : far));
+  const { points, chords } = level.contour;
+  /** The side neck point of one side, in the middle of the stretch that lies as far out. */
+  const sideOf = (way: 1 | -1): IAutoMovieVector3 => {
+    const far: IAutoMovieVector3 = points.reduce((most, one) => (way * one.x > way * most.x ? one : most));
+    const inner: number = far.x - way * FLAT;
+    const ends: number[] = chords.flatMap(([i, k]) => {
+      const [a, b]: [IAutoMovieVector3, IAutoMovieVector3] = [points[i]!, points[k]!];
+      return (a.x < inner) === (b.x < inner) ? [] : [a.z + (b.z - a.z) * (inner - a.x) / (b.x - a.x)];
+    });
+    return { ...far, z: (Math.min(...ends) + Math.max(...ends)) / 2 };
+  };
+  const [left, right]: [IAutoMovieVector3, IAutoMovieVector3] = [sideOf(1), sideOf(-1)];
   const middle: IAutoMovieVector3 = V.scale(V.add(left, right), 0.5);
   const front: IAutoMovieVector3 = V.normalize(V.subtract({ ...middle, x: neckBack.x }, neckBack));
   const up: IAutoMovieVector3 = V.normalize(V.cross(front, LEFT));

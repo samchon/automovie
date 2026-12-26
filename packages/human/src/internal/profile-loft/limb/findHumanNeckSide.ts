@@ -21,11 +21,19 @@ export function findHumanNeckSide(
   at: IHumanLimbTube["at"], { sideNeck, low, high }: { readonly sideNeck: number; readonly low: number; readonly high: number },
   otherwise: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
-  let side: AutoMovieVector3Tuple = otherwise;
-  for (let turn: number = TURN - 90; turn < 90; turn += TURN) {
+  const read = (turn: number): AutoMovieVector3Tuple | null => {
     const level: number | null = AutoMovieGeometryIllinois.root((place) => at(place, turn)[1] - sideNeck, low, high, LEVEL, ROUNDS);
-    const point: AutoMovieVector3Tuple | null = level === null ? null : at(level, turn);
-    if (point && point[0] > side[0]) side = point;
+    return level === null ? null : at(level, turn);
+  };
+  let [side, best]: [AutoMovieVector3Tuple, number | null] = [otherwise, null];
+  for (let turn: number = TURN - 90; turn < 90; turn += TURN) {
+    const point: AutoMovieVector3Tuple | null = read(turn);
+    if (point && point[0] > side[0]) [side, best] = [point, turn];
   }
-  return side;
+  if (best === null) return side;
+  // The side is so flat that the nearest trial may lie some millimetres before or behind its farthest point, and the tape's plane turns with it.
+  const [before, after]: (AutoMovieVector3Tuple | null)[] = [read(best - TURN), read(best + TURN)];
+  if (!before || !after) return side;
+  const bend: number = before[0] - 2 * side[0] + after[0];
+  return bend < 0 ? read(best + TURN * (before[0] - after[0]) / (2 * bend)) ?? side : side;
 }

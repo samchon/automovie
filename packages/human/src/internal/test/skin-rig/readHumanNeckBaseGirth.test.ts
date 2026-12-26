@@ -13,16 +13,16 @@ const SEGMENTS: number = 360;
 const CHORD: number = 2 * (1 - AutoMovieGeometryMath.sin(Math.PI / SEGMENTS) / (Math.PI / SEGMENTS));
 
 /** Read the tape of a round upright neck, which has shoulders three times as wide under a height. */
-function read(cervicale: number, shoulder: number): number {
+function read(cervicale: number, shoulder: number, segments: number = SEGMENTS, first: number = 0): number {
   const levels: readonly (readonly [height: number, breadth: number])[] =
     [[shoulder - 200, 3], [shoulder, 3], [shoulder + 1, 1], [SIDE + 200, 1]];
-  const positions: number[] = levels.flatMap(([height, breadth]) => Array.from({ length: SEGMENTS }, (_, i) => {
-    const turn: number = 2 * Math.PI * i / SEGMENTS;
+  const positions: number[] = levels.flatMap(([height, breadth]) => Array.from({ length: segments }, (_, i) => {
+    const turn: number = 2 * Math.PI * (i + first) / segments;
     return [breadth * RADIUS * AutoMovieGeometryMath.cos(turn), height, RADIUS * AutoMovieGeometryMath.sin(turn)];
   }).flat());
-  const indices: number[] = levels.slice(1).flatMap((_, row) => Array.from({ length: SEGMENTS }, (__, i) => {
-    const [a, b]: [number, number] = [row * SEGMENTS + i, row * SEGMENTS + (i + 1) % SEGMENTS];
-    return [a, b, b + SEGMENTS, a, b + SEGMENTS, a + SEGMENTS];
+  const indices: number[] = levels.slice(1).flatMap((_, row) => Array.from({ length: segments }, (__, i) => {
+    const [a, b]: [number, number] = [row * segments + i, row * segments + (i + 1) % segments];
+    return [a, b, b + segments, a, b + segments, a + segments];
   }).flat());
   const neckBack: IAutoMovieVector3 = { x: 0, y: cervicale, z: -RADIUS };
   return readHumanNeckBaseGirth({
@@ -44,6 +44,12 @@ describe("readHumanNeckBaseGirth", (): void => {
     // A plane that falls by sqrt(3) radii over one radius cuts the round neck in an ellipse twice as long
     // as it is wide, whose whole way round is 9.688448220547675 radii.
     near(read(SIDE + Math.sqrt(3) * RADIUS, SIDE - 150), 9.688448220547675 * RADIUS);
+  });
+
+  test("does not hang on the corner of a face that lies farthest out", (): void => {
+    // Thirty-six corners lie 9.6 mm apart. Turned by half a side, two of them are farthest out, 4.8 mm before and behind the middle.
+    const [on, between]: [number, number] = [0, 0.5].map((first) => read(SIDE + RADIUS, SIDE - 150, 36, first)) as [number, number];
+    assert.ok(Math.abs(on - between) < 1, `${on} and ${between}`);
   });
 
   test("leaves out the shoulders beside the neck", (): void => {
