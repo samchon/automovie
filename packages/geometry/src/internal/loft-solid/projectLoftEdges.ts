@@ -1,6 +1,7 @@
 import { ceilLog2Binary64 } from "../binary64/binary64Operations/ceilLog2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
+import { loftProjectionError } from "./loftProjectionError";
 
 // At these exponents a fourth power stays within the normal range.
 const LOW: number = powerOfTwo(-250);
@@ -85,7 +86,12 @@ export function projectLoftEdges(
   const qy: number = py - s * uy - t * vy;
   const qz: number = pz - s * uz - t * vz;
   const d: number = byLength ? hypotBinary64(qx, qy, qz) : qx * qx + qy * qy + qz * qz;
-  if (d <= limit) {
+  if (d < Infinity) {
+    // A scaled dot and a length do not share the squared-distance units.
+    // Leave comparisons on those exceptional paths to the original grid.
+    shared[0] = factor === 1 && !byLength
+      ? loftProjectionError(scale, uu, uv, vv, pu, pv, s, t)
+      : Infinity;
     shared[1] = s;
     shared[2] = t;
   }

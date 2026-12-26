@@ -1,5 +1,6 @@
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import type { ILoftSolid } from "./ILoftSolid";
+import { loftProjectionError } from "./loftProjectionError";
 import { measureLoftTriangle } from "./measureLoftTriangle";
 import { projectLoftTriangleExact } from "./projectLoftTriangleExact";
 
@@ -11,8 +12,8 @@ const MOST_SQUARE: number = powerOfTwo(500);
 /**
  * Project onto a prepared triangle unless its squared distance must exceed best.
  *
- * A rejected triangle returns infinity. Write the two shares only for a
- * candidate that improves or ties the incumbent.
+ * A rejected triangle returns infinity. Keep the shares for a finite
+ * candidate until the caller resolves the radius and any rounded tie.
  */
 export function projectLoftTriangle(
   solid: ILoftSolid,
@@ -137,7 +138,8 @@ export function projectLoftTriangle(
   const qy: number = py - s * uy - t * vy;
   const qz: number = pz - s * uz - t * vz;
   const d: number = qx * qx + qy * qy + qz * qz;
-  if (d <= best) {
+  if (d < Infinity) {
+    shared[0] = loftProjectionError(scale, uu, uv, vv, pu, pv, s, t);
     shared[1] = s;
     shared[2] = t;
   }

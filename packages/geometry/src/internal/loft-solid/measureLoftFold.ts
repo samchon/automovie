@@ -118,12 +118,14 @@ export function measureLoftFold(
   };
   const initialHint: number | undefined =
     hintSlot !== undefined && hintSlot[0]! >= 0 ? hintSlot[0]! : undefined;
-  const query: {
+  // Share the vertex and index tables across exact witness comparisons.
+  // Winding still reads the solid only when the sign can change the result.
+  const query: Pick<ILoftSolid, "positions" | "triangles"> & {
     readonly solid: ILoftSolid;
     readonly root: number;
     readonly middle: { readonly x: number; readonly y: number; readonly z: number; readonly turns: number };
     hint?: number;
-  } = { solid, root: 0, middle, ...(initialHint !== undefined ? { hint: initialHint } : {}) };
+  } = { solid, positions, triangles, root: 0, middle, ...(initialHint !== undefined ? { hint: initialHint } : {}) };
   let leafQuery:
     | {
         readonly solid: ILoftSolid;
@@ -176,7 +178,7 @@ export function measureLoftFold(
           }
         }
         if (leafQuery !== undefined && query.hint !== undefined) leafQuery.hint = query.hint;
-        nearest = nearestLoftTriangle(leafQuery ?? query, cx, cy, cz, radius, foldHitScratch);
+        nearest = nearestLoftTriangle(leafQuery ?? query, cx, cy, cz, radius, foldHitScratch, query);
         best = foldHitScratch[0]!;
         s1 = foldHitScratch[1]!;
         s2 = foldHitScratch[2]!;
@@ -193,7 +195,7 @@ export function measureLoftFold(
             : windLoftSolid(query, cx, cy, cz);
         if (turns <= 0) break;
         knownTurns = turns;
-        nearest = nearestLoftTriangle(query, cx, cy, cz, Infinity, foldHitScratch);
+        nearest = nearestLoftTriangle(query, cx, cy, cz, Infinity, foldHitScratch, query);
         if (nearest < 0) break;
         best = foldHitScratch[0]!;
         s1 = foldHitScratch[1]!;

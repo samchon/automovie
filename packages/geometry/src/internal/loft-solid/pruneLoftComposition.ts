@@ -1,6 +1,8 @@
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { containsLoftReach } from "./containsLoftReach";
+import { loftBoxDistance } from "./loftBoxDistance";
+import { loftBoxInReach } from "./loftBoxInReach";
 import { needsLoftLength } from "./needsLoftLength";
 import { windLoftSolid } from "./windLoftSolid";
 
@@ -12,26 +14,6 @@ import { windLoftSolid } from "./windLoftSolid";
 const LEAF_LIST_CAP: number = 16;
 const gatherStack: Int32Array = new Int32Array(128);
 const gatherKept: Int32Array = new Int32Array(LEAF_LIST_CAP);
-
-function boxDistSq(
-  bounds: Float64Array,
-  node: number,
-  x: number,
-  y: number,
-  z: number,
-): number {
-  const k: number = 6 * node;
-  const lx: number = bounds[k]!;
-  const hx: number = bounds[k + 3]!;
-  const dx: number = x < lx ? lx - x : x > hx ? x - hx : 0;
-  const ly: number = bounds[k + 1]!;
-  const hy: number = bounds[k + 4]!;
-  const dy: number = y < ly ? ly - y : y > hy ? y - hy : 0;
-  const lz: number = bounds[k + 2]!;
-  const hz: number = bounds[k + 5]!;
-  const dz: number = z < lz ? lz - z : z > hz ? z - hz : 0;
-  return dx * dx + dy * dy + dz * dz;
-}
 
 /**
  * Leave out of a composition what cannot shape it at one place. Null means that
@@ -76,6 +58,11 @@ export function pruneLoftComposition(
     // Leave boxes with indistinguishable squares for the search by length.
     if (needsLoftLength(solid.bounds, px, py, pz, reach, reach2)) return tree;
     const bounds: Float64Array = solid.bounds;
+    function inReach(node: number): boolean {
+      return loftBoxInReach(
+        bounds, node, px, py, pz, reach, reach2, loftBoxDistance(bounds, node, px, py, pz),
+      );
+    }
     let canFilterLeaves: boolean = false;
     if (
       tree.leaves !== undefined &&
@@ -92,7 +79,7 @@ export function pruneLoftComposition(
       let keptCount: number = 0;
       for (let i: number = 0; i < parentLeaves.length; ++i) {
         const leaf: number = parentLeaves[i]!;
-        if (boxDistSq(bounds, leaf, px, py, pz) < reach2)
+        if (inReach(leaf))
           gatherKept[keptCount++] = leaf;
       }
       if (keptCount > 0) {
@@ -104,15 +91,15 @@ export function pruneLoftComposition(
       // O(depth) descent to the lowest common ancestor overlapping `reach2`.
       let node: number = tree.root;
       for (;;) {
-        if (boxDistSq(bounds, node, px, py, pz) >= reach2) break;
+        if (!inReach(node)) break;
         const first: number = nodes[2 * node]!;
         const second: number = nodes[2 * node + 1]!;
         if (second < 0) {
           root = node;
           break;
         }
-        const hitFirst: boolean = boxDistSq(bounds, first, px, py, pz) < reach2;
-        const hitSecond: boolean = boxDistSq(bounds, second, px, py, pz) < reach2;
+        const hitFirst: boolean = inReach(first);
+        const hitSecond: boolean = inReach(second);
         if (hitFirst && hitSecond) {
           root = node;
           break;
@@ -139,7 +126,7 @@ export function pruneLoftComposition(
               break;
             }
             const cur: number = gatherStack[--stackTop]!;
-            if (boxDistSq(bounds, cur, px, py, pz) >= reach2) continue;
+            if (!inReach(cur)) continue;
             const first: number = nodes[2 * cur]!;
             const second: number = nodes[2 * cur + 1]!;
             if (second < 0) {

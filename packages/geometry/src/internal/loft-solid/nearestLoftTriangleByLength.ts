@@ -1,5 +1,7 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftSolid } from "./ILoftSolid";
+import { compareLoftWitness } from "./compareLoftWitness";
+import { loftBoxInReach } from "./loftBoxInReach";
 import { measureLoftTriangle } from "./measureLoftTriangle";
 
 /**
@@ -19,8 +21,9 @@ export function nearestLoftTriangleByLength(
   out: Float64Array,
 ): number {
   const { nodes, bounds } = solid;
-  if (reach < Infinity && distance(0) >= reach) return -2;
+  if (reach < Infinity && !loftBoxInReach(bounds, 0, x, y, z, reach, reach, distance(0))) return -2;
   let best: number = reach;
+  let ceiling: number = best + (8 * Number.EPSILON * best + 8 * Number.MIN_VALUE);
   let nearest: number = -1;
   let s1: number = 0;
   let s2: number = 0;
@@ -42,8 +45,9 @@ export function nearestLoftTriangleByLength(
 
   function project(k: number): void {
     const d: number = measureLoftTriangle(solid, k, x, y, z, out, reach, true);
-    if (d < best || (d === best && k < nearest)) {
+    if (compareLoftWitness(solid, k, x, y, z, reach, d, best, ceiling, nearest, s1, s2, out)) {
       best = d;
+      ceiling = best + (8 * Number.EPSILON * best + 8 * Number.MIN_VALUE) + out[0]!;
       nearest = k;
       s1 = out[1]!;
       s2 = out[2]!;
@@ -51,7 +55,7 @@ export function nearestLoftTriangleByLength(
   }
 
   function visit(node: number): void {
-    if (node !== 0 && distance(node) > best) return;
+    if (node !== 0 && distance(node) > ceiling) return;
     const first: number = nodes[2 * node]!;
     const second: number = nodes[2 * node + 1]!;
     if (second > 0) {
