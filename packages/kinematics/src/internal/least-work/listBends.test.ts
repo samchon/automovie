@@ -17,7 +17,7 @@ import { listBends } from "./listBends";
 
 test("a hinge bends as soon as what it carries leaves the tolerance of a place", (): void => {
   const interval = { start: 0, end: 2 };
-  // A cubic over both seconds strays from this corner by a rate jump of 2 degrees per second times 2 s / 8, so by 0.5 degrees.
+  // A cubic over both seconds could stray from this jump of 2 degrees per second by 4 / 27 of it times 2 s, so by 0.6 degrees.
   const corner = chainCurves([lineCurve("scalar", 0, 1, [0], [1]), lineCurve("scalar", 1, 2, [1], [0])]);
   const bendsOf = (lengths: readonly number[], hinge: number): readonly number[] =>
     withTimed({
@@ -32,6 +32,6 @@ test("a hinge bends as soon as what it carries leaves the tolerance of a place",
       }];
       return listBends({ staging, pieces }, numberUnknowns(staging), new Set([1 + hinge]), interval).map(({ second }) => second);
     });
-  // Half a degree is within the angle, moves a tip at 0.3 m by 2.6 mm and one at 1 m by 8.7 mm.
+  // That is within the angle, moves a tip at 0.3 m by 3.1 mm and one at 1 m by 10.3 mm.
   assert.deepEqual([bendsOf([0.3], 0), bendsOf([1], 0), bendsOf([0.7, 0.3], 0), bendsOf([0.7, 0.3], 1)], [[], [1], [1], []]);
 });

@@ -7,8 +7,10 @@ import type { IAutoMovieResolvedSpan } from "@automovie/interface";
  * let the bend leave the share `c` of it behind itself, at most a half. The other half is its mirror.
  * What the bend adds to a smooth curve is then missed at the share `s` before it by:
  *
- * - `j t s^2 (c (3 - 2 s) - 1 + s)` for a jump `j` of the rate. It is greatest at the bend itself, where
- *   it is `2 c^2 (1 - c)^2 j t`, so at most `j t / 8` for `c = 1 / 2`.
+ * - `j t s^2 (c (3 - 2 s) - 1 + s)` for a jump `j` of the rate. At the bend itself it is `2 c^2 (1 - c)^2 j t`.
+ *   Below `c = 1 / 3` it has the other sign before that, greatest at `s = 2 (1 - 3 c) / (3 (1 - 2 c))`, where it
+ *   is `4 (1 - 3 c)^3 j t / (27 (1 - 2 c)^2)`. Below `c = 0.17` this is the greater one of both, and it is at
+ *   most `4 j t / 27`, for a bend right beside the end.
  * - `j t^2 c s^2 (1 - s - 3 c / 2 + c s)` for a jump `j` of the acceleration. It is greatest at
  *   `s = (2 - 3 c) / (3 - 3 c)`, where it is `4 c (1 - 3 c / 2)^3 j t^2 / (27 (1 - c)^2)`, so at most
  *   `j t^2 / 62` for `c = 0.235`.
@@ -21,11 +23,15 @@ export function straysAcross(
   length: number,
   place?: number,
 ): boolean {
-  if (place === undefined) return (rate * length) / 8 + (acceleration * length * length) / 62 > 1;
+  if (place === undefined) return (4 * rate * length) / 27 + (acceleration * length * length) / 62 > 1;
   const c: number = Math.min(place, 1 - place);
   const left: number = 1 - 1.5 * c;
+  const before: number = Math.max(0, 1 - 3 * c);
+  const turned: number = before === 0
+    ? 0
+    : (4 * before * before * before) / (27 * (1 - 2 * c) * (1 - 2 * c));
   return (
-    2 * c * c * (1 - c) * (1 - c) * rate * length +
+    Math.max(2 * c * c * (1 - c) * (1 - c), turned) * rate * length +
       (4 * c * left * left * left * acceleration * length * length) / (27 * (1 - c) * (1 - c)) >
     1
   );
