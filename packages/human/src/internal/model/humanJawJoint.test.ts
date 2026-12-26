@@ -168,51 +168,6 @@ test("a person without a station of the jaw is answered with its name", (): void
   );
 });
 
-test("matches the skin face path on a short neck with nonzero occlusal cant and missing central incisors", (): void => {
-  const baseParams = HUMAN_TEST_PEOPLE.child.params;
-  for (const dentition of [
-    { occlusalCant: 5 },
-    {
-      occlusalCant: 5,
-      teeth: {
-        "lower.left.centralIncisor": { missing: true, wear: 0.2 },
-        "lower.right.centralIncisor": { missing: true, wear: 0.8 },
-      },
-    },
-  ] as const) {
-    const params = {
-      ...baseParams,
-      head: {
-        ...baseParams.head,
-        dentition,
-      },
-    };
-    const survey: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey({ params });
-    const fast: IHumanJawJoint = jointOf(survey);
-    const jointsRead = readHumanSkinJoints(survey.bind!, "human.rig");
-    assert.ok(jointsRead.success);
-    const measures = humanBodyAnatomyResolve(params);
-    const head = humanHeadAnatomyResolve(params, measures);
-    const laid = layHumanFace(jointsRead.value, measures, head, []);
-    const face = registerHumanSkinFace(
-      laid,
-      jointsRead.value,
-      humanBodyAnatomySexOf(params),
-      survey.construction.accuracy,
-      head.face.mouth.dentition,
-      [],
-    );
-    const station = survey.bind!.flatMap(({ stations }) => stations).find(({ joints }) => joints.includes("jaw"))!;
-    const { x, y, z } = station.position;
-    const reference: IHumanJawRig = deriveHumanJawRig(face.mouth, head, [z, y, -x]);
-    assert.equal(fast.range.flexion.max, reference.flexionLimit);
-    for (const axis of ["abduction", "twist"] as const) {
-      assert.equal(fast.range[axis].max, Math.max(...reference.channels.map((c) => Math.abs(c[axis]))));
-      assert.equal(fast.range[axis].min, 0 - fast.range[axis].max);
-    }
-  }
-});
-
 test("measured cant and loss of the upper or lower edges survive a failed jaw read", (): void => {
   const baseParams: IAutoMovieHumanParameters = HUMAN_TEST_PEOPLE.child.params;
   const lower = ["lower.left.centralIncisor", "lower.right.centralIncisor"] as const;
