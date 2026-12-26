@@ -101,6 +101,7 @@ export const MODEL_DRAWING_FIELD: ModelField.IRecord<IAutoMovieModelDrawing> = {
           } },
         },
         revolve: { type: fixed, profile: { list: plane } },
+        truncate: { type: fixed, share: ratio },
         bevel: { type: fixed, width: metres, height: metres, depth: metres, inset: metres },
         mesh: { type: fixed, mesh: { record: "whole" } },
       },

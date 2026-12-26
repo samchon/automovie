@@ -155,3 +155,90 @@ test("weighted surfaces keep their original skin and bind frames", () => {
   assert.deepEqual(result.errors.map(({ kind }) => kind), ["unsupported"]);
   assert.deepEqual(result.value, assembleTestModel(input));
 });
+
+test("truncating convex cells preserves each original frame, axial support and swept solid", () => {
+  const input: IModelInput = {
+    ...panel, connections: [], sites: [],
+    parts: [{ id: "leaf", shape: {
+      type: "loft", outer: [-2, 0, 1].map((y) => [
+        { x: -1, y, z: -1 }, { x: 1, y, z: -1 }, { x: 1, y, z: 1 }, { x: -1, y, z: 1 },
+      ]),
+    } }],
+  };
+  const original = assembleTestModel(input);
+  const form = { type: "truncate", share: 0.25 } as const;
+  const detailed = assembleTestModel({ ...input, drawings: [{ part: "leaf", form }] });
+  assert.deepEqual(assembleTestModel({ ...input, drawings: [{ part: "leaf", form }] }), detailed);
+  assert.notEqual(detailed.key, original.key);
+  assert.deepEqual(detailed.solids, original.solids);
+  assert.deepEqual(detailed.moments, original.moments);
+  assert.deepEqual(detailed.features, original.features);
+  assert.deepEqual(detailed.model.cells, original.model.cells);
+  assert.equal(detailed.model.parts.length, 2);
+  const readers = [original, detailed].map((record) => modelReader(record, { tables: ["solids"], sites: [] }));
+  for (const angle of [90, 45, 0, 90]) {
+    const [low, high] = readers.map((reader) => reader.read({ type: "solids", state: { hinge: [angle] } }));
+    assert.ok(low?.success && high?.success);
+    assert.deepEqual(high.value, low.value);
+  }
+  for (const [i, part] of detailed.model.parts.entries()) {
+    assert.deepEqual(part.transform, original.model.parts[i]!.transform);
+    assert.ok(part.geometry.type === "mesh");
+    const { positions } = part.geometry.mesh;
+    for (const axis of [0, 2]) {
+      const values = Array.from(positions).filter((_, j) => j % 3 === axis);
+      assert.equal(Math.min(...values), -1);
+      assert.equal(Math.max(...values), 1);
+    }
+    const ys = Array.from(positions).filter((_, j) => j % 3 === 1);
+    assert.equal(Math.min(...ys), i === 0 ? -2 : 0);
+    assert.equal(Math.max(...ys), i === 0 ? 0 : 1);
+    const top = Math.max(...ys);
+    let diagonal: number = -Infinity;
+    for (let j = 0; j < positions.length; j += 3)
+      diagonal = Math.max(diagonal, positions[j]! + positions[j + 1]! + positions[j + 2]!);
+    // The nearest cut point to the old positive corner lies on its shortest edge.
+    assert.equal(diagonal, 2 + top - (i === 0 ? 0.5 : 0.25));
+  }
+  const single = assembleTestModel({ ...input, drawings: [{ part: { path: ["leaf"], feature: 1 }, form }] });
+  assert.deepEqual(single.model.parts, [original.model.parts[0], detailed.model.parts[1]]);
+  const overlap = compile({ ...input, drawings: [
+    { part: { path: ["leaf"], feature: 1 }, form },
+    { part: "leaf", form },
+  ] });
+  assert.ok(!overlap.success && overlap.value);
+  assert.deepEqual(overlap.errors.map(({ kind }) => kind), ["duplicate"]);
+  assert.deepEqual(overlap.value.model.parts, single.model.parts);
+});
+
+test("truncating a non-cell or removing the whole edge retains the source with a finding", () => {
+  const result = compile({ ...panel, drawings: [
+    { part: "leaf", form: { type: "truncate", share: 0.1 } },
+  ] });
+  assert.ok(!result.success && result.value);
+  assert.deepEqual(result.errors.map(({ kind }) => kind), ["unsupported"]);
+  assert.deepEqual(result.value, assembleTestModel(panel));
+  const input: IModelInput = { ...panel, connections: [], sites: [], parts: [{
+    id: "leaf", shape: { type: "convex", points: [
+      { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 },
+      { x: 0, y: 2, z: 0 }, { x: 0, y: 0, z: 3 },
+    ] },
+  }] };
+  for (const share of [0, 0.5]) {
+    const rejected = compile({ ...input, drawings: [{ part: "leaf", form: { type: "truncate", share } }] });
+    assert.ok(!rejected.success && rejected.value);
+    assert.deepEqual(rejected.errors.map(({ kind }) => kind), ["range"]);
+    assert.deepEqual(rejected.value, assembleTestModel(input));
+  }
+  // Three vertices alone set a positive support. Only the origin can be cut.
+  const resultWithCut = assembleTestModel({
+    ...input, drawings: [{ part: "leaf", form: { type: "truncate", share: 0.25 } }],
+  });
+  const { geometry } = resultWithCut.model.parts[0]!;
+  assert.ok(geometry.type === "mesh");
+  const points = new Set<string>();
+  const { positions } = geometry.mesh;
+  for (let i = 0; i < positions.length; i += 3)
+    points.add(`${positions[i]},${positions[i + 1]},${positions[i + 2]}`);
+  assert.deepEqual(points, new Set(["1,0,0", "0,2,0", "0,0,3", "0.25,0,0", "0,0.5,0", "0,0,0.75"]));
+});

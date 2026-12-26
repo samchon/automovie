@@ -5,6 +5,7 @@ import type {
   IAutoMovieConstructionView,
   IAutoMovieMesh,
   IAutoMovieModelDrawing,
+  IAutoMoviePhysicalHullFaces,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -25,6 +26,7 @@ import { validateMesh } from "../shape-validation/validateMesh";
 import { realizeConstruction } from "../solid-construction/realizeConstruction";
 import { FormFailure } from "./FormFailure";
 import { roundSegments } from "./roundSegments";
+import { truncateHull } from "./truncateHull";
 
 /** Share the construction grid's work ceiling. Each rectangular cell emits at most six indices. */
 const CELLS: number = CREATE_CONSTRUCTION_PROFILE_GRID_CELLS;
@@ -35,9 +37,12 @@ function budget(work: number): void {
 }
 
 /** Realize a rigid visual surface without asking the solid compiler for a decomposition. */
-export function modelDrawingMesh(form: IAutoMovieModelDrawing.IForm): IAutoMovieMesh {
+export function modelDrawingMesh(
+  form: IAutoMovieModelDrawing.IForm,
+  hull?: IAutoMoviePhysicalHullFaces.IHull,
+): IAutoMovieMesh {
   try {
-    const mesh: IAutoMovieMesh = draw(form);
+    const mesh: IAutoMovieMesh = draw(form, hull);
     const topology = inspectMeshTopology(mesh);
     if (!topology.triangles || topology.degenerate || topology.nonManifoldEdges)
       throw new RangeError("A drawing needs nondegenerate manifold triangles.");
@@ -52,8 +57,16 @@ export function modelDrawingMesh(form: IAutoMovieModelDrawing.IForm): IAutoMovie
   }
 }
 
-function draw(form: IAutoMovieModelDrawing.IForm): IAutoMovieMesh {
+function draw(
+  form: IAutoMovieModelDrawing.IForm,
+  hull?: IAutoMoviePhysicalHullFaces.IHull,
+): IAutoMovieMesh {
   switch (form.type) {
+    case "truncate":
+      if (!hull) throw new RangeError("Truncation needs a convex cell.");
+      // A convex polyhedron has at most 3V - 6 edges, each with two ends.
+      budget(6 * hull.vertices.length);
+      return truncateHull(hull, form.share);
     case "view": {
       const order: number = form.order ?? 8;
       if (!Number.isSafeInteger(order) || order < 8 || order % 4 !== 0 || form.stations.length < 2)

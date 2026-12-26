@@ -12,7 +12,7 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * mesh or an invalid surface leaves the original drawing with a finding.
  */
 export interface IAutoMovieModelDrawing {
-  /** Local id or assembly path. Select a feature when the part has several pieces. */
+  /** Select a feature on a multi-piece part unless the form applies to every cell. */
   readonly part: string | IAutoMovieModelAnchor.IPart;
 
   /** Without a selector a repeated part uses this drawing on every copy. */
@@ -29,7 +29,24 @@ export namespace IAutoMovieModelDrawing {
     | ISweep
     | IRevolve
     | IBevel
+    | ITruncate
     | IAutoMovieMeshGeometry;
+
+  /**
+   * Trim the corners of each selected convex cell in its own frame.
+   * Keep a vertex that alone sets an axial extreme. Without a feature, apply
+   * this cut to every cell of the part. An invalid cut keeps the source drawing.
+   */
+  export interface ITruncate {
+    readonly type: "truncate";
+    /**
+     * Fraction of each edge cut back from each end.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 0.5
+     */
+    readonly share: number;
+  }
 
   /** Use the construction view with optional sampling overrides. */
   export interface IView extends Omit<IAutoMovieConstructionView, "order" | "samples"> {
