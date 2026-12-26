@@ -447,7 +447,7 @@ function wipesColumns(): IStagedCase {
 
 /** A foot some metres to the left and ahead of where it stood at the begin. */
 function stepped(side: AutoMovieBodySide, by: Pick<Partial<IAutoMovieVector3>, "x" | "z">): IAutoMovieFrameReference {
-  return gone(facing(held(onPart("a", `${side}Sole`), STAGE_START)), by, held(onPart("a"), STAGE_START));
+  return gone(facing(held(onPart("a", `${side}Sole`), STAGE_START)), by, onPart("a"), STAGE_START);
 }
 
 /** Metres of each stroke along the floor and of each step. */
