@@ -66,6 +66,15 @@ export function listCarConstraints(
       minimum: 0,
       reason: "A side window goes down into its door.",
     },
+    {
+      terms: {
+        height: 1,
+        windowHeight: -1,
+        ...(rear === "bed" ? { bedFloor: -1, bedDepth: -1 } : { beltHeight: -1 }),
+      },
+      minimum: build.sheet.roof + build.sheet.liner + build.door.gap,
+      reason: "The roof's rail lies over the side windows.",
+    },
     wheelhouse("frontWheelhouse", "front"),
     wheelhouse("rearWheelhouse", "rear"),
     {

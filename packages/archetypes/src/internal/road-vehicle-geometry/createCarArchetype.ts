@@ -29,6 +29,7 @@ import { declareCarLamps } from "./declareCarLamps";
 import { declareCarRear } from "./declareCarRear";
 import { declareCarSeats } from "./declareCarSeats";
 import { declareCarShell } from "./declareCarShell";
+import { declareCarSideFrame } from "./declareCarSideFrame";
 import { declareCarWheels } from "./declareCarWheels";
 import { declareCarWipers } from "./declareCarWipers";
 import { layoutCar } from "./layoutCar";
@@ -175,6 +176,7 @@ export function createCarArchetype(
     declareCarWheels(layout),
     declareCarArches(layout),
     declareCarDoors(layout, params.cockpit !== undefined),
+    declareCarSideFrame(layout),
     declareCarSeats(layout, params.recline > 0),
     declareCarControls(layout, params.cockpit),
     ...(params.cockpit === undefined

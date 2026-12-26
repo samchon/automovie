@@ -146,6 +146,14 @@ function hinged(
       by: { y: "min", z: "max" },
       ...l.looks.glass,
     },
+    // The leaf's window frame, outside the glass that goes down between its two posts.
+    ...([["fore", hinge, "max"], ["aft", end, "min"]] as const).map(([edge, station, by]) => ({
+      id: `door-sash-${name}-${edge}`,
+      size: [l.build.sheet.skin, windowHeight, l.build.door.inset + rebate] as const,
+      on: shiftCarAnchor(station, { x: scaled(sign, difference(half, 0.5 * l.build.sheet.skin)), y: height }),
+      by: { y: "min", z: by } as const,
+      ...l.looks.door,
+    })),
   ]);
   // The lower corner of a leaf over the wheel gives way to the arch.
   const cut: Bind<IAutoMovieModelElement>[] = square
@@ -266,6 +274,8 @@ function hinged(
           frame,
           skin,
           handle,
+          `door-sash-${name}-fore`,
+          `door-sash-${name}-aft`,
           ...fittings.flatMap((fitting) => fitting.fixed),
         ],
         rides: null,
