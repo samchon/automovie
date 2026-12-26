@@ -180,7 +180,12 @@ export function playLeg(asked: AutoMovieKinematicsStepPlaying.ILegAsked): IAutoM
       counts: state.counts,
       begin: leg.second,
       ends: () => {
-        const end: number = asked.ends(played);
+        // The steps have moved the tracks since, and the end hangs on them as it did behind the last step.
+        const end: number = asked.ends(
+          played.timed.tracks === played.tracks
+            ? played
+            : { ...played, timed: { ...played.timed, tracks: played.tracks } },
+        );
         return finishedSeconds(played.timed, played.loose, played.done).map(
           (second) => Math.min(second, end),
         );

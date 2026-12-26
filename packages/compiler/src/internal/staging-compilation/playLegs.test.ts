@@ -360,7 +360,7 @@ describe("A staging that is played from one decision to the next", (): void => {
         assert.equal(durationReads, 1);
 
         // End-to-end playLegs guard: static choice leg skips draft on repeated `ends` calls,
-        // while dynamic event leg still drafts & re-evaluates on every `ends` call.
+        // while a leg with an event drafts each state once, however often its end is asked.
         for (const [label, stmts, expectDrafts] of [
           ["static-choice", [choice], false],
           ["dynamic-event", [...half, goes("reaches", "box", atMoment("half way", 1), 3)], true],
@@ -417,7 +417,7 @@ describe("A staging that is played from one decision to the next", (): void => {
           assert.ok(legResult.success);
           assert.ok(extraEndsCalls > 0);
           if (!expectDrafts) assert.equal(endsDrafts, 0);
-          else assert.ok(endsDrafts >= 3);
+          else assert.ok(endsDrafts > 0 && endsDrafts <= extraEndsCalls, `${endsDrafts} drafts of ${extraEndsCalls} states`);
         }
       });
     } finally {

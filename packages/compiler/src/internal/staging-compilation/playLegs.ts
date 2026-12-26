@@ -28,6 +28,7 @@ import { engageBodies } from "./engageBodies";
 import { finishedSeconds } from "./finishedSeconds";
 import { firstTies } from "./firstTies";
 import { joinBehind } from "./joinBehind";
+import { keepDraft } from "./keepDraft";
 import { markLocks } from "./markLocks";
 import { nextDecision } from "./nextDecision";
 import { openLeg } from "./openLeg";
@@ -80,7 +81,8 @@ export function playLegs(props: {
   ) => Written;
   readonly horizon?: number;
 }): IAutoMovieStagingResult<IPlayedLegs, AutoMovieKinematicsStepPlaying.ILegRead | null> {
-  const { passes, write, draft, horizon = Infinity } = props;
+  const { passes, write, horizon = Infinity } = props;
+  const draft: typeof props.draft = keepDraft(props.draft);
   // What a decision tells is never decided again, so no later leg takes it back.
   const settled: AutoMovieKinematicsStepPlaying.IFinding[] = [];
   let next: AutoMovieKinematicsStepPlaying.ILeg = {
@@ -117,12 +119,17 @@ export function playLegs(props: {
       reading.staging,
       ties === null ? begun : { ...begun, ties },
     );
-    /** The times with the rigs as they are declared. */
+    let bound: AutoMovieKinematicsStepPlaying.ITimed["staging"] | null = null;
+    let unbound: AutoMovieKinematicsStepPlaying.ITimed["staging"];
+    /** The times with the rigs as they are declared. All of a leg are bound in one way, so one staging gives one. */
     const declare = (timed: AutoMovieKinematicsStepPlaying.ITimed): AutoMovieKinematicsStepPlaying.ITimed => {
       const { rigs, ...rest } = timed;
-      return rigs === undefined
-        ? timed
-        : { ...rest, staging: AutoMovieKinematicsStagingOpening.declareRigs(timed) };
+      if (rigs === undefined) return timed;
+      if (bound !== timed.staging) {
+        bound = timed.staging;
+        unbound = AutoMovieKinematicsStagingOpening.declareRigs(timed);
+      }
+      return { ...rest, staging: unbound };
     };
     const keys: readonly string[] = AutoMovieKinematicsStagingNaming.nameMoments(staging);
     const state: AutoMovieKinematicsStepPlaying.IPassState =
@@ -168,6 +175,13 @@ export function playLegs(props: {
       openedOf(staging, last?.declared.state ?? null),
     );
     const horizonPlan = preparePlannedHorizon({ staging, leg, keys, horizon });
+    /** The second up to which a draft is read before the plan decides something. Absent, up to its end. */
+    const endOfDraft = (
+      { schedule: { seconds } }: AutoMovieKinematicsStepPlaying.ITimed,
+      planned: number,
+    ): number | undefined => planned < Infinity
+      ? Math.min(seconds[1]!, planned + staging.staging.tolerance.time)
+      : undefined;
     let lastAt: AutoMovieKinematicsStepPlaying.ITimed | undefined;
     let lastDeclared: AutoMovieKinematicsStepPlaying.ITimed | undefined;
     let lastPlanned: { readonly second: number; readonly hasDynamic: boolean } | undefined;
@@ -194,9 +208,7 @@ export function playLegs(props: {
         const runs: readonly AutoMovieKinematicsLooseStopping.ILooseRun[] = [...(opened?.opened.loose ?? []), ...loose].flatMap(
           (one) => one.runs,
         );
-        const draftEnd: number | undefined = planned.second < Infinity
-          ? Math.min(timed.schedule.seconds[1]!, planned.second + staging.staging.tolerance.time)
-          : undefined;
+        const draftEnd: number | undefined = endOfDraft(timed, planned.second);
         const foundSecond: number = decide(
           timed,
           loose,
@@ -243,10 +255,9 @@ export function playLegs(props: {
     const runs: readonly AutoMovieKinematicsLooseStopping.ILooseRun[] = whole.loose.flatMap(
       (course) => course.runs,
     );
-    let moving: IAutoMovieStagedMotion | null | undefined;
-    const motion = (): IAutoMovieStagedMotion | null => (moving === undefined
-      ? (moving = draft(timed, whole.movement, runs).value)
-      : moving);
+    const planned: number = horizonPlan.read({ timed, cut: timed.cut }).second;
+    const motion = (): IAutoMovieStagedMotion | null =>
+      draft(timed, whole.movement, runs, endOfDraft(timed, planned)).value;
     const found: ReturnType<typeof nextDecision> = decide(
       timed,
       loose,
@@ -261,7 +272,7 @@ export function playLegs(props: {
           ties,
           motion,
           from: leg.second,
-          until: found.value?.second ?? Infinity,
+          until: Math.min(found.value?.second ?? Infinity, planned),
         });
     if (other !== null) return { leg: { ...begun, ties: other }, before: last };
     settled.push(
