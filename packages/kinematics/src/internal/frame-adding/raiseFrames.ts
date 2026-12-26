@@ -29,8 +29,8 @@ import { wantedFrames } from "./wantedFrames";
  * without it, and what it changes is laid over that as a layer of its own, which neither the mass nor
  * a round of the step ever reads.
  *
- * It is sampled: the pose is found once where the additions bend and once between each two of these
- * seconds, and nothing is searched again. What is held stays where it is, and what this leaves of an
+ * It is sampled: the pose is found once where the additions bend, and between two of these seconds or at a
+ * moment of the staging only where the joined poses miss. Nothing is searched again. What is held stays where it is, and what this leaves of an
  * addition is played and told.
  *
  * @param step Number of the step. An addition belongs to the one that works on a body which may move
@@ -157,6 +157,8 @@ export function raiseFrames(
       interval,
       group.flatMap((one) => one.seconds),
     );
+    const own: ReadonlySet<number> = new Set(group.flatMap(({ targets }) => targets.flatMap(({ move, turn }) => [...move.times, ...turn.times])));
+    const middles: readonly number[] = bends.slice(1).map((second, index) => (bends[index]! + second) / 2);
     return {
       interval,
       part,
@@ -166,7 +168,9 @@ export function raiseFrames(
         stated: () => true,
         bases: basesAt(staging, seconds, (interval.start + interval.end) / 2),
       }).costs,
-      keys: bends.flatMap((second, index) => (index === 0 ? [second] : [(bends[index - 1]! + second) / 2, second])),
+      keys: bends.filter((second) => own.has(second)),
+      // A moment of the staging can belong to an act that touches none of these bodies.
+      looks: [...bends.filter((second) => !own.has(second)), ...middles],
       ramp: Math.min(
         ...group.flatMap(({ targets }) => targets).flatMap(({ statement: number }) => {
           const { statement } = staging.statements[number]!;

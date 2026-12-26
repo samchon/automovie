@@ -203,10 +203,16 @@ export namespace AutoMovieKinematicsMotionAddition {
     readonly costs: Float64Array;
 
     /**
-     * Seconds at which the pose is solved: where the additions bend, and as many between as
-     * their curves need. Both ends of the interval are added.
+     * Seconds at which the pose is solved, where the additions bend. Both ends of the interval
+     * are added.
      */
     readonly keys: readonly number[];
+
+    /**
+     * Seconds between them at which the joined poses are only looked at. One is solved too where
+     * they miss what is asked there, or where the movement below bends. Absent, there is none.
+     */
+    readonly looks?: readonly number[];
 
     /** Seconds over which the quickest of the additions grows. One that is there at once has 0. */
     readonly ramp: number;

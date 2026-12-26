@@ -48,8 +48,14 @@ describe("Additions on frames over a finished movement", (): void => {
   const LIFT: number = 0.03;
   const RAMP: number = 0.1;
   type Raised = IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]>;
-  /** Lift the tip over the chain at rest, by the same height all the time. */
-  const raise = (stated: stateBodies.IStated, held: AutoMovieKinematicsMotionAddition.IRaising["held"], keys: readonly number[] = [1, 2, 3]): Raised => {
+  /** Lift the tip over the chain at rest, by the same height all the time unless another one is given. */
+  const raise = (
+    stated: stateBodies.IStated,
+    held: AutoMovieKinematicsMotionAddition.IRaising["held"],
+    keys: readonly number[] = [1, 2, 3],
+    looks: readonly number[] = [],
+    height: (second: number) => number = () => LIFT,
+  ): Raised => {
     const { staging, seconds, unknowns, pose, numbers } = stated;
     const interval: IAutoMovieMotionInterval = { start: 0, end: END };
     const fixed: boolean = staging.bodies[0]!.fixed;
@@ -64,12 +70,12 @@ describe("Additions on frames over a finished movement", (): void => {
         coordinates: staging.bodies[0]!.rig.coordinates.map(() => null), still: pose.bodies[0]!.values,
       }],
       parts: [{
-        interval, keys, ramp: RAMP,
+        interval, keys, looks, ramp: RAMP,
         part: { statements: new Int32Array(), unknowns, after: new Int32Array() },
         costs: new Float64Array(unknowns.reduce((sum, { root, coordinates }) => sum + (root ? 6 : 0) + coordinates.length, 0)).fill(1),
-        moved: () => [{
+        moved: (second) => [{
           statement: numbers.get("sways")!, target: 0, shift: true, turn: false,
-          at: { position: { ...position, y: position.y + LIFT }, rotation }, velocity: { linear: nothing, angular: nothing },
+          at: { position: { ...position, y: position.y + height(second) }, rotation }, velocity: { linear: nothing, angular: nothing },
         }],
       }],
     });
@@ -101,6 +107,19 @@ describe("Additions on frames over a finished movement", (): void => {
     const raised = raise(stated, []);
     assert.ok(raised.success && (raised.warnings ?? []).length === 0);
     for (const second of [0, 0.4, 1, 1.7, 3, END]) isNear(shiftOf(stated, raised, second, "tip"), LIFT, 2e-3);
+  });
+
+  test("between two bends a pose is solved only where the joined ones miss what is asked there", (): void => {
+    const stated = build(true);
+    const secondsOf = (raised: Raised): readonly number[] => [...raised.value[0]!.coordinates[0]!.times];
+    const [keys, looks] = [[1, 3], [0.5, 2, 3.5]];
+    const even = raise(stated, [], keys, looks);
+    assert.deepEqual(secondsOf(even), [0, 1, 3, END]);
+    for (const second of looks) isNear(shiftOf(stated, even, second, "tip"), LIFT, 1e-3);
+    // The poses at both bends ask for nothing, so nothing but a look can tell what is wanted between them.
+    const pulse = raise(stated, [], keys, looks, (second) => (second > 1 && second < 3 ? LIFT : 0));
+    assert.deepEqual(secondsOf(pulse), [0, 1, 2, 3, END]);
+    isNear(shiftOf(stated, pulse, 2, "tip"), LIFT, 1e-3);
   });
 
   test("a held link stays and what carries on behind it follows the addition", (): void => {
