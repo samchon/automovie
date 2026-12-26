@@ -6,6 +6,7 @@ import {
   AutoMovieKinematicsFindingPlacing,
   type AutoMovieKinematicsLooseStopping,
   AutoMovieKinematicsMovementWriting,
+  AutoMovieKinematicsPhaseCut,
   AutoMovieKinematicsStagingOpening,
   AutoMovieKinematicsStepPlaying,
   AutoMovieKinematicsTimeSetting,
@@ -35,7 +36,11 @@ export function playLeg(asked: AutoMovieKinematicsStepPlaying.ILegAsked): IAutoM
   const tell: AutoMovieKinematicsStepPlaying.IPasses["tell"] = (finding, second) => {
     told.push({ finding, second: second ?? null });
   };
-  const passes: AutoMovieKinematicsStepPlaying.IPasses = { ...asked.passes, tell };
+  const passes: AutoMovieKinematicsStepPlaying.IPasses = {
+    ...asked.passes,
+    cutPhases: AutoMovieKinematicsPhaseCut.bind(asked.passes.cutPhases),
+    tell,
+  };
   const found: ReturnType<typeof AutoMovieKinematicsWayLaying.lay> = AutoMovieKinematicsWayLaying.lay({
     passes,
     staging: asked.staging,

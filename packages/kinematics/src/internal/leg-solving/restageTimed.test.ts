@@ -33,6 +33,18 @@ describe("Another form of a staging at the seconds that are known", (): void => 
     });
   });
 
+  test("the phases are those of a whole cut, which nobody asks for", (): void => {
+    withTimed(DRIVE, (timed) => {
+      const staging = silenceStatements(timed.staging, new Set([STANDS]));
+      const { seconds, missed } = timed.schedule;
+      const { value: whole } = timed.passes.cutPhases({ staging, seconds, missed });
+      const cutPhases: IPasses["cutPhases"] = () => assert.fail("nothing reads what a cut tells here");
+      const loose = valueOf(restageTimed({ ...timed, passes: { ...timed.passes, cutPhases } }, staging));
+      assert.deepEqual(loose.schedule, whole);
+      assert.notDeepEqual(loose.schedule.phases, timed.schedule.phases);
+    });
+  });
+
   test("the same staging gives the same answer", (): void => {
     withTimed(DRIVE, (timed) => assert.equal(valueOf(restageTimed(timed, timed.staging)), timed));
   });

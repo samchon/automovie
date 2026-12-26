@@ -4,6 +4,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { bindPhases } from "../internal/phase-cut/bindPhases";
 import { cutPhases } from "../internal/phase-cut/cutPhases";
 
 /** Cut time where the relations change. */
@@ -48,5 +49,17 @@ export namespace AutoMovieKinematicsPhaseCut {
     props: IProps,
   ): IAutoMovieStagingResult<IAutoMovieResolvedSchedule, IAutoMovieResolvedSchedule> {
     return cutPhases(props);
+  }
+
+  /**
+   * Answer the cuts of one leg, whose times are set again and again.
+   *
+   * The last answer is given once more, as the same object, where the seconds and the statements
+   * are those that were asked last. It lives as long as the one who binds it.
+   *
+   * @param answers Who divides the time.
+   */
+  export function bind(answers: typeof cut): typeof cut {
+    return bindPhases(answers);
   }
 }
