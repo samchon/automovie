@@ -1,9 +1,13 @@
+import { vclose } from "@automovie/config";
+import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedSpan,
   IAutoMovieRig,
+  IAutoMovieRigidTransform,
   IAutoMovieStagingStatement,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -180,6 +184,56 @@ function makeKnot(second: number, armADeg: number, armBDeg: number, boxY: number
 }
 
 describe("joinSpan carried-root replay gating and correctSpans closure replay", (): void => {
+
+  for (const bringing of [false, true])
+    test(`a solved handover keeps the new holder's frame with a ${bringing ? "turning" : "stationary"} bearer`, (): void => {
+      const { timed, movement }: ReturnType<typeof makeCarryScene> = makeCarryScene("end", "late");
+      const below: IMovement = bringing ? movement : acceptStaged(playMovement(timed, {
+        ...movement,
+        stated: movement.stated.map((one: IAutoMovieResolvedPieces): IAutoMovieResolvedPieces =>
+          one.body === 0 ? { ...one, coordinates: [standCurve("scalar", [90], one.interval), null] } : one),
+      }));
+      // Two half-metre links stand along +Y. At the handover a quarter turn
+      // about +X puts their tip at +Z, with the grip aligned to the tip.
+      const pose: IAutoMovieResolvedPose = makeKnot(2, 90, 0, 0).pose;
+      const solved: ISolvedKnot = {
+        second: 2, asked: [], parts: [],
+        pose: {
+          bodies: pose.bodies.map((one: IAutoMovieResolvedPose.IBody): IAutoMovieResolvedPose.IBody =>
+            one.body !== 1 ? one : {
+              ...one, root: {
+                position: { x: 0, y: 0, z: 1 },
+                rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+              },
+            }),
+        },
+      };
+      const joined: ReturnType<typeof joinSpan> = joinSpan(timed, {
+        interval: { start: 0, end: 3 }, violated: { start: 2, end: 2 },
+        unknowns: [
+          ...(bringing ? [{ body: 0, root: false, coordinates: Int32Array.of(0) }] : []),
+          { body: 1, root: true, coordinates: new Int32Array(0) },
+        ],
+      }, below.pieces, [solved], below);
+      assert.deepEqual(joined.findings, []);
+      const placed: IMovement = acceptStaged(playMovement(timed, { ...below, corrections: joined.corrections }));
+      for (const [second, side] of [[3, "left"], [2, "right"], [2.5, "right"], [2, "left"]] as const) {
+        const read: IAutoMovieResolvedPose = acceptStaged(readPose({
+          passes: timed.passes, staging: timed.staging, pieces: placed.pieces, bodies: [0, 1], second, side,
+        }));
+        const { position, rotation }: IAutoMovieRigidTransform = read.bodies[1]!.root;
+        // The turning bearer goes from 90 to 0 degrees with equal endpoint
+        // rates. At halfway the unit-length chain points halfway between Y and Z.
+        const y: number = !bringing || second === 2 ? 0 : second === 3 ? 1 : Math.SQRT1_2;
+        const z: number = !bringing || second === 2 ? 1 : second === 3 ? 0 : Math.SQRT1_2;
+        const expected: IAutoMovieVector3 = { x: 0, y, z };
+        const distance: number = timed.staging.staging.tolerance.distance;
+        assert.ok(vclose(position, expected, distance), JSON.stringify({ second, side, position, expected }));
+        const along: IAutoMovieVector3 = Q.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+        assert.ok(vclose(along, expected, distance), JSON.stringify({ second, side, along, expected }));
+      }
+    });
+
   test("a correction through a release fades only at its stated border or a solved return", (): void => {
     const { timed, movement } = makeCarryScene("mid");
     const below = acceptStaged(playMovement(timed, {

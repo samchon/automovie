@@ -11,6 +11,7 @@ import { findingsOf } from "../finding-placing/findingsOf";
 import { delaysOfFrame } from "../frame-owners/delaysOfFrame";
 import type { ILocked } from "../joint-keeping/ILocked";
 import { holdLocks } from "../joint-keeping/holdLocks";
+import type { IMadeMovement } from "../leg-solving/IMadeMovement";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -66,6 +67,7 @@ export function joinSpan(
     time: IAutoMovieMotionInterval,
     holder: number,
     out: IMovement.ICorrection[],
+    kept?: IMadeMovement.IKept,
   ): void => {
     // A border between two holders keeps its whole difference when it is a solved second.
     const grows: boolean = time.start === within.start &&
@@ -86,10 +88,16 @@ export function joinSpan(
       endOf(own[0]!.second, time.start),
       endOf(own.at(-1)!.second, time.end),
     ];
+    // The two sides of a solved handover share a world pose. playMovement
+    // adds root corrections before joining the holders, so subtract the
+    // incoming root before that join. The previous join belonged to the old
+    // pose. Subtracting it too would carry its offset into the new hold.
+    const entering: IMadeMovement.IKept | undefined =
+      holder >= 0 && time.start > within.start && ends[0].type === "kept" ? kept : undefined;
     const one: ReturnType<typeof passes.joinPoses> = passes.joinPoses({
       staging,
       // At a border the entry of the other holder states the root in other axes.
-      base: unknown.root ? base.filter((entry) => entry.body !== body || covers(entry.interval, time)) : base,
+      base: unknown.root ? rootPieces(base, body, time, entering) : base,
       unknowns: [unknown],
       holders,
       knots: own.map(({ second, pose, before }) => ({ second, before: before ?? null, after: pose })),
@@ -173,6 +181,7 @@ export function joinSpan(
   // over a held root section in the same span, replay only those dependent coordinate corrections
   // through carryRoots so the root difference is measured against the post-coordinate carried base.
   let rootBase: readonly IAutoMovieResolvedPieces[] = below;
+  let kept: IMadeMovement.IKept | undefined = movement?.made?.kept;
   if (movement !== undefined && coordCorrections.length > 0 && rootEntries.length > 0) {
     const dependent: readonly IAutoMovieResolvedPieces[] = dependentCoordCorrections(
       timed,
@@ -186,12 +195,15 @@ export function joinSpan(
         ...movement,
         corrections: [...movement.corrections, ...dependent],
       });
-      if (replayed.success) rootBase = replayed.value.pieces;
+      if (replayed.success) {
+        rootBase = replayed.value.pieces;
+        kept = replayed.value.made?.kept;
+      }
     }
   }
   for (const { body, life, within } of rootEntries)
     for (const [unknown, time, holder] of holdersOf(rootBase, body, within))
-      joinPart(rootBase, body, life, within, unknown, time, holder, corrections);
+      joinPart(rootBase, body, life, within, unknown, time, holder, corrections, kept);
 
   return { corrections, swings, findings };
 }
@@ -385,6 +397,30 @@ interface IJoined {
 /** A knot at the end of the time keeps its difference. Behind any other one it runs out. */
 function endOf(knot: number, end: number): AutoMovieKinematicsPoseJoining.IEnd {
   return knot === end ? { type: "kept" } : { type: "nothing", second: end };
+}
+
+/** Preserve any root rewritten since the holders were joined, including a resumed or simulated one. */
+function rootPieces(
+  base: readonly IAutoMovieResolvedPieces[],
+  body: number,
+  time: IAutoMovieMotionInterval,
+  entering: IMadeMovement.IKept | undefined,
+): readonly IAutoMovieResolvedPieces[] {
+  const pieces: IAutoMovieResolvedPieces[] = [];
+  for (const part of base) {
+    if (part.body !== body) pieces.push(part);
+    else if (covers(part.interval, time)) {
+      if (entering && part.interval.start === time.start) {
+        const index: number = entering.pieces.indexOf(part);
+        if (index >= 0 && typeof entering.sections[index]?.by === "number") {
+          pieces.push(entering.given[index]!);
+          continue;
+        }
+      }
+      pieces.push(part);
+    }
+  }
+  return pieces;
 }
 
 function covers(
