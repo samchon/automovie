@@ -1,0 +1,172 @@
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import type { IAutoMovieResolvedPart, IAutoMovieResolvedPose, IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagingGoal, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { standCurve } from "../curve-writing/standCurve";
+import type { ITimed } from "../leg-solving/ITimed";
+import { layBase } from "../root-carrying/layBase";
+import { acceptStaged } from "../test/acceptStaged";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
+import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
+import { createReachRig } from "../test/trial/createReachRig";
+import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+import { timeStaging } from "../test/trial/timeStaging";
+import type { IPosedTarget } from "./IPosedTarget";
+import type { IStartOf } from "./IStartOf";
+import { poseTarget } from "./poseTarget";
+import { repeatAnswer } from "./repeatAnswer";
+import { solidsAt } from "./solidsAt";
+
+/** Degrees at which the finger is at its stop. The pad is then 0.1 sin 30 = 0.05 m aside, and 4 mm before the block. */
+const STOP: number = 30;
+const placed = (x: number, y: number, z: number): IAutoMovieRigidTransform => ({ ...TRIAL_ORIGIN, position: { x, y, z } });
+const BLOCK: IAutoMovieRigidTransform = placed(0.124, 0, 0.69);
+
+/** An upper arm `h0` and a hand `h1` with the finger `h2`, each hinge about Y, and a head beside them that bears none of them. */
+const CLAW: IAutoMovieRig = ((arm: IAutoMovieRig): IAutoMovieRig => ({
+  ...arm,
+  links: [...arm.links.slice(0, 3), {
+    ...arm.links[3]!, solids: [{ kind: "sphere", id: "pad", material: "steel", radius: 0.02, transform: placed(0, 0, 0.1) }],
+  }, { id: "head", mass: null, solids: [] }],
+  joints: [
+    ...arm.joints!.map((joint) => joint.id !== "h2" || joint.motion.type !== "axes" ? joint : {
+      ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, range: { least: 0, most: STOP } })) },
+    }),
+    { ...arm.joints![0]!, id: "neck", parent: "root", child: "head" },
+  ],
+}))(createReachRig("claw", ["y", "y", "y"], 0.3, 0));
+
+const CLOSES: IAutoMovieStagingGoal["aim"] = {
+  type: "measure", measure: { type: "clearance", a: { bodies: ["claw"], only: [{ body: "claw", part: "h2Link" }] }, b: { bodies: ["block"] } },
+  within: { most: 0 }, tolerance: 0.015,
+};
+/** The place of the tip in the world with the finger at its stop: 0.3 sin 30 aside and 0.6 + 0.3 cos 30 ahead. */
+const REACHES: IAutoMovieStagingGoal["aim"] = {
+  type: "frame", in: TRIAL_WORLD, frame: onBody("claw", "tip"),
+  hold: { x: { type: "held", value: 0.15 }, z: { type: "held", value: 0.8598076211353316 } },
+};
+
+const stage = (aim: IAutoMovieStagingGoal["aim"]): ITimed => timeStaging({
+  ...TRIAL_SETTING, id: "grips", tolerance: { distance: 0.001, angle: 0.5, time: 0.001 }, end: atMoment("end"),
+  bodies: [
+    placeBody("claw", CLAW, {}, true),
+    placeBody("block", createBlockRig({ id: "block", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: null, sites: [] }), { place: BLOCK }, true),
+  ],
+  statements: [
+    momentAt("begin", 0), momentAt("closed", 1), momentAt("opens", 2), momentAt("end", 3),
+    { type: "meeting", id: "solid", during: spanOf(atMoment("begin")), a: { bodies: ["claw"] }, b: { bodies: ["block"] }, law: { type: "solid", depth: 0 } },
+    { type: "goal", id: "holds", when: spanOf(atMoment("closed"), atMoment("opens")), by: [{ body: "claw", of: "h2" }], roots: [], aim },
+  ],
+});
+const numberOf = ({ staging }: ITimed, id: string): number => staging.statements.findIndex(({ statement }) => statement.id === id);
+const FINGER: IAutoMovieResolvedPart.IUnknown = { body: 0, root: false, coordinates: Int32Array.of(2) };
+
+/** Quarter turn about Y, which takes what is ahead of the shoulder to its side. */
+const QUARTER: IAutoMovieRigidTransform = { position: TRIAL_ORIGIN.position, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } };
+const { prepareCompose } = AutoMovieGeometryRigidTransform;
+const CARRIED: IAutoMovieRigidTransform = prepareCompose(placed(1, 0, 0))(prepareCompose(QUARTER)(BLOCK));
+
+test.each([
+  { name: "the arm has turned by 90 degrees and moved by 1 m with the block", root: 1, turn: 90, block: CARRIED, taken: true },
+  { name: "a joint that does not bear the finger has moved", neck: 40, taken: true },
+  { name: "the finger begins where its answer took it", begin: STOP, from: "movement", taken: true },
+  { name: "it missed then and begins at its rest again", outcome: "impossible", taken: true },
+  { name: "it missed then and begins where it was left", outcome: "impossible", begin: STOP, from: "movement", taken: false },
+  { name: "the finger begins at another angle", begin: 10, from: "given", taken: false },
+  { name: "the open finger closes on a block that has slipped by 5 mm in the hand", block: placed(0.129, 0, 0.69), taken: false },
+  // The gap of 4 mm becomes 9 mm and 24 mm, and the goal allows 15 mm.
+  { name: "the block has slipped by 5 mm from the closed finger", begin: STOP, from: "movement", block: placed(0.129, 0, 0.69), taken: true },
+  { name: "the block has slipped by 20 mm from the closed finger", begin: STOP, from: "movement", block: placed(0.144, 0, 0.69), taken: false },
+  { name: "the block has slipped by 9 mm into the closed finger", begin: STOP, from: "movement", block: placed(0.115, 0, 0.69), taken: false },
+  { name: "the hand has turned and the block stayed", turn: 90, taken: false },
+  { name: "it wants a place in the world and the arm has turned", aim: REACHES, turn: 90, taken: false },
+  { name: "it wants a place in the world and nothing has moved", aim: REACHES, taken: true },
+] as const satisfies readonly ICase[])("an answer is taken over or not when $name", (one: ICase): void => {
+  const timed: ITimed = stage(one.aim ?? CLOSES);
+  const pose = (root: number, values: readonly number[], block: IAutoMovieRigidTransform): IAutoMovieResolvedPose => ({
+    bodies: [
+      { body: 0, root: placed(root, 0, 0), values: Float64Array.from(values), velocity: null, rates: null },
+      { body: 1, root: block, values: new Float64Array(0), velocity: null, rates: null },
+    ],
+  });
+  const holds: number = numberOf(timed, "holds");
+  const part: IAutoMovieResolvedPart = { unknowns: [FINGER], statements: Int32Array.of(holds), after: new Int32Array(0) };
+  const stood: IAutoMovieResolvedPose = pose(0, [0, 0, STOP, 0], BLOCK);
+  const answer: AutoMovieKinematicsPoseSolve.ISolved = {
+    pose: { bodies: [stood.bodies[0]!] }, limits: [], rounds: 7, stopped: "settled", eased: true,
+    answers: [{
+      statement: holds, pair: -1, part: null,
+      outcome: one.outcome === undefined
+        ? { type: "met", remains: { value: 0, unit: "m" }, by: "samples" }
+        : { type: "nearest", remains: { value: 0.004, unit: "m" }, against: [] },
+    }],
+  };
+  const before: IPosedTarget = {
+    second: 1, statements: [holds], open: [FINGER], roots: [], laid: [FINGER], near: pose(0, [0, 0, 0, 0], BLOCK), starts: () => "rest",
+    knot: { second: 1, pose: stood, asked: [part], parts: [answer] },
+  };
+  const near: IAutoMovieResolvedPose = pose(one.root ?? 0, [one.turn ?? 0, 0, one.begin ?? 0, one.neck ?? 0], one.block ?? BLOCK);
+  const { pieces } = acceptStaged(layBase(timed));
+  const found = repeatAnswer(timed, {
+    pieces, part, second: 2, near, starts: () => one.from ?? "rest", solids: solidsAt(timed, pieces, [])(2, "right", [FINGER]),
+  }, [before]);
+  assert.equal(found !== null, one.taken);
+  if (found === null) return;
+  assert.deepEqual(found.pose.bodies, [{ ...near.bodies[0]!, values: Float64Array.of(one.turn ?? 0, 0, STOP, one.neck ?? 0) }]);
+  assert.deepEqual([found.answers, found.rounds], [answer.answers, 0]);
+});
+
+interface ICase {
+  readonly name: string;
+  readonly aim?: IAutoMovieStagingGoal["aim"];
+  /** Metres of the shoulder along X. */
+  readonly root?: number;
+  readonly turn?: number;
+  readonly neck?: number;
+  readonly block?: IAutoMovieRigidTransform;
+  readonly begin?: number;
+  readonly from?: ReturnType<IStartOf>;
+  readonly outcome?: "impossible";
+  readonly taken: boolean;
+}
+
+test.each([
+  { name: "when the hand moves with its block", slips: 0 },
+  { name: "when the block slips by 3 mm, which its gap allows", slips: 0.003 },
+])("a finger that stops 4 mm before a block is asked once $name", ({ slips }): void => {
+  const timed: ITimed = stage(CLOSES);
+  let asked: number = 0;
+  const counted: ITimed = {
+    ...timed, passes: {
+      ...timed.passes, solvePose: (unit, request) => {
+        asked += 1;
+        return timed.passes.solvePose(unit, request);
+      },
+    },
+  };
+  const { pieces, added } = acceptStaged(layBase(timed));
+  const moved = (by: IAutoMovieVector3, aside: number): typeof pieces => pieces.map((one) => {
+    const at: IAutoMovieVector3 = one.body === 0 ? TRIAL_ORIGIN.position : BLOCK.position;
+    return { ...one, place: standCurve("place", [at.x + by.x + (one.body === 0 ? 0 : aside), at.y + by.y, at.z + by.z], one.interval) };
+  });
+  const ask = (second: number, movement: typeof pieces, posed: readonly IPosedTarget[]): IPosedTarget => acceptStaged(poseTarget(
+    counted, { pieces: movement, added }, { second, statements: [numberOf(timed, "holds")], open: [FINGER], roots: [] }, posed, posed.map(({ knot }) => knot), [],
+  )) ?? assert.fail("The goal opens the finger.");
+  const first: IPosedTarget = ask(1, pieces, []);
+  const angleOf = ({ knot }: IPosedTarget): number => knot.pose.bodies[0]!.values[2]!;
+  assert.ok(Math.abs(angleOf(first) - STOP) <= 0.5, `the finger stops at ${angleOf(first)}`);
+  // The movement keeps the finger where the first target led it.
+  const kept = moved({ x: 1, y: 0, z: 0 }, slips).map((one) => (one.body === 0
+    ? { ...one, coordinates: one.coordinates.map((curve, index) => (index === 2 ? standCurve("scalar", [angleOf(first)], one.interval) : curve)) }
+    : one));
+  assert.equal(angleOf(ask(2, kept, [first])), angleOf(first));
+  assert.equal(asked, 1);
+});

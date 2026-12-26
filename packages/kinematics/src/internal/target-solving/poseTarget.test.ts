@@ -147,6 +147,31 @@ test.each(TURNERS)("a hold does not carry on an angle that a contact which has e
   near(apart!.alone, 30, TRIAL_SETTING.tolerance.angle, detail);
 });
 
+test.each(TURNERS)("a posture that two contacts held together lasts until the first of them ends, on $name", ({ rig, joint, site, stays }: ITurner): void => {
+  const timed: ITimed = timeStaging({
+    ...TRIAL_SETTING, id: "together", end: atMoment("end"),
+    bodies: [placeBody("held", rig, { values: [{ of: joint, value: 30 }] }, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("take", 1), momentAt("release", 2), momentAt("end", 3),
+      ...["release", "end"].map((until): IAutoMovieStagingStatement => ({
+        type: "relation", id: `until-${until}`, during: spanOf(atMoment("take"), atMoment(until)),
+        a: TRIAL_WORLD, b: onBody("held", site), meet: "frames", hold: stays,
+      })),
+    ],
+  });
+  const base = acceptStaged(layBase(timed));
+  const relations: number[] = timed.staging.statements.flatMap(({ statement }, index) => (statement.type === "relation" ? [index] : []));
+  const solved: ISolvedKnot[] = [];
+  for (const second of [1, 2]) {
+    const answer: IPosedTarget | null = acceptStaged(poseTarget(
+      timed, base, { second, statements: relations, open: [{ body: 0, root: false, coordinates: Int32Array.of(0) }], roots: [] }, [], solved, [],
+    ));
+    assert.ok(answer);
+    solved.push(answer.knot);
+  }
+  for (const { second, pose } of solved) near(pose.bodies[0]!.values[0]!, 30, TRIAL_SETTING.tolerance.angle, `at ${second} s`);
+});
+
 /** An addition of 20 degrees on the joint of a turner, as long as its staging lasts. */
 const LIFTED: number = 20;
 const lifting = (joint: string): IAutoMovieStagingStatement => ({

@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
-import { prepareLack } from "../contact-resting/prepareLack";
 import { sumAdded } from "../frame-adding/sumAdded";
 import { activeAt } from "../frame-moving/activeAt";
 import type { IStated } from "../joint-keeping/IStated";
@@ -24,9 +23,11 @@ import type { IPosedTarget } from "./IPosedTarget";
 import type { IStartOf } from "./IStartOf";
 import type { ITarget } from "./ITarget";
 import { approachOf } from "./approachOf";
+import { isGoalMet } from "./isGoalMet";
 import { nearTarget } from "./nearTarget";
 import { overTarget } from "./overTarget";
 import { prepareMovement } from "./prepareMovement";
+import { repeatAnswer } from "./repeatAnswer";
 import { solveSecond } from "./solveSecond";
 import { turnGoals } from "./turnGoals";
 import { wishedValue } from "./wishedValue";
@@ -186,7 +187,9 @@ export function poseTarget(
       needed: statements,
       near: seed,
       masses,
-      ...(missed === null ? {} : { guess: missed.pose }),
+      ...(missed === null
+        ? { repeats: (part, near, solids) => repeatAnswer(timed, { pieces, part, second, near, starts, solids }, answered) }
+        : { guess: missed.pose }),
     });
     return found.success
       ? {
@@ -306,9 +309,9 @@ interface IBegin {
 }
 
 /**
- * Continue a held chain from its last solved posture when no other relation shared it.
+ * Continue a held chain from its last solved posture as long as the same relations hold it.
  * Relations solved together also decide what one of them leaves open, and that lasts no
- * longer than they do. Within a hold, a coordinate
+ * longer than all of them do. Within a hold, a coordinate
  * wish at either end gives a starting value when the ends agree. Neither adds a constraint.
  * What is added at that other moment is no part of the start, because each moment gets its own addition.
  *
@@ -336,16 +339,17 @@ function heldPosture(
   const ends: Map<number, readonly IAutoMovieResolvedStatement[]> = new Map();
   const shares: Map<IAutoMovieResolvedPart, boolean> = new Map();
   const answers: Map<IAutoMovieResolvedPart, boolean> = new Map();
-  /** Whether several relations decided a part, or another one that holds now reads an unknown of it. */
+  /** Whether a relation that decided a part is over, or another one that holds now reads an unknown of it. */
   const isShared = (part: IAutoMovieResolvedPart): boolean => {
     let shared: boolean | undefined = shares.get(part);
     if (shared === undefined) {
-      const own: readonly number[] = Array.from(part.statements).filter((index: number): boolean =>
-        staging.statements[index]!.statement.type === "relation");
-      shared = own.length > 1 || staging.statements.some(({ statement }: IAutoMovieResolvedStatement, index: number): boolean => {
-        if (statement.type !== "relation" || own.includes(index)) return false;
+      shared = staging.statements.some(({ statement }: IAutoMovieResolvedStatement, index: number): boolean => {
+        if (statement.type !== "relation") return false;
         const { start, end } = statementInterval(staging, seconds, index);
-        return start <= second && second <= end && sharesUnknown(reads.statements[index]!.unknowns, part.unknowns);
+        const isNow: boolean = start <= second && second <= end;
+        return part.statements.includes(index)
+          ? !isNow
+          : isNow && sharesUnknown(reads.statements[index]!.unknowns, part.unknowns);
       });
       shares.set(part, shared);
     }
@@ -461,23 +465,15 @@ function heldPosture(
     });
   }
 
-  /** Whether a wish holds with the pose of the movement there. */
+  /** Whether a wish holds with the pose of the movement there. The joints of one that is not judged begin at their rest. */
   function holds(index: number): boolean {
     let known: boolean | undefined = held.get(index);
     if (known === undefined) {
-      known = staging.statements[index]!.statement.type === "goal" && there!.success && isMet(index, there!.value);
+      known = staging.statements[index]!.statement.type === "goal" && there!.success &&
+        isGoalMet(timed, pieces, index, there!.value, second);
       held.set(index, known);
     }
     return known;
-  }
-
-  function isMet(index: number, pose: IAutoMovieResolvedPose): boolean {
-    const { distance, angle } = staging.staging.tolerance;
-    const lack = prepareLack(timed, pieces, index)(pose, second, "left");
-    if (!lack.success) return false;
-    const { m, deg } = lack.value;
-    // A wish in neither unit is not judged here, so its joints begin at their rest.
-    return (m !== null || deg !== null) && (m?.left ?? 0) <= distance && (deg?.left ?? 0) <= angle;
   }
 }
 

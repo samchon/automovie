@@ -21,6 +21,7 @@ import type { IRateBound } from "../schedule-setting/IRateBound";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import type { IPoseSolids } from "./IPoseSolids";
 import type { IRigWeight } from "./IRigWeight";
+import type { RepeatsAnswer } from "./RepeatsAnswer";
 import { narrowPose } from "./narrowPose";
 import { solidsOf } from "./solidsOf";
 import { weighUnknowns } from "./weighUnknowns";
@@ -128,6 +129,14 @@ export function solveMoment(
     const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = place();
     if (!before.success) return before;
     pose = before.value;
+    const again: AutoMovieKinematicsPoseSolve.ISolved | null = masses.length > 0 || props.rates !== undefined || props.repeats === undefined
+      ? null
+      : props.repeats(part, pose, solids === null ? null : { solids, first: props.solids!.first });
+    if (again !== null) {
+      parts.push(again);
+      take(part, again);
+      continue;
+    }
     const { props: asked, widen } = narrowPose({
       staging,
       part,
@@ -220,6 +229,8 @@ interface IMomentRequest {
   readonly masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[];
   /** What has to be kept apart there, or `null` for nothing. */
   readonly solids: IPoseSolids | null;
+  /** Gives the answer that a part got before where its question is the same. Absent, each part is asked. */
+  readonly repeats?: RepeatsAnswer;
   /** Bounds of the rates, where some are asked. */
   readonly rates?: IRateBound;
   /** Which freedoms have a value from a base there, and the numbers of these bases. */

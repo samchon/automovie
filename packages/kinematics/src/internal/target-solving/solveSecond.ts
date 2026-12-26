@@ -44,6 +44,7 @@ import { clearEntry } from "./clearEntry";
 import { openOwnMoment } from "./openOwnMoment";
 import { prepareCarriedMoves } from "./prepareCarriedMoves";
 import { solidsAt } from "./solidsAt";
+import type { RepeatsAnswer } from "./RepeatsAnswer";
 import { solveMoment } from "./solveMoment";
 
 /**
@@ -88,6 +89,8 @@ export function solveSecond(
     readonly locks?: readonly ILocked[];
     /** The stated couplings of `pieces`, followed for more seconds than this one. Absent, they are followed up to it. */
     readonly ties?: ReturnType<typeof followTies>;
+    /** Gives the answer that a part got at an earlier target where its question is the same. */
+    readonly repeats?: RepeatsAnswer;
     /** The side whose rates alone are asked, for what counts on it. Absent, the pose of the second is solved. */
     readonly rated?: AutoMovieCompilerSide;
   },
@@ -319,6 +322,7 @@ export function solveSecond(
       masses: props.masses ?? [],
       solids,
       ...(props.rates === undefined ? {} : { rates: props.rates }),
+      ...(props.repeats === undefined || rated !== undefined ? {} : { repeats: props.repeats }),
       stated: coupledCarried.size === 0
         ? props.stated
         : (body, freedom) => (freedom === "root" && coupledCarried.has(body) ? false : props.stated(body, freedom)),
