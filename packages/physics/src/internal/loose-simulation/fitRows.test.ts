@@ -1,0 +1,49 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { SAME } from "./SAME";
+import { fitRows } from "./fitRows";
+
+describe("Rigid rows at a change of speed", (): void => {
+  test("a stationary prefix ends on the incoming row and every distinct interval remains readable", (): void => {
+    for (const width of [0.125, 2 * SAME])
+      for (const origin of [0, 0.8024038765061041, -7.125]) {
+        const start: number = 0.5;
+        const end: number = start + width;
+        const seconds: number[] = [0, 0.25, start, start, end, end, 1];
+        const stationary = (value: number): Float64Array => Float64Array.of(value, 0);
+        const rows: Float64Array[] = [
+          stationary(origin), stationary(origin), stationary(origin),
+          Float64Array.of(origin, 1), Float64Array.of(origin + width, 1),
+          stationary(origin + width), stationary(origin + width),
+        ];
+        const { times, pieces } = fitRows(seconds, rows, (found, row) => found[0] === row[0]);
+        assert.deepEqual(times, Float64Array.of(0, start, end, 1));
+        assert.equal(pieces.length, 3);
+        for (const fraction of [0, 0.5, 1]) {
+          assert.equal(Cubic.cubicValue(pieces[0], 0, start * fraction), origin);
+          assert.equal(Cubic.cubicRate(pieces[0], 0, start * fraction), 0);
+          assert.equal(Cubic.cubicValue(pieces[1], 0, width * fraction), origin + width * fraction);
+          assert.equal(Cubic.cubicRate(pieces[1], 0, width * fraction), 1);
+          assert.equal(Cubic.cubicValue(pieces[2], 0, (1 - end) * fraction), origin + width);
+          assert.equal(Cubic.cubicRate(pieces[2], 0, (1 - end) * fraction), 0);
+        }
+      }
+  });
+
+  test("a nonzero incoming rate affects the prefix independently of the rebound", (): void => {
+    const meet: number = 0.5;
+    const incoming: number = 1 / 65536;
+    for (const outgoing of [-2, 0, 3]) {
+      const rows: Float64Array[] = [
+        Float64Array.of(1, 0), Float64Array.of(1, incoming),
+        Float64Array.of(1, outgoing), Float64Array.of(1 + outgoing * meet, outgoing),
+      ];
+      const { pieces } = fitRows([0, meet, meet, 1], rows, (found, row) => found[0] === row[0]);
+      assert.equal(Cubic.cubicValue(pieces[0], 0, meet / 2), 1 - incoming * meet / 8);
+      assert.equal(Cubic.cubicRate(pieces[0], 0, meet), incoming);
+      assert.equal(Cubic.cubicRate(pieces[1], 0, 0), outgoing);
+    }
+  });
+});

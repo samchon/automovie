@@ -54,6 +54,31 @@ describe("writeRigidSpeeds BDF and trapezoidal kinematics and quaternion double-
     };
   }
 
+  test("the same still and translating steps have the same rates in every world origin", (): void => {
+    const rows = [];
+    const h: number = 1 / 128;
+    const zero = [0, 0, 0] as const;
+    const q = [0.36, -0.48, 0, 0.8] as const;
+    for (const r of [0, 0.5, 1, 2])
+      for (const origin of [0, 0.8024038765061041, -0.81, 1024]) {
+        // The moving axis advances by exact binary fractions, even at the translated origins.
+        const y = origin === 1024 ? origin : 0;
+        const step = r === 0 ? h : h * r;
+        const before = makeFromState(
+          [origin, y, -origin], q, [0, 2, 0], zero, [origin, y - 2 * h, -origin], q,
+        );
+        const state = before.rigids.slice();
+        state[1] += 2 * step;
+        const d: number = 1 + 2 * r;
+        const reach: number = (step * (1 + r)) / d;
+        writeRigidSpeeds(state, before, ((1 + r) * (1 + r)) / d, -(r * r) / d, reach);
+        rows.push({ r, origin, linear: [...state.slice(7, 10)], angular: [...state.slice(10)] });
+      }
+    assert.ok(rows.every(({ linear, angular }) =>
+      linear[0] === 0 && linear[2] === 0 && Math.abs(linear[1]! - 2) <= 8 * Number.EPSILON &&
+      angular.every((rate) => rate === 0)), JSON.stringify(rows));
+  });
+
   test("reproduces exact v(t) = v0 + g*t for quadratic gravity trajectories under trapezoidal and BDF-2", (): void => {
     const g: number = -9.81;
     const h: number = 0.01;
