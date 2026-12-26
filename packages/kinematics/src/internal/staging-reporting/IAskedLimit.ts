@@ -23,7 +23,10 @@ export interface IAskedLimit {
   /** Seconds in which it is not asked, because the author stated what happens there. */
   readonly without: readonly IAutoMovieMotionInterval[];
 
-  /** Prepare what is read over a time in which the body exists. */
+  /** Seconds at which its tolerance changes, so that no question reaches over one of them. */
+  readonly cuts: readonly number[];
+
+  /** Prepare what is read over a time in which the body exists, between two of the cuts. */
   readonly ask: (
     interval: IAutoMovieMotionInterval,
   ) => readonly ISourceQuestion[];

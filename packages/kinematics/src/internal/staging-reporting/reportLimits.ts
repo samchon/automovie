@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
+import { cutSeconds } from "../least-work/cutSeconds";
 import type { IAskedLimit } from "./IAskedLimit";
 import type { IReportBasis } from "./IReportBasis";
 import { answerSources } from "./answerSources";
@@ -76,10 +77,11 @@ export function reportLimits(
         ? [{ limit: of, answer }]
         : []);
     const read: readonly IAutoMovieStagingReportLimit[] = asked.flatMap((
-      { any, ask, direction, field, limit, part, without },
+      { any, ask, cuts, direction, field, limit, part, without },
     ) =>
       times
         .flatMap((one) => withoutTimes(one, without))
+        .flatMap((one) => cutSeconds([], one, cuts).flatMap((end, index, all) => index === 0 ? [] : [{ start: all[index - 1]!, end }]))
         .flatMap((interval) => answerSources(direction, ask(interval), any, interval, "right", time))
         .filter(({ outcome }) => outcome.type !== "met")
         .map((answer): IAutoMovieStagingReportLimit => ({ limit: { type: "limit", body: body.id, part, field, limit }, answer })));

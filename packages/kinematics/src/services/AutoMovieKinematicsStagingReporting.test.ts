@@ -166,6 +166,27 @@ describe("What a motion shows of its staging", (): void => {
     }
   });
 
+  test("a joint that is late by less than an instant keeps its speed, and in a longer phase the same excess is told", (): void => {
+    const rig = drawChain("slide", [{ length: 0, motion: { type: "axes", axes: [{ id: "along", motion: "slide", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0, speed: 1 }] } }]);
+    /** The seconds in which a slide at an even speed is told to be too fast, over phases of one and of four seconds. */
+    const told = (speed: number): readonly (readonly [number, number])[] => {
+      const { schedule, ...plain } = stageBases([rig], [[]], [{
+        from: 0, to: 5, root: [[0, TRIAL_ORIGIN], [5, TRIAL_ORIGIN]],
+        keys: [0, 1, 5].map((second) => [second, [{ of: "joint-1", value: speed * second, rate: speed }]] as const),
+      }], 5);
+      const phases = ([[0, 1], [1, 5]] as const).map(([start, end], index) => ({ interval: { start, end }, from: index, to: index + 1, relations: Int32Array.of() }));
+      const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...plain, schedule, carried: [] }));
+      const motion = acceptStaged(AutoMovieKinematicsMotionWriting.write({ staging: plain.staging, schedule, pieces, loose: [], events: [] }));
+      return acceptStaged(AutoMovieKinematicsStagingReporting.report({
+        staging: plain.staging, schedule: { ...schedule, phases }, motion, laid: null, masses: [], held: [], rounds: [], untested: [], assumed: [],
+      })).limits.filter(({ limit }) => limit.field === "speed").map(({ answer: { interval } }) => [interval.start, interval.end]);
+    };
+    // One instant is 0.001 s, so the first phase lets a thousandth of the speed through and the second a quarter of it.
+    assert.deepEqual(told(1.0002), []);
+    assert.deepEqual(told(1.0005), [[1, 5]]);
+    assert.deepEqual(told(1.002), [[0, 1], [1, 5]]);
+  });
+
   test("every instant has its entry", (): void => {
     assert.equal(report(30).statements.length, writeBoom(30).staging.statements.length);
   });

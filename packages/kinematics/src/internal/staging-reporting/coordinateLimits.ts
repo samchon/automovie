@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { coordinateAllowance } from "../least-work/coordinateAllowance";
+import { rateAllowance } from "../least-work/rateAllowance";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { nameCoordinate } from "../motion-measuring/nameCoordinate";
 import { rateUnit } from "../motion-measuring/rateUnit";
@@ -18,14 +19,16 @@ import { statedRates } from "./statedRates";
  * The range, the speed and the acceleration that a rig states for each of its coordinates.
  *
  * A coordinate is one cubic between two knots, so its extremes and those of its rates are
- * exact, and no instant is searched.
+ * exact, and no instant is searched. A speed or an acceleration may pass its limit by what the
+ * tolerance of time takes away in its phase, as the solve lets it.
  */
 export function coordinateLimits(
   context: IMeasureContext,
   number: number,
 ): readonly IAskedLimit[] {
-  const { motion, staging } = context;
+  const { motion, schedule: { phases }, staging } = context;
   const { rig } = staging.bodies[number]!;
+  const cuts: readonly number[] = phases.flatMap(({ interval: { start, end } }) => [start, end]);
   return rig.coordinates.flatMap((
     { by, least, most, unit },
     coordinate,
@@ -56,7 +59,12 @@ export function coordinateLimits(
       if (value === undefined) continue;
       // The contract has no unit for a rate of anything but metres and degrees.
       const rate: AutoMovieStagingUnit = rateUnit(unit, order) ?? "1";
-      asked.push(askLimit(part, field, value, rate, (interval) => [askWithin(sourceCoordinate(motion, use, interval, order, rate), -value, value)]));
+      asked.push({
+        ...askLimit(part, field, value, rate, (interval) => [askWithin(
+          sourceCoordinate(motion, use, interval, order, rate), -value, value, rateAllowance(phases, interval, value, order, staging.staging.tolerance.time),
+        )]),
+        cuts,
+      });
     }
     return asked;
   });
