@@ -390,7 +390,7 @@ export function prepareBearingReader(
         tolerance,
         loads: false,
       },
-      getSolver().search,
+      length > 0 ? getSolver().search : undefined,
     );
     return answer.success
       ? { success: true, value: answer.value.reserve }
@@ -449,6 +449,7 @@ export function prepareBearingReader(
     }
     const push: Vector = level.enter(load.force);
     const lean: number = Math.sqrt(push.x * push.x + push.z * push.z);
+    if (push.y === 0 && push.x === 0 && push.z === 0) return ask(load, about, exact);
     if (push.y <= 0 || lean > maxRough * push.y)
       return { success: true, value: -Infinity };
     if (lean > minRough * push.y) return ask(load, about, exact);

@@ -19,6 +19,133 @@ const measure = (contacts: readonly AutoMovieKinematicsMassSupport.IContact[], m
   });
 
 describe("What contacts can bear", (): void => {
+  describe("zero resultant with prescribed contact loads", (): void => {
+    const fall: IAutoMovieVector3 = { x: 0, y: -10, z: 0 };
+    const free = { mass: 1, acceleration: fall, gravity: fall };
+    const point = (relation: number, sign: number, force: number | null): AutoMovieKinematicsMassSupport.IContact =>
+      pad(relation, 0, { corners: [{ x: 0, y: 1 - sign, z: 0 }], normal: { x: 0, y: sign, z: 0 }, force });
+
+    test("an unloaded contact needs no reaction when the force is open or explicitly zero", (): void => {
+      for (const force of [null, 0]) {
+        const support = acceptStaged(measure([point(3, 1, force)], free));
+        assert.equal(support.reserve, Infinity);
+        assert.ok(support.loads && V.length(support.loads[0]!.force) <= 1e-6);
+        assert.deepEqual(Array.from(support.binding), []);
+      }
+    });
+
+    test.each([true, false])("an unopposed press cannot be borne with loads=%s", (loads): void => {
+      const support = acceptStaged(measure([point(3, 1, 10)], { ...free, loads }));
+      assert.equal(support.reserve, -Infinity);
+      assert.equal(support.loads, null);
+      assert.deepEqual(Array.from(support.binding), [3]);
+    });
+
+    test("opposite presses carry their individual forces independently of scale and order", (): void => {
+      for (const push of [10, 1000])
+        for (const sign of [-1, 1]) {
+          const pair = [point(0, sign, push), point(1, -sign, push)];
+          const support = acceptStaged(measure(pair, free));
+          assert.equal(support.reserve, Infinity);
+          assert.ok(support.loads && support.loads.length === pair.length);
+          for (const [i, load] of support.loads.entries()) {
+            const contact = pair[i]!;
+            assert.ok(V.distance(load.force, V.scale(contact.normal!, push)) <= 1e-6, JSON.stringify(load));
+            assert.ok(V.distance(load.point, contact.corners[0]!) <= 1e-6);
+            assert.ok(V.length(load.moment) <= 1e-6);
+          }
+        }
+    });
+
+    test("opposite reactions along oblique normals and signed axles retain their directions", (): void => {
+      const normal = { x: 0.6, y: 0.8, z: 0 };
+      const along = { x: 0.8, y: -0.6, z: 0 };
+      const centre = { x: 0, y: 1, z: 0 };
+      for (const amount of [-2, 2]) {
+        const pair = [1, -1].map((sign, i) => ({
+          ...point(i, sign, 10),
+          normal: V.scale(normal, sign), corners: [centre],
+          passes: { along, least: sign * amount, most: sign * amount },
+        }));
+        for (const contacts of [pair, [...pair].reverse()]) {
+          const support = acceptStaged(measure(contacts, free));
+          assert.equal(support.reserve, Infinity);
+          assert.ok(support.loads && support.loads.length === contacts.length);
+          for (const [i, load] of support.loads.entries()) {
+            const contact = contacts[i]!;
+            const expected = V.addScaled(V.scale(contact.normal, 10), along, contact.passes.least);
+            assert.ok(V.distance(load.force, expected) <= 1e-6, JSON.stringify(load));
+            assert.deepEqual(load.point, centre);
+            assert.ok(V.length(load.moment) <= 1e-6);
+          }
+        }
+      }
+    });
+
+    test("a cap below an opposing press leaves the pair unsupported", (): void => {
+      const support = acceptStaged(measure([point(0, 1, 10), { ...point(1, -1, null), most: 9 }], free));
+      assert.equal(support.reserve, -Infinity);
+      assert.equal(support.loads, null);
+    });
+
+    test.each([-1, 1])("an axle with a mandatory signed load needs a counterforce in direction %i", (sign): void => {
+      const along: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+      const axle = { ...point(3, 1, null), passes: { along, least: sign * 2, most: sign * 2 } };
+      const support = acceptStaged(measure([axle], free));
+      assert.equal(support.reserve, -Infinity);
+      assert.equal(support.loads, null);
+      const open = { ...axle, passes: { along, least: -2, most: 2 } };
+      assert.equal(acceptStaged(measure([open], free)).reserve, Infinity);
+    });
+
+    test("a pure torque needs two separated opposing forces", (): void => {
+      const couple = [1, -1].map((sign, i) => ({
+        ...point(i, sign, 10), corners: [{ x: sign, y: 1, z: 0 }],
+      }));
+      const spun = acceptStaged(measure(couple, { ...free, turning: { x: 0, y: 0, z: 20 } }));
+      assert.equal(spun.reserve, Infinity);
+      assert.ok(spun.loads && spun.loads.length === 2);
+      assert.ok(Math.abs(spun.loads[0]!.force.y - 10) <= 1e-6);
+      assert.ok(Math.abs(spun.loads[1]!.force.y + 10) <= 1e-6);
+      assert.equal(acceptStaged(measure(couple, free)).reserve, -Infinity);
+    });
+
+    test("an unloaded reaction due to free fall agrees with the same external lift", (): void => {
+      const lift = { mass: 1, force: { x: 0, y: 10, z: 0 } };
+      for (const force of [null, 0, 10]) {
+        const contacts = [point(8, 1, force)];
+        const direct = acceptStaged(measure(contacts, free));
+        assert.deepEqual(acceptStaged(measure(contacts, lift)), direct);
+        assert.equal(direct.reserve, force === 10 ? -Infinity : Infinity);
+      }
+    });
+  });
+
+  test.each([0, 1])("a rolling contact leaves the transverse force to its neighbour at acceleration %i", (x): void => {
+    const passes = { along: { x: 1, y: 0, z: 0 }, least: 0, most: 0 };
+    const line = (at: number): AutoMovieKinematicsMassSupport.IContact =>
+      pad(at + 1, at, { corners: [-0.1, 0.1].map((z) => ({ x: at, y: 0, z })) });
+    const left = line(-1);
+    const right = { ...line(1), passes };
+    const props = { centre: { x: 0.5, y: 1, z: 0 }, acceleration: { x, y: 0, z: 0 } };
+    for (const contacts of [[left, right], [right, left]]) {
+      const support = acceptStaged(measure(contacts, props));
+      assert.ok(support.loads && support.loads.length === contacts.length);
+      for (const [i, load] of support.loads.entries()) {
+        const expected: IAutoMovieVector3 = contacts[i] === left
+          ? { x: 10 * x, y: 25 + 5 * x, z: 0 }
+          : { x: 0, y: 75 - 5 * x, z: 0 };
+        assert.ok(V.distance(load.force, expected) <= 1e-6, JSON.stringify({ load, expected }));
+      }
+    }
+    const both = acceptStaged(measure([{ ...left, passes }, right], props));
+    if (x === 0) assert.ok(both.loads && both.reserve >= 0);
+    else {
+      assert.equal(both.loads, null);
+      assert.equal(both.reserve, -Infinity);
+    }
+  });
+
   test("the reserve is the distance to the nearest edge", (): void => {
     const { reserve, toward, loads } = acceptStaged(measure([pad(0, 0.04)]));
     assert.ok(Math.abs(reserve - 0.06) < 1e-6);

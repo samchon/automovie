@@ -3,10 +3,111 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import { acceptStaged } from "../test/acceptStaged";
 import type { IMassLoad } from "./IMassLoad";
 import { prepareBearingReader } from "./prepareBearingReader";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
+
+test.each([null, 0, 10])("idle and loaded reads of a contact prescribing %s N agree with the same direct question", (force): void => {
+  const gravity: Vector = { x: 0, y: -10, z: 0 };
+  const zero: Vector = { x: 0, y: 0, z: 0 };
+  const up: Vector = { x: 0, y: 1, z: 0 };
+  const contacts: readonly AutoMovieKinematicsMassSupport.IContact[] = [{
+    relation: 4,
+    normal: up,
+    corners: [-1, 1].flatMap((x) => [-1, 1].map((z) => ({ x, y: 0, z }))),
+    friction: 0.8,
+    pull: null,
+    most: null,
+    share: null,
+    force,
+    habit: null,
+  }];
+  const reader = prepareBearingReader(contacts, gravity, 1e-6);
+  for (const supported of [true, false, true, false]) {
+    const load: IMassLoad = { force: supported ? V.scale(up, 10) : zero, moment: zero };
+    const expected: number = supported ? (force === 0 ? -Infinity : 1) : (force === 10 ? -Infinity : Infinity);
+    const direct: readonly number[] = [false, true].map((fall) =>
+      acceptStaged(AutoMovieKinematicsMassSupport.measure({
+        mass: 1,
+        gravity,
+        centre: up,
+        acceleration: !supported && fall ? gravity : zero,
+        turning: zero,
+        force: !supported && !fall ? V.scale(up, 10) : zero,
+        moment: zero,
+        contacts,
+        tolerance: 1e-6,
+        loads: false,
+      })).reserve,
+    );
+    const exact: readonly number[] = [
+      acceptStaged(reader.read(load, up, true)),
+      acceptStaged(prepareBearingReader(contacts, gravity, 1e-6).read(load, up, true)),
+    ];
+    const reduced: readonly number[] = [
+      acceptStaged(reader.read(load, up, false)),
+      acceptStaged(prepareBearingReader(contacts, gravity, 1e-6).read(load, up, false)),
+    ];
+    // A feasibility-only read may return a lower bound on a nonnegative reserve.
+    assert.deepEqual([...direct, ...exact], [expected, expected, expected, expected], JSON.stringify({ force, supported }));
+    for (const answer of reduced)
+      if (expected < 0) assert.equal(answer, expected);
+      else assert.ok(answer >= 0 && answer <= expected);
+  }
+});
+
+test.each([2, 7])("a moving point beneath %i kg needs the moment of its force about the centre", (mass): void => {
+  const zero: Vector = { x: 0, y: 0, z: 0 };
+  const gravity: Vector = { x: 0, y: -9.81, z: 0 };
+  const contact = (x: number): AutoMovieKinematicsMassSupport.IContact => ({
+    relation: 1,
+    normal: { x: 0, y: 1, z: 0 },
+    corners: [{ x, y: 1, z: 0 }],
+    friction: 0.5,
+    pull: null,
+    most: null,
+    share: null,
+    force: null,
+    habit: null,
+  });
+  const original = contact(0);
+  const tolerance: number = 1e-6;
+  const same = prepareBearingReader([original], gravity, tolerance);
+  for (const height of [0, 0.1, 0.2]) {
+    const centre: Vector = { x: 0, y: 1 + height, z: 0 };
+    for (const x of [0.75, -0.75, 0]) {
+      const acceleration: Vector = { x, y: 0, z: 0 };
+      const force: Vector = V.scale(V.subtract(acceleration, gravity), mass);
+      const arm: number = height * x / -gravity.y;
+      for (const mode of ["upright", "turn", "offset"]) {
+        const point = mode === "offset" ? contact(-arm) : original;
+        const moment: Vector = mode === "turn" ? { x: 0, y: 0, z: height * force.x } : zero;
+        const support = acceptStaged(AutoMovieKinematicsMassSupport.measure({
+          mass, gravity, centre, acceleration, turning: moment, force: zero, moment: zero,
+          contacts: [point], tolerance, loads: true,
+        }));
+        const expected: number = mode === "upright" ? -Math.abs(arm) : 0;
+        const reader = point === original ? same : prepareBearingReader([point], gravity, tolerance);
+        const label: string = JSON.stringify({ mass, height, x, mode, expected, support });
+        for (const value of [
+          support.reserve,
+          acceptStaged(reader.read({ force, moment }, centre, true)),
+          acceptStaged(reader.read({ force, moment }, centre, false)),
+        ]) assert.ok(Math.abs(value - expected) <= tolerance, label);
+        if (expected < 0) assert.equal(support.loads, null, label);
+        else {
+          assert.ok(support.loads && support.loads.length === 1, label);
+          const load = support.loads[0]!;
+          assert.ok(V.distance(load.force, force) <= tolerance, label);
+          assert.ok(V.distance(load.point, point.corners[0]!) <= tolerance, label);
+          assert.ok(V.length(load.moment) <= tolerance, label);
+        }
+      }
+    }
+  }
+});
 
 test("fixed contacts change frame only for forces across or against gravity", (): void => {
   const gravity: Vector = { x: 0, y: -9.81, z: 0 };

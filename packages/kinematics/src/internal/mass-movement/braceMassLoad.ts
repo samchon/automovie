@@ -23,8 +23,9 @@ import { prepareLevelFrame } from "./prepareLevelFrame";
  *
  * @param centre The point that the moment is about.
  * @param scale A length that measures the contacts, metres.
+ * @param size Nonzero force used to scale the program, newtons.
  * @returns The force of each corner, contact by contact, newtons, or nothing where they
- *   cannot give it.
+ *   cannot give it. An inconclusive search returns `undecided`.
  * @reference Kelley, The Cutting-Plane Method for Solving Convex Programs, Journal of
  *   the Society for Industrial and Applied Mathematics 8(4), 1960: planes are added
  *   where an answer passes a convex set.
@@ -34,8 +35,8 @@ export function braceMassLoad(
   { force, moment }: Pick<IContactWrench, "force" | "moment">,
   centre: Vector,
   scale: number,
-): readonly Vector[][] | undefined {
-  const size: number = Math.max(V.length(force), V.length(moment) / scale);
+  size: number,
+): readonly Vector[][] | "undecided" | undefined {
   const corners = contacts.flatMap((contact, index) =>
     contact.corners.map((point) => ({
       contact,
@@ -164,7 +165,7 @@ export function braceMassLoad(
       linear: diagonal.map(() => 0),
       rows,
     });
-    if (status !== 1) return undefined;
+    if (status !== 1) return status === 2 ? undefined : "undecided";
     const forces: readonly Vector[] = corners.map((_, corner) => ({
       x: primal[3 * corner]!,
       y: primal[3 * corner + 1]!,
@@ -220,7 +221,7 @@ export function braceMassLoad(
     if (rows.length === known)
       return contacts.map((_, index) => forces.flatMap((one, corner) => (corners[corner]!.index === index ? [V.scale(one, size)] : [])));
   }
-  return undefined;
+  return "undecided";
 }
 
 /** Planes around each friction cone at the begin. More are laid where they are passed. */

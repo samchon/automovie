@@ -19,20 +19,38 @@ const ZERO: Vector = { x: 0, y: 0, z: 0 };
  * push against each other.
  *
  * @param near Distance below which two places are one, metres.
- * @returns Nothing where the contacts cannot give the force and the moment.
+ * @param witness Whether to gather individual forces after checking equilibrium.
+ * @returns Nothing for infeasible loads, `undecided` for an inconclusive search,
+ *   or the loads in contact order. A feasibility check alone returns an empty list.
  */
 export function measureMassLoads(
   contacts: readonly AutoMovieKinematicsMassSupport.IContact[],
   { force, moment, shift, twist }: IContactWrench,
   centre: Vector,
   near: number,
-): readonly IContactLoad[] | undefined {
+  witness: boolean = true,
+): readonly IContactLoad[] | "undecided" | undefined {
+  const length: number = V.length(force);
+  const torque: number = V.length(moment);
+  // Even if their sum vanishes, reactions can be prescribed. The largest
+  // required force component supplies a scale when the wrench supplies none.
+  let required: number = 0;
+  if (length === 0 && torque === 0) {
+    for (const { normal, force: stated, most, passes } of contacts) {
+      if (normal) required = Math.max(required, Math.abs(stated ?? 0), -(most ?? 0));
+      if (passes) required = Math.max(required, passes.least, -passes.most);
+    }
+    if (required === 0)
+      return witness
+        ? contacts.map(({ corners }) => ({ force: ZERO, point: V.mean(corners), moment: ZERO }))
+        : [];
+  }
   const scale: number = Math.max(...contacts.flatMap(({ corners }) => corners.map((
     corner,
   ) => V.distance(corner, centre)))) ||
     1;
   const parts: readonly number[][] | undefined =
-    force.y > 0 && Math.abs(twist) <= near * V.length(force)
+    force.y > 0 && Math.abs(twist) <= near * length
       ? shareMassLoad(contacts, force, V.add(centre, shift), scale)
       : undefined;
   // An axle that has to pass on a force does so on an unloaded contact too.
@@ -45,14 +63,17 @@ export function measureMassLoads(
     parts &&
     contacts.every((contact, index) => leansWithin(contact, force) || idle(contact, parts[index]!))
   )
-    return contacts.map(({ corners }, index) => {
+    return !witness ? [] : contacts.map(({ corners }, index) => {
       const own: readonly number[] = parts[index]!;
       const whole: number = sum(own);
       return { force: V.scale(force, whole), point: whole > 0 ? average(corners, own, whole) : V.mean(corners), moment: ZERO };
     });
-  return braceMassLoad(contacts, { force, moment }, centre, scale)?.map(
-    (forces, index) => gatherCornerLoad(contacts[index]!, forces),
-  );
+  const size: number = Math.max(length, torque / scale, required);
+  const loads = braceMassLoad(contacts, { force, moment }, centre, scale, size);
+  if (loads === undefined || loads === "undecided") return loads;
+  return witness
+    ? loads.map((forces, index) => gatherCornerLoad(contacts[index]!, forces))
+    : [];
 }
 
 /** Part of the whole force below which a contact counts as unloaded, as the programs round. */
