@@ -153,13 +153,13 @@ export function missMeshes(
       points[0] = first + cells[at]!;
       points[1] = first + cells[at + 1]!;
       points[2] = first + cells[at + 2]!;
-      const now: Float64Array = strainFacet(places, slopes, stays, cell, points, present).values;
+      const now: Float64Array = strainFacet(places, slopes, stays, cell, points, present, "values").values;
       const l0: number = lags[at]!;
       const l1: number = lags[at + 1]!;
       const l2: number = lags[at + 2]!;
       const old: Float64Array =
         l0 > 0 || l1 > 0 || l2 > 0
-          ? strainFacet(before, slopes, stays, cell, points, past).values
+          ? strainFacet(before, slopes, stays, cell, points, past, "values").values
           : now;
       const w0: number = wanted[at]!;
       const m0: number = !Number.isNaN(w0) ? now[0]! - (w0 + l0 * old[0]!) / (1 + l0) : 0;
