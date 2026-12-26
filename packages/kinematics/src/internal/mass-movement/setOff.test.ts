@@ -73,9 +73,8 @@ test.each(BODIES)("$name keeps its root at its height while a limb that is raise
   }
 });
 
-test.each(BODIES)("$name that is wanted beyond its support comes to the border of it and back", ({ mass, height, half }): void => {
-  // Between two wishes the mass has five times of its pendulum, so it can stand still beside the border.
-  const time = 5 * Math.sqrt(height / FALL);
+test.each(BODIES.flatMap((body) => [5, 8].map((times) => ({ ...body, times }))))("$name that is wanted beyond its support comes to the border of it and back, $times times of its pendulum apart", ({ mass, height, half, times }): void => {
+  const time = times * Math.sqrt(height / FALL);
   const wishes = [0, 1.2 * half, 0].map((place, statement) => ({
     statement, second: (statement + 1) * time, rank: 100, weight: 1, along: [{ direction: { x: 1, y: 0, z: 0 }, place }],
   }));
@@ -92,7 +91,10 @@ test.each(BODIES)("$name that is wanted beyond its support comes to the border o
     for (let index = 0; index <= 64; ++index) {
       const second = start + (index * (end - start)) / 64;
       const [x, y] = evaluateStagedCurve(load!.force, second);
-      const under = evaluateStagedCurve(centre, second)[0]! - height * x! / y!;
+      const place = evaluateStagedCurve(centre, second)[0]!;
+      // In eight times of its pendulum it comes to the border but for a part of the tolerance, so it takes no run before.
+      if (times === 8 && second <= time / 2) near(place, 0, half / 50, `at ${second} s of ${time} to the first wish`);
+      const under = place - height * x! / y!;
       // The cubics between two knots of a lean give its load to a two-hundredth.
       assert.ok(Math.abs(under) <= half * 1.005 + 1e-3, `load at ${under} of ${half} m at ${second} s`);
     }

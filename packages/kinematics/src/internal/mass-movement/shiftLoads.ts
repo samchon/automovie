@@ -18,8 +18,8 @@ const SAME: number = 1e-9;
  *
  * What is asked depends evenly on the nodes, so the nearest nodes solve one small linear system. A
  * node on a support that is a line moves along it alone, and one on a point stays.
- * Where supports do not bear them, a convex program finds the nearest ones that they bear, and what
- * these cannot give is missed.
+ * Where supports do not bear them, a convex program finds how much of it those give that they bear, and
+ * a second one the nearest nodes that give as much but for what each ask can spare.
  *
  * @reference Kajita, S. et al. (2003). Biped Walking Pattern Generation by Using Preview Control of
  *   Zero-Moment Point. IEEE ICRA, 1620-1626.
@@ -53,49 +53,67 @@ export function shiftLoads(
     return isShut || (way >= least - close && way <= most + close);
   }))) return moved;
 
-  // The ways of all nodes along x and z, and then what each ask is missed by.
-  const width: number = 2 * nodes.length;
-  const columns: number = width + asks.length;
-  const [rows, places, values]: readonly [number[], number[], number[]] = [[], [], []];
-  const [lower, upper]: readonly [number[], number[]] = [[], []];
-  const put = (column: number, value: number): void => {
-    if (value === 0) return;
-    rows.push(lower.length);
-    places.push(column);
-    values.push(value);
-  };
-  for (const [node, own] of bounds.entries())
-    for (const { x, z, least, most, isShut } of own) {
-      put(2 * node, x);
-      put(2 * node + 1, z);
-      lower.push(isShut ? 0 : least);
-      upper.push(isShut ? 0 : most);
+  const nearest: readonly number[] | null = solve(asks.map(({ miss }) => [miss, miss]), true);
+  if (!nearest) return null;
+  // The last hair of a place at a border would hold the load there for as long as anything still gets nearer.
+  const spared: readonly number[] | null = solve(asks.map(({ x, z, gains, spare }) => {
+    const got: number = gains.reduce((sum, gain, node) => sum + gain * (x * nearest[2 * node]! + z * nearest[2 * node + 1]!), 0);
+    return [got - spare, got + spare];
+  }), false);
+  const ways: readonly number[] = spared ?? nearest;
+  return nodes.map((_, node) => ({ x: ways[2 * node]!, z: ways[2 * node + 1]! }));
+
+  /**
+   * Find the least ways of all nodes along x and z that give each ask an amount between two.
+   *
+   * @param misses Whether an ask may be missed, for its weight.
+   */
+  function solve(amounts: readonly (readonly [least: number, most: number])[], misses: boolean): readonly number[] | null {
+    const width: number = 2 * nodes.length;
+    const costs: readonly number[] = [
+      ...nodes.flatMap(({ share }) => [share, share]),
+      ...(misses ? asks.map(({ weight }) => weight) : []),
+    ];
+    const columns: number = costs.length;
+    const [rows, places, values]: readonly [number[], number[], number[]] = [[], [], []];
+    const [lower, upper]: readonly [number[], number[]] = [[], []];
+    const put = (column: number, value: number): void => {
+      if (value === 0) return;
+      rows.push(lower.length);
+      places.push(column);
+      values.push(value);
+    };
+    for (const [node, own] of bounds.entries())
+      for (const { x, z, least, most, isShut } of own) {
+        put(2 * node, x);
+        put(2 * node + 1, z);
+        lower.push(isShut ? 0 : least);
+        upper.push(isShut ? 0 : most);
+      }
+    for (const [row, { gains, x, z }] of asks.entries()) {
+      for (const [node, gain] of gains.entries()) {
+        put(2 * node, gain * x);
+        put(2 * node + 1, gain * z);
+      }
+      if (misses) put(width + row, 1);
+      lower.push(amounts[row]![0]);
+      upper.push(amounts[row]![1]);
     }
-  for (const [row, { gains, x, z, miss }] of asks.entries()) {
-    for (const [node, gain] of gains.entries()) {
-      put(2 * node, gain * x);
-      put(2 * node + 1, gain * z);
-    }
-    put(width + row, 1);
-    lower.push(miss);
-    upper.push(miss);
+    const { matrix }: IMassCscPlan = prepareMassCsc(
+      lower.length, columns, Int32Array.from(rows), Int32Array.from(places), Float64Array.from(values), rows.length,
+    );
+    const hessian: Quadratic.IMatrix = {
+      rows: columns,
+      columns,
+      start: Array.from({ length: columns + 1 }, (_, column) => column),
+      index: Array.from({ length: columns }, (_, column) => column),
+      value: costs,
+    };
+    const found: Quadratic.IResult = Quadratic.prepare({ hessian, constraints: matrix }).solve({
+      hessian, constraints: matrix, lower, upper, linear: new Array<number>(columns).fill(0),
+    });
+    return found.success ? found.value.x : null;
   }
-  const { matrix }: IMassCscPlan = prepareMassCsc(
-    lower.length, columns, Int32Array.from(rows), Int32Array.from(places), Float64Array.from(values), rows.length,
-  );
-  const hessian: Quadratic.IMatrix = {
-    rows: columns,
-    columns,
-    start: Array.from({ length: columns + 1 }, (_, column) => column),
-    index: Array.from({ length: columns }, (_, column) => column),
-    value: [...nodes.flatMap(({ share }) => [share, share]), ...asks.map(({ weight }) => weight)],
-  };
-  const found: Quadratic.IResult = Quadratic.prepare({ hessian, constraints: matrix }).solve({
-    hessian, constraints: matrix, lower, upper, linear: new Array<number>(columns).fill(0),
-  });
-  return found.success
-    ? nodes.map((_, node) => ({ x: found.value.x[2 * node]!, z: found.value.x[2 * node + 1]! }))
-    : null;
 }
 
 const NONE: ILevelPoint = { x: 0, z: 0 };

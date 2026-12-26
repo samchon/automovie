@@ -26,6 +26,7 @@ import { pullMassPlace } from "./pullMassPlace";
 import { raiseMassPlace } from "./raiseMassPlace";
 import { reachedHeights } from "./reachedHeights";
 import { readInnerRate } from "./readInnerRate";
+import { readMassBase } from "./readMassBase";
 import { solveMassRate } from "./solveMassRate";
 import { sortSeconds } from "./sortSeconds";
 import { stepMassDrive } from "./stepMassDrive";
@@ -446,22 +447,8 @@ export function layMassTrack(
     // One that another holds may be wanted outside its own contacts, because the hold gives the rest.
     if (law !== "borne" || !contacts.length || (wished && holders.length && !base)) return null;
     let change: Vector;
-    if (base) {
-      const spot = Cubic.locateCurvePiece(
-        base.times,
-        second,
-        side,
-        base.repeats?.count ?? 1,
-      );
-      change = spot.outside
-        ? NONE
-        : only(
-            frame.enter({
-              x: Cubic.cubicAcceleration(base.coefficients, 4 * (base.width * spot.piece), spot.seconds),
-              y: Cubic.cubicAcceleration(base.coefficients, 4 * (base.width * spot.piece + 1), spot.seconds),
-              z: Cubic.cubicAcceleration(base.coefficients, 4 * (base.width * spot.piece + 2), spot.seconds),
-            }),
-          );
+    if (base && !leanOf(key)) {
+      change = only(readMassBase(base, frame, second, side).change);
     } else if (!leanOf(key) && stretch.law === "borne" && contacts.every(({ moves }) => !moves)) {
       change = NONE;
     } else {
@@ -528,8 +515,9 @@ export function layMassTrack(
   function enter(key: number): void {
     const stretch: IMassStretch | null = entered[key]!;
     const rate: Vector | null = arrives[key]!;
+    const jump = (side: AutoMovieCompilerSide): Vector => only(readMassBase(base!, frame, seconds[key]!, side).place);
     goes[key] = base && key < count
-      ? V.add(V.subtract(comes[key]!, carriedBefore(key)), carriedAt(key, seconds[key]!, "right").place)
+      ? V.add(V.subtract(comes[key]!, jump("left")), jump("right"))
       : stretch?.joins.length
         ? only(joinMass(stretch, { place: comes[key]!, rate: NONE }, frame).place)
         : comes[key]!;

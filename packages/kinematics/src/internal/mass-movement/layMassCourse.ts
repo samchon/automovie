@@ -11,6 +11,7 @@ import type { IMassLean } from "./IMassLean";
 import type { IMassTrack } from "./IMassTrack";
 import type { IMassWorld } from "./IMassWorld";
 import { layMassTrack } from "./layMassTrack";
+import { leanBase } from "./leanBase";
 import { leanMass } from "./leanMass";
 import { listCurveKnots } from "./listCurveKnots";
 import { prepareMassCarry } from "./prepareMassCarry";
@@ -28,9 +29,11 @@ export function layMassCourse(
   leaders: readonly (IMassLaid | undefined)[],
   burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => readonly IMassBurden[],
 ): IMassLaid {
-  const leans: readonly (IMassLean | null)[] = leanMass(course, world, burdens);
-  const [level, height]: readonly [IMassTrack, IMassTrack] = layBoth();
   const { stretches, base } = course;
+  const leans: readonly (IMassLean | null)[] = base
+    ? leanBase(course, base, world, burdens)
+    : leanMass(course, world, burdens);
+  const [level, height]: readonly [IMassTrack, IMassTrack] = layBoth();
   const from: number = stretches[0]!.begin;
   const to: number = stretches[stretches.length - 1]!.end;
   const seconds: readonly number[] = [

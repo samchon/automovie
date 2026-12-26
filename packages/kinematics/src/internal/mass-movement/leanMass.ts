@@ -79,7 +79,7 @@ const AXES: readonly Vector[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x
  * @returns For each stretch its way, or `null` where keys lead.
  */
 export function leanMass(
-  { stretches, start, end, wants, base, repeats }: IMassCourse,
+  { stretches, start, end, wants, repeats }: IMassCourse,
   world: IMassWorld,
   burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => readonly IMassBurden[],
 ): readonly (IMassLean | null)[] {
@@ -94,9 +94,7 @@ export function leanMass(
   const level = ({ x, z }: Vector): Vector => ({ x, y: 0, z });
 
   // Heights over the ground, or 0 where a stretch is not led here.
-  const heights: readonly number[] = stretches.map((stretch) =>
-    base ? 0 : readHeight(stretch),
-  );
+  const heights: readonly number[] = stretches.map(readHeight);
   const lines: readonly (readonly [second: number, place: Vector])[] = listLines();
   /** Supports under the way itself, by stretch, side and second. Each is asked for by its clamp and by its checks. */
   const outlined: Map<string, Region | null> = new Map();
@@ -414,7 +412,12 @@ export function leanMass(
     const whole: number = moving.reduce((sum, { time }) => sum + time, 0);
     const shifts = shiftLoads(
       moving.map(({ sides, time }) => ({ sides, share: time / whole })),
-      wished.map(({ x, z, miss, second }, row) => ({ x, z, miss, gains: gains[row]!, weight: second === null ? BEGUN : MET })),
+      // Half of the tolerance is left to the cubics between the knots, and no first speed is seen below a hundredth of it.
+      wished.map(({ x, z, miss, second }, row) => ({
+        x, z, miss, gains: gains[row]!, ...(second === null
+          ? { spare: world.tolerance / 100, weight: BEGUN }
+          : { spare: world.tolerance / 2, weight: MET }),
+      })),
       close,
     );
     return shifts && new Map([...parted].map(([index, nodes]) => [

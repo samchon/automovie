@@ -10,6 +10,9 @@ export interface ILoadAsk {
   /** How far it still has to go, metres. */
   readonly miss: number;
 
+  /** Metres, above 0, by which it may be missed beyond the least miss that the supports allow. */
+  readonly spare: number;
+
   /** What the square of a miss costs beside that of a way of all nodes. */
   readonly weight: number;
 }

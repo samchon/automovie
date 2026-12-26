@@ -17,6 +17,7 @@ import type { IMassTrack } from "./IMassTrack";
 import type { IMassWorld } from "./IMassWorld";
 import { placeStretchContacts } from "./placeStretchContacts";
 import { prepareContactCarry } from "./prepareContactCarry";
+import { readMassBase } from "./readMassBase";
 
 const NONE: Vector = { x: 0, y: 0, z: 0 };
 const REST: IMassPoint = { place: NONE, rate: NONE };
@@ -30,7 +31,7 @@ const SWUNG: number = 0.1;
 /**
  * Tell how far what bears a mass has carried it, without any key.
  *
- * With a base that is the base, and over even ground the way on which it balances there. Else a
+ * It is the way on which it balances, where there is one. With a base it is that base else. Without one a
  * mass goes with its contacts, or with the groups that hold it. Once its level way is known, its
  * height goes along the plane on which it slides or rolls, and along the arc of a swing. One that is
  * borne goes up and down with what the joints do over its root. In the air nothing carries it.
@@ -46,13 +47,9 @@ export function prepareMassCarry(
   leans: readonly (IMassLean | null)[],
   leaders: readonly (IMassLaid | undefined)[],
 ): (stretch: number, second: number, side: AutoMovieCompilerSide) => IMassPoint {
-  if (base) return (_, second, side) => {
-    const [place, rate]: readonly [Float64Array, Float64Array] = [new Float64Array(3), new Float64Array(3)];
-    Cubic.readStagedCurve(base, second, side, place, rate);
-    return {
-      place: frame.enter({ x: place[0]!, y: place[1]!, z: place[2]! }),
-      rate: frame.enter({ x: rate[0]!, y: rate[1]!, z: rate[2]! }),
-    };
+  if (base) return (index, second, side) => {
+    const lean: IMassLean | null = level ? null : leans[index]!;
+    return lean ? lean.read(second, side) : readMassBase(base, frame, second, side);
   };
 
   const own = stretches.map((stretch, index) => {

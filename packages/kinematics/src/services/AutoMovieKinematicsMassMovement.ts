@@ -70,7 +70,8 @@ export namespace AutoMovieKinematicsMassMovement {
 
     /**
      * Places of the centre of mass that the bodies' own movement gives, over all phases, or
-     * absent. The answer departs from it only where the contacts do not bear it.
+     * absent. The answer is this way where the contacts bear all of it. Else it leans beside it by
+     * what they ask for, from some time before they would lose it.
      */
     readonly base?: IAutoMovieStagedCurve;
 
