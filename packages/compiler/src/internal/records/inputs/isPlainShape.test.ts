@@ -73,6 +73,27 @@ test("the records and lists of an opaque answer are not asked whether they are a
   db.close();
 });
 
+test("a record that is compared is asked for its kind once, however many kinds there are", (): void => {
+  let asked: number = 0;
+  /** A record that counts how often somebody reads what kind of object it is. */
+  const watch = (record: object): object => new Proxy(record, {
+    getPrototypeOf: (target) => {
+      ++asked;
+      return Object.getPrototypeOf(target) as object | null;
+    },
+  });
+  const rows = (each: (row: object) => object) => Array.from({ length: 20 }, (_, id) => each({ id }));
+  assert.equal(samePlainValue(rows(watch), rows((row) => row)), true);
+  assert.equal(asked, 20);
+
+  // The root also asks whether it is a record at all, since a class has no place in a declaration.
+  const staged = stage(emptyForest(DECLARATION_KINDS, 1), [declare({ rows: rows((row) => row) })], 2);
+  assert.ok(staged.success);
+  asked = 0;
+  assert.equal(matchesRoot([...staged.value.roots.values()][0]!, declare({ rows: rows(watch) })), true);
+  assert.equal(asked, 2 * 20);
+});
+
 test("a buffer, a map and a set are known also under the prototype of a record", (): void => {
   const known = [new ArrayBuffer(2), new Map([["a", 1]]), new Set([1])].flatMap((value): object[] => [
     value, Object.setPrototypeOf(structuredClone(value), Object.prototype), Object.setPrototypeOf(structuredClone(value), null),

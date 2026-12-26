@@ -200,6 +200,48 @@ describe("An edit of one angle in a staging of two bodies that share nothing", (
   });
 });
 
+describe("A lever in a staging that is edited around it", (): void => {
+  const both: IAutoMovieStaging = createStaging(30, FEW);
+  const alone: IAutoMovieStaging = {
+    ...both, bodies: both.bodies.filter(({ id }) => id === "lever"), statements: both.statements.filter(({ id }) => id.startsWith("lever")),
+  };
+  /** Units of the lever that a compilation solved. */
+  const ofLever = (work: IWork): readonly string[] => work.computed(POSE).filter((unit) => unit.endsWith("/lever"));
+
+  for (const [edit, after] of [
+    ["another body that comes behind it", both],
+    ["another order of its statements", { ...alone, statements: [...alone.statements].reverse() }],
+  ] as const)
+    test(`keeps its poses through ${edit}, as a new session gives them`, (): void => {
+      const [session, fresh]: readonly ReturnType<typeof open>[] = [open(), open()];
+      try {
+        session!.compile(alone);
+        assert.equal(ofLever(session!.take()).length, FEW[0].length);
+        const kept: IAutoMovieStagedMotion = session!.compile(after);
+        assert.deepEqual(ofLever(session!.take()), []);
+        assert.deepEqual(kept, fresh!.compile(after));
+      } finally {
+        session!.close();
+        fresh!.close();
+      }
+    });
+
+  test("solves one pose for an edit and one for the way back, which is the first motion again", (): void => {
+    const session: ReturnType<typeof open> = open();
+    try {
+      const [first, , back] = [30, 35, 30].map((angle, turn): IAutoMovieStagedMotion => {
+        const motion: IAutoMovieStagedMotion = session.compile(createStaging(angle, FEW));
+        // A session keeps the last answer to each question, so the way back asks for the one that changed.
+        assert.equal(session.take().computed(POSE).length, turn === 0 ? FEW[0].length + FEW[1].length : 1);
+        return motion;
+      });
+      assert.deepEqual(back, first);
+    } finally {
+      session.close();
+    }
+  });
+});
+
 describe("A moment that comes a quarter of a second later", (): void => {
   const retime = (second: number, angle: IAutoMovieStagingScalar, named: boolean): IAutoMovieStaging => {
     const source: IAutoMovieStaging = createStaging(40, FEW);
