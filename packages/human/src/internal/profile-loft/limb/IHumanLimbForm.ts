@@ -44,7 +44,7 @@ export namespace IHumanLimbForm {
     readonly across?: true;
     /** Depth against breadth of the skin without its swellings. */
     readonly ratio: number;
-    /** Multiplies the ratio where the sexes differ. `layHumanNeckBase` applies that of the neck. */
+    /** Multiplies the ratio where the sexes differ. `layHumanNeckBase` applies that of the neck, `layHumanShoulder` that of the arm and `padHumanStation` that of the leg. */
     readonly sex?: { readonly female: number; readonly male: number };
     /** How far the skin between the axes stands out of the ellipse. */
     readonly square: number;

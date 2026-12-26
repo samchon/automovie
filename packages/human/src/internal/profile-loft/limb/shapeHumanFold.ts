@@ -61,8 +61,10 @@ export function shapeHumanFold(trunk: IHumanLimbTube, seat: AutoMovieVector3Tupl
   };
   const lessWith = (flat: number, to: IBounds): number => tapeHumanPoints(halves.map(fitTo(flat, to))) - girth;
   const out: ReturnType<typeof broadenHumanThigh> = broadenHumanThigh(hip.outside, clear, way, girth);
+  // Towards the oval no point goes farther than the way down allows either.
+  const least: number = Math.max(0, 1 - out.most / Math.max(...halves.map((one) => Math.abs(one.half - reachHumanOval(hip, bone, one.out)))));
   // What the side and the front go out makes the tape longer, and the oval takes that first.
-  const flat: number = flattenSection((one) => lessWith(one, hip) + ROUND * (out.side + out.front));
+  const flat: number = flattenSection((one) => lessWith(one, hip) + ROUND * (out.side + out.front), least);
   const [side, fore, aft]: readonly [number, number, number] = sizeHumanThigh(out, lessWith(flat, hip));
   // The tape gives the back.
   let to: IBounds = { inside: clear, outside: hip.outside - side, front: hip.front - fore, back: hip.back + aft };
@@ -84,9 +86,9 @@ function boundsOf(points: readonly IPoint[]): IBounds {
   return { inside: Math.min(...left!), outside: Math.max(...left!), front: Math.max(...ahead!), back: Math.min(...ahead!) };
 }
 
-/** How much of the hip's half the tape leaves, which is the longer the more there is. It is found out, or the sides would take the rest. */
-function flattenSection(lessWith: (flat: number) => number): number {
-  let [low, high]: [number, number] = [0, 1];
+/** How much of the hip's half the tape leaves, which is the longer the more there is. It is found out, or the sides would take the rest. @param least What has to stay. */
+function flattenSection(lessWith: (flat: number) => number, least: number): number {
+  let [low, high]: [number, number] = [least, 1];
   if (lessWith(high) <= 0) return high;
   if (lessWith(low) >= 0) return low;
   for (let round: number = 0; round < ROUNDS; ++round) {

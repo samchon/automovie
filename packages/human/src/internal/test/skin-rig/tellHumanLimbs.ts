@@ -20,7 +20,7 @@ import { drawHumanTestBody } from "./drawHumanTestBody";
 import { readHumanSkinFlat } from "./readHumanSkinFlat";
 
 /** Places of the leg in bones, from below the fold of the buttock to the ankle. */
-const PLACES: readonly number[] = [0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.45, 0.5, 0.55, 0.6, 0.7, 0.8, 0.85, 0.905, 0.95, 1, 1.015, 1.05, 1.084, 1.12, 1.2, 1.28, 1.29, 1.3, 1.311, 1.32, 1.33, 1.34, 1.4, 1.5, 1.7, 1.9, 2];
+const PLACES: readonly number[] = [0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.88, 0.905, 0.93, 0.95, 0.97, 0.985, 1, 1.015, 1.03, 1.05, 1.07, 1.084, 1.1, 1.12, 1.16, 1.2, 1.24, 1.28, 1.29, 1.3, 1.311, 1.32, 1.33, 1.34, 1.36, 1.38, 1.4, 1.42, 1.44, 1.47, 1.5, 1.6, 1.7, 1.9, 2];
 /** Way on both sides of the wrist whose sections are told. */
 const BESIDE: number = 60;
 
@@ -74,6 +74,7 @@ function tellLeg({ body, joints, sketches: { leg } }: IHumanTestBody): string[] 
     - closeHumanLegs(body, { hip: hip!, knee: knee!, ankle: ankle! }).UpperLeg! * Math.PI / 180;
   const [cos, sin]: [number, number] = [AutoMovieGeometryMath.cos(turn), AutoMovieGeometryMath.sin(turn)];
   return [`the thigh turns inwards by ${(turn * 180 / Math.PI).toFixed(2)} degrees`,
+    `hip, knee and ankle, outwards, up and forwards: ${bones.map((bone) => bone.map((one) => one.toFixed(1)).join(" ")).join(", ")}`,
     "place, level: girth, breadth, depth; outside, inside, front, back; from the middle at rest, in the picture; flat within 1", ...PLACES.map((place) => {
     const bone: number = Math.min(1, Math.floor(place));
     const [x, level, z]: AutoMovieVector3Tuple = V.add(bones[bone]!, V.scale(V.sub(bones[bone + 1]!, bones[bone]!), place - bone));

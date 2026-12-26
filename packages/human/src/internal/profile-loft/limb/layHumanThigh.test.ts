@@ -8,6 +8,7 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { layHumanThigh } from "./layHumanThigh";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
+import { reachHumanOval } from "./reachHumanOval";
 import { shapeHumanFold } from "./shapeHumanFold";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 
@@ -99,13 +100,35 @@ test.each([520, 560, 640, 680, 760])("a fold with a tape of %d mm has it", (girt
   assert.ok(Math.abs(tapeOf(foldOf(girth)) - girth) < 0.02, `${tapeOf(foldOf(girth))}`);
 });
 
-test("the longer the tape, the nearer the outer half comes to the line of the hip, whose sides stay", (): void => {
+/** How far the outer half of a fold departs at most from the line of the hip, with its sides back at those of the hip. */
+function leaveHip({ at, outside, front, back, seat }: IHumanFold): number {
   const radius: number = Math.hypot(...trunk.at(1.5, 0).filter((_, axis) => axis !== 1));
-  // The oval has about 716 and the half with its plane 731.7. A fold at the height of the seat moves no side between the two.
-  const [far, near]: number[][] = [718, 731].map((girth) => {
-    const { at, outside, front, back, seat } = foldOf(girth, 0);
-    for (const [side, own] of [[outside, seat.outside], [front, seat.front], [back, seat.back]] as const) assert.ok(Math.abs(side - own) < 0.02, `${side} for ${own}`);
-    return TURNS.filter((one) => one > 90 && one < 270).map((turn) => Math.abs(Math.hypot(...at(turn)) - radius));
+  return Math.max(...TURNS.filter((one) => one > 90 && one < 270).map((turn) => {
+    const [left, ahead] = at(turn);
+    return Math.abs(Math.hypot(95 + (left - 95) * (seat.outside - 95) / (outside - 95), ahead * (ahead > 0 ? seat.front / front : seat.back / back)) - radius);
+  }));
+}
+
+test("the longer the tape, the nearer the outer half comes to the line of the hip", (): void => {
+  // The oval has about 716 and the half with its plane 731.7. The side and the front go out by 25 together, which is 40 of tape.
+  const [far, near]: number[] = [758, 771].map((girth) => {
+    const own: IHumanFold = foldOf(girth);
+    const { flat, seat }: IHumanFold = own;
+    /** The greatest way between the half of the hip and the oval of its breadth and depth. */
+    const most: number = Math.max(...TURNS.map((turn) => {
+      const [x, , z]: AutoMovieVector3Tuple = thigh.at(SEAT, turn);
+      const way: number = Math.hypot(x - 95, z);
+      return Math.abs(reachHumanOval({ ...seat, inside: CLEAR }, [95, 0], [(x - 95) / way, z / way]) - way);
+    }));
+    const off: number = leaveHip(own);
+    // The section goes from the half to the oval by what is not flat, and to keep its front and its back it is drawn out by no more than that again.
+    assert.ok(off <= 2 * (1 - flat) * most + 0.02, `${off} at ${flat} of ${most}`);
+    return off;
   });
-  assert.ok(Math.max(...near!) < Math.max(...far!) / 2, `${Math.max(...near!)} for ${Math.max(...far!)}`);
+  assert.ok(near! < far! / 2, `${near} for ${far}`);
+});
+
+test("on a short way down the fold keeps the line of the hip, whatever its tape", (): void => {
+  // Two parabolas with a radius of 40 mm go 2.5 aside on a way of 20, and the sides are drawn back by no more than that again.
+  for (const girth of [640, 700, 718]) assert.ok(leaveHip(foldOf(girth, 20)) < 2 * 20 * 20 / 160, `${leaveHip(foldOf(girth, 20))} at ${girth}`);
 });

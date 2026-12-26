@@ -27,6 +27,7 @@ import { clearHumanThigh } from "./clearHumanThigh";
 import { layHumanLimbOnTrunk } from "./layHumanLimbOnTrunk";
 import { layHumanShoulder } from "./layHumanShoulder";
 import { layHumanThigh } from "./layHumanThigh";
+import { leadHumanShin } from "./leadHumanShin";
 import { padHumanStation } from "./padHumanStation";
 import { placeHumanHeight } from "./placeHumanHeight";
 import { placeHumanSketches } from "./placeHumanSketches";
@@ -106,7 +107,7 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
 export function sketchHumanBody(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures,
     HumanLimbTape | "acrossBackShoulderWidth" | "biacromialBreadth" | "cervicaleForward" | "cervicaleHeight" | "elbowBreadth" | "stature">
-    & Partial<Pick<IAutoMovieHumanBodyMeasures, "calfHeight" | "inseam" | "midpatellaHeight" | "axillaHeight" | "acromialHeight" | "bideltoidBreadth" | "waistHeight" | "backNeckToWaist" | "glutealFurrowHeight" | "wristSkinBreadth" | "wristDepth" | "thumbBreadth" | "heelBreadth">>,
+    & Partial<Pick<IAutoMovieHumanBodyMeasures, "sex" | "calfHeight" | "inseam" | "midpatellaHeight" | "axillaHeight" | "acromialHeight" | "bideltoidBreadth" | "waistHeight" | "backNeckToWaist" | "glutealFurrowHeight" | "wristSkinBreadth" | "wristDepth" | "thumbBreadth" | "heelBreadth">>,
   { form: trunkForm, tube: trunk }: IHumanTrunk, head: ISketch, notes: IAutoMovieConstructionDiagnostic[] = [], fingers: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths> = { left: {}, right: {} },
   forms?: Omit<IHumanSkinForms, "head" | "ear">,
   rightForms?: Omit<IHumanSkinForms, "head" | "ear">,
@@ -381,7 +382,7 @@ function adaptLegForm(
   form: IHumanLimbForm,
   [upperLeg, knee, ankle]: readonly AutoMovieVector3Tuple[],
   body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape | "stature">
-    & Partial<Pick<IAutoMovieHumanBodyMeasures, "calfHeight" | "inseam" | "midpatellaHeight" | "glutealFurrowHeight">>,
+    & Partial<Pick<IAutoMovieHumanBodyMeasures, "sex" | "calfHeight" | "inseam" | "midpatellaHeight" | "glutealFurrowHeight">>,
 ): IHumanLimbForm {
   const placeOf = (height: number): number | null => placeHumanHeight([upperLeg!, knee!, ankle!], height);
   const kneeStation: IHumanLimbForm.IStation | undefined = form.stations.find(
@@ -406,23 +407,28 @@ function adaptLegForm(
   const tape: number = (crotch === null ? null : placeOf(Math.min(body.glutealFurrowHeight ?? crotch, crotch))) ?? upper!.place;
   // Each thigh ends at a plane beside the middle.
   const clear: number = clearHumanThigh(body.thighCircumference);
-  const stations: IHumanLimbForm.IStation[] = form.stations.map((station) => {
+  const { tibialTuberosity: tuberosity } = form.swellings;
+  const laid: IHumanLimbForm.IStation[] = form.stations.map((station) => {
     let next: IHumanLimbForm.IStation = padHumanStation(station, body);
-    if (kneeShift !== 0 && station === kneeStation)
+    // The tape above the knee lies on the upper border of the same kneecap.
+    if (kneeShift !== 0 && (station === kneeStation || station === lower))
       next = { ...next, place: station.place + kneeShift };
-    // The girths on both sides of the calf go with it.
-    if (calfShift !== 0 && station.girth.calfCircumference !== undefined)
-      next = { ...next, place: station.place + calfShift };
+    // The girths on both sides of the calf go with it. One nearer to the tuberosity keeps its share of the way between the two.
+    if (station.girth.calfCircumference !== undefined) {
+      const share: number = tuberosity ? (station.place - tuberosity.place) / (calfStation!.place - tuberosity.place) : 1;
+      next = { ...next, place: station.place + (share < 1 / 2 ? (1 - share) * kneeShift + share * calfShift : calfShift) };
+    }
     // A girth between both tapes of the thigh keeps its share of the way between them.
     if (station.girth.thighCircumference !== undefined)
-      next = { ...next, place: lower!.place - (lower!.place - station.place) * (lower!.place - tape) / (lower!.place - upper!.place) };
+      next = { ...next, place: lower!.place + kneeShift - (lower!.place - station.place) * (lower!.place + kneeShift - tape) / (lower!.place - upper!.place) };
     return next;
   });
+  const stations: IHumanLimbForm.IStation[] = tuberosity ? leadHumanShin(laid, tuberosity.place + kneeShift, body) : laid;
   const reach: IHumanLimbForm.IReach = { ...form.reach, wall: [upperLeg!, knee!, ankle!].map(([x]) => Math.abs(x) - clear) };
   if (calfShift === 0 && kneeShift === 0) return { ...form, stations, reach };
   const swellings: Record<string, IHumanLimbForm.ISwelling> = {};
   for (const [name, swelling] of Object.entries(form.swellings)) {
-    if (kneeShift !== 0 && swelling.place >= 0.95 && swelling.place <= 1.10) {
+    if (kneeShift !== 0 && swelling.place >= 0.95 && swelling.place < 1.15) {
       swellings[name] = { ...swelling, place: swelling.place + kneeShift };
     } else if (calfShift !== 0 && swelling.place >= 1.15 && swelling.place <= 1.55) {
       swellings[name] = { ...swelling, place: swelling.place + calfShift };

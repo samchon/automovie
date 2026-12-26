@@ -32,6 +32,21 @@ describe("padHumanStation", () => {
     assert.ok(Math.abs(side!) < 1e-9, `to the side ${side}`);
   });
 
+  test("lays the flesh the more evenly the farther it is over the kneecap", () => {
+    const girth: number = 374 + 2 * Math.PI * 20;
+    // At the upper border of the bone, half way up to the middle of the thigh, and there.
+    const fronts: number[] = [0.957, 0.7435, 0.53].map((place) =>
+      lay(padHumanStation({ ...KNEE, place }, { kneeCircumference: girth, stature: 1700 }), girth)[1] - lay(KNEE, 374)[1]);
+    assert.ok([6, 13, 20].every((asked, i) => Math.abs(fronts[i]! - asked) < 1e-9), `${fronts}`);
+  });
+
+  test("gives a section the proportion of the person's sex", () => {
+    const { usual: _, ...plain } = KNEE;
+    const ratios: number[] = (["female", "male"] as const).map((sex) =>
+      padHumanStation({ ...plain, sex: { female: 0.9, male: 1.1 } }, { kneeCircumference: 374, stature: 1700, sex }).ratio / KNEE.ratio);
+    assert.ok(Math.abs(ratios[0]! - 0.9) < 1e-12 && Math.abs(ratios[1]! - 1.1) < 1e-12, `${ratios}`);
+  });
+
   test("leaves a station that states no usual girth", () => {
     const { usual: _, ...plain } = KNEE;
     assert.equal(padHumanStation(plain, { kneeCircumference: 600, stature: 1700 }), plain);
