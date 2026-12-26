@@ -26,7 +26,7 @@ const packetFrames: IPacketScratch[] = [];
 let packetDepth: number = 0;
 
 function acquirePacketFrame(depth: number): IPacketScratch {
-  return packetFrames[depth] ??= {
+  packetFrames[depth] ??= {
     xs: new Float64Array(LANES),
     ys: new Float64Array(LANES),
     zs: new Float64Array(LANES),
@@ -37,6 +37,7 @@ function acquirePacketFrame(depth: number): IPacketScratch {
     hit: new Float64Array(3),
     shared: new Float64Array(3),
   };
+  return packetFrames[depth];
 }
 
 /**
