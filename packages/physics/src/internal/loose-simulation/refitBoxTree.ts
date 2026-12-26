@@ -11,34 +11,27 @@ export function refitBoxTree(
   { order, nodes, nexts, firsts, counts }: IBoxTree,
   boxes: Float64Array,
 ): void {
-  function take(node: number, from: Float64Array, box: number): void {
-    for (let axis: number = 0; axis < 3; ++axis) {
-      nodes[6 * node +
-        axis] =
-        Math.min(nodes[6 * node + axis], from[6 * box + axis]);
-      nodes[6 * node +
-        3 +
-        axis] =
-        Math.max(nodes[6 * node + 3 + axis], from[6 * box + 3 + axis]);
-    }
-  }
   // A child stands behind its parent, so from the last node on every child is ready.
   for (let node: number = nexts.length - 1; node >= 0; --node) {
-    nodes.fill(Infinity, 6 * node, 6 * node + 3);
-    nodes.fill(-Infinity, 6 * node + 3, 6 * node + 6);
-    if (firsts[node] >= 0)
-      for (
-      let place: number = firsts[node];
-      place < firsts[node] + counts[node];
-      ++place
-    )
-      take(node, boxes, order[place]);
-    else for (
-      let child: number = node +
-      1;
-      child < nexts[node];
-      child = nexts[child]
-    )
-      take(node, nodes, child);
+    let [x, y, z, u, v, w]: number[] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    const first: number = firsts[node]!;
+    const from: Float64Array = first >= 0 ? boxes : nodes;
+    const end: number = first >= 0 ? first + counts[node]! : nexts[node]!;
+    for (let next: number = first >= 0 ? first : node + 1; next < end; next = first >= 0 ? next + 1 : nexts[next]!) {
+      const at: number = 6 * (first >= 0 ? order[next]! : next);
+      x = Math.min(x!, from[at]!);
+      y = Math.min(y!, from[at + 1]!);
+      z = Math.min(z!, from[at + 2]!);
+      u = Math.max(u!, from[at + 3]!);
+      v = Math.max(v!, from[at + 4]!);
+      w = Math.max(w!, from[at + 5]!);
+    }
+    const own: number = 6 * node;
+    nodes[own] = x!;
+    nodes[own + 1] = y!;
+    nodes[own + 2] = z!;
+    nodes[own + 3] = u!;
+    nodes[own + 4] = v!;
+    nodes[own + 5] = w!;
   }
 }
