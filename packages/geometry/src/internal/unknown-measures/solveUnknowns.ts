@@ -99,13 +99,15 @@ export function solveUnknowns(
       }
       return rows;
     };
-    if (members.length === 1 && rowsAt(start)?.length === 1) {
-      const [nearest, ...rest] = rootsOf((at) => rowsAt([at])?.[0] ?? null, start[0]!);
+    const own: readonly number[] | null = members.length === 1 ? rowsAt(start) : null;
+    if (own?.length === 1) {
+      const [nearest, ...rest] = rootsOf((at) => rowsAt([at])?.[0] ?? null, start[0]!, own[0]!);
       if (nearest !== undefined) {
-        const [slopes] = slopesOf(rowsAt, [nearest], [0]);
-        if (rest.length && !slopes![0]) open.push(members[0]!.id);
-        else if (rest.length)
-          others.push({ id: members[0]!.id, values: rest.map((at) => valueOf(members[0]!, at)) });
+        if (rest.length) {
+          const [slopes] = slopesOf(rowsAt, [nearest], [0]);
+          if (!slopes![0]) open.push(members[0]!.id);
+          else others.push({ id: members[0]!.id, values: rest.map((at) => valueOf(members[0]!, at)) });
+        }
         return [nearest];
       }
     }

@@ -96,22 +96,26 @@ export function modelAnchor(
     ? placementExtent([{ ...placed, frame: identity(), forms }])
     : placementExtent(all());
   if (anchor.align) {
-    const { min, max } = bounds();
+    // A bar is as long as its line, so its extent is measured only for the other axes.
+    let extent: IAutoMovieModelProducts.IExtent | undefined;
+    const measured = (): IAutoMovieModelProducts.IExtent => {
+      extent ??= bounds();
+      return extent;
+    };
+    let height: number | undefined;
     const shape = placed?.element.shape;
     if (shape && (shape.type === "strut" || shape.type === "oval" ||
       (shape.type === "strap" && "radius" in shape && forms.length === 1))) {
       const geometry = forms[0]!.geometry;
-      const height = geometry.type === "primitive" && "height" in geometry.shape
+      height = geometry.type === "primitive" && "height" in geometry.shape
         ? geometry.shape.height
         : shape.type === "strap"
-          ? max.y - min.y
+          ? measured().max.y - measured().min.y
           : hypotBinary64(
               (shape.to.offset?.x ?? 0) - (shape.from.offset?.x ?? 0),
               (shape.to.offset?.y ?? 0) - (shape.from.offset?.y ?? 0),
               (shape.to.offset?.z ?? 0) - (shape.from.offset?.z ?? 0),
             );
-      min.y = -height / 2;
-      max.y = height / 2;
     }
     for (const axis of ["x", "y", "z"] as const) {
       const select = anchor.align[axis];
@@ -137,7 +141,10 @@ export function modelAnchor(
               : select.share;
         if (t < 0 || t > 1)
           throw new RangeError("Alignment share outside the part");
-        base[axis] = min[axis] + t * (max[axis] - min[axis]);
+        const [low, high]: [number, number] = axis === "y" && height !== undefined
+          ? [-height / 2, height / 2]
+          : [measured().min[axis], measured().max[axis]];
+        base[axis] = low + t * (high - low);
       }
     }
   } else if (anchor.cast) {
