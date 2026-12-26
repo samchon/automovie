@@ -60,6 +60,14 @@ describe("an asymmetric design through the public wearer, posed skin and detache
     assert.ok(preparation.bind);
     assert.equal(count("human.skinSurface"), 0);
     neutral = wearer(false);
+    // Keep all absent joint and frame names in the setup failure. Later
+    // stages need the actual neutral wearer and cannot run after this point.
+    const names = preparation.bind.flatMap(({ stations }) =>
+      stations.flatMap(({ joints }) => joints));
+    const absent = names.filter((joint) => !neutral.joints[joint]);
+    const unplaced = names.filter((joint) => !neutral.frames?.[joint]);
+    assert.deepEqual({ absent, unplaced }, { absent: [], unplaced: [] },
+      JSON.stringify({ absent, unplaced, named: names.length, exposed: Object.keys(neutral.joints).length }));
     for (const line of preparation.bind)
       for (const station of line.stations)
         for (const joint of station.joints) {
@@ -68,6 +76,8 @@ describe("an asymmetric design through the public wearer, posed skin and detache
           // The native skin has forward, up and right axes.
           const { x, y, z } = station.position;
           assert.deepEqual(point, { x: z, y, z: -x }, joint);
+          // The two inverse transforms use metre-scale binary64 rotations.
+          assert.ok(V.distance(neutral.frames![joint]!.position, point) < 1e-9, joint);
         }
     assert.equal(count("human.skinSurface"), 1);
     assert.equal(count("human.boundSkin"), 0);

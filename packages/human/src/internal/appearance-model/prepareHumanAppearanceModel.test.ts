@@ -72,6 +72,7 @@ test("a shared appearance read depends only on the chosen attachment revision", 
   const runs: string[] = [];
   const ids: string[] = [];
   const preparations: string[] = [];
+  const work: [string, string, number, number][] = [];
   try {
     for (const revision of ["one", undefined, "two", "one"]) {
       const attachments: IAutoMovieHumanPartFactories["attachments"] = revision ? {
@@ -87,6 +88,8 @@ test("a shared appearance read depends only on the chosen attachment revision", 
       const compiler = new AutoMovieCompiler({
         shared, modelFactories: { human: { attachments } },
         observe: (event) => {
+          if (event.name === "human.appearance" || event.name === "human.boundSkin" || event.name === "human.skinSurface")
+            work.push([event.name, event.type, shared.size, shared.bytes]);
           if (event.name === "human.appearance" && (event.type === "execute" || event.type === "reuse"))
             runs.push(event.type);
         },
@@ -98,6 +101,7 @@ test("a shared appearance read depends only on the chosen attachment revision", 
         const read = compiler.model.product(body, { type: "appearance", size: 256 });
         if (!read.success) assert.fail(JSON.stringify(read.errors));
         ids.push(read.value.model.id);
+        work.push(["product", revision ?? "missing", shared.size, shared.bytes]);
         const choices = read.warnings?.filter((entry) => entry.segments.includes("attachments")) ?? [];
         assert.deepEqual(choices.map((entry) => entry.segments.slice(-2)),
           revision === "one" ? [] : [[0, revision ? "revision" : "factory"]]);
@@ -106,7 +110,8 @@ test("a shared appearance read depends only on the chosen attachment revision", 
       }
     }
     assert.equal(new Set(preparations).size, 1);
-    assert.deepEqual(runs, ["execute", "execute", "execute", "reuse"]);
+    assert.deepEqual(runs, ["execute", "execute", "execute", "reuse"],
+      JSON.stringify({ runs, built, ids, capacity: shared.capacity, work }));
     assert.equal(built, 1);
     assert.equal(ids[0], ids[3]);
     assert.notEqual(ids[0], ids[1]);
