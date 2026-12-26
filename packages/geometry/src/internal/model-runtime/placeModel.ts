@@ -183,6 +183,10 @@ export function placeModel(
   const reads: Map<string, ReadonlySet<string>> = new Map();
   /** The same for each part and each equation being read now, the innermost last. */
   const reading: Set<string>[] = [];
+  /** The frames of the joints and sites that were read, with the unknown measures that decided each. */
+  const named: Map<string, { readonly frame: IAutoMovieTransform; readonly reads: ReadonlySet<string> }> = new Map();
+  /** How often an anchor has measured all parts that stood by then. Another moment gives another answer. */
+  let surveys: number = 0;
   settle();
   const ordered: Map<string, IModelPlacement> = new Map();
   for (const name of elements.keys()) {
@@ -263,8 +267,10 @@ export function placeModel(
       a,
       place,
       contact,
-      (): Iterable<IModelPlacement> =>
-        [...placed.values()].filter(({ element }) => !element.envelope),
+      (): Iterable<IModelPlacement> => {
+        ++surveys;
+        return [...placed.values()].filter(({ element }) => !element.envelope);
+      },
       copy,
       measure,
       hear,
@@ -331,6 +337,7 @@ export function placeModel(
         placed.delete(part);
         reads.delete(part);
       }
+    for (const [name, one] of named) if (changed.some((id) => one.reads.has(id))) named.delete(name);
     weigh = prepareSizingMass(input, elements, place);
     const errors: number = issues.errors.length;
     const warnings: number = issues.warnings.length;
@@ -348,6 +355,7 @@ export function placeModel(
   /** Forget every trial, so that the final placement tells all it finds. */
   function forget(): void {
     placed.clear();
+    named.clear();
     reads.clear();
     heard.clear();
     tried.clear();
@@ -376,13 +384,25 @@ export function placeModel(
       : within?.nested?.model.affordances.find((site) => site.id === name);
     if (member) return compose(within!.frame, member.frame);
     if (!value) throw new RangeError(`Missing contact ${name}`);
+    const known = named.get(name);
+    if (known) {
+      note(known.reads);
+      return known.frame;
+    }
     if (stack.has("contact:" + name))
       throw new RangeError(`Cyclic placement through ${ring("contact:" + name)}`);
     stack.add("contact:" + name);
+    const before: number = surveys;
+    const seen: Set<string> = new Set();
+    reading.push(seen);
     try {
-      return anchor(value.at);
+      const frame: IAutoMovieTransform = anchor(value.at);
+      if (surveys === before) named.set(name, { frame, reads: seen });
+      return frame;
     } finally {
       stack.delete("contact:" + name);
+      reading.pop();
+      note(seen);
     }
   }
 
@@ -432,7 +452,8 @@ export function placeModel(
       for (const id of [name, ...(moving.groups.get(name) ?? [])]) reads.set(id, seen);
       return item;
     } catch (error) {
-      placed.delete(name);
+      // A frame that was read from it goes with it.
+      if (placed.delete(name)) named.clear();
       throw leave(name, error, error === issues ? from : issues.errors.length);
     } finally {
       stack.delete("part:" + name);
@@ -656,9 +677,13 @@ export function placeModel(
         throw new RangeError("No finite placement for hanging parts");
       return shift;
     });
-    if (delta) for (const child of group)
-      child.frame =
-        { ...child.frame, translation: add(child.frame.translation, delta) };
+    if (delta) {
+      for (const child of group)
+        child.frame =
+          { ...child.frame, translation: add(child.frame.translation, delta) };
+      // What was read of the group before stands where the group hung then.
+      named.clear();
+    }
     return item;
   }
 
