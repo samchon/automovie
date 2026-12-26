@@ -1,8 +1,11 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { listUnnamedMeasures } from "../../internal/test/archetypes/listUnnamedMeasures";
+import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeShirt as Shirt } from "./AutoMovieArchetypeShirt";
 import { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
 
 function even(value: number): AutoMovieArchetypeTrousers.IQuarters {
@@ -50,6 +53,33 @@ const params: AutoMovieArchetypeTrousers.IParams = {
 };
 
 describe("AutoMovieArchetypeTrousers", (): void => {
+  it("joins mirrored trouser darts to a sleeveless top and retains the fly below the seam", () => {
+    const top = Shirt.block({
+      sleeveless: true, closed: true, left: { shoulder: 0.19 },
+      chest: even(0.23), chestEase: even(0.02), hip: params.waist, hipEase: params.waistEase,
+      levels: [], torso: 0.42, depth: 0.19, slope: 13, halfNeck: 0.075,
+      frontDrop: 0.09, backDrop: 0.025, placket: 0.015,
+      density: params.density, segments: 8, allowance: { seam: 0.01, neck: 0.01, hem: 0.01 },
+    }, { id: "top", attachedWaist: true });
+    const legs = AutoMovieArchetypeTrousers.block({
+      ...params, pockets: { front: false, back: false }, fly: [0.3, 0.65],
+    }, { id: "legs", attachedWaist: true });
+    const cut = cutGarment(G.draft(undefined, {
+      id: "jumpsuit", density: params.density,
+      parts: [top, legs, ...G.QUARTERS.map((q) => G.join({
+        id: q, a: top.ports[`waist.${q}`]!, b: legs.ports[`waist.${q}`]!,
+      }))],
+    }));
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+    assert.deepEqual(cut.value.holds, []);
+    assert.deepEqual(cut.value.topology!.rims.map((r) => r.names[0]).sort(), [
+      "legs.fly", "legs.left.cuff", "legs.right.cuff", "top.left.armhole", "top.neck", "top.right.armhole",
+    ]);
+    assert.deepEqual(cut.value.solids!.map((s) => s.id), ["legs.zipPull"]);
+    assert.deepEqual(cut.value.closures.map((c) => c.id), ["legs.fly.0", "legs.fly.1"]);
+    assert.ok(cut.value.sites.every((s) => s.id !== "legs.frontWaistband"));
+  });
+
   it("cuts a pair from a wearer's measures", (): void => {
     assert.equal(cutGarment(AutoMovieArchetypeTrousers.draft(undefined, params)).success, true);
   });
@@ -72,7 +102,8 @@ describe("AutoMovieArchetypeTrousers", (): void => {
       assert.ok(cut.success, JSON.stringify(cut));
       for (const id of ["leftBack", "rightBack"]) {
         const { points } = cut.value.pattern.panels.find((panel) => panel.id === id)!.edges.find((edge) => edge.id === "outseam.hip")!;
-        const length = points.slice(1).reduce((sum, b, i) => sum + Math.hypot(b.x - points[i]!.x, b.y - points[i]!.y), 0);
+        const length: number = points.slice(1).reduce((sum, b, i) =>
+          sum + AutoMovieGeometryMath.hypot(b.x - points[i]!.x, b.y - points[i]!.y), 0);
         assert.ok(Math.abs(length - side) < 1e-9, `${id}: ${length} for ${side}`);
       }
     }

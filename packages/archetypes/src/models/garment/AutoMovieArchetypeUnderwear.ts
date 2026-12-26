@@ -11,6 +11,8 @@ import { UNDERWEAR_BLOCKS } from "../../internal/underwear/UNDERWEAR_BLOCKS";
 import { UNDERWEAR_COVERAGE } from "../../internal/underwear/UNDERWEAR_COVERAGE";
 import { UNDERWEAR_CUTS } from "../../internal/underwear/UNDERWEAR_CUTS";
 import { declareUnderwear } from "../../internal/underwear/declareUnderwear";
+import { underwearPanels } from "../../internal/underwear/underwearPanels";
+import type { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 
 /** Opaque knitted garments next to the skin: a bra, briefs and boxer briefs. */
 export namespace AutoMovieArchetypeUnderwear {
@@ -327,6 +329,29 @@ export namespace AutoMovieArchetypeUnderwear {
      * @exclusiveMinimum 0
      */
     readonly spacing?: number;
+  }
+
+  /** A cut can be reused without the support or resolution of a particular dressing. */
+  export type IBlockDraft = Omit<IParams, "support" | "spacing">;
+
+  export interface IBlockOptions {
+    /** Prefix local names for repeated use. */
+    readonly id?: string;
+    /** Leave the waistband or lower bra rim for sewing to another block. */
+    readonly attachedWaist?: boolean;
+  }
+
+  /**
+   * Expose the four `waist.<quarter>` ports of briefs or boxer briefs.
+   * A bra exposes `band.<quarter>` at its underbust band.
+   * The front quarters of boxer briefs include the side panels up to the back joins.
+   */
+  export function block(
+    garment: keyof ICuts,
+    params: IBlockDraft,
+    options?: IBlockOptions,
+  ): G.IBlock {
+    return underwearPanels(garment, params, options);
   }
 
   /** The chosen garments as layers of a dressing, inner first, with the skin that they must cover. */

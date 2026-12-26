@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieCompilerLocation,
-  IAutoMovieGarmentDeclaration,
-} from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
@@ -10,6 +7,7 @@ import { sectionGirth } from "../garment-pattern/sectionGirth";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { sewMirrored } from "./sewMirrored";
 import { share } from "./share";
+import type { IUnderwearPanels } from "./IUnderwearPanels";
 import { underwearBlock } from "./underwearBlock";
 import { underwearCut } from "./underwearCut";
 
@@ -28,19 +26,12 @@ const SIDES = ["left", "right"] as const;
  *   its `bulge` at 0, the least it offers
  */
 export function declareBoxerBriefs(
-  location: IAutoMovieCompilerLocation | undefined,
-  params: Underwear.IParams,
-): IAutoMovieGarmentDeclaration {
+  params: Underwear.IBlockDraft,
+): IUnderwearPanels {
   const { measures } = params;
   const cut: Underwear.IBoxerBriefsCut = underwearCut(params, "boxerBriefs");
   const block: Underwear.IBoxerBriefsBlock = underwearBlock(params, "boxerBriefs");
   return {
-    type: "garment",
-    location,
-    id: "boxerBriefs",
-    name: "boxerBriefs",
-    density: params.support.fabric.density,
-    spacing: params.spacing,
     figures: figures(measures, cut, block),
     pieces: SIDES.flatMap((side) => pieces(params, cut, block, side)),
     // The source meets two circles for both leg corners and steps the front's tusk
@@ -237,7 +228,7 @@ function figures(
 
 /** The four pieces of one side, drawn as the right leg wears them. */
 function pieces(
-  params: Underwear.IParams,
+  params: Underwear.IBlockDraft,
   cut: Underwear.IBoxerBriefsCut,
   block: Underwear.IBoxerBriefsBlock,
   side: "left" | "right",

@@ -7,6 +7,7 @@ import type { IShirtStyle } from "./IShirtStyle";
 import { cuffSites } from "./cuffSites";
 import { placketButtons } from "./placketButtons";
 import { shirtCollar } from "./shirtCollar";
+import { shirtHemPlies } from "./shirtHemPlies";
 import { shirtPatch } from "./shirtPatch";
 
 /**
@@ -53,8 +54,8 @@ export function shirtStyle(params: Shirt.IDraft, attachedWaist: boolean = false)
     plies: {
       cuff: closed || sleeveless ? 2 : 3,
       placket: closed ? 1 : 3,
-      hem: closed ? 2 : 3,
       ...params.plies,
+      hem: shirtHemPlies(params),
     },
     ...(attachedWaist ? { attachedWaist: true } : {}),
     ...(closed ? { closed: true } : attachedWaist ? {} : { lapped: "stand" as const }),

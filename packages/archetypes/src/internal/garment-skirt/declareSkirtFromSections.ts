@@ -10,7 +10,6 @@ import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
-import type { ISkirtQuarter } from "./ISkirtQuarter";
 import { declareSkirt } from "./declareSkirt";
 
 type Formula = IAutoMovieGarmentDeclaration.Formula;
@@ -43,7 +42,7 @@ export function declareSkirtFromSections(
     path: `profile[${i}]`,
     id: `profile.${i}`,
   }));
-  const quarter = (name: Quarter): ISkirtQuarter => {
+  const quarter = (name: Quarter): Skirt.IBlockQuarter => {
     const { centre, depth, waistEase, hipEase } = style[name];
     return {
       centre,

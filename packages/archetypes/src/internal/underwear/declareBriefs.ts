@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieCompilerLocation,
-  IAutoMovieGarmentDeclaration,
-} from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
@@ -10,6 +7,7 @@ import { sewRuns } from "../garment-pattern/sewRuns";
 import { BRIEFS_BACK_LEG } from "./BRIEFS_BACK_LEG";
 import { briefsFigures } from "./briefsFigures";
 import { briefsPoints } from "./briefsPoints";
+import type { IUnderwearPanels } from "./IUnderwearPanels";
 import { underwearBlock } from "./underwearBlock";
 import { underwearCut } from "./underwearCut";
 
@@ -28,21 +26,14 @@ const SIDES: readonly Side[] = ["left", "right"];
  *   centre line, so the centre seams stand where that fold lies
  */
 export function declareBriefs(
-  location: IAutoMovieCompilerLocation | undefined,
-  params: Underwear.IParams,
-): IAutoMovieGarmentDeclaration {
+  params: Underwear.IBlockDraft,
+): IUnderwearPanels {
   const { measures } = params;
   const { waistToHips, waistToSeat, crossSeam, crossSeamFront } = measures;
   const cut: Underwear.IBriefsCut = underwearCut(params, "briefs");
   const block: Underwear.IBriefsBlock = underwearBlock(params, "briefs");
   const { dip, back } = block;
   return {
-    type: "garment",
-    location,
-    id: "briefs",
-    name: "briefs",
-    density: params.support.fabric.density,
-    spacing: params.spacing,
     figures: [
       ...briefsFigures(measures, cut, block),
       // The cloth left at the side above the leg opening, and the least of it.
@@ -145,7 +136,7 @@ export function declareBriefs(
 
 /** One half of the front or the back. */
 function piece(
-  params: Underwear.IParams,
+  params: Underwear.IBlockDraft,
   cut: Underwear.IBriefsCut,
   side: Side,
   face: Face,

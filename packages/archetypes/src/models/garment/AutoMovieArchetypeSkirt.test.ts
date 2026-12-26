@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { cutGarment } from "../../internal/test/archetypes/cutGarment";
+import { AutoMovieArchetypeGarment as G } from "./AutoMovieArchetypeGarment";
 import { AutoMovieArchetypeSkirt } from "./AutoMovieArchetypeSkirt";
 
 const QUARTER: AutoMovieArchetypeSkirt.IQuarter = {
@@ -80,6 +81,32 @@ function fields(errors: readonly IAutoMovieCompilerFinding[]): string[] {
 }
 
 describe("AutoMovieArchetypeSkirt refusals", (): void => {
+  it("joins a scoped skirt to a separate waistband while leaving its side zip free", () => {
+    const input = draft({ zip: [0.25, 0.75], frontRight: { ...QUARTER, hip: 0.19 } });
+    const skirt = AutoMovieArchetypeSkirt.block(input, { id: "shell", attachedWaist: true });
+    const order = ["frontLeft", "backLeft", "backRight", "frontRight"] as const;
+    const band = order.map((id) => G.strip({
+      id, width: 0.19, length: 0.04, allowance: 0.005, free: { top: "waist" },
+    }));
+    const cut = cutGarment(G.draft(undefined, {
+      id: "banded", density: input.density, spacing: input.spacing,
+      parts: [
+        skirt, ...band,
+        ...order.flatMap((q, i) => [
+          G.join({ id: q, a: band[i]!.ports.bottom!, b: skirt.ports[`waist.${q}`]! }),
+          G.join({ id: `side.${q}`, a: band[i]!.ports.right!, b: band[(i + 1) % order.length]!.ports.left! }),
+        ]),
+      ],
+      holds: [{ opening: "waist" }],
+    }));
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+    assert.deepEqual(cut.value.holds.map((h) => h.opening), ["waist"]);
+    assert.deepEqual(cut.value.topology!.rims.map((r) => r.names[0]).sort(), ["shell.hem", "shell.zip", "waist"]);
+    assert.deepEqual(cut.value.closures.map((c) => c.id), ["shell.zip.0", "shell.zip.1"]);
+    const pull = cut.value.sites.find((s) => s.id === "shell.zipPull")!;
+    assert.deepEqual(pull.stops!.map((s) => s.closure), ["shell.zip.0", "shell.zip.1"]);
+  });
+
   it("cuts the measures the refusals below change", (): void => {
     assert.equal(cutGarment(AutoMovieArchetypeSkirt.draft(undefined, draft())).success, true);
     assert.equal(

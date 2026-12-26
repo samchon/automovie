@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieCompilerLocation,
-  IAutoMovieGarmentDeclaration,
-} from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
@@ -9,6 +6,7 @@ import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sectionGirth } from "../garment-pattern/sectionGirth";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { share } from "./share";
+import type { IUnderwearPanels } from "./IUnderwearPanels";
 import { underwearBlock } from "./underwearBlock";
 import { underwearCut } from "./underwearCut";
 
@@ -34,19 +32,12 @@ const ORIGIN = { x: 0, y: 0 };
  *   and its `lengthAdjustment` at 0. It lets no hem end above the underbust line
  */
 export function declareBra(
-  location: IAutoMovieCompilerLocation | undefined,
-  params: Underwear.IParams,
-): IAutoMovieGarmentDeclaration {
+  params: Underwear.IBlockDraft,
+): IUnderwearPanels {
   const { hpsToWaistBack } = params.measures;
   const cut: Underwear.IBraCut = underwearCut(params, "bra");
   const block: Underwear.IBraBlock = underwearBlock(params, "bra");
   return {
-    type: "garment",
-    location,
-    id: "bra",
-    name: "bra",
-    density: params.support.fabric.density,
-    spacing: params.spacing,
     figures: figures(params.measures, cut, block),
     pieces: SIDES.flatMap((side) =>
       FACES.flatMap((face) => pieces(params, cut, side, face)),
@@ -352,7 +343,7 @@ function figures(
 
 /** One quarter and the quarter of the band below it. */
 function pieces(
-  params: Underwear.IParams,
+  params: Underwear.IBlockDraft,
   cut: Underwear.IBraCut,
   side: Side,
   face: Face,

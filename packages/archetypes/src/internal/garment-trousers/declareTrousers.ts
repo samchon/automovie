@@ -60,6 +60,7 @@ const FACE = { front: "Front", back: "Back" } as const;
 export function declareTrousers(
   location: IAutoMovieCompilerLocation | undefined,
   params: Trousers.IParams,
+  attached: boolean = false,
 ): IAutoMovieGarmentDeclaration {
   const { rise, depth, band } = params;
   const plies: Trousers.IPlies = { waist: 2, fly: 2, hem: 3, ...params.plies };
@@ -70,7 +71,7 @@ export function declareTrousers(
   });
   const fastened: readonly IAutoMovieGarmentSite[] = params.fly
     ? [
-        lip("waistButton", "waistIn.fit", "fly.band"),
+        ...(attached ? [] : [lip("waistButton", "waistIn.fit", "fly.band")]),
         ...(slider === null
           ? params.fly.map((_, i) => lip(`flyButton${i}`, `fly.${i}`, `fly.${i}.low`))
           : [
@@ -89,7 +90,7 @@ export function declareTrousers(
       ]
     : [];
   const centre = ["rise", "crotch"];
-  const panels = SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face)));
+  const panels = SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face, attached)));
   const bags = SIDES.flatMap((side) => FACES.map((face) => trouserPocket(params, side, face)))
     .flatMap((pocket, i) => (pocket ? [pocketPart(panels[i]!, pocket)] : []));
   return {
@@ -218,7 +219,7 @@ export function declareTrousers(
     ],
     overlays: bags.flatMap(({ overlays }) => overlays),
     ...(params.fly && {
-      closures: [...params.fly.map((_, i) => `fly.${i}`), "fly.waist"].map((
+      closures: [...params.fly.map((_, i) => `fly.${i}`), ...(attached ? [] : ["fly.waist"])].map((
         id,
       ) => {
         const point: string = id === "fly.waist" ? "waistIn.fit" : id;
@@ -228,18 +229,18 @@ export function declareTrousers(
     // As FreeSewing sews its chinos: a fly with a facing, a waistband folded over and hems
     // turned twice.
     finishes: [
-      { opening: "waist", plies: plies.waist },
+      ...(attached ? [] : [{ opening: "waist", plies: plies.waist }]),
       ...(params.fly ? [{ opening: "fly", plies: plies.fly }] : []),
       ...SIDES.map((side) => ({ opening: `${side}.cuff`, plies: plies.hem })),
       ...bags.flatMap(({ finishes }) => finishes),
     ],
-    holds: [{ opening: "waist", depth: band }],
+    holds: attached ? [] : [{ opening: "waist", depth: band }],
     passages: SIDES.map((side) => ({
       opening: `${side}.cuff`,
       girth: params[side].passage,
     })),
     sites: [
-      ...trouserSites(waistRuns(params, "left", "front").at(-1)!),
+      ...trouserSites(attached ? undefined : waistRuns(params, "left", "front").at(-1)!),
       ...bags.flatMap(({ sites }) => sites),
       ...fastened,
     ],
@@ -288,9 +289,11 @@ function piece(
   params: Trousers.IParams,
   side: Side,
   face: Face,
+  attached: boolean,
 ): IAutoMovieGarmentDeclaration.IPiece {
   const { segments } = params;
   const { seam, waist, hem } = params.allowance;
+  const band = attached ? { allowance: waist } : { allowance: waist, opening: "waist" };
   const shin = { figure: `${side}.shin`, positive: true };
   const short = { ...shin, positive: false };
   const dart: Trousers.IDart | undefined = params.darts.find(
@@ -347,8 +350,7 @@ function piece(
               from: top("waistOut"),
               bend: [top("waistOutHandle"), top("waistInHandle")] as const,
               segments,
-              allowance: waist,
-              opening: "waist",
+              ...band,
             },
           ]
         : [
@@ -357,22 +359,20 @@ function piece(
               from: top("waistOut"),
               bend: [top("waistOutHandle"), top("dartMouthOutCp")] as const,
               segments,
-              allowance: waist,
-              opening: "waist",
+              ...band,
             },
             {
               id: "mouth",
               from: top("dartMouthOut"),
               allowance: waist,
-              opening: "waist",
+              opening: attached ? "dart" : "waist",
             },
             {
               id: "waistband.in",
               from: top("dartMouthIn"),
               bend: [top("dartMouthInCp"), top("waistInHandle")] as const,
               segments,
-              allowance: waist,
-              opening: "waist",
+              ...band,
             },
           ]),
       {

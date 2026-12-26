@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `bodice`, `skirt`, `allowance`, `density`, `fabric`, `segments` and `spacing`. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+The dress joins the four corresponding waist ports of the shirt and skirt blocks. The skirt may have a separate fabric, pockets, gathers and a zip.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 54 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes.
+The skirt reads the bodice hem figures and the authored gather ratio. The compiler resolves conditional dart runs and sews the waist.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/models/garment/AutoMovieArchetypeDress.test.ts` calls it and passed 5/5 locally with `--maxWorkers=1`, including `fabric` and `skirt.fabric` propagation onto the cut and skirt panels. A faulty test expects the finding for invalid measures, and every parameter is named by a test.
+`AutoMovieArchetypeDress.test.ts` covers the SDK contract. The dress suite measures asymmetric sewn arcs across both dart states and checks the free rims, hem finish, closures, separate skirt fabric and public finding paths.
 
 - satisfied: true
