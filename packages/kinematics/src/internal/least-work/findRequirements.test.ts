@@ -1,0 +1,102 @@
+import type { IAutoMovieResolvedPieces } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { lineCurve } from "../curve-writing/lineCurve";
+import { standCurve } from "../curve-writing/standCurve";
+import { acceptStaged } from "../test/acceptStaged";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
+import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
+import { meetAt } from "../test/trial/meetAt";
+import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+import { timeStaging } from "../test/trial/timeStaging";
+import { turnBy } from "../test/trial/turnBy";
+import { findRequirements } from "./findRequirements";
+import { keepAnswers } from "./keepAnswers";
+
+test("work at a held boundary follows the side that the contact reads", () => {
+  const rig = createBlockRig({
+    id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1,
+    sites: [{ id: "pad", frame: { ...TRIAL_ORIGIN, rotation: turnBy("z", 180) } }],
+  });
+  const hold = meetAt("holds", spanOf(atMoment("on"), atMoment("off")), TRIAL_WORLD, onBody("block", "pad"));
+  const stage = (relation: typeof hold) => timeStaging({
+    ...TRIAL_SETTING, id: "contact", end: atMoment("end"),
+    bodies: [placeBody("block", rig)],
+    statements: [
+      momentAt("start", 0), momentAt("on", 1), momentAt("off", 2), momentAt("end", 3),
+      relation,
+    ],
+  });
+  const pieces = (from: number, held: number, to: number, normal = false): IAutoMovieResolvedPieces[] =>
+    ([[from, 0], [0, held], [held, to]] as const).map(([a, b], start) => {
+      const interval = { start, end: start + 1 };
+      return {
+        body: 0, interval, holder: -1, coordinates: [], still: new Float64Array(0),
+        place: lineCurve("place", start, start + 1, normal ? [0, a, 0] : [a, 0, 0], normal ? [0, b, 0] : [b, 0, 0]),
+        attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      };
+    });
+  const { staging, schedule, reads, passes } = stage(hold);
+  const base: Checking.IProps = {
+    staging, schedule, reads, pieces: pieces(0, 0.02, 0.02), interval: { start: 0, end: 3 },
+    masses: [], clearances: [], wanted: [], last: null,
+  };
+  const checked = acceptStaged(passes.checkBase("contact", base));
+  assert.ok(checked.violations.some(({ statement }) => statement >= 0));
+  const run = (input: Checking.IProps, now: IAutoMovieResolvedPieces[], last: Checking.ILast | null) => {
+    let probes = 0;
+    const { reads } = input;
+    const props: Checking.IProps = {
+      ...input, pieces: now, last,
+      reads: { ...reads, statements: reads.statements.map((one) => ({
+        ...one, get ends() { ++probes; return one.ends; },
+      })) },
+    };
+    const answers = findRequirements(props, keepAnswers(props));
+    return { answers, probes };
+  };
+  const counts = [];
+  for (const now of [pieces(0, 0.02, 0.02), pieces(1, 0.02, 0.02), pieces(0, 0.02, 1), pieces(0, 0, 0)]) {
+    const cold = run(base, now, null);
+    const next = run(base, now, { ...base, checked });
+    assert.deepEqual(next.answers, cold.answers);
+    assert.ok(cold.probes > 0);
+    counts.push(next.probes);
+  }
+  assert.ok(counts[3]! > 0);
+  // A request for one second reads the right side here, and a touch speed
+  // explicitly reads the incoming or outgoing motion outside the hold.
+  const speed = { over: 0, speed: 0, speedTolerance: 0.001 };
+  const anchored = { type: "kept", at: atMoment("start") } as const;
+  const after = pieces(0, 0.02, 1, true);
+  const before = pieces(1, 0.02, 0.02, true);
+  for (const [relation, interval, now] of [
+    [hold, { start: 2, end: 3 }, after],
+    [{ ...hold, begin: speed }, base.interval, before],
+    [{ ...hold, end: speed }, base.interval, after],
+    [{ ...hold, hold: { y: anchored } }, base.interval, before],
+  ] as const) {
+    const { staging, schedule, reads } = stage(relation);
+    const input = { ...base, staging, schedule, reads, interval, pieces: pieces(0, 0.02, 0.02, true) };
+    const prior = acceptStaged(passes.checkBase("contact", input));
+    const next = run(input, now, { ...input, checked: prior });
+    assert.deepEqual(next.answers, run(input, now, null).answers);
+    assert.ok(next.probes > 0);
+  }
+  // Without a piece on the inside, the only curve at the boundary wins.
+  const missing = { ...base, pieces: base.pieces.slice(2) };
+  const prior = acceptStaged(passes.checkBase("contact", missing));
+  const changed = pieces(0, 0.4, 1).slice(2);
+  const edge = run(missing, changed, { ...missing, checked: prior });
+  assert.deepEqual(edge.answers, run(missing, changed, null).answers);
+  assert.ok(edge.probes > 0);
+  assert.deepEqual(counts.slice(0, 3), [0, 0, 0]);
+});

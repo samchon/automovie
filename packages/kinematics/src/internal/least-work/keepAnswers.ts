@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedMass } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieResolvedMass } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { sameContent } from "../frame-reading/sameContent";
@@ -24,6 +24,7 @@ export function keepAnswers(
   list: Exclude<keyof IAnswers, "clearances">,
   number: number,
   read: IRead,
+  window?: IAutoMovieMotionInterval,
 ) => IFindings | null {
   const { staging, pieces, masses, last } = props;
   if (last === null) return () => null;
@@ -39,6 +40,31 @@ export function keepAnswers(
       ({ bodies, interval }) => ({ bodies, interval }),
     );
   const flown: boolean = sameContent(flights(last.masses), flights(masses));
+  // Index the pieces only when a change abuts a frame hold. A change of
+  // holder or of the partition already invalidates the body's whole time.
+  let byBody: IAutoMovieMotionInterval[][] | null | undefined;
+  const covers = (body: number, time: IAutoMovieMotionInterval): boolean => {
+    if (byBody === undefined) {
+      // Detached links have curves outside the root and coordinate comparison.
+      if (last.pieces.some((one) => one.parted?.length) || pieces.some((one) => one.parted?.length))
+        byBody = null;
+      else {
+        byBody = staging.bodies.map(() => []);
+        for (const one of pieces) byBody[one.body]!.push(one.interval);
+      }
+    }
+    if (byBody === null) return false;
+    const parts = byBody[body]!;
+    // Match poseBody's last covering piece on the right and first on the left.
+    let first: IAutoMovieMotionInterval | undefined;
+    let final: IAutoMovieMotionInterval | undefined;
+    for (const part of parts) {
+      if (part.start <= time.start && time.start <= part.end) first = part;
+      if (part.start <= time.end && time.end <= part.end) final ??= part;
+    }
+    return first?.start === time.start && first.end > time.start &&
+      final?.end === time.end && final.start < time.end;
+  };
   const wantedAlike = (number: number, target: number): boolean => {
     const [was, is]: readonly (IWanted | null)[] = [
       wantedPlace({ staging, wanted: last.wanted }, number, target),
@@ -52,13 +78,24 @@ export function keepAnswers(
     list,
     number,
     { statement, reads, interval, anchors, target, flights: flies },
+    window,
   ) => {
     const known: IFindings | undefined = last.checked.answers[list][number];
+    const rule = window === undefined || statement < 0 ? undefined : staging.statements[statement]!.statement;
+    // A frame hold samples its start from the right and its end from
+    // the left. Touch speeds, isolated seconds and rolling have other reads.
+    const inside = rule?.type === "relation" && rule.meet === "frames" &&
+      window !== undefined && window.start < window.end &&
+      window.start === interval.start && window.end === interval.end;
     if (
       known === undefined ||
-      (flies === true &&
-      !flown) ||
-      readsChange(changes, reads, [interval, ...anchors])
+      (flies === true && !flown) ||
+      readsChange(
+        changes,
+        reads,
+        [interval, ...anchors],
+        inside ? (body) => covers(body, interval) : undefined,
+      )
     )
       return null;
     if (
