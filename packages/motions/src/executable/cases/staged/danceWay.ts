@@ -11,7 +11,8 @@ export namespace danceWay {
   export type IPlace = AutoMovieMotionDance.IPlace;
   export type IStep = AutoMovieMotionDance.IStep;
 
-  export interface ISteps extends Pick<AutoMovieMotionDance.ISteps, "steps" | "closes"> {
+  export interface ISteps extends Pick<AutoMovieMotionDance.ISteps, "steps"> {
+    readonly closes?: AutoMovieMotionDance.ISteps["closes"];
     readonly lift?: number;
     readonly air?: number;
     readonly person?: string;
@@ -20,8 +21,8 @@ export namespace danceWay {
   }
 
   /** The act `dances` from the begin of the staging where nothing else is stated. */
-  export function steps({ person = "a", id = "dances", from = STAGE_START, lift = 0.03, air = 0.25, ...dance }: ISteps): IAutoMovieStagingGroup {
-    return AutoMovieMotionDance.steps({ ...dance, lift, air, id, location: here(), from, body: person, by: "scene", stood: STAGE_START });
+  export function steps({ person = "a", id = "dances", from = STAGE_START, lift = 0.03, air = 0.25, closes = 0.4, ...dance }: ISteps): IAutoMovieStagingGroup {
+    return AutoMovieMotionDance.steps({ ...dance, lift, air, closes, id, location: here(), from, body: person, by: "scene", stood: STAGE_START });
   }
 
   /** Where a foot is when the body has gone to a place and stands there as at the begin. */
@@ -33,10 +34,14 @@ export namespace danceWay {
 
   export const roundOf = turnedPlace;
 
-  export type ISway = Omit<AutoMovieMotionDance.ISway, "id" | "location" | "from" | "until" | "body" | "stood">;
+  export type ISway = Omit<AutoMovieMotionDance.ISway, "id" | "location" | "from" | "until" | "body" | "stood" | "closes" | "trails">;
+
+  /** Eight beats of hips that go from side to side, and of hips that stay over the middle. */
+  export const EIGHT_ASIDE = { passes: 3, ends: "far" } as const;
+  export const EIGHT = { passes: 7 } as const;
 
   /** The person `a` dances on both feet: the act `dances`, which ends in the moment `stood`. */
   export function sways(sway: ISway): IAutoMovieStagingGroup {
-    return AutoMovieMotionDance.sway({ ...sway, id: "dances", location: here(), from: STAGE_START, body: "a" });
+    return AutoMovieMotionDance.sway({ ...sway, closes: 0.4, trails: 0.2, id: "dances", location: here(), from: STAGE_START, body: "a" });
   }
 }

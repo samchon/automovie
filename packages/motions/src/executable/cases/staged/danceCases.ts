@@ -108,7 +108,7 @@ function parties(): readonly IStagedCase[] {
   });
   const bars = (count: number) => inBars(seconds, count, aside(0.13));
   const [first, second, third] = bars(3);
-  const sway = { opens: OPENS, seconds, count: 8, aside: -0.048, sinks: 0.022 } as const;
+  const sway = { opens: OPENS, seconds, ...danceWay.EIGHT_ASIDE, aside: -0.048, sinks: 0.022 } as const;
   return [
     danced("step", bars(8), 0.4, closed()),
     handCase("dance-party-snap", {
@@ -138,7 +138,7 @@ function bobs(): readonly IStagedCase[] {
         seen.past("rightToePads", GROUND_TOP, AXES.up, `dances/up${n}`, { least: limbs.leg(0.022) }), seen.past("rightToePads", GROUND_TOP, AXES.up, `dances/beat${n + 1}`, { most: limbs.leg(0.016) }),
       ]),
       seen.moved("rightHeel", "dances/begin", "dances/stood", { most: limbs.leg(0.021) }), ...closed(),
-    ], () => [danceWay.sways({ opens: OPENS, seconds, count, free: ["rightToePads"] })]),
+    ], () => [danceWay.sways({ opens: OPENS, seconds, ...danceWay.EIGHT, free: ["rightToePads"] })]),
     seated(standingCase("dance-head-bob-seated", total, () => [nods(seconds, count, 12), taps("rightIndexProximal.flexion", -20), nodded])),
   ];
 }
@@ -153,7 +153,7 @@ function clubs(): readonly IStagedCase[] {
       ...SIDES.flatMap((side, index) => [1, 3].map((n) => seen.past(`${side}Palm`, `${otherOf(side)}Palm`, AXES.up, `dances/beat${n + index}`, { least: limbs.arm(0.173) }))),
     ],
   });
-  const [steps, sway] = [inBars(seconds, count, aside(0.085)), { opens: OPENS, seconds, count, aside: -0.059, sinks: 0.027 }] as const;
+  const [steps, sway] = [inBars(seconds, count, aside(0.085)), { opens: OPENS, seconds, ...danceWay.EIGHT_ASIDE, aside: -0.059, sinks: 0.027 }] as const;
   return [danced("stepTap", () => danceWay.steps({ steps, lift: 0.022 })), danced("weightShift", () => danceWay.sways(sway))];
 }
 
@@ -182,13 +182,13 @@ function hipHop(): readonly IStagedCase[] {
       nods(seconds, count, 5), grooves.run({ id: "hits", from: FIRST, seconds: 2 * seconds, count: count / 2 }, [hits(-8, 6, 0.07)]), ...closed(),
       // A stop lasts from its beat to the next one.
       seen.bent("chest", "dances/up1", -14, -2), seen.bent("chest", "dances/up2", 0, 12), seen.bent("chest", "dances/up3", -14, -2),
-    ], () => [danceWay.sways({ opens: OPENS, seconds, count, sinks: 0.032 })]),
+    ], () => [danceWay.sways({ opens: OPENS, seconds, ...danceWay.EIGHT, sinks: 0.032 })]),
   ];
 }
 
 /** A routine of eight beats on both feet, with strokes of the hands. */
-function popped(name: string, sway: Pick<danceWay.ISway, "aside" | "sinks">, strokes: handCase.IShown["strokes"], also: readonly IAutoMovieStagingStatement[], wears: playRows.IShown | null = FACES.grin): IStagedCase {
-  return handCase(`dance-pop-${name}`, { strokes, ...(wears === null ? {} : { wears }), stands: () => [danceWay.sways({ ...sway, opens: OPENS, seconds: POP, count: 8 })], also: [...also, ...closed()] });
+function popped(name: string, sway: Omit<danceWay.ISway, "opens" | "seconds">, strokes: handCase.IShown["strokes"], also: readonly IAutoMovieStagingStatement[], wears: playRows.IShown | null = FACES.grin): IStagedCase {
+  return handCase(`dance-pop-${name}`, { strokes, ...(wears === null ? {} : { wears }), stands: () => [danceWay.sways({ ...sway, opens: OPENS, seconds: POP })], also: [...also, ...closed()] });
 }
 const POP: number = 60 / 112;
 
@@ -196,7 +196,7 @@ const POP: number = 60 / 112;
 function robot(): IStagedCase {
   const [snap, up, down] = [0.09, { arm: [60, 90], fingers: FINGERS.flat }, { arm: [0, 10], fingers: FINGERS.flat }] as const;
   const turned = (sign: number): playRows.IShown => ({ "chest.twist": 18 * sign, "head.twist": 20 * sign });
-  return popped("robot", {}, strokesAt([1, 2, 3, 4, 5, 6, 7, 8].flatMap((n) => {
+  return popped("robot", danceWay.EIGHT, strokesAt([1, 2, 3, 4, 5, 6, 7, 8].flatMap((n) => {
     const hands: IStroke = n % 2 === 1 ? { hands: { left: up, right: down } } : { hands: { left: down, right: up } };
     return [[beatAt(POP, n) + snap, POP - 2 * snap, hands]] as const;
   })), [
@@ -211,7 +211,7 @@ function disco(): IStagedCase {
   const high: handAt.IPlace = { ...limbs.reach(0.655, 1.034, 0.207), fingers: { x: 0.6, y: 1, z: 0.2 }, palm: AXES.ahead };
   const low: handAt.IPlace = { ...limbs.reach(-0.241, -0.483, 0.517), fingers: { x: -0.8, y: -0.8, z: 0.4 }, palm: AXES.back };
   const waist: handCase.IHand = { at: { ...limbs.reach(0.345, -0.517, 0.103), fingers: { x: -0.6, y: -0.3, z: 1 }, palm: handAt.INWARD }, fingers: FINGERS.eased };
-  const sway = { aside: -0.059, sinks: 0.022 } as const;
+  const sway = { ...danceWay.EIGHT_ASIDE, aside: -0.059, sinks: 0.022 } as const;
   return popped("disco", sway, strokesAt([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [beatAt(POP, n), 0.4 * POP, { hands: { right: { at: n % 2 === 1 ? high : low, fingers: FINGERS.one }, left: waist } }])), [
     ...["beat1", "beat3"].map((when) => seen.past("rightIndexTip", "rightShoulderTop", AXES.up, `dances/${when}`, { least: limbs.arm(0.345) })), seen.past("rightIndexTip", "abdomen", AXES.left, "dances/beat2", { least: 0 }),
   ]);
@@ -224,7 +224,7 @@ function chorus(): IStagedCase {
     hands: onSides({ at: { ...limbs.reach(0.259, 0.345, 0.466), fingers: AXES.up, palm: handAt.INWARD }, fingers: heart }), meets: SIDES.map((side) => [`${side}ThumbPad`, facing(onPart("a", `${side}IndexPad`)), tilted(60)]),
   };
   const sign: IStroke = { hands: { right: { at: { from: "head", ...limbs.reach(0.293, 0.034, 0.207), fingers: AXES.up, palm: AXES.ahead }, fingers: FINGERS.victory }, left: { at: LOW, fingers: FINGERS.eased } } };
-  const sway = { aside: -0.059, sinks: 0.027 } as const;
+  const sway = { ...danceWay.EIGHT_ASIDE, aside: -0.059, sinks: 0.027 } as const;
   return popped("popChorus", sway, strokesAt([0, 4].flatMap((bar) => [[beatAt(POP, bar + 1.5), 0.75 * POP, hearts], [beatAt(POP, bar + 3.5), 0.75 * POP, sign]] as const)), [
     nods(POP, 8, 4),
     ...SIDES.flatMap((side) => [

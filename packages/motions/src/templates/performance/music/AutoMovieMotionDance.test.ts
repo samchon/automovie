@@ -24,43 +24,39 @@ function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]
   return current;
 }
 
-/** Seconds for which the foot waits on the floor before its second step, a second after the first one. */
-const waits = (air: number, stepAir?: number): number => {
+test("a step hands its authored times on and leaves their sum to the reader of the staging", (): void => {
   const { statements } = AutoMovieMotionDance.steps({
-    id: "dances", from: STAGE_START, body: "a", by: "leg", lift: 0.03, air,
-    steps: [{ name: "one", at: 1, side: "left", foot: { x: 0.2 } }, { name: "two", at: 2, side: "right", foot: { x: 0.2 }, ...(stepAir === undefined ? {} : { air: stepAir }) }],
+    id: "dances", from: STAGE_START, body: "a", by: "leg", lift: 0.03, air: 0.2, closes: 0.4,
+    steps: [{ name: "one", at: 1, side: "left", foot: { x: 0.2 } }, { name: "two", at: 2, side: "right", foot: { x: 0.2 }, air: 0.4 }],
   });
-  const off = statements.find(({ id }) => id === "off two");
-  assert.ok(off?.type === "instant" && off.bounds !== undefined);
-  const [{ prefers } = {}] = off.bounds;
-  assert.ok(typeof prefers === "number");
-  return prefers;
-};
-
-test("a foot is in the air for the stated seconds, for the whole dance or for one step", (): void => {
-  const near = (value: number, wanted: number): void => assert.ok(Math.abs(value - wanted) <= 1e-9, `${value} is not ${wanted}`);
-  near(waits(0.25), 0.75);
-  near(waits(0.2), 0.8);
-  near(waits(0.2, 0.4), 0.6);
+  const wanted = (id: string): unknown => {
+    const moment = statements.find((statement) => statement.id === id);
+    assert.ok(moment?.type === "instant" && moment.bounds !== undefined);
+    return moment.bounds[0]!.prefers;
+  };
+  assert.deepEqual(wanted("off one"), { type: "sum", terms: [{ value: 1 }, { value: 0.2, factor: -1 }, { value: 0, factor: -1 }] });
+  assert.deepEqual(wanted("off two"), { type: "sum", terms: [{ value: 2 }, { value: 0.4, factor: -1 }, { value: 1, factor: -1 }] });
+  assert.deepEqual(wanted("two"), { type: "sum", terms: [{ value: 0.4, factor: 0.5 }] });
 });
 
-test("sway lowers periodic beats to a cycle while keeping every beat and up moment", (): void => {
-  const lateral = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, count: 8, aside: 0.05, sinks: 0.02 });
+test("sway hands its passes to a cycle and names every beat and rise", (): void => {
+  const lateral = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, passes: 3, ends: "far", closes: 0.4, aside: 0.05, sinks: 0.02 });
   const lateralCycle = findStatement(lateral, "way", "sways", "way", "pass");
   assert.ok(lateralCycle.type === "cycle");
-  assert.deepEqual(lateralCycle.period, { least: 1, most: 1 });
+  const bothBeats = { type: "sum", terms: [{ value: 0.5, factor: 2 }] };
+  assert.deepEqual(lateralCycle.period, { least: bothBeats, most: bothBeats });
   assert.deepEqual(lateralCycle.until, { type: "passes", count: 3 });
   for (const name of ["still", "beat1", "up1", "beat8", "up8", "stood", "end"] as const) {
     assert.ok(lateral.statements.some((statement) => statement.type === "instant" && statement.id === name), `missing ${name}`);
   }
 
-  const vertical = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, count: 8, sinks: 0.03 });
+  const vertical = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, passes: 7, closes: 0.4, sinks: 0.03 });
   const verticalCycle = findStatement(vertical, "way", "sways", "way", "pass");
   assert.ok(verticalCycle.type === "cycle");
   assert.deepEqual(verticalCycle.period, { least: 0.5, most: 0.5 });
   assert.deepEqual(verticalCycle.until, { type: "passes", count: 7 });
 
-  const still = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, count: 8 });
+  const still = AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, passes: 7, closes: 0.4 });
   const stillWay = findStatement(still, "way");
   assert.ok(stillWay.type === "group");
   assert.deepEqual(stillWay.statements.map(({ id }) => id), ["stands"]);
@@ -70,7 +66,7 @@ test("lowered sway cycle compiles and plays with zero missed statements", (): vo
   const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
   const played = playActs({
     bodies: [body], declarations: [declaration],
-    statements: [AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, count: 4, aside: 0.04, sinks: 0.02 })],
+    statements: [AutoMovieMotionDance.sway({ id: "dances", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.5, passes: 1, ends: "far", closes: 0.4, aside: 0.04, trails: 0.2, sinks: 0.02 })],
   });
   const missed = played.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
   assert.deepEqual(missed, []);
@@ -90,11 +86,11 @@ test("steps plays through the SDK covering by: scene, rises, hips, ball, closes:
       id: "dances", from: STAGE_START, body: "a", by: "scene", lift: 0.06, air: 0.3, closes: null,
       steps: [
         { name: "one", at: 0.8, side: "left", foot: { x: 0.25, z: 0.1 }, hips: { x: 0.12, z: 0.05 }, rises: -0.04, ball: true },
-        { name: "two", at: 1.5, side: "right", foot: { x: 0.25, z: 0.25 }, rises: 0.02 },
+        { name: "two", at: 1.5, side: "right", foot: { x: 0.25, z: 0.25 }, rises: 0.02, air: 0.4 },
       ],
     })],
   });
-  for (const [name, second] of [["off one", 0.5], ["mid one", 0.65], ["one", 0.8], ["off two", 1.2], ["mid two", 1.35], ["two", 1.5], ["end", 1.5]] as const) {
+  for (const [name, second] of [["off one", 0.5], ["mid one", 0.65], ["one", 0.8], ["off two", 1.1], ["mid two", 1.3], ["two", 1.5], ["end", 1.5]] as const) {
     assertNear(played.second(`dances/${name}`), second, name);
   }
   assert.ok(played.frame("a", "leftSole", 0.65).position.y > 0.03, "swing foot clears lift at mid one");
@@ -111,7 +107,7 @@ test("sway observes aside, sinks, free, opens, and join continuity across entry,
   const played = playActs({
     bodies: [body], declarations: [declaration],
     statements: [AutoMovieMotionDance.sway({
-      id: "sways", from: STAGE_START, body: "a", opens: 0.8, seconds: 0.5, count: 4, aside: 0.05, sinks: 0.04, free: ["leftToePads"],
+      id: "sways", from: STAGE_START, body: "a", opens: 0.8, seconds: 0.5, passes: 1, ends: "far", closes: 0.4, aside: 0.05, trails: 0.2, sinks: 0.04, free: ["leftToePads"],
     })],
   });
   assertNear(played.second("sways/still"), 0.4, "opens/2 sets still");
