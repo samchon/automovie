@@ -1,6 +1,10 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
+import { AutoMovieGeometryBinary64Operations, AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieBinary64Dyadic, IAutoMovieStagingResult } from "@automovie/interface";
 
 import { measureProperty } from "../findings/measureProperty";
+
+// Five factors within this symmetric exponent range keep every product normal.
+const DIRECT_LIMIT: number = AutoMovieGeometryMath.pow(2, Math.floor(1022 / 5));
 
 /**
  * Compute flexural rigidity per unit width from areal density, gravity, and
@@ -26,6 +30,27 @@ export function clothFlexuralRigidity(
       ["gravity", gravity, "m/s²", "positive"],
       ["bendingLength", bendingLength, "m", "nonnegative"],
     ],
-    () => bendingLength === 0 ? 0 : density * gravity * bendingLength * bendingLength * bendingLength,
+    () => {
+      if (bendingLength === 0) return 0;
+      if (
+        Math.min(density, gravity, bendingLength) >= 1 / DIRECT_LIMIT &&
+        Math.max(density, gravity, bendingLength) <= DIRECT_LIMIT
+      )
+        return density * gravity * bendingLength * bendingLength * bendingLength;
+
+      // A weight that would round to zero can still give a normal rigidity.
+      // Combine the binary exponents before rounding the five-factor product.
+      const d: IAutoMovieBinary64Dyadic = AutoMovieGeometryMath.decomposeFiniteBinary64(density);
+      const g: IAutoMovieBinary64Dyadic = AutoMovieGeometryMath.decomposeFiniteBinary64(gravity);
+      const c: IAutoMovieBinary64Dyadic = AutoMovieGeometryMath.decomposeFiniteBinary64(bendingLength);
+      return AutoMovieGeometryBinary64Operations.roundDyadicQuotient(
+        {
+          significand: d.significand * g.significand * c.significand * c.significand * c.significand,
+          exponent: d.exponent + g.exponent + 3 * c.exponent,
+        },
+        { significand: 1n, exponent: 0 },
+      );
+    },
+    bendingLength === 0 ? "nonnegative" : "positive",
   );
 }

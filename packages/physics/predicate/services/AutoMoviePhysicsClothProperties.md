@@ -2,31 +2,31 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-`src/internal/cloth-properties/clothFlexuralRigidity.ts:15-22` reads an areal density, a gravity and a bending length.
+`src/internal/cloth-properties/clothFlexuralRigidity.ts` reads the caller's areal density, gravity and bending length.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-Peirce's cantilever law, Journal of the Textile Institute 21, 1930 (`clothFlexuralRigidity.ts:11-13`).
+Peirce's cantilever law (Journal of the Textile Institute 21, 1930, T377) multiplies areal weight by the cube of the bending length. Rigidity scales as mass times length squared over time squared. Dividing the binary64 normal exponent span of 1022 in each direction among the five factors bounds the direct calculation in any units.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
-A pure function of three numbers.
+The three measurements determine the result. Extreme exponents use the public Geometry operations to multiply exact binary significands and round the product once, with ties to even.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`clothFlexuralRigidity.ts` requires positive areal density and gravity, then admits a nonnegative bending length. A zero length gives zero rigidity. Each invalid measurement gives a `range` error and leaves the rigidity unknown.
+`clothFlexuralRigidity.ts` takes the direct product within the normal bounds. Only zero length gives zero rigidity. Each invalid measurement gives a `range` error. A positive product rounded to zero or infinity also gives a `range` error and leaves the rigidity unknown.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`AutoMoviePhysicsClothProperties.test.ts` varies density, gravity and bending length, verifies that rigidity scales as mass times length squared over time squared, and checks three ordered errors separately from the limp limit.
+`AutoMoviePhysicsClothProperties.test.ts` varies density, gravity and bending length, checks rescaling and three ordered errors, and distinguishes a limp sheet from underflow. “preserves rigidity” checks both the direct service and sheet preparation when the weight overflows, vanishes or rounds to a subnormal value.
 
 - satisfied: true
 
@@ -34,31 +34,31 @@ A pure function of three numbers.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-`src/internal/cloth-properties/clothBendingLength.ts:18-25` reads an areal density, a gravity and a rigidity.
+`src/internal/cloth-properties/clothBendingLength.ts` reads the caller's areal density, gravity and rigidity.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The inverse of Peirce's law, cited at `clothBendingLength.ts:14-16`.
+In Peirce's cantilever law (Journal of the Textile Institute 21, 1930, T377), rigidity divided by areal weight has units of volume. Its cube root scales as length. Dividing the binary64 normal exponent span of 1022 in each direction among the three measurements bounds the direct calculation in any units.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
-A pure function, using the package's deterministic `pow`.
+Geometry's deterministic `pow` takes the cube root. Extreme exponents use a scaled dyadic quotient and restore the removed power of two. At the largest binary64 exponent, 1023, the exact cubed midpoints at half a spacing (2^970) on either side of the largest finite length decide whether it rounds there or overflows.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`clothBendingLength.ts` evaluates the inverse law only with positive density and gravity and nonnegative rigidity. It distinguishes zero rigidity, which gives zero length, from invalid measurements, which give null length and `range` findings.
+`clothBendingLength.ts` uses one direct quotient for ordinary inputs. Only zero rigidity gives zero length. Each invalid measurement gives a `range` error. An unrepresentable length also gives a `range` error and leaves the length unknown.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`AutoMoviePhysicsClothProperties.test.ts` recovers the cantilever length at two gravitational accelerations and after a unit change. It checks that invalid density, gravity and rigidity each produce their own finding.
+`AutoMoviePhysicsClothProperties.test.ts` recovers the cantilever length at two gravitational accelerations and after a unit change. It checks independent measurement errors, a subnormal length and two adjacent rigidities on opposite sides of the length overflow boundary.
 
 - satisfied: true
 

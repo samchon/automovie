@@ -1,11 +1,80 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsClothProperties } from "../index";
 import { acceptedProperty as accepted } from "../internal/test/acceptedProperty";
 
+function binary(exponent: number): number {
+  return AutoMovieGeometryMath.pow(2, exponent);
+}
+
 describe("General cloth flexural rigidity and thickness properties", (): void => {
+  test("preserves rigidity when the weight overflows or loses significant bits", (): void => {
+    for (const [density, gravity, bendingLength, expected] of [
+      [binary(600), binary(600), binary(-400), 1],
+      [binary(-600), binary(-600), binary(400), 1],
+      [binary(-537), 1.5 * binary(-537), binary(30), 1.5 * binary(-984)],
+      [0.75, 1, binary(-358), Number.MIN_VALUE],
+      [1.5, 1, binary(-358), 2 * Number.MIN_VALUE],
+      [1, 1, binary(341), binary(1023)],
+    ] as const) {
+      const measurements = { density, gravity, bendingLength };
+      const rigidity: number = accepted(AutoMoviePhysicsClothProperties.flexuralRigidity(measurements));
+      assert.ok(nclose(rigidity / expected, 1, 1e-12));
+      const sheet = AutoMoviePhysicsClothProperties.prepare({ ...measurements, thickness: 1 });
+      assert.equal(sheet.success, true);
+      assert.equal(sheet.warnings, undefined);
+      assert.equal(sheet.value.bending, rigidity);
+    }
+  });
+
+  test("recovers length when weight or the cube loses range or significant bits", (): void => {
+    for (const [density, gravity, bending, expected] of [
+      [binary(600), binary(600), 1, binary(-400)],
+      [binary(-600), binary(-600), 1, binary(400)],
+      [binary(300), binary(300), binary(-900), binary(-500)],
+      [binary(-300), binary(-300), binary(900), binary(500)],
+      [binary(-537), 1.5 * binary(-537), 1.5 * binary(-984), binary(30)],
+      [1, 8, 27 * Number.MIN_VALUE, 1.5 * binary(-358)],
+      [binary(1023), binary(1023), Number.MIN_VALUE, binary(-1040)],
+      [Number.MIN_VALUE, Number.MIN_VALUE, binary(921), binary(1023)],
+      [Number.MIN_VALUE, Number.MIN_VALUE, binary(924) * (1 - Number.EPSILON), Number.MAX_VALUE],
+    ] as const) {
+      const length: number = accepted(AutoMoviePhysicsClothProperties.bendingLength({
+        density, gravity, bending,
+      }));
+      assert.ok(nclose(length / expected, 1, 1e-12));
+    }
+  });
+
+  test("distinguishes numerical range loss from a limp sheet", (): void => {
+    const law = AutoMoviePhysicsClothProperties;
+    const tiny = { density: 0.5, gravity: 1, bendingLength: binary(-358) };
+    const huge = { density: 2, gravity: 1, bendingLength: binary(341) };
+    const light = { density: Number.MIN_VALUE, gravity: Number.MIN_VALUE };
+    for (const result of [
+      law.flexuralRigidity(tiny),
+      law.flexuralRigidity(huge),
+      law.bendingLength({ ...light, bending: binary(924) }),
+      law.bendingLength({ ...light, bending: AutoMovieGeometryMath.adjacentFloat64(binary(924), false) }),
+    ]) {
+      assert.equal(result.success, false);
+      assert.equal(result.value, null);
+      assert.deepEqual(result.errors.map(({ kind, value }) => [kind, value]), [["range", null]]);
+    }
+    const sheet = law.prepare({ ...tiny, thickness: 1 });
+    assert.equal(sheet.success, false);
+    assert.equal(sheet.value.bending, 0);
+    assert.deepEqual(sheet.errors.map(({ kind }) => kind), ["range"]);
+    const direct = law.prepare({ ...tiny, thickness: 1, bending: 1 });
+    assert.equal(direct.success, true);
+    assert.equal(direct.value.bending, 1);
+    assert.equal(accepted(law.bendingLength({ ...light, bending: 0 })), 0);
+    assert.equal(accepted(law.flexuralRigidity({ ...huge, bendingLength: 0 })), 0);
+  });
+
   test("distinguishes zero bending from invalid measurements in both directions", (): void => {
     const law = AutoMoviePhysicsClothProperties;
     const weight = { density: 0.3, gravity: 1.62 };
@@ -63,7 +132,7 @@ describe("General cloth flexural rigidity and thickness properties", (): void =>
     assert.equal(byBulk.warnings, undefined);
     assert.equal(byBulk.value.id, "canvas");
     assert.ok(nclose(byBulk.value.thickness, 0.0005, 1e-12));
-    assert.ok(nclose(byBulk.value.bending, 0.4 * 9.80665 * 0.03 ** 3, 1e-12));
+    assert.ok(nclose(byBulk.value.bending, 0.00010591182, 1e-12));
     assert.deepEqual(
       [byBulk.value.warp, byBulk.value.weft, byBulk.value.shear, byBulk.value.damping],
       [12000, 10000, 2500, 0.02],
