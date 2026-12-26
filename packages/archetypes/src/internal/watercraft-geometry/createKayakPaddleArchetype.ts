@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -13,16 +14,19 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { turnedBar } from "../profile-loft/turnedBar";
+import type { IPaddleBladeBuild } from "./IPaddleBladeBuild";
 import { KAYAK_PADDLE_BANDS } from "./KAYAK_PADDLE_BANDS";
 import { KAYAK_PADDLE_BUILD } from "./KAYAK_PADDLE_BUILD";
 import { KAYAK_PADDLE_COLORS } from "./KAYAK_PADDLE_COLORS";
 import { KAYAK_PADDLE_REFERENCE } from "./KAYAK_PADDLE_REFERENCE";
 import { KAYAK_PADDLE_UNITS } from "./KAYAK_PADDLE_UNITS";
 import { declarePaddleBlade } from "./declarePaddleBlade";
+import { drawPaddleBlade } from "./drawPaddleBlade";
 
 /** A straight kayak paddle whose two halves turn against each other at a ferrule. */
 export function createKayakPaddleArchetype(
-  params: AutoMovieArchetypeKayakPaddle.IParams,
+  { detail, ...params }: AutoMovieArchetypeKayakPaddle.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
@@ -66,14 +70,27 @@ export function createKayakPaddleArchetype(
     ["left", 1],
     ["right", -1],
   ] as const;
-  return {
+  const blades = sides.map(([side, sign]): IPaddleBladeBuild<Dimension> => ({
+    id: `${side}-blade`,
+    outline: blade,
+    shoulder: scaled(sign, shoulder),
+    direction: sign,
+    length: own("bladeLength"),
+    width: own("bladeWidth"),
+    thickness: own("bladeThickness"),
+    shaft: diameter,
+    ridge: own("bladeRidge"),
+    color: colors.blade,
+    roughness: ROUGHNESS,
+  }));
+  const model: IAutoMovieModelDeclaration<Affordance, Dimension> = {
     type: "model",
     location: params.location,
     id: params.id ?? "kayakPaddle",
     name: "kayak paddle",
     draw,
     parts: [
-      ...sides.flatMap(([side, sign]): Part[] => [
+      ...sides.flatMap(([side, sign], index): Part[] => [
         {
           // From the middle out to the blade.
           id: `${side}-shaft`,
@@ -84,19 +101,9 @@ export function createKayakPaddleArchetype(
             to: at(scaled(sign, shoulder)),
           },
           color: colors.shaft,
+          roughness: ROUGHNESS,
         },
-        ...declarePaddleBlade<Dimension>({
-          id: `${side}-blade`,
-          outline: blade,
-          shoulder: scaled(sign, shoulder),
-          direction: sign,
-          length: own("bladeLength"),
-          width: own("bladeWidth"),
-          thickness: own("bladeThickness"),
-          shaft: diameter,
-          ridge: own("bladeRidge"),
-          color: colors.blade,
-        }),
+        ...declarePaddleBlade(blades[index]!),
       ]),
       {
         // The sleeve on the left half that the right half turns in.
@@ -108,6 +115,7 @@ export function createKayakPaddleArchetype(
           to: at(scaled(0.5, own("ferruleLength"))),
         },
         color: colors.ferrule,
+        roughness: ROUGHNESS,
       },
     ],
     fits: [
@@ -185,8 +193,20 @@ export function createKayakPaddleArchetype(
     )),
     physics: { mass: own("mass"), material: "composite", acoustic: "plastic" },
   };
+  if (detail !== "high") return model;
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail,
+    drawings: [
+      ...blades.flatMap((one) => drawPaddleBlade(one)),
+      { part: "ferrule", form: turnedBar(own("ferruleLength"), scaled(ferrule / 2, diameter)) },
+    ],
+  });
 }
-type Affordance = AutoMovieArchetypeKayakPaddle.Affordance;
+
+/** A dull moulded finish. A design choice. */
+const ROUGHNESS: number = 0.5;
+
+type Affordance =AutoMovieArchetypeKayakPaddle.Affordance;
 type Dimension = AutoMovieArchetypeKayakPaddle.Dimension;
 type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;

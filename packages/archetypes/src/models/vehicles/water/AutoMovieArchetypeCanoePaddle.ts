@@ -12,6 +12,7 @@ import { CANOE_PADDLE_REFERENCE } from "../../../internal/watercraft-geometry/CA
 import { CANOE_PADDLE_UNITS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_UNITS";
 import { CANOE_PADDLE_COLORS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_COLORS";
 import { createCanoePaddleArchetype } from "../../../internal/watercraft-geometry/createCanoePaddleArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a canoe's paddle with one blade and a T grip. */
 export namespace AutoMovieArchetypeCanoePaddle {
@@ -82,7 +83,7 @@ export namespace AutoMovieArchetypeCanoePaddle {
     CANOE_PADDLE_COLORS;
 
   /** Source location, optional scene ID and any of the sizes. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 

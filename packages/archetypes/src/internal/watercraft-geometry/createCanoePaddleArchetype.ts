@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -10,16 +11,19 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { turnedBar } from "../profile-loft/turnedBar";
 import { CANOE_PADDLE_BANDS } from "./CANOE_PADDLE_BANDS";
 import { CANOE_PADDLE_BUILD } from "./CANOE_PADDLE_BUILD";
 import { CANOE_PADDLE_COLORS } from "./CANOE_PADDLE_COLORS";
 import { CANOE_PADDLE_REFERENCE } from "./CANOE_PADDLE_REFERENCE";
 import { CANOE_PADDLE_UNITS } from "./CANOE_PADDLE_UNITS";
+import type { IPaddleBladeBuild } from "./IPaddleBladeBuild";
 import { declarePaddleBlade } from "./declarePaddleBlade";
+import { drawPaddleBlade } from "./drawPaddleBlade";
 
 /** A single-blade wooden canoe paddle with a transverse T-grip. */
 export function createCanoePaddleArchetype(
-  params: AutoMovieArchetypeCanoePaddle.IParams,
+  { detail, ...params }: AutoMovieArchetypeCanoePaddle.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
@@ -61,7 +65,20 @@ export function createCanoePaddleArchetype(
   // The shaft's two ends, read in the model's axes.
   const throat = { part: "shaft", align: { y: "min" }, axes: "model" } as const;
   const crown = { part: "shaft", align: { y: "max" }, axes: "model" } as const;
-  return {
+  const wet: IPaddleBladeBuild<Dimension> = {
+    id: "blade",
+    outline: blade,
+    shoulder,
+    direction: -1,
+    length: own("bladeLength"),
+    width: own("bladeWidth"),
+    thickness: own("bladeThickness"),
+    shaft: own("shaftDiameter"),
+    ridge: own("bladeRidge"),
+    color: colors.blade,
+    roughness: ROUGHNESS,
+  };
+  const model: IAutoMovieModelDeclaration<Affordance, Dimension> = {
     type: "model",
     location: params.location,
     id: params.id ?? "canoePaddle",
@@ -77,6 +94,7 @@ export function createCanoePaddleArchetype(
           to: { part: null, offset: { x: top } },
         },
         color: colors.shaft,
+        roughness: ROUGHNESS,
       },
       {
         id: "top-grip",
@@ -88,19 +106,9 @@ export function createCanoePaddleArchetype(
           to: { ...crown, offset: { z: scaled(0.5, own("topGripLength")) } },
         },
         color: colors.grip,
+        roughness: ROUGHNESS,
       },
-      ...declarePaddleBlade<Dimension>({
-        id: "blade",
-        outline: blade,
-        shoulder,
-        direction: -1,
-        length: own("bladeLength"),
-        width: own("bladeWidth"),
-        thickness: own("bladeThickness"),
-        shaft: own("shaftDiameter"),
-        ridge: own("bladeRidge"),
-        color: colors.blade,
-      }),
+      ...declarePaddleBlade(wet),
     ],
     sites: touching([
       {
@@ -149,7 +157,19 @@ export function createCanoePaddleArchetype(
     ]),
     physics: { mass: own("mass"), material: "wood" },
   };
+  if (detail !== "high") return model;
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail,
+    drawings: [
+      ...drawPaddleBlade(wet),
+      { part: "top-grip", form: turnedBar(own("topGripLength"), topRadius) },
+    ],
+  });
 }
+
+/** Oiled wood. A design choice. */
+const ROUGHNESS: number = 0.6;
+
 type Affordance = AutoMovieArchetypeCanoePaddle.Affordance;
 type Dimension = AutoMovieArchetypeCanoePaddle.Dimension;
 

@@ -13,6 +13,7 @@ import { KAYAK_PADDLE_REFERENCE } from "../../../internal/watercraft-geometry/KA
 import { KAYAK_PADDLE_UNITS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_UNITS";
 import { KAYAK_PADDLE_COLORS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_COLORS";
 import { createKayakPaddleArchetype } from "../../../internal/watercraft-geometry/createKayakPaddleArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a kayak's paddle with a blade at either end. */
 export namespace AutoMovieArchetypeKayakPaddle {
@@ -104,7 +105,7 @@ export namespace AutoMovieArchetypeKayakPaddle {
     KAYAK_PADDLE_COLORS;
 
   /** Source location, optional scene ID and any of the sizes. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 

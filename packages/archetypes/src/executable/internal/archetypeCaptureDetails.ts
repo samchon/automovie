@@ -23,6 +23,8 @@ import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMo
 import { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
 import { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
 import { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
+import { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
+import { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
 import { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
 import type { IArchetypeCase } from "../cases/IArchetypeCase";
 import { BICYCLE_INPUTS } from "../cases/internal/BICYCLE_INPUTS";
@@ -46,8 +48,8 @@ const PROFILED: ReadonlySet<string> = new Set([
   "AutoMovieArchetypeBow", "AutoMovieArchetypeCar", "AutoMovieArchetypeCello",
   "AutoMovieArchetypeDoor", "AutoMovieArchetypeFireRing", "AutoMovieArchetypeFish",
   "AutoMovieArchetypeFlower", "AutoMovieArchetypeGrass", "AutoMovieArchetypeGuitar",
-  "AutoMovieArchetypeInsect", "AutoMovieArchetypeRock", "AutoMovieArchetypeShrub",
-  "AutoMovieArchetypeSnake", "AutoMovieArchetypeSword", "AutoMovieArchetypeTent",
+  "AutoMovieArchetypeInsect", "AutoMovieArchetypeKayakPaddle",
+  "AutoMovieArchetypeRock", "AutoMovieArchetypeShrub", "AutoMovieArchetypeSnake", "AutoMovieArchetypeSword", "AutoMovieArchetypeTent",
   "AutoMovieArchetypeTree", "AutoMovieArchetypeViolin",
 ]);
 
@@ -128,6 +130,13 @@ export function archetypeCaptureDetails(
     },
     AutoMovieArchetypeHammer: {
       create: (options) => AutoMovieArchetypeHammer.create({ ...TOOL_INPUTS.hammer, ...options }, 3),
+    },
+    AutoMovieArchetypeCanoePaddle: {
+      create: (options) => AutoMovieArchetypeCanoePaddle.create({ gripSetback: 0.24, ...options }, 1),
+    },
+    "AutoMovieArchetypeKayakPaddle-feathered": {
+      create: (options) => AutoMovieArchetypeKayakPaddle.create({ length: 2.4, gripSpacing: 0.54, ...options }, 1),
+      state: { feather: [AutoMovieArchetypeKayakPaddle.REFERENCE.featherTurn!] },
     },
     "AutoMovieArchetypeWall-low": {
       create: (options) => AutoMovieArchetypeWall.create({ ...AutoMovieArchetypeWall.REFERENCE.low, kind: "low", ...options }, 11),
