@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshTopologyOperations } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMesh,
@@ -6,7 +7,8 @@ import type {
 
 
 // The indexed construction has already joined its material seams. A row
-// without an alias remains its own point even after rounding or posing.
+// without an alias remains its own point even after rounding or posing. All
+// such rows of a part are one run of points.
 export function humanSkinPhysicalRows(
   prepared: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "eyeMeshes" | "mouthMeshes" | "revision">,
   emit: (mesh: IAutoMovieMesh, rows: IAutoMovieMeshPhysicalVertices) => void,
@@ -25,13 +27,15 @@ export function humanSkinPhysicalRows(
   for (const [index, { mesh, name }] of parts.entries()) {
     const count: number = mesh.positions.length / 3;
     const existing: IAutoMovieMeshPhysicalVertices | undefined = tables[index];
+    const sources: IAutoMovieMeshPhysicalVertices["sources"] = existing?.sources ?? [];
+    const first: number = AutoMovieGeometryMeshTopologyOperations.preparePhysicalSources(sources).count;
     if (existing) {
       if (existing.vertices.length !== count)
         throw new Error(`Missing physical rows for ${name}.`);
       let complete: boolean = true;
       for (const row of existing.vertices)
         if (row === null) complete = false;
-        else if (!existing.sources[row])
+        else if (row >= first)
           throw new Error(`Missing physical source for ${name}.`);
       if (complete) {
         emit(mesh, existing);
@@ -43,12 +47,10 @@ export function humanSkinPhysicalRows(
     for (let suffix: number = 1; occupied.has(domain); ++suffix)
       domain = prefix + "." + suffix;
     occupied.add(domain);
-    const sources: IAutoMovieMeshPhysicalVertices["sources"] = existing?.sources.slice() ??
-      [];
     const vertices: number[] = new Array<number>(count);
+    let own: number = 0;
     for (let v: number = 0; v < count; ++v)
-      vertices[v] =
-        existing?.vertices[v] ?? sources.push({ domain, id: v }) - 1;
-    emit(mesh, { sources, vertices });
+      vertices[v] = existing?.vertices[v] ?? first + own++;
+    emit(mesh, { sources: [...sources, { domain, id: 0, count: own }], vertices });
   }
 }

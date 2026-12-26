@@ -1,8 +1,5 @@
-import type {
-  IAutoMovieMesh,
-  IAutoMovieMeshPhysicalSource,
-  IAutoMovieModelProducts,
-} from "@automovie/interface";
+import { AutoMovieGeometryMeshTopologyOperations as Topology } from "@automovie/geometry";
+import type { IAutoMovieMesh, IAutoMovieModelProducts } from "@automovie/interface";
 
 
 export function registeredSkinMesh(
@@ -25,21 +22,22 @@ export function registeredSkinMesh(
   const aliases: IAutoMovieMesh["physicalVertices"] = mesh.physicalVertices;
   let physicalVertices: number[] = rows;
   if (aliases) {
+    const sources: Topology.IPhysicalSources = Topology.preparePhysicalSources(aliases.sources);
     const domains: Map<string, Map<number, number>> = new Map();
     physicalVertices = rows.map((raw: number, v: number): number => {
       const reference: number | null = aliases.vertices[v]!;
       if (reference === null) return raw;
-      const source: IAutoMovieMeshPhysicalSource | undefined = aliases.sources[reference];
-      if (!source)
+      if (reference >= sources.count)
         throw new Error(`Missing physical source for ${part} row ${raw}.`);
-      let first: Map<number, number> | undefined = domains.get(source.domain);
+      const { domain, id }: Topology.IPhysicalSources.IPoint = sources.at(reference);
+      let first: Map<number, number> | undefined = domains.get(domain);
       if (!first) {
         first = new Map();
-        domains.set(source.domain, first);
+        domains.set(domain, first);
       }
-      const previous: number | undefined = first.get(source.id);
+      const previous: number | undefined = first.get(id);
       if (previous !== undefined) return previous;
-      first.set(source.id, raw);
+      first.set(id, raw);
       return raw;
     });
   }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMeshTopologyOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -69,12 +69,13 @@ export function suppliedWearer(
         source.id < 0
       )
         invalid("physicalVertices", "a named source with a nonnegative integer id", i);
+    const points: number = AutoMovieGeometryMeshTopologyOperations.preparePhysicalSources(physicalVertices.sources).count;
     for (const [i, ref] of physicalVertices.vertices.entries())
       if (
         ref !== null &&
         (!Number.isInteger(ref) ||
         ref < 0 ||
-        ref >= physicalVertices.sources.length)
+        ref >= points)
       )
         invalid("physicalVertices", "an in-range seam reference", i);
   }

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryMeshTopologyOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
@@ -120,11 +123,12 @@ export function prepareHumanSelfContact(
     sources: [],
     vertices: [],
   };
+  let offset: number = 0;
   humanSkinPhysicalRows(prepared, (_mesh, rows): void => {
-    const offset: number = physicalVertices.sources.length;
     for (const source of rows.sources) physicalVertices.sources.push(source);
     for (const row of rows.vertices)
       physicalVertices.vertices.push(offset + row!);
+    offset += AutoMovieGeometryMeshTopologyOperations.preparePhysicalSources(rows.sources).count;
   });
   const { regions, vertexRegions } = readHumanSelfContactRegions({
     skin: body.skin,

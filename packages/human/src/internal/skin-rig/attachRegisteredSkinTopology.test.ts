@@ -28,6 +28,9 @@ test("publishing skin topology leaves the shared binding and archive unchanged",
   const drawn: ReturnType<typeof attachRegisteredSkinTopology> = attachRegisteredSkinTopology(shared);
   const rows: typeof alias = drawn.bodyMesh.physicalVertices!;
   assert.notEqual(rows.sources[0]!.domain, domain);
+  // Every row is a point of its own, and one entry names them all.
+  assert.deepEqual(rows.sources, [{ domain: rows.sources[0]!.domain, id: 0, count: rows.vertices.length }]);
+  assert.deepEqual(rows.vertices, rows.vertices.map((_, v) => v));
   const eye: typeof alias = drawn.eyeMeshes[0]!.mesh.physicalVertices!;
   assert.deepEqual(eye.vertices, [0, 1, 0]);
   assert.deepEqual(eye.sources[0], alias.sources[0]);

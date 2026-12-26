@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMeshTopologyOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentWearer,
   IAutoMovieResolvedPhysicalVertices,
@@ -25,13 +25,14 @@ export function garmentWearerRows(
   for (const { domain, id } of sources)
     if (!domain.trim() || !Number.isSafeInteger(id) || id < 0)
       throw new RangeError("Invalid wearer seam source.");
+  const { count } = AutoMovieGeometryMeshTopologyOperations.preparePhysicalSources(sources);
   const references: number[] = [];
   const points: number[] = [];
   const rows: number[] = [];
   for (let i: number = 0; i < vertices.length; ++i) {
     const ref: number | null = vertices[i]!;
     if (ref === null) continue;
-    if (!Number.isInteger(ref) || ref < 0 || ref >= sources.length)
+    if (!Number.isInteger(ref) || ref < 0 || ref >= count)
       throw new RangeError("Invalid wearer seam reference.");
     references.push(ref);
     rows.push(i);
