@@ -13,7 +13,8 @@ export interface IAutoMovieModelPublication {
   /**
    * Detached rest data.
    *
-   * Modifying a mesh never changes the compiler's retained copy.
+   * Parts and publications share their meshes, so a mesh is frozen. Copy one to
+   * change it. Only a mesh with a typed array is a copy of its own.
    */
   readonly model: IAutoMovieModelPublication.IRest;
 }

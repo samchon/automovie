@@ -27,6 +27,8 @@ import { rotateVector } from "../rotation/quaternion";
 import { dot, length, normalize, subtract } from "../vectors/vector3";
 import type { IModelRecord } from "./IModelRecord";
 import type { ModelIssues } from "./ModelIssues";
+import { detachParts } from "./detachParts";
+import { freezeData } from "./freezeData";
 import { invertFrame } from "./invertFrame";
 import { modelCavity } from "./modelCavity";
 import { modelCrossings } from "./modelCrossings";
@@ -134,7 +136,7 @@ export function modelReader(
   const joints: IAutoMovieModelProducts["joints"] = structuredClone(
     record.joints,
   );
-  freeze(joints);
+  freezeData(joints);
   return { read, batch, joints };
 
   function readRestState(
@@ -192,12 +194,6 @@ export function modelReader(
     issues.tell("model.prepare", "reference", segments, reason, value);
   }
 
-  function freeze(value: unknown): void {
-    if (!value || typeof value !== "object" || Object.isFrozen(value)) return;
-    for (const child of Object.values(value)) freeze(child);
-    Object.freeze(value);
-  }
-
   function read<T extends Request>(
     request: T,
   ): Result<IAutoMovieModelReader.ISampleOf<T>>;
@@ -221,7 +217,11 @@ export function modelReader(
           "Unprepared table.", "Include this table in the preparation.")] };
       return modelResult("model.reader", (told): Sample => {
         const value = sample(request, told);
-        return value.type === "mesh" ? value : structuredClone(value);
+        if (value.type === "mesh") return value;
+        if (value.type === "pose") return detachParts(value);
+        if (value.type === "repose")
+          return { ...value, model: detachParts(value.model) };
+        return structuredClone(value);
       });
     });
 

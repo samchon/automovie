@@ -48,6 +48,7 @@ import { assembleModel } from "./assembleModel";
 import { bindModel } from "./bindModel";
 import { contentProduct } from "./contentProduct";
 import { detachModelData } from "./detachModelData";
+import { detachParts } from "./detachParts";
 import { formDigests } from "./formDigests";
 import { indexProviders } from "./indexProviders";
 import { isContentDemand } from "./isContentDemand";
@@ -409,7 +410,7 @@ export function installModel(
         const { record }: Published = result.value;
         const publication: IAutoMovieModelPublication = {
           key: record.key,
-          model: structuredClone(record.model),
+          model: detachParts(record.model),
         };
         Object.defineProperty(publication, publicationSlot, {
           value: result.value,

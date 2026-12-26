@@ -482,6 +482,23 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
     assert.ok(Math.abs(secondCoupled.value!.frame.translation.x - 0.7) < 1e-12);
   });
 
+  test("places the kept drawings in every pose and every reposed model without a copy", (): void => {
+    const record: IModelRecord = buildWalkwayRecord(2);
+    const kept = record.model.parts.map(({ geometry }) => geometry);
+    const reader: IAutoMovieModelReader = modelReader(record, { tables: ["pose", "repose"], sites: [] });
+    const reads: readonly (readonly IAutoMovieModelPart[])[] = [0, 0.3, 0.6].map((travel) => {
+      const sample = reader.read({ type: "pose", state: { travel_0: [travel] } });
+      assert.ok(sample.success);
+      const { parts } = sample.value;
+      assert.ok(Math.abs(parts[0]!.transform!.translation.x - travel) < 1e-12);
+      return parts;
+    });
+    const reposed = reader.read({ type: "repose", contacts: {} });
+    assert.ok(reposed.success);
+    for (const parts of [...reads, reposed.value.model.parts])
+      parts.forEach(({ geometry }, i) => assert.equal(geometry, kept[i]));
+  });
+
   test("resolves statedRig channels, periodic/oneWay/push couplings, freedoms, multi-form surfaces, line extents, and merged fill rooms", (): void => {
     const issues: ModelIssues = new ModelIssues();
     const record: IModelRecord = assembleModel(

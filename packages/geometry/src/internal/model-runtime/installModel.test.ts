@@ -310,6 +310,27 @@ describe("installModel products, findings, isolation, and caching", () => {
     assert.equal(executions.get("model.form"), 1);
   });
 
+  test("gives every use of one form and every publication the same drawing, which nobody can change", () => {
+    const form = { type: "bevel", width: { dimension: "width" }, height: 1, depth: 1, inset: 0.1 } as const;
+    const harness = createCachedModelHarness();
+    harness.set(baseModel({
+      parts: ["left", "right"].map((id) => ({ id, shape: { type: "box", width: 1, height: 1, depth: 1 } })),
+      drawings: ["left", "right"].map((part) => ({ part, form })),
+    }));
+    const read = () => {
+      const compiled = harness.view.compile("widget");
+      assert.ok(compiled.success);
+      return compiled.value.model.parts.map(({ geometry }) => {
+        assert.ok(geometry.type === "mesh");
+        return geometry.mesh.positions;
+      });
+    };
+    const [left, ...others] = [...read(), ...read()];
+    assert.equal(others.length, 3);
+    for (const other of others) assert.equal(other, left);
+    assert.throws(() => left!.fill(0), TypeError);
+  });
+
   test("shares model.form cache across drawn and physical non-mesh shapes and reuses cached digests across sweeps", () => {
     const harness = createCachedModelHarness();
     const { view, executions, digests } = harness;
