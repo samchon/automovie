@@ -1,10 +1,12 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieEntity, IAutoMovieLinkBody, IAutoMovieModelProducts, IAutoMovieRigLink } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { modelSource } from "../test/modelSource";
 import type { IModelSource } from "./IModelSource";
+import { linkParts } from "./linkParts";
 import { modelLinks } from "./modelLinks";
 import { modelTree } from "./modelTree";
 
@@ -37,7 +39,8 @@ function supplied(bodies: IAutoMovieEntity["bodies"]): IModelSource {
 }
 
 function read(source: IModelSource): (id: string) => IAutoMovieRigLink {
-  const links = modelLinks(source, modelTree(source));
+  const tree = modelTree(source);
+  const links = modelLinks(source, tree, linkParts(source, tree));
   return (id) => links.find((link) => link.id === id)!;
 }
 
@@ -86,6 +89,27 @@ describe("The mass and the solids of the links", (): void => {
     assert.equal(read(modelSource(summed))("arm").mass?.mass, 2);
     const unknown: IAutoMovieLinkBody = { link: "arm", parts: ["beam"], shapes: [], body: null };
     assert.equal(read(supplied([unknown]))("arm").mass, null);
+  });
+
+  test("the frame of a link is turned round once, however many parts ride it", (): void => {
+    const parts: readonly string[] = Array.from({ length: 40 }, (_, i) => `part${i}`);
+    const mass = { mass: 1, centerOfMass: origin, inertia: { x: 1, y: 2, z: 3 }, inertiaRotation: upright };
+    const inverse = vi.spyOn(AutoMovieGeometryRigidTransform, "inverse");
+    const compose = vi.spyOn(AutoMovieGeometryRigidTransform, "prepareCompose");
+    try {
+      const source = modelSource({
+        fixedParts: parts,
+        masses: Object.fromEntries(parts.map((part) => [part, 1])),
+        moments: Object.fromEntries(parts.map((part, i) => [part, { ...mass, centerOfMass: { x: i, y: 0, z: 0 } }])),
+        solids: Object.fromEntries(parts.map((part) => [part, body("root", 1, 0, part).shapes])),
+      });
+      const link = read(source)("root");
+      assert.deepEqual([inverse.mock.calls.length, compose.mock.calls.length], [1, 1]);
+      assert.deepEqual(link.solids.map(({ id }) => id), parts);
+      assert.deepEqual([link.mass?.mass, link.mass?.centre.x], [40, 19.5]);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   test("what lies in a room goes with its link, as full as at rest", (): void => {

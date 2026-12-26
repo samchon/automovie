@@ -22,7 +22,6 @@ import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { carriedParts } from "./carriedParts";
 import { limpParts } from "./limpParts";
-import { linkParts } from "./linkParts";
 import { looseId } from "./looseId";
 import { rigLosses } from "./rigLosses";
 import { siteId } from "./siteId";
@@ -51,12 +50,14 @@ const STILL: IAutoMovieRigidTransform = {
  * A part that lies on a sheet follows its nearest place with all its sites. It weighs and touches
  * there where it is stiff (`carriedParts`).
  *
+ * @param riding The parts that ride each link.
  * @param sites The sites of the model, each on its link.
  * @param taken Ids of the links and the sites.
  */
 export function modelSheets(
   source: IModelSource,
   tree: IModelTree,
+  riding: ReadonlyMap<string, readonly string[]>,
   sites: readonly IAutoMovieRigSite[],
   taken: ReadonlySet<string>,
   report: IRigFinding[],
@@ -90,23 +91,28 @@ export function modelSheets(
     ...sheets.flatMap((sheet) => [...sheet.parts, ...carriedBy(sheet)]),
     ...stated,
   ]);
-  const firm: boolean = tree.joints.length > 0 || sheets.length !== 1 || [...linkParts(source, tree).values()].flat().some(
+  const firm: boolean = tree.joints.length > 0 || sheets.length !== 1 || [...riding.values()].flat().some(
     (part) => !parts.has(part) && ((source.masses[part] ?? 0) > 0 || (source.solids[part] ?? []).length > 0),
   );
-  const carriers: ReadonlyMap<string, string> = new Map(
-    source.contacts.map((contact) => [contact.id, contact.part]),
-  );
+  const lying: readonly ILying[] = sheets.map((sheet) => ({
+    sheet,
+    parts: new Set([...sheet.parts, ...carriedBy(sheet)]),
+    held: new Set(sheet.give.held.map((id) => siteId(tree, id))),
+  }));
+  /** The parts whose contacts lie at each site. */
+  const touched: Map<string, string[]> = new Map();
+  for (const [id, part] of new Map(source.contacts.map((contact) => [contact.id, contact.part]))) {
+    const site: string = siteId(tree, id);
+    const own: string[] | undefined = touched.get(site);
+    if (own === undefined) touched.set(site, [part]);
+    else own.push(part);
+  }
   return {
     parts,
     sites: sites.map((site): IAutoMovieRigSite => {
-      const lies = (sheet: ILaidSheet): boolean => {
-        const holds: boolean = sheet.give.held.some(
-          (id) => siteId(tree, id) === site.id,
-        );
-        return !firm || (!holds && [...carriers].some(([id, part]) =>
-          (sheet.parts.includes(part) || carriedBy(sheet).includes(part)) && siteId(tree, id) === site.id));
-      };
-      const sheet: ILaidSheet | undefined = sheets.find(lies);
+      const own: readonly string[] = touched.get(site.id) ?? [];
+      const sheet: ILaidSheet | undefined = lying.find((one) =>
+        !firm || (!one.held.has(site.id) && own.some((part) => one.parts.has(part))))?.sheet;
       if (sheet === undefined || site.on.type !== "link") return site;
       const { position, rotation } = placeOf(site.on.id, site.on.frame);
       return {
@@ -258,6 +264,17 @@ export function modelSheets(
       frame,
     );
   }
+}
+
+/** What a site is asked of each sheet. */
+interface ILying {
+  readonly sheet: ILaidSheet;
+
+  /** Its own parts and those that lie on it. */
+  readonly parts: ReadonlySet<string>;
+
+  /** The sites that hold it. */
+  readonly held: ReadonlySet<string>;
 }
 
 /** The other parts that lie on a sheet. */

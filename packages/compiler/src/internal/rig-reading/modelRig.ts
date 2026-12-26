@@ -18,6 +18,7 @@ import { coupledJoints } from "./coupledJoints";
 import { errorsOf } from "./errorsOf";
 import { layStated } from "./layStated";
 import { limpHolds } from "./limpHolds";
+import { linkParts } from "./linkParts";
 import { modelCords } from "./modelCords";
 import { modelLinks } from "./modelLinks";
 import { modelLosses } from "./modelLosses";
@@ -56,12 +57,14 @@ export function modelRig(
     ...contacts.map((site) => site.id),
     ...(whole.statedRig?.sites ?? []).map((site) => site.id),
   ]);
-  const sheets = modelSheets(whole, tree, contacts, taken, report);
+  const riding: ReadonlyMap<string, readonly string[]> = linkParts(whole, tree);
+  const sheets = modelSheets(whole, tree, riding, contacts, taken, report);
   const ropes = partCords(whole, tree, sheets.sites, taken, report);
   const limp: ReadonlySet<string> = new Set([...sheets.parts, ...ropes.parts]);
   const cords: readonly IAutoMovieRigLooseCord[] = modelCords(
     whole,
     tree,
+    riding,
     ropes.sites,
     limp,
     taken,
@@ -71,7 +74,7 @@ export function modelRig(
   const source: IModelSource = withoutParts(whole, tree, limp);
   const bare: readonly IAutoMovieRigLink[] = AutoMoviePhysicsFluidDrag.normalizeLinks({
     drag: source.drag,
-    links: modelLinks(source, tree),
+    links: modelLinks(source, tree, source === whole ? riding : linkParts(source, tree)),
     frames: tree.frames,
   });
   report.push(...limpHolds(whole, limp), ...modelLosses(whole, bare));

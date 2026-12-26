@@ -23,7 +23,6 @@ import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { contactLink } from "./contactLink";
 import { cordPointsFit } from "./cordPointsFit";
-import { linkParts } from "./linkParts";
 import { looseId } from "./looseId";
 import { rigFinding } from "./rigFinding";
 import { rigLosses } from "./rigLosses";
@@ -68,6 +67,7 @@ const UPRIGHT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
  * shorter than the distance of what holds it, and does not stretch, is reported and gets
  * that distance as its length.
  *
+ * @param riding The parts that ride each link.
  * @param sites The sites of the model, those of a limp part already on it.
  * @param limp Ids of the parts that are matter of their own.
  * @param taken Ids of the links and the sites.
@@ -75,6 +75,7 @@ const UPRIGHT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 export function modelCords(
   source: IModelSource,
   tree: IModelTree,
+  riding: ReadonlyMap<string, readonly string[]>,
   sites: readonly IAutoMovieRigSite[],
   limp: ReadonlySet<string>,
   taken: ReadonlySet<string>,
@@ -91,7 +92,7 @@ export function modelCords(
     ]),
   );
   const carriers: ReadonlyMap<string, string> = new Map(
-    [...linkParts(source, tree)].flatMap(([link, parts]) =>
+    [...riding].flatMap(([link, parts]) =>
       parts.map((part): readonly [string, string] => [part, link]),
     ),
   );
