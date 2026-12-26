@@ -11,8 +11,14 @@ import { freezeData } from "./freezeData";
 export function detachParts<
   Value extends { readonly parts: readonly IAutoMovieModelPart[] },
 >(value: Value): Value {
+  /** Whether each drawing is frozen. One that several parts show is walked once. */
+  const frozen: Map<IAutoMovieModelPart["geometry"], boolean> = new Map();
   const shared: readonly (IAutoMovieModelPart["geometry"] | null)[] =
-    value.parts.map(({ geometry }) => (freezeData(geometry) ? geometry : null));
+    value.parts.map(({ geometry }) => {
+      const known: boolean = frozen.get(geometry) ?? freezeData(geometry);
+      frozen.set(geometry, known);
+      return known ? geometry : null;
+    });
   const copy = structuredClone({
     ...value,
     parts: value.parts.map((part, i) =>

@@ -43,6 +43,17 @@ describe("detachParts", (): void => {
     assert.deepEqual(Array.from(positionsOf(detachParts(kept).parts[0]!)), TRIANGLE);
   });
 
+  test("copies a drawing that is frozen only around its typed array", (): void => {
+    const kept = { parts: [part("a", Object.freeze(draw(Float32Array.from(TRIANGLE))))] };
+    positionsOf(detachParts(kept).parts[0]!)[0] = 7;
+    assert.deepEqual(Array.from(positionsOf(detachParts(kept).parts[0]!)), TRIANGLE);
+  });
+
+  test("lets nobody write into the open numbers of a frozen drawing", (): void => {
+    const { parts } = detachParts({ parts: [part("a", Object.freeze(draw([...TRIANGLE])))] });
+    assert.throws(() => { positionsOf(parts[0]!)[0] = 7; }, TypeError);
+  });
+
   test("gives each reader its own copy of everything else", (): void => {
     const kept = { parts: [part("a", draw([...TRIANGLE]))], sites: [{ id: "grip" }] };
     const read = detachParts(kept);
