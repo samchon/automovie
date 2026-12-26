@@ -18,16 +18,20 @@ import { findParts } from "./findParts";
 import { findShared } from "./findShared";
 import { frameBodies } from "./frameBodies";
 import { groupMasses } from "./groupMasses";
+import { leaveUnread } from "./leaveUnread";
 import { prepareLeaders } from "./prepareLeaders";
 import { rigTies } from "./rigTies";
 import { unknownNumbers } from "./unknownNumbers";
 
 /** Split some statements that hold together into parts that can be solved apart, in their order. */
 export function orderSolve(
-  { staging, reads, active, open: stated, rows }: AutoMovieKinematicsSolveOrder.IProps,
+  { staging, reads, active, open: stated, rows, demand }: AutoMovieKinematicsSolveOrder.IProps,
 ): IAutoMovieResolvedOrder {
   const roots: Int32Array = numberUnknowns(staging);
-  const { statements, based, ways, leaders, leads, shares } = prepareLeaders(staging, active);
+  const { statements, based, ways, leaders, leads, shares } = prepareLeaders(
+    staging,
+    leaveUnread({ staging, reads, active, demand }),
+  );
   const ties: readonly IRigTie[] = staging.bodies.flatMap(
     (_, body: number): readonly IRigTie[] => rigTies(staging, roots, body),
   );

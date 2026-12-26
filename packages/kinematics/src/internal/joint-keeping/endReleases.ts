@@ -35,7 +35,6 @@ export function endReleases(
   root: boolean,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
   const {
-    passes,
     staging,
     schedule: { seconds },
     requests,
@@ -78,7 +77,7 @@ export function endReleases(
   );
   return fades.length === 0
     ? { success: true, value: pieces }
-    : foldAll(passes, pieces, fades, staging.staging.tolerance);
+    : foldAll(timed, pieces, fades);
 
   function jointsBack(
     { part: { body }, joints = [] }: ILooseRequest.IMember,

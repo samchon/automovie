@@ -39,7 +39,7 @@ export function layRates(
   from: number,
   tell: IPasses["tell"] | null = timed.passes.tell,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
-  const { passes, staging, schedule, rates } = timed;
+  const { staging, schedule, rates } = timed;
   const { body, interval: life } = pieces;
   const { rig, start } = staging.bodies[body]!;
   const runs: readonly IRateRun[] = rates
@@ -93,8 +93,7 @@ export function layRates(
       life,
     });
     const over: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = takeOver({
-      passes,
-      staging,
+      timed,
       pieces: {
         ...entry,
         coordinates: entry.coordinates.map((one, index) => (index === coordinate

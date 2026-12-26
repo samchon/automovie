@@ -273,6 +273,7 @@ export function solveSecond(
       active,
       open: openForOrder,
       rows,
+      demand: timed.demand,
     },
   );
   if (!order.success) return order;

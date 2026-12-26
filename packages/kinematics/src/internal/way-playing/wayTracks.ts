@@ -4,7 +4,6 @@ import type {
   AutoMovieStagingUnit,
   IAutoMovieResolvedOrder,
   IAutoMovieResolvedPose,
-  IAutoMovieResolvedReads,
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
   IAutoMovieStagedCurve,
@@ -17,6 +16,7 @@ import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinem
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import { placeStarts } from "../frame-moving/placeStarts";
 import { freedomOf } from "../joint-keeping/freedomOf";
+import type { ILegRead } from "../leg-solving/ILegRead";
 import type { IPasses } from "../leg-solving/IPasses";
 import { reachOfRig } from "../pose-solve/reachOfRig";
 import { clockWay } from "../schedule-setting/clockWay";
@@ -115,12 +115,10 @@ interface IReachMiss {
 const HALVINGS: number = 10;
 
 /** What the joints are followed from. */
-interface IWayRequest {
+interface IWayRequest extends ILegRead {
   readonly body: number;
   readonly before: readonly IWay[];
   readonly passes: IPasses;
-  readonly staging: IAutoMovieResolvedStaging;
-  readonly reads: IAutoMovieResolvedReads;
   readonly way: IWay;
   readonly laid: AutoMovieKinematicsPathLaying.ILaid;
 }
@@ -160,7 +158,7 @@ function previousPose(
 
 /** Bind everything that is one for all places of the way. */
 function prepareStops(
-  { passes, staging, reads, way, laid }: IWayRequest,
+  { passes, staging, reads, demand, way, laid }: IWayRequest,
   { seconds, active }: ReturnType<typeof clockWay>,
   reach: IReachMiss,
 ): (
@@ -196,6 +194,7 @@ function prepareStops(
         active: opened.active,
         open: null,
         rows: new Int32Array(0),
+        demand,
       },
     );
     if (!order.success) return order;

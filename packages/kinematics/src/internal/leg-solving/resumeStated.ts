@@ -38,7 +38,7 @@ export function resumeStated(
   second: number,
   isLed: boolean,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
-  const { passes, staging, schedule } = timed;
+  const { staging, schedule } = timed;
   const { body, interval: life } = laid;
   const { id, rig } = staging.bodies[body]!;
   const bases: readonly number[] = staging.statements.flatMap(
@@ -62,8 +62,7 @@ export function resumeStated(
     isNew: boolean,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> =>
     takeOver({
-      passes,
-      staging,
+      timed,
       pieces,
       freedom,
       second: at,

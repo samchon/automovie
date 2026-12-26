@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import type { ILeg } from "../internal/leg-solving/ILeg";
+import type { ILegRead } from "../internal/leg-solving/ILegRead";
 import type { IPassState } from "../internal/leg-solving/IPassState";
 import type { IPasses } from "../internal/leg-solving/IPasses";
 import type { ITimed } from "../internal/leg-solving/ITimed";
@@ -59,10 +59,8 @@ export namespace AutoMovieKinematicsTimeSetting {
    * @param props.leg What is decided when the leg begins. Absent, nothing ever is, and everything is
    *   planned at once with whatever calls it off.
    */
-  export function set(props: {
+  export function set(props: ILegRead & {
     readonly passes: IPasses;
-    readonly staging: IAutoMovieResolvedStaging;
-    readonly reads: IAutoMovieResolvedReads;
     readonly ways: readonly IWay[];
     readonly state: Pick<IPassState, "durations" | "limits" | "wanted">;
     readonly leg?: ILeg;

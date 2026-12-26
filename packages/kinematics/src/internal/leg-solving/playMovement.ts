@@ -55,10 +55,9 @@ export function playMovement(
   timed: ITimed,
   movement: Omit<IMovement, "pieces" | "slips">,
 ): IAutoMovieStagingResult<IMovement> {
-  const { passes, staging } = timed;
-  const { tolerance } = staging.staging;
+  const { staging } = timed;
   const of: readonly unknown[] = [
-    staging, timed.schedule, timed.reads, timed.opened, timed.ways, timed.holders,
+    staging, timed.schedule, timed.reads, timed.demand, timed.opened, timed.ways, timed.holders,
   ];
   const made: IMadeMovement | undefined =
     movement.made !== undefined && isSameList(movement.made.of, of)
@@ -97,10 +96,9 @@ export function playMovement(
     made?.joints,
     (bodies) => {
       const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
-        passes,
+        timed,
         only(overlayAdded(movement.stated, added), bodies),
         only(inner, bodies),
-        tolerance,
       );
       if (!folded.success) return folded;
       // Only bodies whose joint inputs changed need a new reference for later corrections.
@@ -140,10 +138,9 @@ export function playMovement(
     made?.rooted,
     (bodies) => {
       const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
-        passes,
+        timed,
         only(carried.value.pieces, bodies),
         only(outerForRooted, bodies),
-        tolerance,
       );
       return folded.success
         ? { success: true, value: layRuns(folded.value, [{ pieces: free }]) }

@@ -66,7 +66,7 @@ for (const scale of [1, 2])
             })
             .sort((a, b) => a.z - b.z);
           const correction = valueOf(liftOverEdges(timed, base, step));
-          const pieces = valueOf(foldAll(timed.passes, base.pieces, correction, staging.staging.tolerance));
+          const pieces = valueOf(foldAll(timed, base.pieces, correction));
           const [face] = valueOf(frameMotion(timed, pieces, [lifts[0]!.frames[1]!], when, "left"));
           return { preferred, place: face!.at.position };
         });

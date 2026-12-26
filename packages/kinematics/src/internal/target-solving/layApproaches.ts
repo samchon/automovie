@@ -533,8 +533,7 @@ function layOnce(
         flushCoords();
         const over: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = takeOver(
           {
-            passes,
-            staging,
+            timed,
             pieces: entry,
             freedom,
             second: plan.until,

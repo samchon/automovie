@@ -93,6 +93,7 @@ export function findMassGroups(
         active: activeAt(staging, schedule.seconds, middle),
         open: null,
         rows: new Int32Array(0),
+        demand: timed.demand,
       },
     );
     if (!order.success) return order;

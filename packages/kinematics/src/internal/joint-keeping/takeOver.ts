@@ -12,7 +12,7 @@ import { awayAt } from "../curve-writing/awayAt";
 import { fadeCurve } from "../curve-writing/fadeCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { stagingFinding } from "../finding-placing/stagingFinding";
-import type { IPasses } from "../leg-solving/IPasses";
+import type { ITimed } from "../leg-solving/ITimed";
 
 /**
  * Let a base go on from where the way between two targets has led a freedom.
@@ -25,14 +25,13 @@ import type { IPasses } from "../leg-solving/IPasses";
  * @param ramp Seconds stated for a new base, or null when returning to the same base.
  */
 export function takeOver(props: {
-  readonly passes: Pick<IPasses, "foldMotion" | "tell">;
-  readonly staging: IAutoMovieResolvedStaging;
+  readonly timed: Pick<ITimed, "passes" | "staging" | "demand">;
   readonly pieces: IAutoMovieResolvedPieces;
   readonly freedom: "root" | number;
   readonly second: number;
   readonly ramp: number | null;
 }): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
-  const { staging, pieces, freedom, second, ramp } = props;
+  const { timed: { passes, staging, demand }, pieces, freedom, second, ramp } = props;
   const { tolerance } = staging.staging;
   const { id, rig } = staging.bodies[pieces.body]!;
   const { start, end }: IAutoMovieMotionInterval = pieces.interval;
@@ -60,7 +59,7 @@ export function takeOver(props: {
     const apart: number = Math.max(...away.values.map(Math.abs));
     if (!isTold && apart > most) {
       isTold = true;
-      props.passes.tell(
+      passes.tell(
         stagingFinding({
           kind: "conflict",
           segments: ["bodies", pieces.body],
@@ -81,7 +80,7 @@ export function takeOver(props: {
   }
   if (faded.every(({ coefficients }) => coefficients.every((one) => one === 0)))
     return { success: true, value: pieces };
-  const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = props.passes.foldMotion(
+  const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = passes.foldMotion(
     {
       pieces: [pieces],
       corrections: [
@@ -97,7 +96,7 @@ export function takeOver(props: {
           still: new Float64Array(pieces.still.length),
         },
       ],
-      demand: null,
+      demand: demand ?? null,
       tolerance,
     },
   );

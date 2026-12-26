@@ -1,8 +1,6 @@
 import type {
   AutoMovieStagingUnit,
   IAutoMovieResolvedBody,
-  IAutoMovieResolvedReads,
-  IAutoMovieResolvedStaging,
   IAutoMovieRigCarrier,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
@@ -10,6 +8,7 @@ import type {
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import type { ILegRead } from "../leg-solving/ILegRead";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { IWay } from "./IWay";
 import { limitTrack } from "./limitTrack";
@@ -23,10 +22,8 @@ import { wayTracks } from "./wayTracks";
  * parts bear brings its own limits. A frame behind joints is held back by them, so where
  * the way shall be as fast as they let it, each joint follows as one more curve.
  */
-export function limitWay(props: {
+export function limitWay(props: ILegRead & {
   readonly passes: IPasses;
-  readonly staging: IAutoMovieResolvedStaging;
-  readonly reads: IAutoMovieResolvedReads;
   readonly way: IWay;
   readonly before: readonly IWay[];
   readonly laid: AutoMovieKinematicsPathLaying.ILaid;

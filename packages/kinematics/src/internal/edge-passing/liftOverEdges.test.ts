@@ -109,7 +109,7 @@ const lift = <Value>(props: IStage, work: (lifted: ILifted) => Value, descent?: 
         },
       },
     }, movement, step);
-    const lifted = valueOf(foldAll(timed.passes, movement.pieces, laid.value, timed.staging.staging.tolerance));
+    const lifted = valueOf(foldAll(timed, movement.pieces, laid.value));
     const face = timed.staging.statements.find(({ statement }) => statement.type === "relation")!.frames[1]!;
     const read = (pieces: IMovement["pieces"]) => (second: number, side: "left" | "right" = "left"): IMoving =>
       valueOf(frameMotion(timed, pieces, [face], second, side))[0]!;
@@ -137,7 +137,7 @@ describe("The way that keeps clear of a surface just outside a contact", (): voi
           },
         },
       }, movement, step));
-      const folded = valueOf(foldAll(timed.passes, movement.pieces, corrections, timed.staging.staging.tolerance));
+      const folded = valueOf(foldAll(timed, movement.pieces, corrections));
       const face = timed.staging.statements.find(({ statement }) => statement.type === "relation")!.frames[1]!;
       const second = 2;
       const actual = valueOf(frameMotion(timed, folded, [face], second, "left"))[0]!.at.position.y;

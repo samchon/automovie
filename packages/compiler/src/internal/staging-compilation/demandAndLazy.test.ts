@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsFindingPlacing,
+  type AutoMovieKinematicsMotionDemand,
   AutoMovieKinematicsMotionPlaying,
   AutoMovieKinematicsStagingOpening,
   type AutoMovieKinematicsStepPlaying,
@@ -804,7 +805,7 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
     }
   });
 
-  test("selective outputs + report:false preserve body order, carrier deps, implicit end, authored fault indices, link/channel/empty/dup/unknown filters, horizons, invalid tolerances, and foldMotion root retention (Item 14)", (): void => {
+  test("selective outputs + report:false preserve body order, carrier deps, implicit end, authored fault indices, link/channel/empty/dup/unknown filters, horizons, invalid tolerances, and the demand of every fold", (): void => {
     const at = (id: string): { readonly type: "instant"; readonly id: string } => ({
       type: "instant",
       id,
@@ -980,8 +981,7 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
       assert.ok(cutEnd.bodies[2]?.type === "present" && fullMid.bodies[2]?.type === "present");
       assert.ok(Math.abs(cutEnd.bodies[2].values[0]! - fullMid.bodies[2].values[0]!) <= 1e-6);
 
-      // Independently exercise `playStagingMotion`'s foldMotion branches: dropped place only, attitude only, failed fold, and no-drop path.
-      // Add a base+goal correction on `"rider"` so `foldAll` invokes `passes.foldMotion` deterministically.
+      // A base below the goal of the rider makes its solve a correction, which has to be folded.
       const foldableStage: IAutoMovieStaging = {
         ...cleanStage,
         id: "foldable-demand",
@@ -1003,41 +1003,26 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
       const db = createDatabase();
       try {
         const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
-        for (const mode of ["drop-place", "drop-attitude", "fail-fold", "no-drop"] as const) {
-          let foldCalls: number = 0;
+        for (const fails of [false, true]) {
+          const demands: (AutoMovieKinematicsMotionDemand.IDemand | null)[] = [];
           const res = read(db, (context) => {
             const basePasses = register(context);
             const wrappedPasses: AutoMovieKinematicsStepPlaying.IPasses = {
               ...basePasses,
               foldMotion: (foldProps) => {
-                ++foldCalls;
-                if (mode === "fail-fold") {
-                  return {
-                    success: false,
-                    value: null,
-                    errors: [AutoMovieKinematicsFindingPlacing.write({
-                      kind: "unsupported",
-                      segments: [],
-                      value: null,
-                      expected: "folded",
-                      reason: "forced fold failure",
-                      fix: "retry",
-                    })],
-                  };
-                }
-                const folded = basePasses.foldMotion(foldProps);
-                if (!folded.success) return folded;
-                if (mode === "no-drop") return folded;
+                demands.push(foldProps.demand);
+                if (!fails) return basePasses.foldMotion(foldProps);
                 return {
-                  ...folded,
-                  value: folded.value.map((piece, idx) =>
-                    idx === 0
-                      ? {
-                          ...piece,
-                          ...(mode === "drop-place" ? { place: null } : { attitude: null }),
-                        }
-                      : piece,
-                  ),
+                  success: false,
+                  value: null,
+                  errors: [AutoMovieKinematicsFindingPlacing.write({
+                    kind: "unsupported",
+                    segments: [],
+                    value: null,
+                    expected: "folded",
+                    reason: "forced fold failure",
+                    fix: "retry",
+                  })],
                 };
               },
             };
@@ -1049,14 +1034,13 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
               rig: () => { throw new Error("inline rigs only"); },
             });
           });
-          assert.ok(foldCalls > 0, `expected foldMotion to be called in mode ${mode}`);
+          // Every fold knows what is read: the rider and the carrier that bears it, not the body beside them.
+          assert.ok(demands.length > 0);
+          for (const demand of demands)
+            assert.deepEqual([...new Set(demand?.unknowns.map(({ unknown }) => unknown.body))].sort(), [1, 2]);
           assert.ok(res.value !== null);
-          if (mode === "fail-fold") {
-            assert.equal(res.success, false);
-            assert.ok(res.errors.some((e) => e.reason.includes("forced fold failure")));
-          } else {
-            assert.equal(res.success, true);
-          }
+          assert.equal(res.success, !fails);
+          if (!res.success) assert.ok(res.errors.some((e) => e.reason.includes("forced fold failure")));
         }
       } finally {
         db.close();

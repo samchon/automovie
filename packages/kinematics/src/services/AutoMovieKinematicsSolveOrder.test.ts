@@ -15,14 +15,18 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
+import { EXCAVATOR_RIG } from "../internal/test/EXCAVATOR_RIG";
+import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
+import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { drawRig } from "../internal/test/drawRig";
 import { measureApart } from "../internal/test/measureApart";
 import { placeFrame } from "../internal/test/placeFrame";
 import { readStaged } from "../internal/test/readStaged";
 import { relateBodies } from "../internal/test/relateBodies";
+import { AutoMovieKinematicsMotionDemand } from "./AutoMovieKinematicsMotionDemand";
 import { AutoMovieKinematicsSolveOrder } from "./AutoMovieKinematicsSolveOrder";
 import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
 
@@ -202,6 +206,51 @@ describe("Order of solving", (): void => {
     const { parts, masses } = order(acceptStaged(readStaged({ ...PERSON_LIFTS_STAGING, bodies, statements: stands })));
     assert.equal(parts.length, 2);
     assert.equal(masses.length, 2);
+  });
+
+  test("a goal that nobody reads is not solved, unless it is required or moves a body that is read", (): void => {
+    // The second goal of a body lets its limb move alone, so the first one does not hang on it.
+    const bodies = [
+      { rig: TWO_LEGGED_RIG, link: "forearm", beside: "left-foot" },
+      { rig: FOUR_LEGGED_RIG, link: "hind-left-lower", beside: "fore-right-lower" },
+      { rig: EXCAVATOR_RIG, link: "stick", beside: "stick" },
+    ];
+    const at = { type: "instant" as const, id: "at" };
+    const world = { type: "world" as const };
+    const solved = (outputs: readonly { readonly body: number; readonly link?: string }[], required: string = ""): readonly string[] => {
+      const reach = (id: string, body: number, frame: string): IAutoMovieStagingStatement => ({
+        type: "goal", id, when: { type: "moment", at }, roots: [], required: id === required,
+        aim: { type: "frame", in: world, frame: { type: "body", body: `b${body}`, frame } },
+      });
+      const staging = acceptStaged(readStaged({
+        type: "staging", id: "apart", tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: 0, z: 0 }, clearance: null, end: at,
+        bodies: bodies.map(({ rig }, body) => ({
+          id: `b${body}`, rig, start: { in: world, place: { position: { x: 10 * body, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+        })),
+        statements: [
+          { type: "instant", id: "at", at: { type: "second", second: 2 } },
+          ...bodies.flatMap(({ link, beside }, body) => [reach(`goal-${body}`, body, link), reach(`beside-${body}`, body, beside)]),
+        ],
+      }));
+      const reads = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging }));
+      const demand = acceptStaged(AutoMovieKinematicsMotionDemand.trace({
+        staging, reads,
+        outputs: outputs.map(({ body, link }) => ({
+          body, links: link === undefined ? null : Int32Array.of(staging.bodies[body]!.rig.links.findIndex(({ id }) => id === link)),
+          channels: Int32Array.of(), from: 0, to: 1,
+        })),
+      }));
+      const active = Int32Array.from(staging.statements.keys()).filter((one) => staging.statements[one]!.statement.type === "goal");
+      const { parts, given } = order(staging, { reads, active, demand });
+      assert.equal(given.length, 0);
+      return parts.flatMap(({ statements }) => Array.from(statements, (one) => staging.statements[one]!.address.path.at(-1)!)).sort();
+    };
+    for (const body of bodies.keys()) assert.deepEqual(solved([{ body }]), [`beside-${body}`, `goal-${body}`]);
+    assert.deepEqual(solved([]), []);
+    // A required goal is judged where nobody looks, so what else moves its body counts as well.
+    assert.deepEqual(solved([{ body: 0 }], "goal-1"), ["beside-0", "beside-1", "goal-0", "goal-1"]);
+    // Nothing of the foot is seen, but it belongs to the body whose forearm is.
+    assert.deepEqual(solved([{ body: 0, link: "forearm" }]), ["beside-0", "goal-0"]);
   });
 
   test("two that hold one share it, and each has a part of its own once its way is known", (): void => {

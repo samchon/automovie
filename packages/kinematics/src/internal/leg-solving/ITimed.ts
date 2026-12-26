@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
+import type { AutoMovieKinematicsMotionDemand } from "../../services/AutoMovieKinematicsMotionDemand";
 import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKinematicsStretchOrder";
 import type { IRollingPlan } from "../contact-resting/IRollingPlan";
 import type { ITouch } from "../contact-resting/ITouch";
@@ -35,6 +36,12 @@ export interface ITimed {
 
   /** What each statement depends on. */
   readonly reads: IAutoMovieResolvedReads;
+
+  /**
+   * What is read of the movement. Statements that are added stand behind the others, so its numbers
+   * hold for every form of the staging. Absent, everything is read.
+   */
+  readonly demand?: AutoMovieKinematicsMotionDemand.IDemand;
 
   /** The seconds of all moments and the phases between them. */
   readonly schedule: IAutoMovieResolvedSchedule;

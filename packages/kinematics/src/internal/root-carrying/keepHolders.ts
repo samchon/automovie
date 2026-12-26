@@ -63,6 +63,7 @@ export function keepHolders(
   const {
     passes,
     staging,
+    demand,
     requests,
     schedule: { seconds },
   } = timed;
@@ -212,7 +213,7 @@ export function keepHolders(
             still: new Float64Array(entry.still.length),
           },
         ],
-        demand: null,
+        demand: demand ?? null,
         tolerance: staging.staging.tolerance,
       });
     return added.success ? { success: true, value: added.value[0]! } : added;
@@ -358,7 +359,7 @@ export function keepHolders(
             still: new Float64Array(entry.still.length),
           },
         ],
-        demand: null,
+        demand: demand ?? null,
         tolerance: staging.staging.tolerance,
       },
     );

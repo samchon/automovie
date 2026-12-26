@@ -40,10 +40,11 @@ export namespace AutoMovieKinematicsMotionFolding {
    * curve that is made of equal passes alone keeps one with its count and its rise. One
    * that also begins or ends otherwise is written out.
    *
-   * What the demand names at no time is left out: a root loses its curves, and a
-   * coordinate keeps the value with which its body begins. What it names at some time
-   * keeps its curve over the whole time, because a piece that stands costs a player as
-   * much as another.
+   * What the demand names at no time takes no correction. A root keeps the curves that it
+   * has, because a body is somewhere at every second. A coordinate loses its curve and
+   * keeps the value with which its body begins. What the demand names at some time keeps
+   * its curve over the whole time, because a piece that stands costs a player as much as
+   * another.
    *
    * What is played does not change by more than the tolerance, and it changes
    * nothing at all where only equal numbers are joined. The cost grows with the

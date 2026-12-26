@@ -6,7 +6,6 @@ import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerRegistry,
   IAutoMovieResolvedFrame,
-  IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
   IAutoMovieRigSolid,
@@ -20,6 +19,7 @@ import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKine
 import { findingsOf } from "../finding-placing/findingsOf";
 import { placeFinding } from "../finding-placing/placeFinding";
 import { relativeTo } from "../frame-moving/relativeTo";
+import type { ILegRead } from "../leg-solving/ILegRead";
 import type { IPasses } from "../leg-solving/IPasses";
 import { unitOf } from "../staging-opening/unitOf";
 import type { IWay } from "./IWay";
@@ -47,11 +47,7 @@ import { timeWay } from "./timeWay";
  * one is laid. One that leaves no way at all costs its own statement alone: every other way stands beside
  * its finding.
  */
-export function layWays(props: {
-  readonly passes: IPasses;
-  readonly staging: IAutoMovieResolvedStaging;
-  readonly reads: IAutoMovieResolvedReads;
-}): IAutoMovieStagingResult<readonly IWay[], readonly IWay[]> {
+export function layWays(props: ILegRead & { readonly passes: IPasses }): IAutoMovieStagingResult<readonly IWay[], readonly IWay[]> {
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   const ways: IWay[] = [];
   props.staging.statements.forEach(
@@ -90,7 +86,7 @@ export function layWays(props: {
 type Course = AutoMovieKinematicsPathLaying.ICourse["course"];
 
 function layWay(
-  { passes, staging, reads }: Parameters<typeof layWays>[0],
+  { passes, staging, reads, demand }: Parameters<typeof layWays>[0],
   before: readonly IWay[],
   statement: number,
   resolved: IAutoMovieResolvedStatement,
@@ -169,6 +165,7 @@ function layWay(
       passes,
       staging,
       reads,
+      demand,
       before,
       way: open,
       laid,

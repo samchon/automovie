@@ -66,6 +66,7 @@ export function restageTimed(
     // Every second is known here, so no contact is looked for.
     open: [], rolling: { layers: [], written: [], led: [] }, tracks: timed.tracks, hurried: [], told: [],
     ...(timed.touches === undefined ? {} : { touches: timed.touches }),
+    ...(timed.demand === undefined ? {} : { demand: timed.demand }),
   };
   return { success: true, value: { ...still, rolling: leadsOfRolling(still) } };
 }

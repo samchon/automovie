@@ -1,9 +1,6 @@
-import type {
-  IAutoMovieResolvedReads,
-  IAutoMovieResolvedStaging,
-  IAutoMovieStagingResult,
-} from "@automovie/interface";
+import type { IAutoMovieStagingResult } from "@automovie/interface";
 
+import type { ILegRead } from "../internal/leg-solving/ILegRead";
 import type { IPasses } from "../internal/leg-solving/IPasses";
 import type { IWay as Way } from "../internal/way-playing/IWay";
 import { layWays } from "../internal/way-playing/layWays";
@@ -29,11 +26,7 @@ export namespace AutoMovieKinematicsWayLaying {
    * one is laid. One that leaves no way at all costs its own statement alone: every other way stands beside
    * its finding.
    */
-  export function lay(props: {
-    readonly passes: IPasses;
-    readonly staging: IAutoMovieResolvedStaging;
-    readonly reads: IAutoMovieResolvedReads;
-  }): IAutoMovieStagingResult<readonly IWay[], readonly IWay[]> {
+  export function lay(props: ILegRead & { readonly passes: IPasses }): IAutoMovieStagingResult<readonly IWay[], readonly IWay[]> {
     return layWays(props);
   }
 }

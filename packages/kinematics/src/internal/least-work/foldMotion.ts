@@ -20,8 +20,9 @@ import { standCurve } from "../curve-writing/standCurve";
  * knots that it needs.
  *
  * Only equal numbers are joined, so the movement does not change and no tolerance is
- * spent. A root or a coordinate that the demand names at no time has no curve, and a
- * coordinate then keeps the value with which its body begins.
+ * spent. What the demand names at no time takes no correction: a root keeps its curves,
+ * because a body is somewhere at every second, and a coordinate has none and keeps the
+ * value with which its body begins.
  */
 export function foldMotion({
   pieces,
@@ -121,7 +122,7 @@ function foldBody(
   );
   const root = (name: "place" | "attitude"): IAutoMovieStagedCurve | null => {
     const curve: IAutoMovieStagedCurve | null = piece[name];
-    if (curve === null || !read.root) return null;
+    if (curve === null || !read.root) return curve;
     const hasCorrection: boolean = own.some(
       ({ correction }) => correction[name] !== null,
     );

@@ -16,6 +16,7 @@ import { raiseBoom } from "../internal/test/raiseBoom";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { stageBases } from "../internal/test/stageBases";
 import { AutoMovieKinematicsBaseLaying } from "./AutoMovieKinematicsBaseLaying";
+import type { AutoMovieKinematicsMotionDemand } from "./AutoMovieKinematicsMotionDemand";
 import { AutoMovieKinematicsMotionFolding } from "./AutoMovieKinematicsMotionFolding";
 
 describe("A movement with the fewest numbers", (): void => {
@@ -118,14 +119,14 @@ describe("A correction on a laid base", (): void => {
   });
   /** A curve stands still outside its knots, so a corrected value needs none over the rest of the time. */
   const values = (own: IAutoMovieStagedCurve | null | undefined, second: number): readonly number[] => {
-    if (!own) return [Number.NaN];
+    assert.ok(own);
     const value = new Float64Array(own.width);
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(own, second, "right", value);
     return Array.from(value);
   };
   const read = (one: IAutoMovieResolvedPieces | undefined, second: number): readonly number[] => [
     ...(values(one?.place, second)), ...(values(one?.attitude, second)),
-    ...(one?.coordinates ?? []).map((own, index) => (own === null ? one?.still[index] ?? Number.NaN : values(own, second)[0] ?? Number.NaN)),
+    ...(one?.coordinates ?? []).map((own, index) => (own === null ? one!.still[index]! : values(own, second)[0]!)),
   ];
 
   test("inside it every number is the sum, and a piece that it does not cut keeps every bit", (): void => {
@@ -139,10 +140,10 @@ describe("A correction on a laid base", (): void => {
         const active = corrections.find(({ interval }) => second > interval.start && second < interval.end);
         // The first correction begins at 0.5 s, and the last knot of the base before it is at 0 s.
         if (second < 0.5) assert.deepEqual(after, before);
-        else if (active === undefined) after.forEach((value, index) => assert.ok(Math.abs(value - (before[index] ?? Number.NaN)) < 1e-12));
+        else if (active === undefined) after.forEach((value, index) => assert.ok(Math.abs(value - before[index]!) < 1e-12));
         else {
-          const added = [...values(active.place, second), 0, 0, 0, 0, ...active.coordinates.map((own) => (own === null ? 0 : values(own, second)[0] ?? Number.NaN))];
-          after.forEach((value, index) => assert.ok(Math.abs(value - (before[index] ?? Number.NaN) - (added[index] ?? Number.NaN)) < 1e-12));
+          const added = [...values(active.place, second), 0, 0, 0, 0, ...active.coordinates.map((own) => (own === null ? 0 : values(own, second)[0]!))];
+          after.forEach((value, index) => assert.ok(Math.abs(value - before[index]! - added[index]!) < 1e-12));
         }
       }
       // A second time there is nothing left to fold.
@@ -161,22 +162,31 @@ describe("A correction on a laid base", (): void => {
     assert.deepEqual(count(fold(fold([base], [there]), [back])), count(fold([base], [])));
   });
 
-  test("what nobody reads has no curve, and what is read keeps every bit", (): void => {
-    const base = body(FOUR_LEGGED_RIG);
-    const ask = (root: boolean, coordinates: readonly number[]) => acceptStaged(AutoMovieKinematicsMotionFolding.fold({
-      pieces: [base], corrections: [correction(base, 1, [0, 1, 2])], tolerance,
-      demand: { unknowns: [{ unknown: { body: 0, root, coordinates: Int32Array.from(coordinates) }, from: 0, to: 1 }], statements: new Int32Array(0), unread: new Int32Array(0) },
-    }))[0];
-    const [whole] = acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces: [base], corrections: [correction(base, 1, [0, 1, 2])], demand: null, tolerance }));
-    const some = ask(false, [1, 4]);
-    assert.ok(whole && some && some.place === null && some.attitude === null);
-    for (const [index, own] of some.coordinates.entries()) {
-      if (index === 1 || index === 4) assert.deepEqual(own, whole.coordinates[index]);
-      else assert.ok(own === null && some.still[index] === base.still[index]);
+  test("what nobody reads takes no correction, and what is read keeps every bit", (): void => {
+    for (const rig of [EXCAVATOR_RIG, FOUR_LEGGED_RIG, TWO_LEGGED_RIG]) {
+      const base = body(rig);
+      const joints: readonly number[] = [...base.coordinates.keys()];
+      const fold = (demand: AutoMovieKinematicsMotionDemand.IDemand | null): IAutoMovieResolvedPieces => {
+        const [folded] = acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces: [base], corrections: [correction(base, 1, [0, 1, 2])], tolerance, demand }));
+        assert.ok(folded);
+        return folded;
+      };
+      const ask = (root: boolean, coordinates: readonly number[]): IAutoMovieResolvedPieces => fold({
+        unknowns: [{ unknown: { body: 0, root, coordinates: Int32Array.from(coordinates) }, from: 0, to: 1 }], statements: new Int32Array(0), unread: new Int32Array(0),
+      });
+      const curves = (one: IAutoMovieResolvedPieces): number => one.coordinates.filter((own) => own !== null).length;
+      const whole = fold(null);
+      const some = ask(false, [1]);
+      // The body is somewhere at every second, so its root stays as it was without the correction.
+      assert.deepEqual([some.place, some.attitude], [base.place, base.attitude]);
+      assert.notDeepEqual(whole.place, base.place);
+      assert.deepEqual(some.coordinates, whole.coordinates.map((own, index) => (index === 1 ? own : null)));
+      assert.ok(joints.every((index) => index === 1 || some.still[index] === base.still[index]));
+      assert.deepEqual([curves(some), curves(whole)], [1, joints.filter((index) => index < 3 || index % 2 === 0).length]);
+      const root = ask(true, []);
+      assert.deepEqual([root.place, root.attitude, curves(root)], [whole.place, whole.attitude, 0]);
+      assert.deepEqual(ask(true, joints), whole);
     }
-    const root = ask(true, []);
-    assert.deepEqual(root?.place, whole.place);
-    assert.ok(root?.coordinates.every((own) => own === null));
   });
 
   test("the last fold keeps one of several equal passes, also where they climb", (): void => {

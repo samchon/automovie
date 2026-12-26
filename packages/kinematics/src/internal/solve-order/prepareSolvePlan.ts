@@ -23,6 +23,7 @@ export function prepareSolvePlan(order: Order): IPlan {
     readonly reads: IProps["reads"];
     readonly open: IProps["open"];
     readonly rows: Int32Array;
+    readonly demand: IProps["demand"];
     readonly result: ReturnType<Order>;
   } | undefined;
 
@@ -40,10 +41,10 @@ export function prepareSolvePlan(order: Order): IPlan {
       return (leaders ??= prepareLeaders(staging, statements));
     },
     order: (asked) => {
-      const { staging, reads, active, rows, open } = asked;
+      const { staging, reads, active, rows, open, demand } = asked;
       enter(staging, active);
       if (
-        previous !== undefined && previous.reads === reads &&
+        previous !== undefined && previous.reads === reads && previous.demand === demand &&
         sameNumbers(previous.rows, rows) && sameOpen(previous.open, open)
       )
         return previous.result;
@@ -51,6 +52,7 @@ export function prepareSolvePlan(order: Order): IPlan {
       previous = result.success ? {
         reads,
         rows: rows.slice(),
+        demand,
         open: open === null ? null : open.map((one) => ({ ...one, coordinates: one.coordinates.slice() })),
         result,
       } : undefined;

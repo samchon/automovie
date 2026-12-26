@@ -16,6 +16,7 @@ import { tellDelayRings } from "../finding-placing/tellDelayRings";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { listRates } from "../joint-keeping/listRates";
 import type { ILeg } from "../leg-solving/ILeg";
+import type { ILegRead } from "../leg-solving/ILegRead";
 import type { IPassState } from "../leg-solving/IPassState";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -83,10 +84,8 @@ import { settleMoments } from "./settleMoments";
  * @param props.leg What is decided when the leg begins. Absent, nothing ever is, and everything is
  *   planned at once with whatever calls it off.
  */
-export function setTimes(props: {
+export function setTimes(props: ILegRead & {
   readonly passes: IPasses;
-  readonly staging: IAutoMovieResolvedStaging;
-  readonly reads: IAutoMovieResolvedReads;
   readonly ways: readonly IWay[];
   readonly state: Pick<IPassState, "durations" | "limits" | "wanted">;
   readonly leg?: ILeg;
@@ -216,6 +215,7 @@ export function setTimes(props: {
     passes,
     staging: settled,
     reads: reads.value,
+    ...(props.demand === undefined ? {} : { demand: props.demand }),
     schedule,
     begin,
     cut,

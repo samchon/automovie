@@ -28,11 +28,10 @@ import type { ILocked } from "./ILocked";
  *   what is held follows the joints of its holder.
  */
 export function releaseLocks(
-  timed: Pick<ITimed, "passes" | "staging" | "reads" | "schedule">,
+  timed: Pick<ITimed, "passes" | "staging" | "reads" | "demand" | "schedule">,
   pieces: readonly IAutoMovieResolvedPieces[],
   locked: readonly ILocked[],
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
-  const { passes, staging } = timed;
   const runs: IAutoMovieResolvedPieces[] = [];
   const stands: readonly IStand[] = joinStands(locked);
   const laid: readonly IAutoMovieResolvedPieces[] = pieces.map((entry) => {
@@ -100,7 +99,7 @@ export function releaseLocks(
   });
   return runs.length === 0
     ? { success: true, value: laid }
-    : foldAll(passes, laid, runs, staging.staging.tolerance);
+    : foldAll(timed, laid, runs);
 }
 
 /** A time in which one coordinate stands, with the locks that follow each other in it as one. */

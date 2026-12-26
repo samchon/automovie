@@ -39,10 +39,11 @@ export function playLeg(asked: AutoMovieKinematicsStepPlaying.ILegAsked): IAutoM
     passes,
     staging: asked.staging,
     reads: asked.reads,
+    demand: asked.demand,
   });
   AutoMovieKinematicsFindingPlacing.read(found).forEach((finding) => passes.tell(finding));
   const ways: readonly AutoMovieKinematicsWayLaying.IWay[] = found.value;
-  const { staging, reads }: AutoMovieKinematicsStepPlaying.ILegRead = AutoMovieKinematicsStagingOpening.silence(
+  const reading: AutoMovieKinematicsStepPlaying.ILegRead = AutoMovieKinematicsStagingOpening.silence(
     passes,
     asked,
     new Set(
@@ -55,14 +56,14 @@ export function playLeg(asked: AutoMovieKinematicsStepPlaying.ILegAsked): IAutoM
       ),
     ),
   );
+  const { staging } = reading;
   const laid: readonly ILegPlayed.IRemark[] = told;
 
   /** Set the times. What the steps tell afterwards is kept with its second, beside what the plan has told. */
   const solve = (state: AutoMovieKinematicsStepPlaying.IPassState): IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> => {
     const touched: ReturnType<typeof AutoMovieKinematicsTouchFinding.lay> = AutoMovieKinematicsTouchFinding.lay({
       passes,
-      staging,
-      reads,
+      ...reading,
       leg,
       touches: state.touches ?? [],
     });

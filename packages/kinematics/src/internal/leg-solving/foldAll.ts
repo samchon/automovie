@@ -1,10 +1,9 @@
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagingResult,
-  IAutoMovieTolerance,
 } from "@automovie/interface";
 
-import type { IPasses } from "./IPasses";
+import type { ITimed } from "./ITimed";
 
 /**
  * Lay corrections on a movement, also such as run at one time on unlike joints.
@@ -14,10 +13,9 @@ import type { IPasses } from "./IPasses";
  * nothing.
  */
 export function foldAll(
-  passes: Pick<IPasses, "foldMotion">,
+  { passes, staging: { staging: { tolerance } }, demand }: Pick<ITimed, "passes" | "staging" | "demand">,
   pieces: readonly IAutoMovieResolvedPieces[],
   corrections: readonly IAutoMovieResolvedPieces[],
-  tolerance: IAutoMovieTolerance,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
   let sum: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = {
     success: true,
@@ -32,7 +30,7 @@ export function foldAll(
     for (const one of rest)
       (now.some((other) => overlap(one, other)) ? later : now).push(one);
     sum =
-      passes.foldMotion({ pieces: sum.value, corrections: now, demand: null, tolerance });
+      passes.foldMotion({ pieces: sum.value, corrections: now, demand: demand ?? null, tolerance });
     rest = later;
   }
   return sum;
