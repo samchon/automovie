@@ -168,7 +168,8 @@ export function stepFrame(
   const cuts: ILooseSevering[] = [];
   let one: ILooseCase = whole;
   let growth: ILooseGrowth | null = null;
-  let states: ILooseSample[] = [sampleState(one, from, start, "right")];
+  // Nobody sees the way to a rest.
+  let states: ILooseSample[] = settles ? [] : [sampleState(one, from, start, "right")];
   let span: ILooseSpan = given;
   let state: ILooseState = from;
   let watch: ILooseWatch | null = known.span === given ? known.watch : null;
@@ -543,12 +544,13 @@ export function stepFrame(
       strikeSplits = 0;
     }
     if (
-      begin !== stop ||
+      !settles &&
+      (begin !== stop ||
       strikes ||
       rebound ||
       drops ||
       turn === count ||
-      turn % stride === 0
+      turn % stride === 0)
     )
       states.push(sampleState(one, state, begin, "left"));
   }
