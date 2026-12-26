@@ -23,9 +23,10 @@ const HEIGHT = 0.76;
 /** One or two uses of a sewn vest, put on a narrow stand and brought to rest there. */
 export const garmentFit: IMotionWorkload<ISource> = {
   name: "garment-fit",
-  // The cut without a spacing keeps only the vertices that its outlines need. A cloth in
-  // balance stretches with its weight, which multiplies that of the knit.
-  inputs: [{ width: Object.keys(DEPTHS), vests: ["2"], spacing: ["none"], weight: ["1"] }],
+  // The spacing is that of the vest in the cases of the shirt. The cut with a spacing of "none" keeps only the
+  // vertices that its outlines need, and such a vest is too coarse to fit. A cloth in balance stretches with its
+  // weight, which multiplies that of the knit.
+  inputs: [{ width: Object.keys(DEPTHS), vests: ["2"], spacing: ["0.044"], weight: ["1"] }],
   load: (read: IMotionWorkload.IRead): ISource => ({
     archetypes: read<typeof Archetypes>("@automovie/archetypes"),
     compiler: read<typeof Compiler>("@automovie/compiler"),
