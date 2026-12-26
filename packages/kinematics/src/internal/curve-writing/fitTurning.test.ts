@@ -44,6 +44,29 @@ describe("The angular momentum of bodies whose pose was solved at two neighbouri
   });
 });
 
+test("a turning that swings is read once at each second, and its rate shifts no load by more than asked", (): void => {
+  const [swing, turns, load]: readonly [number, number, number] = [0.2, 2 * Math.PI, 10 * 9.81 * 0.001];
+  const [x, y, z]: readonly [number, number, number] = [0, 0, 0];
+  const seconds: number[] = [];
+  const fitted = fitTurning(
+    [0, 1],
+    (time) => {
+      seconds.push(time);
+      return { success: true, value: { mass: 10, centre: { x, y, z }, velocity: { x, y, z }, turning: { x: swing * Math.sin(turns * time), y, z } } };
+    },
+    9.81, 0.001, ({ reason }) => assert.fail(reason),
+  );
+  assert.ok(fitted.success);
+  const pieces: number = fitted.value.times.length - 1;
+  assert.ok(pieces > 1, `${pieces}`);
+  assert.equal(seconds.length, 6 * pieces + 1);
+  assert.equal(new Set(seconds.map((second) => second.toFixed(12))).size, seconds.length);
+  for (let step: number = 1; step < 400; ++step) {
+    const missed: number = readX(fitted.value, step / 400, "right").rate - swing * turns * Math.cos(turns * step / 400);
+    assert.ok(Math.abs(missed) <= load, `${missed} N m at ${step / 400} s`);
+  }
+});
+
 /** An angular momentum about X that grows evenly and by a little more between two seconds. */
 function fitStep(first: number, second: number, apart: number = APART): IAutoMovieStagedCurve {
   const { x, y, z } = { x: 0, y: 0, z: 0 };
