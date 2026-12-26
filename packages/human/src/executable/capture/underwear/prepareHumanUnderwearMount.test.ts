@@ -1,6 +1,9 @@
 import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryMeshCrossingQuery as Crossing } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshCrossingQuery as Crossing,
+  AutoMovieGeometryMeshInspectionOperations as Mesh,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGarmentStretchFit,
   IAutoMovieHumanAppearance,
@@ -21,7 +24,9 @@ import { afterAll, beforeAll, describe, it, test, vi, type MockInstance } from "
 import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
 import type { IHumanIrisPaint } from "../../../internal/skin-appearance/IHumanIrisPaint";
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
+import { registerHumanSkinFrames } from "../../../internal/skin-rig/registerHumanSkinFrames";
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
+import { createRegisteredHumanSurvey } from "../../../internal/test/people/createRegisteredHumanSurvey";
 import { bindHumanTube } from "../../../internal/test/skin-rig/bindHumanTube";
 import { createHumanCaptureTubeFigure } from "../../../internal/test/skin-rig/createHumanCaptureTubeFigure";
 import { createHumanTubeConstruction } from "../../../internal/test/skin-rig/createHumanTubeConstruction";
@@ -38,6 +43,7 @@ import type { IHumanAppearanceProfile } from "../hair/IHumanAppearanceProfile";
 import { listHumanCaptureShots } from "../listHumanCaptureShots";
 import { prepareHumanCapturePoses } from "../prepareHumanCapturePoses";
 import { prepareHumanCaptureTouch } from "../prepareHumanCaptureTouch";
+import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import { F_FINISHED_PARAMETERS } from "../skin-appearance/F_FINISHED_PARAMETERS";
 import type { IHumanSkinPainter } from "../skin-appearance/IHumanSkinPainter";
 import { prepareHumanSkinPaint } from "../skin-appearance/prepareHumanSkinPaint";
@@ -184,7 +190,7 @@ function failedPose(
   return JSON.stringify({ pose, changed, rounded, largest, first, inspectSkinMs: performance.now() - start });
 }
 
-/** Reuse one hierarchy for the declared draw topology. Its face pairs differ from solver edge events. */
+/** Separate strict edge contacts from face pairs. Draw rows are not the solver's particle ids. */
 function prepareDrawInspection(model: THREE.Object3D) {
   const layers = PIECES.map((name) => {
     const layer = model.getObjectByName(name);
@@ -194,26 +200,66 @@ function prepareDrawInspection(model: THREE.Object3D) {
     const indices: number[] = Array.from(layer.geometry.index!.array);
     let vertices: readonly number[] = [];
     let measure: ReturnType<typeof Crossing.prepareSelf> | undefined;
-    return (): unknown => {
+    return () => {
       measure ??= Crossing.prepareSelf(
         { positions: rest, indices, uvs: null, normals: null, skin: null },
         (rows) => { vertices = rows; },
       );
       const { crossings } = measure(positions);
-      const transverse = crossings.filter(({ coplanar }) => !coplanar);
-      const pair = transverse[0];
+      const pair = crossings.find(({ coplanar }) => !coplanar);
       const corners = (face: number) => indices.slice(3 * face, 3 * face + 3)
         .map((row) => [row, vertices[row], ...positions.subarray(3 * row, 3 * row + 3)]);
+      const edges = new Set<string>();
+      const welded = new Set<string>();
+      const witnesses: {
+        from: number;
+        other: number;
+        source: number[];
+        face: number[];
+        edge: number[];
+        point: readonly number[];
+        shares: readonly number[];
+        rowsAtRest: number[][];
+        drawn: number[][][];
+      }[] = [];
+      let transverse = 0;
+      const corner = (row: number): number[] => Array.from(positions.subarray(3 * row, 3 * row + 3));
+      function countEdges(from: number, other: number): void {
+        const source = indices.slice(3 * from, 3 * from + 3);
+        const face = indices.slice(3 * other, 3 * other + 3);
+        const triangle = face.map(corner);
+        for (let i = 0; i < 3; ++i) {
+          const a = source[i]!;
+          const b = source[(i + 1) % 3]!;
+          const hit = Mesh.readSegmentPiercing(corner(a), corner(b), triangle);
+          if (!hit) continue;
+          const u = vertices[a]!;
+          const v = vertices[b]!;
+          edges.add([Math.min(a, b), Math.max(a, b), other].join("/"));
+          welded.add([Math.min(u, v), Math.max(u, v), other].join("/"));
+          if (!witnesses.length) witnesses.push({
+            from, other, source, face, edge: [a, b], point: hit.point, shares: hit.shares,
+            rowsAtRest: [[u, v], face.map((row) => vertices[row]!)], drawn: [source.map(corner), triangle],
+          });
+        }
+      }
+      for (const { triangle, other, coplanar } of crossings) {
+        if (coplanar) continue;
+        ++transverse;
+        countEdges(triangle, other);
+        countEdges(other, triangle);
+      }
       return {
-        name, visible: layer.visible, transverse: transverse.length, coplanar: crossings.length - transverse.length,
+        name, visible: layer.visible, transverse, coplanar: crossings.length - transverse,
         pair, ...(pair && { vertices: [corners(pair.triangle), corners(pair.other)] }),
+        drawEdges: edges.size, edgesWeldedAtRest: welded.size, first: witnesses[0],
       };
     };
   });
-  return (): string => {
+  return () => {
     const start = performance.now();
     const draws = layers.map((read) => read());
-    return JSON.stringify({ draws, inspectDrawMs: performance.now() - start });
+    return { draws, inspectDrawMs: performance.now() - start };
   };
 }
 
@@ -495,6 +541,7 @@ describe("averageWoman sports set", (): void => {
     let mount: IHumanUnderwearMount;
     let top: THREE.Mesh<THREE.BufferGeometry>;
     let bottom: THREE.Mesh<THREE.BufferGeometry>;
+    let inspect: ReturnType<typeof prepareDrawInspection>;
     /** How far the drawn copy of one skin vertex lies from its original. */
     let shift: number = 0;
     /** How far one vertex on the front of the pelvis is pulled out. */
@@ -546,6 +593,7 @@ describe("averageWoman sports set", (): void => {
       const briefs: THREE.Object3D | undefined = model.getObjectByName("underwear.boxerBriefs");
       assert.ok(bra instanceof THREE.Mesh && briefs instanceof THREE.Mesh);
       [top, bottom] = [bra, briefs];
+      inspect = prepareDrawInspection(model);
       assert.ok(!top.visible && !bottom.visible);
     }, 900_000);
     afterAll((): void => {
@@ -576,7 +624,7 @@ describe("averageWoman sports set", (): void => {
     function shown(stage: string): void {
       const report = update(stage);
       assert.ok(report.success, report.success ? undefined :
-        describeHumanGarmentCoverage(report) + " " + failedPose(wearer, instance, stage));
+        [describeHumanGarmentCoverage(report), failedPose(wearer, instance, stage), JSON.stringify(inspect())].join(" "));
       assert.ok(top.visible && bottom.visible);
     }
 
@@ -878,7 +926,7 @@ describe("averageWoman sports set", (): void => {
         function check(report: IAutoMovieGarmentStretchFit.IReport, name: string): void {
           if (!report.success)
             failures.push([describeHumanGarmentCoverage(report), failedPose(wearer, subject.instance, name),
-              inspect()].join(" "));
+              JSON.stringify(inspect())].join(" "));
         }
         await show("neutral");
         const shorts: THREE.Object3D | undefined = model.getObjectByName("underwear.boxerBriefs");
@@ -950,6 +998,179 @@ function withFin(): IAutoMovieHumanPreparedSkin {
     }],
   }));
 }
+
+it.each([
+  ["child", 5], ["unequalWoman", 31], ["largeMan", 73],
+] as const)("a registered %s keeps its measured body and obstacle at age %i", (key, ageYears) => {
+  const params = structuredClone(HUMAN_TEST_PEOPLE[key].params);
+  params.body.ageYears = ageYears;
+  const { skeleton, bind, parameters } = createRegisteredHumanSurvey({ params });
+  assert.ok(bind);
+  // Keep these compact synthetic skins independent of the finished sports fit.
+  // The bind follows the person's complete survey. Scale the trunk width to
+  // the waist tape relative to the tube's 140 mm radius at its widest point.
+  const { stature, waistCircumference } = parameters.body.anatomy;
+  assert.ok(stature && waistCircumference);
+  const size = stature / 1640;
+  const width = waistCircumference / (2 * Math.PI * 140 * size);
+  const construction = createHumanTubeConstruction(size, {
+    contact: false,
+    branches: [{
+      id: "tab", anchor: "chest",
+      frame: { position: { x: size / 8, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      turns: [{ id: "swing", direction: { x: 1, y: 0, z: 0 }, range: { least: -60, most: 60 } }],
+      sections: [0, size / 4].map((at) => ({ at, outline: [
+        { x: size / 32, y: 0 }, { x: 0, y: size / 16 }, { x: -size / 32, y: 0 },
+      ] })),
+    }],
+  });
+  const { mesh } = construction;
+  const skin = AutoMovieHumanPreparedSkin.prepare({
+    ...construction, skeleton, bind,
+    ...registerHumanSkinFrames(bind, { left: [0, 1], right: [0, 1] }),
+    mesh: {
+      ...mesh,
+      positions: Array.from(mesh.positions, (value, i) =>
+        i % 3 === 2 && mesh.owners[mesh.coordinates[i - 2]!] === "trunk" ? value * width : value),
+    },
+  });
+  const template = AutoMovieRenderPreparedModel.prepare(skin.model);
+  const instance = template.instantiate();
+  const { object, parts } = instance.model;
+  const foreign = new THREE.Group();
+  const snapshots: Float64Array[] = [];
+  let mount: IHumanUnderwearMount | undefined;
+  try {
+    const body = parts.get("body");
+    const tab = parts.get("branch/tab");
+    assert.ok(body instanceof THREE.SkinnedMesh && tab instanceof THREE.SkinnedMesh);
+    let planned: IAutoMovieGarmentStretchFit.IReport = { success: true, regions: [] };
+    mount = mountHumanDressingFit(skin, instance, () => ({
+      layers: [{
+        name: "shell", color: { r: 1, g: 1, b: 1, a: 1, hex: null },
+        positions: new Float64Array([0, 0, 0, width, 0, 0, 0, size, 0]), indices: [0, 1, 2],
+      }],
+      update(positions, _draw, _contacts, obstacles) {
+        assert.equal(positions.length, skin.coordinates.length);
+        assert.deepEqual([...obstacles!.keys()], ["branch/tab"]);
+        snapshots.push(Float64Array.from(obstacles!.get("branch/tab")!));
+        return planned;
+      },
+    }), undefined, true);
+    const shell = object.getObjectByName("underwear.shell");
+    assert.ok(shell instanceof THREE.Mesh);
+    const turn = (value: number): void => {
+      assert.deepEqual(instance.applyPose({ root: null, values: [
+        { coordinate: { of: "branch/tab", axis: "swing" }, value },
+      ] }), []);
+      object.updateMatrixWorld(true);
+    };
+    turn(0);
+    assert.equal(mount.update(), planned);
+    for (const part of [body, tab]) {
+      const parent = part.parent!;
+      parent.add(foreign);
+      foreign.add(part);
+      object.updateMatrixWorld(true);
+      assert.ok(foreign.matrixWorld.equals(parent.matrixWorld));
+      assert.throws(() => mount!.checkWearer!(), /Detached garment/u);
+      assert.throws(() => mount!.update(), /Detached garment/u);
+      assert.equal(shell.visible, false);
+      parent.add(part);
+      foreign.removeFromParent();
+      object.updateMatrixWorld(true);
+      mount.checkWearer!();
+    }
+    assert.equal(snapshots.length, 1);
+    turn(30);
+    planned = { success: false, regions: [], findings: ["An independent panel folded."] };
+    assert.throws(() => mount!.update(), (failure) => failure instanceof Error && failure.cause === planned);
+    assert.equal(shell.visible, false);
+    assert.notDeepEqual(snapshots[0], snapshots[1]);
+    turn(0);
+    planned = { success: true, regions: [] };
+    assert.equal(mount.update(), planned);
+    assert.equal(shell.visible, true);
+    assert.deepEqual(snapshots[2], snapshots[0]);
+    mount.dispose();
+    assert.equal(shell.parent, null);
+    assert.throws(() => mount!.checkWearer!(), /Disposed garment/u);
+    assert.throws(() => mount!.update(), /Disposed garment/u);
+    assert.equal(snapshots.length, 3);
+  } finally {
+    mount?.dispose();
+    instance.dispose();
+    template.dispose();
+  }
+});
+
+it("the mounted draw separates crossing face pairs, seam copies and physical edge witnesses", () => {
+  const skin = withFin();
+  const template = AutoMovieRenderPreparedModel.prepare(skin.model);
+  const instance = template.instantiate();
+  const { object } = instance.model;
+  // Both small faces share one edge at a UV seam. A movement of their shared
+  // point pierces the large face along three edges, four in the drawn copies.
+  const resting = new Float64Array([
+    0, 0, 0, 2, 0, 0, 0, 2, 0,
+    0.125, 0.125, 0.125, 0.375, 0.125, 0.25, 0.125, 0.375, 0.25,
+    0.375, 0.125, 0.25, 0.125, 0.125, 0.125, 0.625, 0.0625, 0.25,
+  ]);
+  const layers = [CHOICE.bottom, CHOICE.top].map((name, i) => ({
+    name, color: { r: 0, g: 0, b: 0, a: 1, hex: null },
+    positions: resting.map((number) => i ? -2 * number : number),
+    indices: Array.from({ length: resting.length / 3 }, (_, index) => index),
+  }));
+  let height = 0.125;
+  let updates = 0;
+  let mount: IHumanUnderwearMount | undefined;
+  try {
+    mount = mountHumanDressingFit(skin, instance, () => ({
+      layers,
+      update(_skin, draws) {
+        ++updates;
+        for (const [i, positions] of draws.entries())
+          for (const slot of [11, 23]) positions[slot] = i ? -2 * height : height;
+        if (height < 0)
+          return { success: false, regions: [], findings: ["The panel crossed itself."] };
+        return { success: true, regions: [] };
+      },
+    }), undefined, true);
+    const inspect = prepareDrawInspection(object);
+    object.updateMatrixWorld(true);
+    for (const z of [0.125, 0, -0.25, 0.125]) {
+      height = z;
+      if (z < 0) assert.throws(() => mount!.update(), /crossed itself/u);
+      else assert.ok(mount.update().success);
+      const { draws } = inspect();
+      assert.deepEqual(draws.map(({ name }) => name), PIECES);
+      for (const draw of draws) {
+        assert.equal(draw.visible, z >= 0);
+        assert.equal(draw.coplanar, 0);
+        assert.equal(draw.transverse, z < 0 ? 2 : 0);
+        assert.equal(draw.drawEdges, z < 0 ? 4 : 0);
+        assert.equal(draw.edgesWeldedAtRest, z < 0 ? 3 : 0);
+        if (z < 0) {
+          const hit = draw.first;
+          assert.ok(hit);
+          assert.deepEqual(hit.edge, [3, 4]);
+          assert.deepEqual(hit.face, [0, 1, 2]);
+          // All five exact shares use sixteenths at this dyadic midpoint.
+          assert.deepEqual(hit.shares.map((share) => 16 * share), [8, 8, 13, 2, 1]);
+          const factor = draw.name === PIECES[0] ? -2 : 1;
+          assert.equal(hit.point[0], factor / 4);
+          assert.equal(hit.point[1], factor / 8);
+          assert.ok(hit.point[2] === 0);
+        } else assert.equal(draw.first, undefined);
+      }
+    }
+    assert.equal(updates, 4);
+  } finally {
+    mount?.dispose();
+    instance.dispose();
+    template.dispose();
+  }
+});
 
 it("requires each physical attachment before fitting even when the body is present", () => {
   const skin = withFin();
@@ -1184,7 +1405,9 @@ function measuredShell() {
   };
   const state = { acquired: 0, updates: 0, report: covered };
   let mount: IHumanUnderwearMount | undefined;
-  function bind(): IHumanUnderwearMount {
+  function bind(
+    read = (geometry: THREE.BufferGeometry): unknown => regions.get(geometry),
+  ): IHumanUnderwearMount {
     mount = mountHumanDressingFit(skin, instance, () => {
       ++state.acquired;
       return {
@@ -1195,7 +1418,7 @@ function measuredShell() {
           return state.report;
         },
       };
-    }, (geometry) => regions.get(geometry), true);
+    }, read, true);
     object.updateMatrixWorld(true);
     return mount;
   }
@@ -1206,6 +1429,105 @@ function measuredShell() {
   }
   return { bind, state, covered, instance, regions, dispose, skin };
 }
+
+it("a mounted resource keeps its composed appearance binding after a rejected region edit", () => {
+  const f = measuredShell();
+  try {
+    const order = Int32Array.from({ length: f.skin.coordinates.length / 3 }, (_, i) => i);
+    for (const [geometry, region] of f.regions)
+      geometry.userData.automovieSourceVertices = region;
+    const mount = f.bind(prepareHumanDrawSource(order));
+    const layer = f.instance.model.object.getObjectByName("underwear.shield")!;
+    assert.equal(mount.update(), f.covered);
+    function swap(): void {
+      for (const region of f.regions.values())
+        for (let i = 0; i < region.length; ++i)
+          if (region[i] === 0) region[i] = 1;
+          else if (region[i] === 1) region[i] = 0;
+    }
+    swap();
+    assert.throws(() => mount.update(), /changed.*appearance/iu);
+    assert.ok(!layer.visible);
+    assert.equal(f.state.updates, 1);
+    swap();
+    assert.equal(mount.update(), f.covered);
+    assert.ok(layer.visible);
+    assert.equal(f.state.updates, 2);
+    assert.equal(f.state.acquired, 1);
+  } finally {
+    f.dispose();
+  }
+});
+
+it.each(["before release", "on removal", "while retiring geometry"] as const)(
+  "a mounted resource releases only its own drawings when substituted %s",
+  (at) => {
+    const f = measuredShell();
+    const g = measuredShell();
+    try {
+      const a = f.bind();
+      const b = g.bind();
+      const left = f.instance.model.object.getObjectByName("underwear.shield");
+      const right = g.instance.model.object.getObjectByName("underwear.shield");
+      assert.ok(left instanceof THREE.Mesh && right instanceof THREE.Mesh);
+      assert.ok(left.material instanceof THREE.Material && right.material instanceof THREE.Material);
+      assert.equal(a.update(), f.covered);
+      assert.equal(b.update(), g.covered);
+      const events: string[] = [];
+      left.geometry.addEventListener("dispose", () => { events.push("first geometry"); });
+      left.material.addEventListener("dispose", () => { events.push("first material"); });
+      right.geometry.addEventListener("dispose", () => { events.push("second geometry"); });
+      right.material.addEventListener("dispose", () => { events.push("second material"); });
+      const borrow = (): void => {
+        left.geometry = right.geometry;
+        left.material = right.material;
+      };
+      if (at === "before release") borrow();
+      else if (at === "on removal") left.addEventListener("removed", borrow);
+      else left.geometry.addEventListener("dispose", borrow);
+      a.dispose();
+      a.dispose();
+      assert.equal(left.parent, null);
+      assert.deepEqual(events, ["first geometry", "first material"]);
+      assert.equal(b.update(), g.covered);
+      assert.ok(right.visible);
+      b.dispose();
+      assert.deepEqual(events, ["first geometry", "first material", "second geometry", "second material"]);
+    } finally {
+      f.dispose();
+      g.dispose();
+    }
+  },
+);
+
+it("a mounted resource rejects a substituted geometry even when the replacement borrows its buffers", () => {
+  const f = measuredShell();
+  const borrowed = new THREE.BufferGeometry();
+  try {
+    const mount = f.bind();
+    const mesh = f.instance.model.object.getObjectByName("underwear.shield");
+    assert.ok(mesh instanceof THREE.Mesh);
+    const original = mesh.geometry;
+    assert.equal(mount.update(), f.covered);
+    borrowed.setIndex(original.index);
+    borrowed.setAttribute("position", original.getAttribute("position"));
+    mesh.geometry = borrowed;
+    try {
+      assert.throws(() => mount.update(), /garment draw binding/iu);
+      assert.ok(!mesh.visible);
+      assert.equal(f.state.updates, 1);
+      assert.equal(borrowed.getAttribute("normal"), undefined);
+    } finally {
+      mesh.geometry = original;
+    }
+    assert.equal(mount.update(), f.covered);
+    assert.equal(f.state.updates, 2);
+    assert.ok(mesh.visible);
+  } finally {
+    f.dispose();
+    borrowed.dispose();
+  }
+});
 
 it("the measured shell keeps its source order through an in-place permutation and recovery", () => {
   const f = measuredShell();
