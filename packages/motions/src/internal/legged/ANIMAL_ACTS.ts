@@ -27,11 +27,15 @@ function bent(joint: string, left: number, right: number = left): Readonly<Recor
   return { [`left${joint}.flexion`]: left, [`right${joint}.flexion`]: right };
 }
 
-/** Joint angles of folded fore and hind limbs, and straight limbs back at rest. */
+/**
+ * Joint angles of folded fore and hind limbs, and straight limbs back at rest.
+ *
+ * A stifle folds as far as that of a standing horse still can. In a horse the hock bends with it.
+ */
 const FORE_FOLDED: Readonly<Record<string, number>> = { ...bent("ForeRadius", -55), ...bent("ForeCannon", 120) };
 const FORE_HALF: Readonly<Record<string, number>> = { ...bent("ForeRadius", -30), ...bent("ForeCannon", 60) };
 const FORE_STRAIGHT: Readonly<Record<string, number>> = { ...bent("ForeRadius", 0), ...bent("ForeCannon", 0) };
-const HIND_FOLDED: Readonly<Record<string, number>> = { ...bent("HindTibia", 85), ...bent("HindCannon", -95) };
+const HIND_FOLDED: Readonly<Record<string, number>> = { ...bent("HindTibia", 65), ...bent("HindCannon", -75) };
 const HIND_STRAIGHT: Readonly<Record<string, number>> = { ...bent("HindTibia", 0), ...bent("HindCannon", 0) };
 const LIMBS_SLACK: Readonly<Record<string, number>> = { ...bent("ForeCannon", 35, 25), ...bent("HindTibia", 35, 25), ...bent("HindCannon", -30, -20) };
 
@@ -55,7 +59,7 @@ function kicks(left: number, right: number, z: number, pitch: number): IAnimalAc
     over: FORE, stands: between("Hind", "gathers", "lands"),
     beats: [
       { name: "gathers", arrives: 0.35, trunk: { y: -0.06 }, bends: { "neck.x": 20 } },
-      { name: "strikes", arrives: 0.3, trunk: { y: -0.03, pitch }, raised: both("Hind", left, right, z), bends: { "neck.x": 40, "tail.flexion": 60 } },
+      { name: "strikes", arrives: 0.3, trunk: { y: -0.03, pitch }, raised: both("Hind", left, right, z), bends: { "neck.x": 40, "tail.flexion": 55 } },
       { name: "lands", arrives: 0.4, trunk: STAND, bends: { "neck.x": 0, "tail.flexion": 0 } },
     ],
   };
@@ -257,7 +261,7 @@ export const ANIMAL_ACTS = {
   "ears-ahead": shows({ "leftEar.x": 25, "rightEar.x": 25 }, 0.25, 1),
   flehmen: shows({ "neck.x": -35, "head.flexion": -20, "lip.flexion": -70 }, 0.8, 1.5),
   yawn: shows({ "neck.x": -15, "jaw.flexion": 20 }, 0.8, 0.8),
-  "tail-up": shows({ "tail.flexion": 60, "tailMiddle.flexion": 20 }, 0.4, 1),
+  "tail-up": shows({ "tail.flexion": 55, "tailMiddle.flexion": 25 }, 0.4, 1),
   threaten: shows({ "neck.x": 30, "leftEar.x": -70, "rightEar.x": -70, "jaw.flexion": 10 }, 0.35, 0.8),
   chew: swings({ "jaw.flexion": 8 }, 3.3, 0.6, 0.3),
   shake: swings({ "neck.twist": 25, "tail.abduction": 20 }, 1.04, 0.16, 0.08),
