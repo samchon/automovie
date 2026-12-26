@@ -7,7 +7,10 @@ import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geome
 import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { BROOM_COLORS } from "../../../internal/hand-tool-geometry/BROOM_COLORS";
+import { GROUND_TOOL_DRESSES } from "../../../internal/hand-tool-geometry/GROUND_TOOL_DRESSES";
 import { createBroomArchetype } from "../../../internal/hand-tool-geometry/createBroomArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a broom for two hands. */
 export namespace AutoMovieArchetypeBroom {
@@ -19,13 +22,13 @@ export namespace AutoMovieArchetypeBroom {
    * @returns The declaration and its named contacts.
    */
   export function create(
-    params: IParams,
+    { detail, ...params }: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBroom.Affordance,
     LongImplementDrawDimension
   > {
-    return createBroomArchetype(params, seed);
+    return dressModel(createBroomArchetype(params, seed), detail, GROUND_TOOL_DRESSES.broom);
   }
 
   /**
@@ -77,7 +80,7 @@ export namespace AutoMovieArchetypeBroom {
   export const COLORS: Readonly<Record<Colored, string>> = BROOM_COLORS;
 
   /** The scene id, the dimensions to fix, the forms and the colors. */
-  export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "broom" }>, "kind"> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Omit<Extract<ILongImplementDrawParams, { kind: "broom" }>, "kind"> & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   };

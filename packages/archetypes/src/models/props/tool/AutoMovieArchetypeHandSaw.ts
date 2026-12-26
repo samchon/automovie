@@ -7,7 +7,10 @@ import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { HAND_SAW_COLORS } from "../../../internal/hand-tool-geometry/HAND_SAW_COLORS";
+import { HAND_TOOL_DRESSES } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRESSES";
 import { createHandSawArchetype } from "../../../internal/hand-tool-geometry/createHandSawArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a hand saw with a heel grip and a full-length edge of teeth. */
 export namespace AutoMovieArchetypeHandSaw {
@@ -23,13 +26,13 @@ export namespace AutoMovieArchetypeHandSaw {
    * @returns A model declaration with the working face and grip.
    */
   export function create(
-    params: IParams,
+    { detail, ...params }: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHandSaw.Affordance,
     HandToolDrawDimension
   > {
-    return createHandSawArchetype(params, seed);
+    return dressModel(createHandSawArchetype(params, seed), detail, HAND_TOOL_DRESSES.saw);
   }
 
   /** Power `grip` across the heel and positive-Z tooth ledge as `face`. */
@@ -64,7 +67,7 @@ export namespace AutoMovieArchetypeHandSaw {
   export const COLORS: Readonly<Record<Colored, string>> = HAND_SAW_COLORS;
 
   /** The scene id, the dimensions to fix, the forms and the colors. */
-  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "saw" }>, "kind"> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Omit<Extract<IHandToolDrawParams, { kind: "saw" }>, "kind"> & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   };

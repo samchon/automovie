@@ -8,7 +8,11 @@ import { RAKE_COLORS } from "../../../internal/hand-tool-geometry/RAKE_COLORS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { RAKE_FORMS } from "../../../internal/hand-tool-geometry/RAKE_FORMS";
 import { RAKE_UNITS } from "../../../internal/hand-tool-geometry/RAKE_UNITS";
+import { GROUND_TOOL_DRESSES } from "../../../internal/hand-tool-geometry/GROUND_TOOL_DRESSES";
 import { createRakeArchetype } from "../../../internal/hand-tool-geometry/createRakeArchetype";
+import { detailRake } from "../../../internal/hand-tool-geometry/detailRake";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a garden rake or a hoe. */
 export namespace AutoMovieArchetypeRake {
@@ -24,13 +28,13 @@ export namespace AutoMovieArchetypeRake {
    * @returns The admitted model or independent authored input findings.
    */
   export function create(
-    params: AutoMovieArchetypeRake.IParams,
+    { detail, ...params }: AutoMovieArchetypeRake.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRake.Affordance,
     AutoMovieArchetypeRake.Dimension
   > {
-    return createRakeArchetype(params, seed);
+    return dressModel(createRakeArchetype(params, seed), detail, GROUND_TOOL_DRESSES.rake, () => detailRake(params));
   }
 
   /**
@@ -128,7 +132,8 @@ export namespace AutoMovieArchetypeRake {
   }
 
   /** What both take. The defaults named below are those of a rake and a hoe. */
-  interface ISharedParams extends Record<"length" | "width" | "mass", number> {
+  interface ISharedParams
+    extends AutoMovieArchetypeDetail.IOptions, Record<"length" | "width" | "mass", number> {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

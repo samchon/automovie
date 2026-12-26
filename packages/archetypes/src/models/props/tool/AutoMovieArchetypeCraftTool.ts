@@ -3,7 +3,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { CRAFT_TOOL_COLORS } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_COLORS";
+import { CRAFT_TOOL_DRESSES } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_DRESSES";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { CRAFT_TOOL_FORMS } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_FORMS";
 import { CRAFT_TOOL_KINDS } from "../../../internal/hand-tool-geometry/CRAFT_TOOL_KINDS";
 import { createCraftTool } from "../../../internal/hand-tool-geometry/createCraftTool";
@@ -32,12 +35,13 @@ export namespace AutoMovieArchetypeCraftTool {
    * @returns The tool and its contacts in metres.
    */
   export function create(
-    params: AutoMovieArchetypeCraftTool.IParams,
+    { detail, ...params }: AutoMovieArchetypeCraftTool.IParams,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCraftTool.Affordance,
     AutoMovieArchetypeCraftTool.Dimension
   > {
-    return createCraftTool(params);
+    const { end } = params.form ?? CRAFT_TOOL_FORMS[params.kind];
+    return dressModel(createCraftTool(params), detail, CRAFT_TOOL_DRESSES[end]);
   }
 
   /**
@@ -230,7 +234,7 @@ export namespace AutoMovieArchetypeCraftTool {
   }
 
   /** What every craft tool takes. */
-  interface ISharedParams extends ISize {
+  interface ISharedParams extends ISize, AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

@@ -7,7 +7,10 @@ import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { SPOON_COLORS } from "../../../internal/hand-tool-geometry/SPOON_COLORS";
+import { CUTLERY_DRESSES } from "../../../internal/hand-tool-geometry/CUTLERY_DRESSES";
 import { createSpoonArchetype } from "../../../internal/hand-tool-geometry/createSpoonArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a steel spoon with a precision grip and outward bowl contact. */
 export namespace AutoMovieArchetypeSpoon {
@@ -23,13 +26,13 @@ export namespace AutoMovieArchetypeSpoon {
    * @returns A model declaration with the working face and grip.
    */
   export function create(
-    params: IParams,
+    { detail, ...params }: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSpoon.Affordance,
     HandToolDrawDimension
   > {
-    return createSpoonArchetype(params, seed);
+    return dressModel(createSpoonArchetype(params, seed), detail, CUTLERY_DRESSES.steel);
   }
 
   /** Precision `grip` facing `-Z` and `face` on the bowl's `+Z` side. */
@@ -62,7 +65,7 @@ export namespace AutoMovieArchetypeSpoon {
   export const COLORS: Readonly<Record<Colored, string>> = SPOON_COLORS;
 
   /** The scene id, the dimensions to fix, the forms and the colors. */
-  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "spoon" }>, "kind"> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Omit<Extract<IHandToolDrawParams, { kind: "spoon" }>, "kind"> & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   };

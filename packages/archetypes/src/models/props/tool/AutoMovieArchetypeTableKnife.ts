@@ -10,7 +10,11 @@ import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry
 import type { HandToolDrawFigures } from "../../../internal/hand-tool-geometry/HandToolDrawFigures";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { TABLE_KNIFE_COLORS } from "../../../internal/hand-tool-geometry/TABLE_KNIFE_COLORS";
+import { CUTLERY_DRESSES } from "../../../internal/hand-tool-geometry/CUTLERY_DRESSES";
 import { createTableKnifeArchetype } from "../../../internal/hand-tool-geometry/createTableKnifeArchetype";
+import { detailTableKnife } from "../../../internal/hand-tool-geometry/detailTableKnife";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Constructs a table knife proxy with a precision grip and a food-side edge
@@ -25,13 +29,13 @@ export namespace AutoMovieArchetypeTableKnife {
    * @returns A model declaration with the working face and grip.
    */
   export function create(
-    params: AutoMovieArchetypeTableKnife.IParams,
+    { detail, ...params }: AutoMovieArchetypeTableKnife.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTableKnife.Affordance,
     HandToolDrawDimension
   > {
-    return createTableKnifeArchetype(params, seed);
+    return dressModel(createTableKnifeArchetype(params, seed), detail, CUTLERY_DRESSES.knife, detailTableKnife);
   }
 
   /**
@@ -82,7 +86,7 @@ export namespace AutoMovieArchetypeTableKnife {
   export const COLORS: Readonly<Record<Colored, string>> = TABLE_KNIFE_COLORS;
 
   /** The scene id, the dimensions to fix, the forms and the colors. */
-  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "knife" }>, "kind"> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Omit<Extract<IHandToolDrawParams, { kind: "knife" }>, "kind"> & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   };

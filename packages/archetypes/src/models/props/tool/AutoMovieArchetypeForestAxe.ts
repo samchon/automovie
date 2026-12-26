@@ -11,6 +11,9 @@ import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { FOREST_AXE_COLORS } from "../../../internal/hand-tool-geometry/FOREST_AXE_COLORS";
 import { createForestAxeArchetype } from "../../../internal/hand-tool-geometry/createForestAxeArchetype";
+import { detailForestAxe } from "../../../internal/hand-tool-geometry/detailForestAxe";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a forest axe. */
 export namespace AutoMovieArchetypeForestAxe {
@@ -22,13 +25,13 @@ export namespace AutoMovieArchetypeForestAxe {
    * @returns The declaration with its mass-sized handle and edge contacts.
    */
   export function create(
-    params: IParams,
+    { detail, ...params }: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeForestAxe.Affordance,
     LongImplementDrawDimension
   > {
-    return createForestAxeArchetype(params, seed);
+    return dressModel(createForestAxeArchetype(params, seed), detail, [], detailForestAxe);
   }
 
   /**
@@ -60,7 +63,7 @@ export namespace AutoMovieArchetypeForestAxe {
    * The axe's sizes, of which `pollInset` is how far the poll projects behind the
    * back of the handle, and its colors.
    */
-  export type IParams = Pick<
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Pick<
     Extract<ILongImplementDrawParams, { kind: "forestAxe" }>,
     | "location"
     | "id"

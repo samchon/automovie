@@ -10,7 +10,10 @@ import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { SCREWDRIVER_COLORS } from "../../../internal/hand-tool-geometry/SCREWDRIVER_COLORS";
 import { TOOL_BANDS } from "../../../internal/hand-tool-geometry/TOOL_BANDS";
+import { HAND_TOOL_DRESSES } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRESSES";
 import { createScrewdriverArchetype } from "../../../internal/hand-tool-geometry/createScrewdriverArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs an axial screwdriver with a round handle and shank tip. */
 export namespace AutoMovieArchetypeScrewdriver {
@@ -25,13 +28,13 @@ export namespace AutoMovieArchetypeScrewdriver {
    * @returns A model declaration with the working face and grip.
    */
   export function create(
-    params: IParams,
+    { detail, ...params }: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeScrewdriver.Affordance,
     HandToolDrawDimension
   > {
-    return createScrewdriverArchetype(params, seed);
+    return dressModel(createScrewdriverArchetype(params, seed), detail, HAND_TOOL_DRESSES.screwdriver);
   }
 
   /** Round power `grip` and axial `face` at the positive-Y shank tip. */
@@ -74,7 +77,7 @@ export namespace AutoMovieArchetypeScrewdriver {
   export const COLORS: Readonly<Record<Colored, string>> = SCREWDRIVER_COLORS;
 
   /** The scene id, the dimensions to fix, the forms and the colors. */
-  export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "screwdriver" }>, "kind"> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Omit<Extract<IHandToolDrawParams, { kind: "screwdriver" }>, "kind"> & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   };
