@@ -100,7 +100,14 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
   };
   const built: IRegisteredHumanConstruction.IPacked = registerHumanSurface(registration);
   assert.equal(built.mesh.positions, positions);
-  const prior = { node: "surface", contract: "surface drawing", detail: "Earlier skin finding" };
+  // The arms hang in the posture of the surface and stand out in the T posture of the skeleton,
+  // so handing on the lines of the skeleton as the bind would lift the wrist by more than 0.3 m.
+  const wristOf = (lines: NonNullable<typeof survey.bind>): number =>
+    lines.flatMap(({ stations }) => stations).find(({ joints: at }) => at.includes("leftHand"))!.position.y;
+  assert.ok(wristOf(built.skeleton.centerlines) - wristOf(built.bind) > 0.3);
+  assert.equal(built.bind, survey.bind);
+  assert.equal(built.skeleton, survey.skeleton);
+  const prior= { node: "surface", contract: "surface drawing", detail: "Earlier skin finding" };
   const dental = { node: "mouth.teeth.lower.left.canine", contract: "lip contact", detail: "Dental finding" };
   const prepared = registerHumanSurface({
     ...registration,
