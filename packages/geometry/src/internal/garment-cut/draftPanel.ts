@@ -18,6 +18,7 @@ import { cutMeet } from "./cutMeet";
 import { cutParameter } from "./cutParameter";
 import { cutPoint } from "./cutPoint";
 import { cutPresent } from "./cutPresent";
+import { cutSmooth } from "./cutSmooth";
 import { cutStation } from "./cutStation";
 import { cutTangent } from "./cutTangent";
 import {
@@ -77,20 +78,18 @@ export function draftPanel(
     const start: number = run.along ? parameter(control, a) : 0;
     const end: number = run.along ? parameter(control, b) : 1;
     const steps: number = run.segments ?? (control.length === 2 ? 1 : 0);
-    if (
-      !Number.isSafeInteger(steps) ||
-      steps < 1 ||
-      steps >= 0xffffffff ||
-      (run.through &&
-      run.segments !== undefined)
-    )
-      throw new RangeError(`Invalid segment count for run ${run.id}`);
-    const sag: number = run.through ? 0 : bow(control, (end - start) / steps);
-    const points: IAutoMovieVector2[] = [a];
-    if (run.through) points.push(...run.through.map(point));
-    else for (let j: number = 1; j < steps; ++j)
-      points.push(cutPoint(control, start + (end - start) * j / steps));
-    points.push(b);
+    if (!counts(steps)) throw new RangeError(`Invalid segment count for run ${run.id}`);
+    /** The stated places of a run that has a corner at each of them. */
+    const corners: readonly IAutoMovieVector2[] | undefined = run.segments === undefined ? run.through?.map(point) : undefined;
+    const curves: readonly (readonly IAutoMovieVector2[])[] = corners
+      ? []
+      : run.through ? cutSmooth([a, ...run.through.map(point), b]) : [control];
+    const sag: number = Math.max(0, ...curves.map((control) => bow(control, (end - start) / steps)));
+    const points: IAutoMovieVector2[] = corners ? [a, ...corners] : sample(curves, steps, start, end);
+    // Each end is the landmark itself, whatever the curve gives there.
+    points[0] = a;
+    if (corners) points.push(b);
+    else points[points.length - 1] = b;
     const length: number = cutLength(points);
     let finished: number = length;
     for (const dart of piece.darts ?? []) {
@@ -158,7 +157,7 @@ export function draftPanel(
       id: run.id,
       points: piece.mirror ? points.reverse().map(reflect) : points,
       allowance: run.allowance,
-      sampled: !run.through,
+      sampled: !corners,
       ...(sag > 0 && { sag }),
       ...(run.opening === undefined ? {} : { opening: run.opening }),
       ...(notches.length ? { notches } : {}),
@@ -244,22 +243,26 @@ export function draftPanel(
   ): IAutoMovieGarmentLeg {
     if (through && bend !== undefined)
       throw new RangeError(`Choose one construction for a leg of piece ${piece.id}`);
-    if (bend === undefined)
+    if (bend === undefined && (!through || steps === undefined))
       return { points: [from, ...(through ?? []).map(point), to] };
-    if (
-      steps === undefined ||
-      !Number.isSafeInteger(steps) ||
-      steps < 1 ||
-      steps >= 0xffffffff
-    )
+    if (steps === undefined || !counts(steps))
       throw new RangeError(`Invalid segment count for a leg of piece ${piece.id}`);
-    const control: IAutoMovieVector2[] = curve({ from, to, bend });
     return {
-      points: Array.from({ length: steps + 1 }, (_, i) =>
-        cutPoint(control, i / steps),
-      ),
+      points: sample(through ? cutSmooth([from, ...through.map(point), to]) : [curve({ from, to, bend: bend! })], steps),
       sampled: true,
     };
+  }
+
+  function counts(steps: number): boolean {
+    return Number.isSafeInteger(steps) && steps >= 1 && steps < 0xffffffff;
+  }
+
+  /** Places in equal steps of the parameter along each of some curves that go on from one another. */
+  function sample(
+    curves: readonly (readonly IAutoMovieVector2[])[], steps: number, start: number = 0, end: number = 1,
+  ): IAutoMovieVector2[] {
+    return curves.flatMap((control, k) => Array.from({ length: k === 0 ? steps + 1 : steps }, (_, i) =>
+      cutPoint(control, start + (end - start) * (i + (k === 0 ? 0 : 1)) / steps)));
   }
 
   /** Refuse two legs that do not fit each other when they are sewn. */

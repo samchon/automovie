@@ -132,6 +132,36 @@ test("a run bent by its middle passes through it and leaves square to its chord"
   assert.ok(Math.abs(2 * fine - coarse) <= 1 / 64 ** 2, `${coarse} ${fine}`);
 });
 
+test("a run through several places has no corner at them, and goes nowhere beyond the two that it is between", (): void => {
+  const piece = rectangle("front");
+  const through = [{ x: 2.4, y: 0.3 }, { x: 2.1, y: 0.6 }, { x: 2.1, y: 0.8 }];
+  const draw = (segments?: number): { points: readonly IAutoMovieVector2[]; sampled?: boolean } => {
+    const result = cutGarment({ sections: {}, garment: { ...base, pieces: [{ ...piece, runs: piece.runs.map((run) =>
+      run.id === "right" ? { ...run, through, ...(segments && { segments }) } : run) }] } });
+    assert.ok(result.success, JSON.stringify(result));
+    return result.value.pattern.panels[0]!.edges.find(({ id }) => id === "right")!;
+  };
+  const ends = [{ x: 2, y: 0 }, ...through, { x: 2, y: 1 }];
+  assert.deepEqual(draw().points, ends);
+  const steps: number = 128;
+  const { points } = draw(steps);
+  assert.equal(points.length, (ends.length - 1) * steps + 1);
+  for (const [i, end] of ends.entries()) assert.deepEqual(points[i * steps], end);
+  for (const [i, { x, y }] of points.entries()) {
+    const at: number = Math.min(ends.length - 2, Math.floor(i / steps));
+    const [a, b] = [ends[at]!, ends[at + 1]!];
+    assert.ok(x >= Math.min(a.x, b.x) - 1e-12 && x <= Math.max(a.x, b.x) + 1e-12, `${i} ${x}`);
+    assert.ok(y >= a.y - 1e-12 && y <= b.y + 1e-12, `${i} ${y}`);
+  }
+  // A corner keeps its angle however short the chords are. What is smooth turns by less than a tenth in them.
+  for (let i: number = 1; i < points.length - 1; ++i) {
+    const [a, b, c] = [points[i - 1]!, points[i]!, points[i + 1]!];
+    const [p, q] = [{ x: b.x - a.x, y: b.y - a.y }, { x: c.x - b.x, y: c.y - b.y }];
+    const turn: number = Math.abs(p.x * q.y - p.y * q.x) / (Math.sqrt(p.x * p.x + p.y * p.y) * Math.sqrt(q.x * q.x + q.y * q.y));
+    assert.ok(turn < 0.1, `${i} ${turn}`);
+  }
+});
+
 test("match a copied notch across opposite edges and subdivide shared particles", (): void => {
   const pieces: IAutoMovieGarmentDeclaration.IPiece[] = ["a", "b"].map(
     (id: string): IAutoMovieGarmentDeclaration.IPiece => {

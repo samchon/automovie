@@ -122,7 +122,7 @@ function pocketLimits(
         reason: "the pocket lies outside the facing",
       },
       ...SIDES.flatMap(([side]) =>
-        ["hem", ...sideLevels(params).map(({ id }) => id)].map(
+        sideLevels(params).map(
           (level): IAutoMovieGarmentLimit => ({
             path: "pocket.centre",
             value: outer,

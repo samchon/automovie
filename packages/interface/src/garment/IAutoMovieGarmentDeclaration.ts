@@ -433,7 +433,11 @@ export namespace IAutoMovieGarmentDeclaration {
 
     readonly from: Point;
 
-    /** Corners of a straight run between its ends. */
+    /**
+     * Places that the run passes between its ends. It has a corner at each and is
+     * straight between them. With `segments` it has none, and runs along neither
+     * axis beyond the two places that it is between.
+     */
     readonly through?: readonly Point[];
 
     /** What bends the run between its ends. */
@@ -446,8 +450,9 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly along?: ICurve;
 
     /**
-     * Equal steps of a run without corners, in the curve's own parameter.
-     * Defaults to one for a straight run. Required for a curve.
+     * Equal steps of a run without corners, in the curve's own parameter, and
+     * between each two places of `through`. Defaults to one for a straight run.
+     * Required for a curve.
      *
      * @type uint32
      * @minimum 1
@@ -477,14 +482,14 @@ export namespace IAutoMovieGarmentDeclaration {
    * and `bend`, which exclude each other.
    */
   export interface ILeg {
-    /** Corners of the leg between its ends. */
+    /** Places that the leg passes between its ends, as those of a run. */
     readonly through?: readonly Point[];
 
     /** What bends the leg between its ends. */
     readonly bend?: Bend;
 
     /**
-     * Equal steps of a bent leg, in the curve's own parameter. Required with
+     * Equal steps of a leg without corners, as those of a run. Required with
      * `bend`.
      *
      * @type uint32

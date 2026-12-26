@@ -97,7 +97,7 @@ function pocketLimits(params: Hoodie.IParams, pocket: Hoodie.IPocket): IAutoMovi
         reason: "the pocket lies between the hem and the armhole",
       },
       ...SIDES.flatMap(([side]) =>
-        ["hem", ...sideLevels(params).map(({ id }) => id)].map(
+        sideLevels(params).map(
           (level): IAutoMovieGarmentLimit => ({
             path: "pocket.width",
             value: pocket.width / 2,
