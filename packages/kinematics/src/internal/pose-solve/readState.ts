@@ -7,16 +7,19 @@ import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import { measureAsk } from "../statement-measuring/measureAsk";
 import { readSolids } from "../statement-measuring/readSolids";
 import { sweepScene } from "../statement-measuring/sweepScene";
+import type { IPoseEase } from "./IPoseEase";
 import type { IPoseMiss } from "./IPoseMiss";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import { MET } from "./MET";
 import { RIG_SHARE } from "./RIG_SHARE";
+import { SETTLED } from "./SETTLED";
 import { bendRow } from "./bendRow";
 import { departPose } from "./departPose";
 import { easeWeights } from "./easeWeights";
 import { massRows } from "./massRows";
+import { measureLimb } from "./measureLimb";
 import { pairRows } from "./pairRows";
 import { poseRow } from "./poseRow";
 import { reachRow } from "./reachRow";
@@ -44,7 +47,7 @@ export function readState(
   spared?: ReadonlyMap<number, readonly number[]>,
   prune: boolean = false,
 ): IPoseState {
-  const { props, ground, statements, ties, additions, freedoms, bodies, ranks, limbs, bends } = problem;
+  const { props, ground, statements, ties, additions, freedoms, bodies, ranks, limbs, lengths, bends } = problem;
   const { staging, part, near, solids } = props;
   const scene: IMeasuringScene = sweepScene(ground, pose, part.unknowns);
   const findings: StagedFinding[] = [];
@@ -78,20 +81,8 @@ export function readState(
     }
   }
 
-  if (limbs.size > 0)
-    for (const own of rows) {
-      const read: Map<StatementAsk, IPoseRow[]> = new Map();
-      for (const row of own)
-        if (row.ask !== undefined && limbs.has(row.ask)) {
-          const some: IPoseRow[] | undefined = read.get(row.ask);
-          if (some === undefined) read.set(row.ask, [row]);
-          else some.push(row);
-        }
-      for (const [ask, some] of read) {
-        const row: IPoseRow | null = reachRow(problem, scene, ask, limbs.get(ask)!, some);
-        if (row !== null) own.push(row);
-      }
-    }
+  /** Where the bounds of the limbs stand among the rows of each rank. */
+  const placed: readonly number[] = rows.map(({ length }) => length);
 
   const departure: Float64Array = departPose(problem, pose, near);
   const { posture } = problem;
@@ -125,13 +116,12 @@ export function readState(
 
   const misses: readonly IPoseMiss[] = rows.map(
     (all: readonly IPoseRow[]): IPoseMiss => {
-      const own: readonly IPoseRow[] = all.filter(({ implied }) => implied !== true);
-      const most: number = own.reduce(
+      const most: number = all.reduce(
         (greatest: number, row: IPoseRow): number =>
           Math.max(greatest, Math.abs(rowError(row))),
         0,
       );
-      const sum: number = own.reduce((before: number, row: IPoseRow): number => {
+      const sum: number = all.reduce((before: number, row: IPoseRow): number => {
         const error: number = rowError(row);
         return before + row.weight * error * error;
       }, 0);
@@ -147,13 +137,31 @@ export function readState(
     if (coordinate >= 0)
       values[i] = poseByBody.get(bodies[body]!.body)!.values[coordinate]!;
   }
+  const ease: IPoseEase = easeWeights(freedoms, values, departure);
+  // A pose that serves every wish at its least cost asks for no step, so no length bounds one.
+  if (limbs.size > 0 && (misses.some(({ most }) => most > SETTLED) || ease.offsets.some((offset) => offset !== 0)))
+    rows.forEach((own, rank): void => {
+      const read: Map<StatementAsk, IPoseRow[]> = new Map();
+      for (const row of own.slice(0, placed[rank]!))
+        if (row.ask !== undefined && limbs.has(row.ask)) {
+          const some: IPoseRow[] | undefined = read.get(row.ask);
+          if (some === undefined) read.set(row.ask, [row]);
+          else some.push(row);
+        }
+      const reaches: readonly IPoseRow[] = [...read].flatMap(([ask, some]): readonly IPoseRow[] => {
+        let limb: IPoseProblem.ILimb | null | undefined = lengths.get(ask);
+        if (limb === undefined) lengths.set(ask, limb = measureLimb(problem, scene, limbs.get(ask)!, problem.findings));
+        return (limb && reachRow(problem, scene, ask, limb, some)) ?? [];
+      });
+      own.splice(placed[rank]!, 0, ...reaches);
+    });
   return {
     pose,
     scene,
     rows,
     misses,
     departure,
-    ease: easeWeights(freedoms, values, departure),
+    ease,
     box: readBox(problem, pose),
     findings,
     ...(pruned !== undefined && pruned.length > 0 ? { pruned } : {}),

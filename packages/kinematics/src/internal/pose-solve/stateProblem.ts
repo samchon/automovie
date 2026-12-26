@@ -8,7 +8,6 @@ import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import { prepareGround } from "../statement-measuring/prepareGround";
 import { prepareSweepPlan } from "../statement-measuring/prepareSweepPlan";
-import { sweepScene } from "../statement-measuring/sweepScene";
 import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IPoseProblem } from "./IPoseProblem";
 import { askBegun } from "./askBegun";
@@ -108,15 +107,11 @@ export function stateProblem(
     asks.set(number - 1, [readFrames(site, from)]);
   }
   next -= 2 * bends.length;
-  const limbs: IPoseProblem["limbs"] = bodies.some(({ root }) => root)
-    ? prepareLimbs(
-        { props, bodies },
-        sweepScene({ ...ground, asks }, props.near, []),
-        [...joints.map(({ number }) => number), ...statements, ...additions].flatMap((number) => asks.get(number)!),
-        findings,
-      )
-    : new Map();
-  // One sweep for all of them tells how their first joints move.
+  const limbs: IPoseProblem["limbs"] = prepareLimbs(
+    bodies,
+    [...joints.map(({ number }) => number), ...statements, ...additions].flatMap((number) => asks.get(number)!),
+  );
+  // The sweep of a pose for everything else tells how their first joints move too.
   for (const { from, placed } of limbs.values()) asks.set(next--, [readFrames(from, placed.b)]);
   const wished: readonly IPoseProblem.ISpeed[] = askSpeeds(
     props,
@@ -170,6 +165,7 @@ export function stateProblem(
     joints,
     bends,
     limbs,
+    lengths: new Map(),
     masses: centres,
     speeds,
     findings,

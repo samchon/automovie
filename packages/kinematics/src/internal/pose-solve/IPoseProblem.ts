@@ -48,7 +48,10 @@ export interface IPoseProblem {
   readonly bends: readonly IPoseProblem.IBend[];
 
   /** Limbs that bear on a place while the root of their body moves, by what asks for that place. */
-  readonly limbs: ReadonlyMap<StatementAsk, IPoseProblem.ILimb>;
+  readonly limbs: ReadonlyMap<StatementAsk, IPoseProblem.IHungLimb>;
+
+  /** How far those limbs reach, each measured by the first pose that has to know it. `null` where nothing bounds one. */
+  readonly lengths: Map<StatementAsk, IPoseProblem.ILimb | null>;
 
   /** Numbers of the common masses in the ground, in their order. */
   readonly masses: readonly number[];
@@ -181,14 +184,17 @@ export namespace IPoseProblem {
     readonly outline: readonly (readonly [x: number, z: number])[] | null;
   }
 
-  /** How far a limb reaches from the first joint that moves it. */
-  export interface ILimb {
+  /** A limb that hangs from the first joint that moves it. */
+  export interface IHungLimb {
     /** The place that its end shall have. */
     readonly placed: IAskedPlace;
 
     /** The frame of its first joint. */
     readonly from: IAutoMovieResolvedFrame;
+  }
 
+  /** How far a limb reaches from its first joint. */
+  export interface ILimb extends IHungLimb {
     /** Where its last joint lies in the frame that is placed, metres. The zero vector where the attitude of that frame is not asked. */
     readonly arm: IAutoMovieVector3;
 
