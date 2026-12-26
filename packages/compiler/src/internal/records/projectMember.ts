@@ -32,6 +32,31 @@ export function projectMember(
       field,
     };
   }
+  /** A value that was read. It is encoded only when an edit or an archive asks what it was. */
+  function valueOf(path: IInputEdge["path"], field: IField | undefined, item: unknown): IInputEdge {
+    let digest: string | undefined;
+    let origin: { readonly field: IField | undefined; readonly item: unknown } | undefined = { field, item };
+    return {
+      type: "input",
+      collection,
+      id: node.id,
+      path,
+      mode: "value",
+      get digest(): string {
+        if (origin !== undefined) {
+          digest = path.length === 1 && origin.field !== undefined
+            ? origin.field.digest
+            : Plain.digestPlainContent(origin.item);
+          // An edit may leave this edge with an equal value of a later edition, and then the older one is free.
+          origin = undefined;
+        }
+        return digest!;
+      },
+      root,
+      inner: frame.inner,
+      field,
+    };
+  }
   function project(
     value: unknown,
     path: IInputEdge["path"],
@@ -55,30 +80,7 @@ export function projectMember(
       get value(): unknown {
         check();
         if (edge && frame.edges) {
-          let read: IInputEdge;
-          if (next.length === 1 && field !== undefined) {
-            let origin: IField | undefined = field;
-            let cachedDigest: string | undefined;
-            read = {
-              type: "input",
-              collection,
-              id: node.id,
-              path: next,
-              mode: "value",
-              get digest(): string {
-                if (cachedDigest === undefined) {
-                  cachedDigest = origin!.digest;
-                  origin = undefined;
-                }
-                return cachedDigest;
-              },
-              root,
-              inner: frame.inner,
-              field,
-            };
-          } else {
-            read = edgeOf(next, "value", Plain.digestPlainContent(item), field);
-          }
+          const read: IInputEdge = valueOf(next, field, item);
           // A value also proves presence. Reads in between keep their order.
           if (frame.edges.at(-1) === edge)
             frame.edges[frame.edges.length - 1] = read;

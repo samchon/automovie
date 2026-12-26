@@ -31,6 +31,8 @@ export function acceptAnswer(
   answer: IAnswer,
 ): IAnswer {
   const { query, answer: before }: IRecord = record;
+  // Compared as it comes, because owning an answer walks and often copies all of it.
+  if (before && !query.opaque && equalValues(before, answer)) return before;
   const fresh: {
     readonly answer: IAnswer;
     readonly owners: ReadonlyMap<object, number>;
