@@ -73,6 +73,7 @@ export function createPersistentCollisionWorld(
   const proxies: IPersistentBodyProxy[] = [];
   const proxyByMesh: Map<THREE.Object3D, IPersistentBodyProxy> = new Map();
 
+  const groupKeys: Set<string> = new Set();
   const internalGroupMap: Map<string, IAutoMovieSceneCollision.IGroup> =
     new Map();
 
@@ -85,8 +86,11 @@ export function createPersistentCollisionWorld(
     batch: IPersistentCollisionBatch | undefined,
   ): IPersistentBodyProxy {
     const gKey: string = collisionGroupKey(group);
-    if (group !== undefined && !internalGroupMap.has(gKey))
-      internalGroupMap.set(gKey, { ...group });
+    // A part alone in its group has no pair inside it that the check leaves out.
+    if (group !== undefined)
+      if (!groupKeys.has(gKey)) groupKeys.add(gKey);
+      else if (!internalGroupMap.has(gKey))
+        internalGroupMap.set(gKey, { ...group });
     const proxy: IPersistentBodyProxy = {
       index: proxies.length,
       mesh,
