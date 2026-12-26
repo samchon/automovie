@@ -125,7 +125,7 @@ describe("Loose things over a time", (): void => {
       // An unrelated decision at 0.5 s leaves the original course intact.
       // Cutting that course later still needs all its motion from 0 s.
       const whole = valueOf(simulateLoose(timed, { pieces }, request, 1, null));
-      const course = { before: null, members: looseKey(timed.staging, request), bodies: Int32Array.of(0), runs: [whole], stopped: [] };
+      const course = { before: null, members: looseKey(timed.staging, request), bodies: Int32Array.of(0), leaders: request.leaders, runs: [whole], stopped: [] };
       const later = AutoMovieKinematicsLooseStopping.stop(resumed, { pieces }, [course], [request], 0.75, null);
       const kept = later[0]!.stopped[0]!;
       assert.deepEqual(kept.interval, { start: 0, end: 0.75 });
@@ -136,7 +136,7 @@ describe("Loose things over a time", (): void => {
   test("a cut keeps the direct simulation's first error, warning and fallback motion", (): void => {
     run(placeBody("stone", BLOCK), (timed, pieces, request) => {
       const whole = valueOf(simulateLoose(timed, { pieces }, request, 1, null));
-      const course = { before: null, members: looseKey(timed.staging, request), bodies: Int32Array.of(0), runs: [whole], stopped: [] };
+      const course = { before: null, members: looseKey(timed.staging, request), bodies: Int32Array.of(0), leaders: request.leaders, runs: [whole], stopped: [] };
       const calls: IAutoMovieMotionInterval[] = [];
       const counted: ITimed = { ...timed, passes: {
         ...timed.passes,
@@ -192,7 +192,7 @@ describe("Loose things over a time", (): void => {
           members: [{ from, to, part: { body, link: null, loose: body === 0 ? 0 : null } }],
         }));
         const courses = requests.map((request, body) => ({
-          members: looseKey(timed.staging, request), bodies: Int32Array.of(body), before: null, stopped: [],
+          members: looseKey(timed.staging, request), bodies: Int32Array.of(body), leaders: request.leaders, before: null, stopped: [],
           runs: [valueOf(simulateLoose(timed, { pieces }, request, 1, null))],
         }));
         const stiff = AutoMovieKinematicsLooseStopping.stiffen(timed.staging, timed.schedule);

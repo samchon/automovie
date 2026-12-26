@@ -9,8 +9,10 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 
@@ -21,7 +23,7 @@ const HIT: number = (1 - 2 * HALF) / SPEED;
 
 /**
  * Play a hand of 2 kg that comes along X at 2 m/s and a block of 2 kg that stands in its way, both
- * without weight. No statement says that or when they meet.
+ * without weight. No statement says that or when they meet. A third body goes its way far from both.
  */
 function blow(law: IAutoMovieStagingMeetingLaw): Pick<ReturnType<typeof playInLegs>, "motion" | "legs"> & { readonly at: (second: number) => readonly [hand: number, block: number] } {
   const rigOf = (id: string) => createBlockRig({ id, half: { x: HALF, y: HALF, z: HALF }, mass: 2, sites: [] });
@@ -30,9 +32,11 @@ function blow(law: IAutoMovieStagingMeetingLaw): Pick<ReturnType<typeof playInLe
     bodies: [
       placeBody("hand", rigOf("hand"), { place: { ...TRIAL_ORIGIN, position: { x: -1, y: 0, z: 0 } }, velocity: { linear: { x: SPEED, y: 0, z: 0 } } }),
       placeBody("block", rigOf("block")),
+      placeBody("aside", rigOf("aside"), { place: { ...TRIAL_ORIGIN, position: { x: 0, y: 0, z: 5 } } }, true),
     ],
     statements: [
       momentAt("begin", 0),
+      goalOnPlace("strolls", { ...atMoment("begin"), offset: 1 }, onBody("aside"), { x: 1, y: 0, z: 5 }),
       { type: "meeting", id: "meets", during: spanOf(atMoment("begin")), a: { bodies: ["hand"] }, b: { bodies: ["block"] }, law },
     ],
   });
@@ -74,10 +78,10 @@ describe("Bodies that meet without a statement of when", (): void => {
     near(block, SPEED * (1 - HIT), 2 * TRIAL_SETTING.tolerance.distance, "the block goes on");
   });
 
-  test("a touch on the way ends the leg, and its two bodies begin anew there", (): void => {
+  test("a touch on the way ends the leg, and only its two bodies begin anew there", (): void => {
     const { legs, motion } = blow({ type: "stick" });
     assert.deepEqual(legs, [
-      { second: -Infinity, bodies: ["hand", "block"] },
+      { second: -Infinity, bodies: ["hand", "block", "aside"] },
       { second: motion.relations[0]!.interval.start, bodies: ["hand", "block"] },
     ]);
   });

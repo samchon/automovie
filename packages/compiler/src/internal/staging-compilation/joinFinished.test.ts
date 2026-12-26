@@ -95,7 +95,7 @@ describe("Finished movement in front of a new leg", (): void => {
 
   test("a cut after renumbering takes each finding from the run actually used", (): void => {
     const course = (body: number) => ({
-      bodies: Int32Array.of(body), members: String(body), before: null,
+      bodies: Int32Array.of(body), leaders: new Int32Array(0), members: String(body), before: null,
       runs: [{ ...runOf(body, 0, 4), findings: [told(`whole ${body}`)] }],
       stopped: [{ ...runOf(body, 0, 1), findings: [told(`cut ${body}`)] }],
     });
@@ -152,7 +152,7 @@ describe("Finished movement in the numbers of another reading", (): void => {
 
   test("where every number stays, the finished parts are the same objects", (): void => {
     const run = runOf(0, 0, 4);
-    const course = { bodies: Int32Array.of(0), members: "", before: null, runs: [run], stopped: [] };
+    const course = { bodies: Int32Array.of(0), leaders: new Int32Array(0), members: "", before: null, runs: [run], stopped: [] };
     const finished: IFinished = finishedOf([pieces(BOX, 0, 4, 5, 1)], { loose: [course] });
     const moved = renumberFinished(finished, numbersBetween(before.staging, before.staging), before.schedule.phases);
     assert.equal(moved.movement.pieces, finished.movement.pieces);
@@ -163,10 +163,11 @@ describe("Finished movement in the numbers of another reading", (): void => {
     const part = (body: number) => ({ body, link: null, loose: null });
     const event = { second: 1, statement: -1, kind: "impact" as const, a: part(0), b: part(1), point: ORIGIN, impulse: ORIGIN, normal: ORIGIN, speed: 1 };
     const run: AutoMovieKinematicsLooseStopping.ILooseRun = { ...runOf(0, 0, 4), events: [event, { ...event, b: part(BOX) }, { ...event, b: null }] };
-    const course = { bodies: Int32Array.of(0, 1, BOX), members: "", before: null, runs: [run], stopped: [] };
+    const course = { bodies: Int32Array.of(0, 1, BOX), leaders: Int32Array.of(BOX, 1), members: "", before: null, runs: [run], stopped: [] };
     const statements: Int32Array = new Int32Array(before.staging.statements.length).fill(-1);
     const moved = renumberFinished(finishedOf([], { loose: [course] }), { bodies: Int32Array.of(1, 0, -1), statements }, after.schedule.phases);
     assert.deepEqual(moved.loose[0]!.runs[0]!.events.map(({ a, b }) => [a.body, b?.body ?? null]), [[1, 0], [1, null]]);
+    assert.deepEqual([moved.loose[0]!.bodies, moved.loose[0]!.leaders], [Int32Array.of(0, 1), Int32Array.of(0)]);
   });
 
   test("a finding is placed in the declaration, from the begin of its statement on", (): void => {

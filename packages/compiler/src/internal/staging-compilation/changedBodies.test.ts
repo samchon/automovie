@@ -182,6 +182,27 @@ describe("The bodies that a decision concerns", (): void => {
     }
   });
 
+  test("things that move by themselves begin anew with what leads them, and what reads them does with them", (): void => {
+    const plan = play([reaches(1)]);
+    const [cart, crate, box] = ["cart", "crate", "box"].map((id) => plan.staging.bodies.findIndex((one) => one.id === id));
+    const stretch = plan.steps.flatMap(({ stretches }) => stretches)[0]!;
+    const stepOf = (body: number, after: Int32Array) => ({ stretches: [{ ...stretch, body }], runs: [], after });
+    // The crate is run behind the cart, and the box reads the run.
+    const steps = [
+      stepOf(cart!, new Int32Array(0)),
+      { stretches: [], runs: [{ request: 0, from: 0, to: 1 }], after: Int32Array.of(0) },
+      stepOf(box!, Int32Array.of(1)),
+    ];
+    const requests = [{ from: 0, to: 1, leaders: Int32Array.of(cart!), readers: Int32Array.of(box!), members: [{ part: { body: crate!, link: null, loose: null }, from: 0, to: 1 }] }];
+    const begins = (id: string): readonly string[] =>
+      [...changedBodies({ before: plan, after: { ...plan, steps, requests }, second: 1, tracked: [], begun: [id] })].sort();
+    assert.deepEqual([begins("cart"), begins("crate"), begins("box")], [["box", "cart", "crate"], ["box", "crate"], ["box"]]);
+    // A run of the plan before has read others too.
+    const led = [{ bodies: ["crate"], leaders: ["box"] }];
+    const again = (id: string): readonly string[] => [...changedBodies({ before: plan, after: plan, second: 1, tracked: [], begun: [id], led })].sort();
+    assert.deepEqual([again("box"), again("crate")], [["box", "crate"], ["crate"]]);
+  });
+
   test("one that begins anew for another reason takes along what is worked out together with it", (): void => {
     const plan = play([reaches(1)]);
     const begins = (together: readonly (readonly string[])[], begun: readonly string[] = ["box"]): readonly string[] =>

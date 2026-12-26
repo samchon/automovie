@@ -114,6 +114,38 @@ describe("A loose run across a cancellation", (): void => {
     };
   }
 
+  test("what it could meet begins anew only when it is pushed", (): void => {
+    const base = falling(true);
+    const rig = createBlockRig({ id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
+    const whole = spanOf(atMoment("begin"), atMoment("end"));
+    // The stone floats until the cut. Then it falls onto the stand, or beside it.
+    const legsOf = (x: number): Played["legs"] => {
+      const place = { position: { x, y: 4.7, z: 0 }, rotation: TRIAL_ORIGIN.rotation };
+      const pin = { ...rig, id: "support", links: rig.links.map((link) => ({ ...link, solids: [] })) };
+      return playInLegs({
+        ...base,
+        bodies: [
+          placeBody("stone", rig, { place: { position: { x: 0, y: 5, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+          placeBody("pin", pin, { place }, true), placeBody("stand", rig, { place }),
+        ],
+        statements: [
+          momentAt("begin", 0), momentAt("cut", 0.5), momentAt("end", 1),
+          {
+            type: "group", id: "first", until: atMoment("cut"),
+            statements: [{
+              type: "influence", id: "floats", when: whole,
+              law: { type: "field", on: { bodies: ["stone"] }, in: TRIAL_WORLD, even: { x: 0, y: 9.80665, z: 0 } },
+            }],
+          },
+          { type: "relation", id: "holds", during: whole, a: onBody("pin"), b: onBody("stand"), meet: "frames" },
+          { type: "meeting", id: "lands", during: whole, a: { bodies: ["stand"] }, b: { bodies: ["stone"] }, law: { type: "solid", rebound: 0, friction: 0.5 } },
+        ],
+      }).legs.slice(1);
+    };
+    assert.deepEqual(legsOf(3), [{ second: 0.5, bodies: ["stone"] }]);
+    assert.deepEqual(legsOf(0), [{ second: 0.5, bodies: ["stone"] }, { second: 0.5, bodies: ["stone", "stand"] }]);
+  });
+
   test("a cut reports only the chosen intervals at the declared body, once and in order", (): void => {
     const db = createDatabase();
     try {

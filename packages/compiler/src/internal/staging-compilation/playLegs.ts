@@ -227,6 +227,13 @@ export function playLegs(props: {
     });
     if (!answer.success) return { ...answer, value: reading };
     const { played, loose, done, told, met } = answer.value;
+    // A body that kept its way knows nothing of what a new run gives it, so the leg is played again with it.
+    const isKept = (body: number): boolean => !opened!.opened.bodies.has(body) && !staging.bodies[body]!.fixed;
+    const pushed: readonly string[] = loose.flatMap(({ runs }) =>
+      runs.flatMap(({ loads }) => loads.filter(({ body }) => isKept(body)).map(({ body }) => staging.bodies[body]!.id)),
+    );
+    if (last !== null && pushed.length > 0)
+      return { leg: begun, before: { ...last, declared: { ...last.declared, open: new Set([...last.declared.open, ...pushed]) } } };
     const timed: AutoMovieKinematicsStepPlaying.ITimed = {
       ...declare(answer.value.timed),
       tracks: played.tracks,
@@ -408,11 +415,10 @@ export function playLegs(props: {
       [...timed.steps.entries()].flatMap(([step, { stretches, runs }]) =>
         done.has(step)
           ? []
-          : [...stretches.map(({ body }) => body), ...runs.flatMap((
-            { request },
-          ) => Array.from(AutoMovieKinematicsStagingNaming.bodiesOfRequest(loose[request]!.request)))].map(
-              (body) => timed.staging.bodies[body]!.id,
-            ),
+          : [
+              ...stretches.map(({ body }) => body),
+              ...runs.flatMap(({ request }) => loose[request]!.request.members.map(({ part }) => part.body)),
+            ].map((body) => timed.staging.bodies[body]!.id),
       ),
     );
     return {

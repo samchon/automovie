@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedFrameFixed, IAutoMovieStagedState } from "@automovie/interface";
+import type { IAutoMovieResolvedFrameFixed, IAutoMovieStagedCurve, IAutoMovieStagedState } from "@automovie/interface";
 import {
   type AutoMovieKinematicsLooseStopping,
   AutoMovieKinematicsMovementJoining,
@@ -34,7 +34,7 @@ const runOf = (end: number): AutoMovieKinematicsLooseStopping.ILooseRun => ({
 
 /** What moved together, run on to a second and once more only up to the begin of the leg. */
 const courseOf = (end: number, ...bodies: readonly number[]): AutoMovieKinematicsLooseStopping.ILooseCourse => ({
-  bodies: Int32Array.from(bodies), members: AutoMovieKinematicsStagingNaming.nameLoose(TIMED.staging, requestOf(...bodies)), before: null, runs: [runOf(end)], stopped: [runOf(2)],
+  bodies: Int32Array.from(bodies), leaders: new Int32Array(0), members:AutoMovieKinematicsStagingNaming.nameLoose(TIMED.staging, requestOf(...bodies)), before: null, runs: [runOf(end)], stopped: [runOf(2)],
 });
 
 /** Nobody looks into the state here. It is only handed on. */
@@ -83,6 +83,21 @@ describe("Who begins anew when a leg begins", (): void => {
   test("one that comes to rest begins anew, and a run that was over by then concerns nobody", (): void => {
     assert.deepEqual(begun(endedOf([courseOf(4, CRATE)])), [CRATE]);
     assert.deepEqual(begun(endedOf([courseOf(1.5, CRATE)])), []);
+  });
+
+  test("one that things could meet keeps its way, and they begin anew with it when that changes", (): void => {
+    const course: AutoMovieKinematicsLooseStopping.ILooseCourse = { ...courseOf(4, CRATE), leaders: Int32Array.of(BOX) };
+    const of = (began: string, loads: AutoMovieKinematicsLooseStopping.ILooseRun["loads"] = []): readonly number[] => {
+      const timed: AutoMovieKinematicsStepPlaying.ITimed = {
+        ...TIMED, staging: { ...TIMED.staging, bodies: TIMED.staging.bodies.map((one) => ({ ...one, fixed: false })) },
+      };
+      const before: IEndedLeg = { ...endedOf([{ ...course, runs: [{ ...runOf(4), loads }] }], { open: new Set([began]) }), timed };
+      return [...openLeg({ before, timed, requests: [requestOf(CRATE)], leg: LEG }).opened.bodies].sort((a, b) => a - b);
+    };
+    assert.deepEqual([of("crate"), of("box")], [[CRATE], [CRATE, BOX]]);
+    // One that they push has counted the push, so it begins anew with them.
+    const force: IAutoMovieStagedCurve = { kind: "place", width: 3, times: Float64Array.of(0, 4), coefficients: new Float64Array(12) };
+    assert.deepEqual(of("crate", [{ statement: -1, body: BOX, link: 0, force, moment: force }]), [CRATE, BOX]);
   });
 
   test("a lock that changes at the second concerns what its statement moves", (): void => {

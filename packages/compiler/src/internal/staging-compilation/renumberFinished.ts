@@ -43,6 +43,7 @@ export function renumberFinished(
       if (one.holder !== -1 && holder === -1) return [];
       return [holder === one.holder ? one : { ...one, holder }];
     });
+  const moveBodies = (all: Int32Array): Int32Array => all.map((body) => bodies[body]!).filter((body) => body !== -1).sort();
   const numberOf = (statement: number): number => (statement === -1
     ? -1
     : statements[statement]!);
@@ -101,7 +102,8 @@ export function renumberFinished(
     },
     loose: finished.loose.map((course) => ({
       ...course,
-      bodies: course.bodies.map((body) => bodies[body]!).filter((body) => body !== -1).sort((a, b) => a - b),
+      bodies: moveBodies(course.bodies),
+      leaders: moveBodies(course.leaders),
       before: course.before === null ? null : moveRun(course.before),
       runs: course.runs.map(moveRun),
       stopped: course.stopped.map(moveRun),

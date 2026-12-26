@@ -18,8 +18,9 @@ import { renumberFinished } from "./renumberFinished";
  *
  * A body begins anew when the new plan has it move otherwise behind the second than the one before.
  * So does one of which some work was left out, because it lay behind the end of that leg.
- * Things that are run together begin together. When others run together from there on, all of them
- * begin anew, because a run knows only its own things.
+ * Things that are run together begin together, with what they push. When others run together from there
+ * on, all of them begin anew, because a run knows only its own things. A body that such things only
+ * could meet keeps its way, and they begin anew with it when that changes.
  *
  * @param props.before The same movement at the end of the leg before, or `null` at the begin of the staging.
  * @param props.requests Loose things that are run together in the new plan.
@@ -40,10 +41,19 @@ export function openLeg(props: {
     numbersBetween(before.timed.staging, staging),
     schedule.phases,
   );
-  const idsOf = (bodies: Int32Array): readonly string[] => Array.from(
+  const idsOf = (bodies: Iterable<number>): readonly string[] => Array.from(
     bodies,
     (body) => staging.bodies[body]!.id,
   );
+  const membersOf = ({ members }: AutoMovieKinematicsLooseStopping.ILooseRequest): readonly string[] =>
+    idsOf(members.map(({ part }) => part.body));
+  /** What a run moves, and what it pushes behind the second. The way of the latter has counted that push. */
+  const movedBy = ({ bodies, runs }: AutoMovieKinematicsLooseStopping.ILooseCourse): readonly string[] => idsOf([
+    ...bodies,
+    ...runs.filter(({ interval }) => second < interval.end).flatMap(({ loads }) => loads.map(({ body }) => body)).filter(
+      (body) => !staging.bodies[body]!.fixed,
+    ),
+  ]);
   const running = finished.loose.filter(
     ({ runs }) => runs.length > 0 && second < runs.at(-1)!.interval.end,
   );
@@ -59,12 +69,8 @@ export function openLeg(props: {
     tracked: movedTracks(before.timed, timed, second),
     begun: [
       ...before.open,
-      ...running.filter(({ members }) => !names.includes(members)).flatMap((
-        { bodies },
-      ) => idsOf(bodies)),
-      ...asked.filter((_, index) => !running.some(({ members }) => members === names[index])).flatMap((
-        one,
-      ) => idsOf(AutoMovieKinematicsStagingNaming.bodiesOfRequest(one))),
+      ...running.filter(({ members }) => !names.includes(members)).flatMap(movedBy),
+      ...asked.filter((_, index) => !running.some(({ members }) => members === names[index])).flatMap(membersOf),
       ...(leg.ties?.changes ?? []).flatMap((one) => (one.second === second
         ? [one.body]
         : [])),
@@ -74,10 +80,8 @@ export function openLeg(props: {
         : [])),
       ...staging.statements.flatMap(({ address }, number) => (locks.has(AutoMovieKinematicsStagingNaming.nameAddress(address)) ? idsOf(reads.statements[number]!.changes) : [])),
     ],
-    together: [
-      ...running.map(({ bodies }) => idsOf(bodies)),
-      ...asked.map((one) => idsOf(AutoMovieKinematicsStagingNaming.bodiesOfRequest(one))),
-    ],
+    together: [...running.map(movedBy), ...asked.map(membersOf)],
+    led: running.map(({ bodies, leaders }) => ({ bodies: idsOf(bodies), leaders: idsOf(leaders) })),
   });
   const bodies: ReadonlySet<number> = new Set(
     [...staging.bodies.entries()].flatMap(([body, { id }]) => (ids.has(id)
