@@ -81,6 +81,10 @@ export function writeCurves(
       still,
     };
   };
+  const startOf = (number: number): Pick<IAutoMovieStagedBody, "start"> => {
+    const own = props.starts?.find(({ body }) => body === number);
+    return own === undefined ? {} : { start: { root: own.root, values: own.values } };
+  };
   const bodies: readonly IAutoMovieStagedBody[] = openRings(
     interval,
     staging.bodies.map((body, number) => ({
@@ -99,6 +103,7 @@ export function writeCurves(
       ),
       ...writeParted(body.id, entries[number]!, list, report),
       ...writeOpened(body, number, opened, report),
+      ...startOf(number),
     })),
     report,
   );

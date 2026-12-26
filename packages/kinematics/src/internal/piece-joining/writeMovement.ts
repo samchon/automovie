@@ -15,6 +15,7 @@ import { stiffLoose } from "../loose-running/stiffLoose";
 import { eventsOfImpacts } from "../strike-resolving/eventsOfImpacts";
 import { impactsOfRuns } from "../strike-resolving/impactsOfRuns";
 import { cutPieces } from "./cutPieces";
+import { listLeftStarts } from "./listLeftStarts";
 
 /**
  * Write a movement as the motion that is played.
@@ -71,6 +72,8 @@ export function writeMovement(
         const attitude = unitAttitude(entry.attitude);
         return attitude === entry.attitude ? entry : { ...entry, attitude };
       });
+  const starts: ReturnType<typeof listLeftStarts> = listLeftStarts(timed, normalized);
+  if (!starts.success) return { ...starts, value: null };
   const written: AutoMovieKinematicsMotionWriting.IProps = {
     staging,
     schedule,
@@ -78,6 +81,7 @@ export function writeMovement(
     loose,
     events,
     ...(opened.length === 0 ? {} : { opened }),
+    ...(starts.value.length === 0 ? {} : { starts: starts.value }),
     ...(props.end === undefined ? {} : { end: props.end }),
   };
   return locateFindings(

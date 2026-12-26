@@ -1,3 +1,4 @@
+import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieMotionInterval } from "../../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieResolvedRig } from "../resolved/IAutoMovieResolvedRig";
 import type { IAutoMovieStagedLoose } from "./IAutoMovieStagedLoose";
@@ -25,6 +26,12 @@ export interface IAutoMovieStagedBody {
   readonly still: Float64Array;
 
   /**
+   * How it was stated to start, where something places it anew at its first second. A frame
+   * that is held at that second is read here. Absent, it starts as its curves begin.
+   */
+  readonly start?: IAutoMovieStagedBody.IStart;
+
+  /**
    * What places its root, by interval. The intervals follow each other without
    * a gap over the time in which it exists.
    */
@@ -46,6 +53,15 @@ export interface IAutoMovieStagedBody {
   readonly opened?: readonly IAutoMovieStagedBody.IOpened[];
 }
 export namespace IAutoMovieStagedBody {
+  /** A pose of a body before anything has moved it. */
+  export interface IStart {
+    /** The root link in the world. */
+    readonly root: IAutoMovieRigidTransform;
+
+    /** The value of each coordinate, by its number in the rig. */
+    readonly values: Float64Array;
+  }
+
   /** A closed loop of joints that lets go. */
   export interface IOpened {
     /** Number of the coupling in the rig. */

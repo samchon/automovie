@@ -44,6 +44,12 @@ export namespace AutoMovieKinematicsMotionWriting {
     readonly opened?: readonly IOpened[];
 
     /**
+     * The bodies that the movement places elsewhere at their first second than they are stated
+     * to start. Absent, there are none.
+     */
+    readonly starts?: readonly IStart[];
+
+    /**
      * Second at which the written motion ends, for one that is judged before what follows
      * is known. Absent, the end of the staging.
      */
@@ -52,6 +58,12 @@ export namespace AutoMovieKinematicsMotionWriting {
 
   /** A closed loop of joints of one body that lets go. */
   export interface IOpened extends IAutoMovieStagedBody.IOpened {
+    /** Number of the body. */
+    readonly body: number;
+  }
+
+  /** The stated start of one body. */
+  export interface IStart extends IAutoMovieStagedBody.IStart {
     /** Number of the body. */
     readonly body: number;
   }
