@@ -38,18 +38,35 @@ const createBend = (
 };
 
 /** What the pose of the goal is asked with. */
-const ask = ({ staging, schedule: { seconds } }: ITimed): IProps =>
+const ask = ({ staging, schedule: { seconds } }: ITimed, masses: IProps["masses"] = []): IProps =>
   narrowPose({
     staging, seconds, second: seconds[staging.statements[3]!.from]!, side: "right",
     part: { statements: Int32Array.of(3), unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }], after: new Int32Array(0) },
     near: { bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(0), velocity: null, rates: null }] },
-    guess: null, costs: Float64Array.of(1), habits: new Int32Array(0), kept: [], ways: [], moved: [], solids: null, bases: null, masses: [],
+    guess: null, costs: Float64Array.of(1), habits: new Int32Array(0), kept: [], ways: [], moved: [], solids: null, bases: null, masses,
     reach: null, rates: null, rounds: 1,
   }).props;
 
 describe("The question about one pose", (): void => {
   test("another tempo of the same movement asks the same", (): void => {
     assert.deepEqual(ask(createBend(1, 2, 20)), ask(createBend(1.7, 5.3, 20)));
+  });
+
+  test("a common mass leaves out the contacts between its bodies and others", (): void => {
+    const bend = createBend(1, 2, 20);
+    const { staging } = bend.staging;
+    const held = timeStaging({
+      ...staging,
+      bodies: [...staging.bodies, placeBody("load", createRowRig("load", []))],
+      statements: [...staging.statements, {
+        type: "relation", id: "holds", meet: "frames", a: { type: "body", body: "row" }, b: { type: "body", body: "load" },
+        during: { type: "interval", from: atMoment("begin"), to: null }, hold: {},
+      }],
+    });
+    const masses: IProps["masses"] = [{
+      bodies: Int32Array.of(0), centre: [null, null, null], velocity: null, edges: [{ normal: { x: 1, y: 0, z: 0 }, most: 0.1 }], rank: 1,
+    }];
+    assert.deepEqual(ask(held, masses).staging.statements.map(({ statement }) => statement.type), ["goal"]);
   });
 
   test("another angle asks something else", (): void => {

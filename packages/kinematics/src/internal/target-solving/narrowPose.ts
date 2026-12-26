@@ -80,10 +80,7 @@ export function narrowPose(props: IProps): INarrowed {
     second,
     ...props.kept.map(({ moment }) => seconds[moment]!),
   ];
-  if (
-    masses.length > 0 ||
-    own.some(({ frames }) => frames.some(({ type }) => type === "derived"))
-  )
+  if (own.some(({ frames }) => frames.some(({ type }) => type === "derived")))
     for (
       const [number, { statement, from, to }] of
       staging.statements.entries()
