@@ -55,7 +55,7 @@ export function joinMeasured(
       },
     };
   }
-  return [...groups.values()].flat().map(({ clearance, ...duty }) => {
+  return [...groups.values()].flat().map(({ clearance, ...duty }: IMeasured): IMeasured => {
     const { startsBelow: _start, endsBelow: _end, ...answer }: IMeasured["clearance"] = clearance;
     return { ...duty, clearance: answer };
   }).sort((

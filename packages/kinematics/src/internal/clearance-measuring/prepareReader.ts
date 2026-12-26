@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieResolvedBody, IAutoMovieResolvedPieces } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
@@ -29,10 +29,11 @@ export function prepareReader(
   let cuts: readonly number[] | undefined;
   const decided: (readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[])[] = [];
   const stages: Pick<AutoMovieKinematicsClearanceMeasuring.IReader, "during" | "seconds"> = {
-    during: (interval) => listStages(table.times, (index) => {
-      decided[index] ??= pairLinks(table.during(table.times[index]!), table.moves, prepared.first);
-      return decided[index];
-    }, interval),
+    during: (interval: IAutoMovieMotionInterval): readonly AutoMovieKinematicsClearanceMeasuring.IStage[] =>
+      listStages(table.times, (index: number): readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] => {
+        decided[index] ??= pairLinks(table.during(table.times[index]!), table.moves, prepared.first);
+        return decided[index];
+      }, interval),
     seconds: (interval) => seenSeconds(interval, cuts ??= readerCuts(pieces, table.times)),
   };
   if (need === "stages") return stages;
@@ -40,7 +41,9 @@ export function prepareReader(
     ({ fixed, rig }, body) =>
       table.moves[body]! || !fixed || rig.coordinates.length > 0,
   );
-  const moving: boolean[] = staging.bodies.flatMap(({ rig }, body) => rig.links.map(() => table.moves[body]!));
+  const moving: boolean[] = staging.bodies.flatMap(
+    ({ rig }: IAutoMovieResolvedBody, body: number): boolean[] => rig.links.map((): boolean => table.moves[body]!),
+  );
   const instants: Set<number> = new Set();
   for (const { interval: { start, end } } of pieces)
     if (start === end) instants.add(start);
@@ -53,7 +56,9 @@ export function prepareReader(
     );
     const pairs = pairLinks(laws, mayMove, prepared.first);
     // A proposed pose may move a link that the actual movement leaves still.
-    decided.push(pairs.filter(({ pair }) => moving[pair.a] || moving[pair.b]));
+    decided.push(pairs.filter(
+      ({ pair }: AutoMovieKinematicsClearanceMeasuring.IStagePair): boolean => moving[pair.a]! || moving[pair.b]!,
+    ));
     let previous: { readonly pieces: typeof pieces; readonly span: ITravelSlice } | undefined;
     const prepare = (
       interval: IAutoMovieMotionInterval,

@@ -36,6 +36,6 @@ export function indexMeetings(
     const lists: number[][] | undefined = rows.get(unit);
     if (lists === undefined) return [];
     if (lists.length === 1) return lists[0]!;
-    return [...new Set(lists.flat())].sort((a, b) => a - b);
+    return [...new Set(lists.flat())].sort((a: number, b: number): number => a - b);
   };
 }

@@ -59,7 +59,7 @@ export function sinkContacts(
     if (before !== undefined) return before;
     const { interval, relations }: IAutoMovieResolvedPhase = phases[phase]!;
     const second: number = interval.start + (interval.end - interval.start) / 2;
-    const found: readonly IBearing[] = bearingWeights(staging, relations, (relation, bearer) =>
+    const found: readonly IBearing[] = bearingWeights(staging, relations, (relation: number, bearer: 0 | 1): number =>
       leanOf(sideOf(staging.bodies, staging.statements[relation]!.frames[bearer]!), second),
     );
     weights.set(phase, found);

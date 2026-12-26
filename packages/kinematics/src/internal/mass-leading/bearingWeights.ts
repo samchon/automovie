@@ -1,5 +1,5 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedStaging } from "@automovie/interface";
+import type { IAutoMovieResolvedBody, IAutoMovieResolvedStaging } from "@automovie/interface";
 
 import { statedMost } from "../curve-writing/statedMost";
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
@@ -22,10 +22,10 @@ import type { ILoadEdge } from "./ILoadEdge";
 export function bearingWeights(
   { staging, bodies, statements }: IAutoMovieResolvedStaging,
   relations: Iterable<number>,
-  upward: (relation: number, bearer: 0 | 1) => number = () => 1,
+  upward: (relation: number, bearer: 0 | 1) => number = (): number => 1,
 ): readonly IBearing[] {
   const edges: readonly ILoadEdge[] = Array.from(relations).flatMap(
-    (relation): readonly ILoadEdge[] => {
+    (relation: number): readonly ILoadEdge[] => {
       const { statement, frames } = statements[relation]!;
       if (statement.type !== "relation" || statement.hold?.y?.type === "open")
         return [];
@@ -39,7 +39,7 @@ export function bearingWeights(
       }];
     },
   );
-  const neighbours: IBearingEdge[][] = Array.from({ length: bodies.length + 1 }, () => []);
+  const neighbours: IBearingEdge[][] = Array.from({ length: bodies.length + 1 }, (): IBearingEdge[] => []);
   for (const edge of edges)
     for (const bearer of [0, 1] as const)
       neighbours[edge.ends[bearer] + 1]!.push({ ...edge, bearer });
@@ -47,7 +47,7 @@ export function bearingWeights(
   // Visit each directed contact once. A wall cannot provide a shorter route to the ground.
   const order: number[] = [-1];
   const steps: Int32Array = new Int32Array(bodies.length).fill(-1);
-  const supports: IBearingSupport[][] = bodies.map(() => []);
+  const supports: IBearingSupport[][] = bodies.map((): IBearingSupport[] => []);
   bodies.forEach(({ fixed }, body) => {
     if (!fixed) return;
     order.push(body);
@@ -72,8 +72,10 @@ export function bearingWeights(
   // From the top down, pass the vertical load to the next layer. A stated force is
   // normal to its patch. Only its component against gravity carries the body.
   const pull: number = AutoMovieGeometryVector3.length(staging.gravity);
-  const weights: (number | null)[] = bodies.map(({ rig: { mass } }) => mass === null ? null : mass * pull);
-  const loads: IBearing[][] = bodies.map(() => []);
+  const weights: (number | null)[] = bodies.map(
+    ({ rig: { mass } }: IAutoMovieResolvedBody): number | null => mass === null ? null : mass * pull,
+  );
+  const loads: IBearing[][] = bodies.map((): IBearing[] => []);
   for (let i: number = order.length - 1; i > 0; --i) {
     const body: number = order[i]!;
     const own: readonly IBearingSupport[] = supports[body]!;
@@ -96,6 +98,9 @@ export function bearingWeights(
         weights[below] = carried === null ? null : weights[below]! + carried;
     }
   }
-  const rank: ReadonlyMap<number, number> = new Map(edges.map(({ relation }, index) => [relation, index]));
-  return loads.flatMap((row) => row.sort((a, b) => rank.get(a.relation)! - rank.get(b.relation)!));
+  const rank: ReadonlyMap<number, number> = new Map(edges.map(
+    ({ relation }: ILoadEdge, index: number): [number, number] => [relation, index],
+  ));
+  return loads.flatMap((row: IBearing[]): IBearing[] =>
+    row.sort((a: IBearing, b: IBearing): number => rank.get(a.relation)! - rank.get(b.relation)!));
 }

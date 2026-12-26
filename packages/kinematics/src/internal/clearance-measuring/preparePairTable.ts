@@ -33,7 +33,9 @@ export function preparePairTable(
 ): IPairTable {
   const { motion, staging } = context;
   const meetings: readonly IPairMeeting[] = findMeetings(context);
-  const onlyMeetings: boolean = staging.staging.clearance === null && rigs.every((rules) => rules.length === 0);
+  const onlyMeetings: boolean = staging.staging.clearance === null && rigs.every(
+    (rules: readonly AutoMovieKinematicsClearanceMeasuring.IRule[]): boolean => rules.length === 0,
+  );
   const touches: readonly ITouch[] = findTouches(context);
   const all: readonly ISolidUnit[] = staging.bodies.flatMap(({ rig }, body) => {
     const sets = meetings.flatMap(({ a, b }) => [...a.parts, ...b.parts]).filter((
@@ -78,7 +80,7 @@ export function preparePairTable(
       return {
         present,
         units,
-        ...(onlyMeetings ? { candidates: () => indexMeetings(units, rules.meetings) } : {}),
+        ...(onlyMeetings ? { candidates: (): ((unit: number) => readonly number[]) => indexMeetings(units, rules.meetings) } : {}),
         lawOf: (a, b) => {
           const law: IPairLaw | string | null = pairLaw(rules, a, b);
           if (

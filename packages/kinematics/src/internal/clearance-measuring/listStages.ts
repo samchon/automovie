@@ -20,7 +20,10 @@ export function listStages(
   for (let i: number = low; i < times.length && times[i]!.start < end; ++i)
     stages.push({
       until: Math.min(times[i]!.end, end),
-      pairs: pairsAt(i).map((one) => ({ ...one, pair: { ...one.pair } })),
+      pairs: pairsAt(i).map(
+        (one: AutoMovieKinematicsClearanceMeasuring.IStagePair): AutoMovieKinematicsClearanceMeasuring.IStagePair =>
+          ({ ...one, pair: { ...one.pair } }),
+      ),
     });
   return stages;
 }

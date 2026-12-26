@@ -4,9 +4,13 @@ import type {
   IAutoMovieFrameBody,
   IAutoMovieFrameReference,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedStatement,
   IAutoMovieRig,
+  IAutoMovieRigidTransform,
   IAutoMovieRigMaterial,
   IAutoMovieStaging,
+  IAutoMovieStagingBody,
+  IAutoMovieStagingStatement,
   IAutoMovieStagingInterval,
   IAutoMovieStagingLoad,
   IAutoMovieStagingRelation,
@@ -86,6 +90,12 @@ interface ISink {
   readonly y: AutoMovieResolvedNumbers<IAutoMovieDirections>["y"];
 }
 
+interface IPatch {
+  readonly id: string;
+  readonly frame: IAutoMovieRigidTransform;
+  readonly patch: Pick<IAutoMovieVector3, "x" | "z">;
+}
+
 interface IPressure {
   readonly depths: number[];
   readonly kinds: IPasses.IFinding["kind"][];
@@ -160,13 +170,13 @@ describe("The pressure on four patches with a common load", (): void => {
       (kind: "level" | "wall" | "narrow" | "imposed"): void => {
         const wall: boolean = kind === "wall" || kind === "imposed";
         const small: boolean = kind === "narrow";
-        const places: IAutoMovieVector3[] = [-1, 1].flatMap((x) => [-1, 1].map((z) => ({
+        const places: IAutoMovieVector3[] = [-1, 1].flatMap((x: number): IAutoMovieVector3[] => [-1, 1].map((z: number): IAutoMovieVector3 => ({
           x: 0.3 * x, y: 0, z: 0.3 * z,
         })));
         const rotation: IAutoMovieQuaternion = wall ? turnBy("x", -90) : TRIAL_ORIGIN.rotation;
         const block: IAutoMovieRig = createBlockRig({
           id: "block", mass: 2, half: { x: 0.5, y: 0.1, z: 0.5 },
-          sites: places.map(({ x, z }, index) => ({
+          sites: places.map(({ x, z }: IAutoMovieVector3, index: number): IPatch => ({
             id: "patch" + index,
             frame: { position: { x, y: -0.1, z }, rotation: turnBy("z", 180) },
             patch: small && index < 2 ? { x: 0.025, z: 0.025 } : { x: 0.1, z: 0.1 },
@@ -180,7 +190,7 @@ describe("The pressure on four patches with a common load", (): void => {
           }, { place: { rotation, position: wall ? { x: 0, y: 0, z: -0.1 } : { x: 0, y: 0.1, z: 0 } } })],
           statements: [
             momentAt("begin", 0), momentAt("end", 2),
-            ...places.map((position, index): IAutoMovieStagingRelation => {
+            ...places.map((position: IAutoMovieVector3, index: number): IAutoMovieStagingRelation => {
               const base: IAutoMovieFrameReference = offsetFrom(TRIAL_WORLD, wall ? { x: position.x, y: position.z, z: 0 } : position, rotation);
               const site: IAutoMovieFrameBody = onBody("block", "patch" + index);
               return {
@@ -192,19 +202,25 @@ describe("The pressure on four patches with a common load", (): void => {
         };
         const actual: IPressure = withTimed(staging, (timed: ITimed): IPressure => {
           const told: IPasses.IFinding[] = [];
-          const heard: ITimed = { ...timed, passes: { ...timed.passes, tell: (finding: IPasses.IFinding) => told.push(finding) } };
+          const heard: ITimed = {
+            ...timed, passes: { ...timed.passes, tell: (finding: IPasses.IFinding): void => { told.push(finding); } },
+          };
           const sunk: ReadonlyMap<string, number> = sinkContacts(heard, valueOf(layBase(timed)).pieces, new Map());
-          const depths: number[] = holdSunk(timed, sunk).staging.statements.slice(2).map(({ statement }) => {
+          const depths: number[] = holdSunk(timed, sunk).staging.statements.slice(2).map(({ statement }: IAutoMovieResolvedStatement): number => {
             assert.equal(statement.type, "relation");
             const y: AutoMovieResolvedNumbers<IAutoMovieDirections>["y"] = statement.hold?.y;
             return y?.type === "held" && typeof y.value === "number" ? -y.value : 0;
           });
-          return { depths, kinds: told.map(({ kind }) => kind), values: told.map(({ value }) => value) };
+          return {
+            depths,
+            kinds: told.map(({ kind }: IPasses.IFinding): IPasses.IFinding["kind"] => kind),
+            values: told.map(({ value }: IPasses.IFinding): IPasses.IFinding["value"] => value),
+          };
         });
         // A quarter of the weight is 1/8 of the measured load. A sixteenth of
         // the area doubles the measured pressure on precisely two patches.
         const ordinary: number = kind === "wall" ? 0 : 0.02 / 8;
-        const wanted: number[] = small ? [0.04, 0.04, ordinary, ordinary] : places.map(() => ordinary);
+        const wanted: number[] = small ? [0.04, 0.04, ordinary, ordinary] : places.map((): number => ordinary);
         const evidence: string = JSON.stringify({ kind, reverse, actual, wanted });
         assert.equal(actual.depths.length, 4, evidence);
         for (const [index, depth] of actual.depths.entries()) near(depth, wanted[index]!, 1e-12, evidence);
@@ -243,8 +259,8 @@ describe("A support normal and the remaining share of weight", (): void => {
         return sink({
           ...stage,
           gravity: roll ? { x: 9.80665, y: 0, z: 0 } : stage.gravity,
-          statements: stage.statements.map((one) => one.type === "path" ? momentAt("pause", 1) : one),
-          bodies: stage.bodies.map((body, index) => ({
+          statements: stage.statements.map((one: IAutoMovieStagingStatement): IAutoMovieStagingStatement => one.type === "path" ? momentAt("pause", 1) : one),
+          bodies: stage.bodies.map((body: IAutoMovieStagingBody, index: number): IAutoMovieStagingBody => ({
             ...body, start: { in: TRIAL_WORLD, place: {
               rotation, position: index === 1 ? { x: roll ? -0.2 : 0, y: roll ? 0 : ceiling ? -0.2 : 0.2, z: 0 } : TRIAL_ORIGIN.position,
             } },
@@ -291,7 +307,7 @@ describe("A support normal and the remaining share of weight", (): void => {
         ],
       }, (timed: ITimed): number[] => {
         const sunk: ReadonlyMap<string, number> = sinkContacts(timed, valueOf(layBase(timed)).pieces, new Map());
-        const depths: number[] = holdSunk(timed, sunk).staging.statements.slice(2).map(({ statement }) => {
+        const depths: number[] = holdSunk(timed, sunk).staging.statements.slice(2).map(({ statement }: IAutoMovieResolvedStatement): number => {
           assert.equal(statement.type, "relation");
           const y: AutoMovieResolvedNumbers<IAutoMovieDirections>["y"] = statement.hold?.y;
           return y?.type === "held" && typeof y.value === "number" ? -y.value : 0;
