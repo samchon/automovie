@@ -8,7 +8,7 @@ import type {
 
 import { meetByRoot } from "../contact-resting/meetByRoot";
 import { readPose } from "../frame-moving/readPose";
-import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { liveBodiesOfFrame } from "../frame-owners/liveBodiesOfFrame";
 import type { IStated } from "../joint-keeping/IStated";
 import { restNear } from "../joint-keeping/restNear";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -106,7 +106,7 @@ export function nearTarget(
         own?.type === "fixed" &&
         own.body === body &&
         own.link === 0 &&
-        !bodiesOfFrame(frames[0]!).includes(body)
+        !liveBodiesOfFrame(frames[0]!, schedule.seconds, second, true).includes(body)
       );
     });
     if (wish === undefined) continue;
