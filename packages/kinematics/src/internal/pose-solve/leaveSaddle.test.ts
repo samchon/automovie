@@ -31,6 +31,31 @@ function stand(at: readonly number[], [upper, lower]: readonly [number, number])
   };
 }
 
+/**
+ * A body on two stretched limbs that mirror each other. Each top turns forward and outward by
+ * other ranges, and the lower bar bends to one side only.
+ *
+ * @param at Where along X the limbs hang, in the order in which they are declared.
+ */
+function straddle(at: readonly number[], bars: readonly [number, number]): IAutoMovieRig {
+  const plain: IAutoMovieRig = stand(at, bars);
+  return {
+    ...plain,
+    joints: plain.joints!.map((joint, index) => {
+      const outward: number = Math.sign(at[Math.floor(index / 2)]!);
+      const forward = { id: "turn", motion: "turn" as const, direction: { x: 1, y: 0, z: 0 }, rest: 0 };
+      const sideways = { id: "out", motion: "turn" as const, direction: { x: 0, y: 0, z: outward }, range: { least: -20, most: 45 }, rest: 0 };
+      return {
+        ...joint,
+        motion: {
+          type: "axes" as const,
+          axes: index % 2 === 0 ? [{ ...forward, range: { least: -120, most: 30 } }, sideways] : [{ ...forward, range: { least: 0, most: 150 } }],
+        },
+      };
+    }),
+  };
+}
+
 /** Solve from the stated pose, with or without a statement of its values. */
 function solve(rig: IAutoMovieRig, height: number | null, states: boolean, statements: readonly IAutoMovieStagingGoal[]): AutoMovieKinematicsPoseSolve.ISolved {
   const stated = stateBodies({
@@ -63,6 +88,27 @@ describe("A stretched limb that a wish asks to become shorter", (): void => {
             assert.ok(Math.abs(long - sunk) <= 2 * TOLERANCE, `limb ${limb} of ${at.length}: ${long} in place of ${sunk}`);
           });
         }
+    });
+
+    test(`limbs that mirror each other sink a body straight down in either order, ${states ? "from a stated pose" : "with a free pose"}`, (): void => {
+      // A bend of ten degrees is enough for the second depth, far from the middle of the range of 150.
+      for (const [bars, sunk] of ([[0.45, 0.4], [3, 5]] as const).flatMap((bars) => [0.94 * (bars[0] + bars[1]), reach(bars, 10)].map((sunk) => [bars, sunk] as const))) {
+        const whole: number = bars[0] + bars[1];
+        const [one, other] = [[0.12, -0.12], [-0.12, 0.12]].map((at) => {
+          const { answers, pose } = solve(straddle(at, bars), whole, states, [
+            ...at.map((x, limb) => wishFrame({ id: `stays-${limb}`, rank: 1, of: { type: "body", body: "stand", frame: `end-${limb}` }, hold: { x, y: 0, z: 0 } })),
+            wishFrame({ id: "sinks", rank: 2, of: { type: "body", body: "stand" }, hold: { y: sunk, z: 0, turnX: 0, turnY: 0, turnZ: 0 } }),
+          ]);
+          assert.ok(answers.every(({ outcome }) => outcome.type === "met"), JSON.stringify(answers.map(({ outcome }) => outcome)));
+          return pose.bodies[0]!;
+        });
+        for (const bend of [one!.values[2]!, one!.values[5]!])
+          assert.ok(bend > 0 && Math.abs(reach(bars, bend) - sunk) <= 2 * TOLERANCE, `a bend of ${bend} for ${sunk} of ${whole}`);
+        // Nothing tells left from right, so the body stays between its ends as exactly as a place is asked for.
+        assert.ok(Math.abs(one!.root.position.x) <= TOLERANCE, `${whole}: ${one!.root.position.x} to the side`);
+        for (const axis of ["x", "y", "z"] as const)
+          assert.ok(Math.abs(one!.root.position[axis] - other!.root.position[axis]) <= TOLERANCE, `${axis}: ${one!.root.position[axis]} and ${other!.root.position[axis]}`);
+      }
     });
 
     test(`a machine arm folds back along its own axis, ${states ? "from a stated pose" : "with a free pose"}`, (): void => {
