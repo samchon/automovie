@@ -21,6 +21,7 @@ import { groupGaps } from "./groupGaps";
 import { listDeparting } from "./listDeparting";
 import { prepareDeparture } from "./prepareDeparture";
 import { prepareSolids } from "./prepareSolids";
+import { prepareWayPoses } from "./prepareWayPoses";
 import { writeDeparture } from "./writeDeparture";
 
 type IMeasured = AutoMovieKinematicsClearanceMeasuring.IMeasured;
@@ -63,6 +64,7 @@ export function findDepartures(
     { staging, schedule, pieces, prepared: { bodies, first, rules } },
     "stages",
   );
+  const poses: ReturnType<typeof prepareWayPoses> = prepareWayPoses(timed, pieces, first);
   const findings: IPasses.IFinding[] = [];
   const departures: IAutoMovieResolvedPieces[] = [];
   for (const { body, interval, gaps: own } of groupGaps(open)) {
@@ -106,12 +108,7 @@ export function findDepartures(
     stages: readonly AutoMoviePhysicsWaySearch.IStage[],
   ): AutoMoviePhysicsWaySearch.IWay {
     const { body, coordinates, interval, root } = departing;
-    const { findings: unread, ...ways } = prepareDeparture(
-      timed,
-      pieces,
-      departing,
-      first,
-    );
+    const told: number = poses.findings.length;
     const { costs } = weighUnknowns({
       staging,
       part: {
@@ -129,7 +126,7 @@ export function findDepartures(
       (cost) => ({ cost }),
     );
     const answer: ReturnType<IPasses["findWay"]> = passes.findWay({
-      ...ways,
+      ...prepareDeparture(staging, pieces, departing, first, poses.at),
       bodies,
       seconds: reader.seconds(interval),
       stages,
@@ -137,7 +134,7 @@ export function findDepartures(
       slack: (clearance?.tolerance ?? tolerance.distance) / 2,
     });
     findings.push(
-      ...[...findingsOf(answer), ...unread].map((one) => ({ ...one, segments: ["bodies", body] })),
+      ...[...findingsOf(answer), ...poses.findings.slice(told)].map((one) => ({ ...one, segments: ["bodies", body] })),
     );
     return answer.value;
   }

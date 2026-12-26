@@ -8,24 +8,24 @@ import {
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
-  IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
-  IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMoviePhysicsWaySearch } from "@automovie/physics";
 
-import { findingsOf } from "../finding-placing/findingsOf";
 import { frameOfLink } from "../frame-moving/frameOfLink";
-import { readPose } from "../frame-moving/readPose";
+import { bodyOfLink } from "../frame-owners/bodyOfLink";
 import { holderLink } from "../frame-owners/holderLink";
 import { roomFollowers } from "../joint-keeping/roomFollowers";
-import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
-import { findPieces } from "../piece-joining/findPieces";
+import { findPieces } from "../pose-joining/findPieces";
+import type { ISweptLinks } from "../tree-sweep/ISweptLinks";
+import { sweepFrames } from "../tree-sweep/sweepFrames";
+import { writeDerivative } from "../tree-sweep/writeDerivative";
 import type { IDeparting } from "./IDeparting";
+import type { IWayPose } from "./IWayPose";
 
-const { inverse, prepareCompose, prepareDirection, prepareLocalPoint, preparePoint } = AutoMovieGeometryRigidTransform;
+const { inverse, prepareCompose, prepareDirection } = AutoMovieGeometryRigidTransform;
 
 /** Degrees of one radian. */
 const DEGREES: number = AutoMovieGeometryMath.degrees(1);
@@ -37,68 +37,69 @@ const DEGREES: number = AutoMovieGeometryMath.degrees(1);
  * from there. Links that are held elsewhere are led back by the joints between them and the root. Where
  * these do not reach, there is no pose. Everything else is as the movement has it.
  *
+ * How a point leans comes from the columns of the joints on that one pose. Whatever follows a freedom
+ * goes along by the slope of its law, and the joints that lead a held link back do so by their columns.
+ *
  * The freedoms are the coordinates, each in radians or metres, and then the three shifts of the root.
  *
  * @param first Number of the first link of each body among all links.
+ * @param wayAt Tells how all bodies stand on their way at a second.
  */
 export function prepareDeparture(
-  { passes, staging }: Pick<ITimed, "passes" | "staging">,
+  staging: ITimed["staging"],
   pieces: readonly IAutoMovieResolvedPieces[],
   { body, coordinates, follow, holder, root, tied }: IDeparting,
   first: Int32Array,
-): IDeparture {
+  wayAt: (second: number) => IWayPose | null,
+): Pick<AutoMoviePhysicsWaySearch.IProps, "pose" | "lean" | "room"> {
   const { rig } = staging.bodies[body]!;
   const { angle, distance } = staging.staging.tolerance;
   const count: number = coordinates.length + (root ? 3 : 0);
-  const size: number = 7 *
-    staging.bodies.reduce((sum, one) => sum + one.rig.links.length, 0);
-  const findings: IPasses.IFinding[] = [];
-  const bases: Map<number, IBase | null> = new Map();
+  const width: number = 6 + rig.coordinates.length;
   const followers: ReturnType<typeof roomFollowers> = roomFollowers(rig);
   const scales: readonly number[] = rig.coordinates.map(
     ({ unit }) => (unit === "deg" ? DEGREES : 1),
   );
-  let beside: { readonly second: number; readonly departures: Float64Array; readonly places: readonly (Float64Array | null)[] } | null = null;
+  const bearers: Map<number, ReadonlyMap<number, number>> = new Map();
+  let last: ILast | null = null;
 
-  return { findings, pose, lean, room };
+  return { pose, lean, room };
 
   function pose(
     second: number,
     departures: Float64Array,
     out: Float64Array,
   ): boolean {
-    const base: IBase | null = baseAt(second);
-    const own: IAutoMovieResolvedPose.IBody | undefined = base?.pose.bodies.find(
-      (one) => one.body === body,
-    );
-    if (base === null || own === undefined) return false;
-    out.set(base.places);
-    if (departures.every((one) => one === 0)) return true;
-    const values: Float64Array = own.values.slice();
-    coordinates.forEach(
-      (coordinate, at) => (values[coordinate]! += departures[at]! * scales[coordinate]!),
-    );
-    lead(values);
-    const [x, y, z]: Float64Array = departures.subarray(
-      coordinates.length,
-    ) as unknown as Float64Array & [number, number, number];
-    const position: IAutoMovieVector3 = root
-      ? AutoMovieGeometryVector3.add(
-          own.root.position,
-          prepareDirection(axesAt(base))({ x: x!, y: y!, z: z! }),
-        )
-      : own.root.position;
-    const moved: IAutoMovieResolvedPose.IBody = {
-      ...own,
-      root: { ...own.root, position },
-      values,
-    };
-    const frames: Float64Array | null = tied.length === 0
-      ? sweep(rig, moved)
-      : leadBack(moved, base.places);
-    if (frames === null) return false;
-    out.set(frames, 7 * first[body]!);
-    carry(second, base, out);
+    const { stand }: ILast = standAt(second, departures);
+    if (stand === null) return false;
+    const { places }: IWayPose = stand.way;
+    out.set(places);
+    if (stand.swept === null) return true;
+    out.set(stand.swept.frames, 7 * first[body]!);
+    // What hangs on a link goes the way of that link.
+    for (const [other, link] of bearersAt(second)) {
+      const at: number = first[body]! + link;
+      const shift = prepareCompose(
+        prepareCompose(frameOfLink(out, at))(inverse(frameOfLink(places, at))),
+      );
+      for (const number of staging.bodies[other]!.rig.links.keys()) {
+        const { position, rotation }: IAutoMovieRigidTransform = shift(
+          frameOfLink(places, first[other]! + number),
+        );
+        out.set(
+          [
+            position.x,
+            position.y,
+            position.z,
+            rotation.x,
+            rotation.y,
+            rotation.z,
+            rotation.w,
+          ],
+          7 * (first[other]! + number),
+        );
+      }
+    }
     return true;
   }
 
@@ -109,48 +110,26 @@ export function prepareDeparture(
     point: IAutoMovieVector3,
     out: Float64Array,
   ): void {
-    if (
-      beside === null ||
-      beside.second !== second ||
-      beside.departures.some((
-      one,
-      at,
-    ) => one !== departures[at])
-    )
-      beside = {
-        second,
-        departures: departures.slice(),
-        // The last one is the pose itself.
-        places: Array.from({ length: count + 1 }, (_, at) => {
-          const stepped: Float64Array = departures.slice();
-          if (at < count) stepped[at]! += STEP;
-          const places: Float64Array = new Float64Array(size);
-          return pose(second, stepped, places) ? places : null;
-        }),
-      };
-    const here: Float64Array | null = beside.places[count]!;
-    const within: IAutoMovieVector3 | null = here &&
-      prepareLocalPoint(frameOfLink(here, link))(point);
-    for (let at: number = 0; at < count; ++at) {
-      const there: Float64Array | null = beside.places[at]!;
-      // A freedom whose next step has no pose moves nothing.
-      const next: IAutoMovieVector3 = there === null || within === null
-        ? point
-        : preparePoint(frameOfLink(there, link))(within);
-      out.set(
-        [
-          (next.x - point.x) / STEP,
-          (next.y - point.y) / STEP,
-          (next.z - point.z) / STEP,
-        ],
-        3 * at,
-      );
+    out.fill(0, 0, 3 * count);
+    const asked: number = bodyOfLink(first, link);
+    const on: number | undefined = asked === body ? link - first[body]! : bearersAt(second).get(asked);
+    if (on === undefined) return;
+    const known: ILast = standAt(second, departures);
+    if (known.stand === null) return;
+    const { swept, rates }: IMoves = (known.moves ??= movesOf(known.stand));
+    const column: Float64Array = writeDerivative(rig, swept, on);
+    const arm: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(point, frameOfLink(swept.frames, on).position);
+    for (const [at, own] of rates.entries()) {
+      const [x, y, z, a, b, c] = shiftOf(column, own) as [number, number, number, number, number, number];
+      out[3 * at] = x + b * arm.z - c * arm.y;
+      out[3 * at + 1] = y + c * arm.x - a * arm.z;
+      out[3 * at + 2] = z + a * arm.y - b * arm.x;
     }
   }
 
   function room(second: number, out: Float64Array): void {
     out.fill(0);
-    const values: Float64Array | undefined = baseAt(second)?.pose.bodies.find(
+    const values: Float64Array | undefined = wayAt(second)?.pose.bodies.find(
       (one) => one.body === body,
     )?.values;
     if (values !== undefined)
@@ -163,44 +142,51 @@ export function prepareDeparture(
       out.set([-Infinity, Infinity], 2 * at);
   }
 
-  function baseAt(second: number): IBase | null {
-    const known: IBase | null | undefined = bases.get(second);
-    if (known !== undefined) return known;
-    const read: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-      passes,
-      staging,
-      pieces,
-      bodies: staging.bodies.keys(),
-      second,
-      side: "right",
-    });
-    let base: IBase | null = null;
-    if (read.success) {
-      const places: Float64Array = new Float64Array(size);
-      for (let at: number = 6; at < size; at += 7) places[at] = 1;
-      for (const one of read.value.bodies) {
-        const frames: Float64Array | null = sweep(
-          staging.bodies[one.body]!.rig,
-          one,
-        );
-        if (frames !== null) places.set(frames, 7 * first[one.body]!);
-      }
-      base = { pose: read.value, places };
-    } else findings.push(...findingsOf(read));
-    bases.set(second, base);
-    return base;
+  /** The body beside its way. A search asks for the places of a pose and then how it leans. */
+  function standAt(second: number, departures: Float64Array): ILast {
+    if (
+      last === null || last.second !== second ||
+      last.departures.some((one, at) => one !== departures[at])
+    )
+      last = { second, departures: departures.slice(), stand: leave(second, departures), moves: null };
+    return last;
   }
 
-  function sweep(
-    own: IAutoMovieResolvedRig,
-    at: IAutoMovieResolvedPose.IBody,
-  ): Float64Array | null {
-    return passes.sweepTree({ rig: own, pose: at, want: {} }).value?.frames ??
-      null;
+  function leave(second: number, departures: Float64Array): IStand | null {
+    const way: IWayPose | null = wayAt(second);
+    const own: IAutoMovieResolvedPose.IBody | undefined = way?.pose.bodies.find(
+      (one) => one.body === body,
+    );
+    if (way === null || own === undefined) return null;
+    if (departures.every((one) => one === 0)) return { way, own, swept: null };
+    const values: Float64Array = own.values.slice();
+    coordinates.forEach(
+      (coordinate, at) => (values[coordinate]! += departures[at]! * scales[coordinate]!),
+    );
+    lead(values);
+    const [x, y, z]: Float64Array = departures.subarray(
+      coordinates.length,
+    ) as unknown as Float64Array & [number, number, number];
+    const position: IAutoMovieVector3 = root
+      ? AutoMovieGeometryVector3.add(
+          own.root.position,
+          prepareDirection(axesAt(way))({ x: x!, y: y!, z: z! }),
+        )
+      : own.root.position;
+    const moved: IAutoMovieResolvedPose.IBody = {
+      ...own,
+      root: { ...own.root, position },
+      values,
+    };
+    // Few poses are asked how they lean, so their columns wait for that.
+    const swept: ISweptLinks | null = tied.length === 0
+      ? sweepFrames(rig, moved, null, false, false)
+      : leadBack(moved, way.places);
+    return swept && { way, own: moved, swept };
   }
 
   /** The frame in whose axes the place of the root is written. */
-  function axesAt({ places }: IBase): IAutoMovieRigidTransform {
+  function axesAt({ places }: IWayPose): IAutoMovieRigidTransform {
     const link: ReturnType<typeof holderLink> = holder === -1
       ? null
       : holderLink(staging, body, holder);
@@ -227,57 +213,101 @@ export function prepareDeparture(
     }
   }
 
+  /** What each freedom of the search changes in the body, once the held links are led back. */
+  function movesOf({ way, own, swept: known }: IStand): IMoves {
+    const swept: ISweptLinks = known !== null && known.turns.length > 0 ? known : sweepFrames(rig, own, null, false);
+    const alone: Float64Array[] = ratesOf(coordinates, own.values);
+    if (root) {
+      const toWorld = prepareDirection(axesAt(way));
+      for (const axis of [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }]) {
+        const { x, y, z }: IAutoMovieVector3 = toWorld(axis);
+        const rates: Float64Array = new Float64Array(width);
+        rates.set([x, y, z]);
+        alone.push(rates);
+      }
+    }
+    if (tied.length === 0) return { swept, rates: alone };
+    const ties: ITies = tiesOf(swept, own.values);
+    return {
+      swept,
+      rates: alone.map((rates) => {
+        const weights: readonly number[] | null = ties.lead(ties.shift(rates).map((one) => -one));
+        // Where the held links cannot be led back the freedom moves nothing.
+        return rates.map((rate, freedom) => (weights === null ? 0 : weights.reduce(
+          (sum, weight, at) => sum + weight * ties.rates[at]![freedom]!, rate)));
+      }),
+    };
+  }
+
+  /** The change of all freedoms of the rig with some coordinates, each by one radian or metre with all that follows it. */
+  function ratesOf(leaders: readonly number[], values: Float64Array): Float64Array[] {
+    const laws = Array.from(followers, ([coupling, follower]) => ({
+      follower,
+      slopes: AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, follower, values)!.slopes,
+    }));
+    return leaders.map((leader) => {
+      const rates: Float64Array = new Float64Array(width);
+      rates[6 + leader] = scales[leader]!;
+      for (let pass: number = 0; pass < laws.length; ++pass) {
+        let isChanged: boolean = false;
+        for (const { follower, slopes } of laws) {
+          const rate: number = slopes.reduce((sum, one) => sum + ((one.falling + one.growing) / 2) * rates[6 + one.leader]!, 0);
+          isChanged ||= rates[6 + follower] !== rate;
+          rates[6 + follower] = rate;
+        }
+        if (!isChanged) break;
+      }
+      return rates;
+    });
+  }
+
+  /** What the joints between the held links and the root do to these links on a pose. */
+  function tiesOf(swept: ISweptLinks, values: Float64Array): ITies {
+    const columns: readonly Float64Array[] = tied.map((link) => writeDerivative(rig, swept, link));
+    const shift = (rates: Float64Array): readonly number[] => columns.flatMap((column) => shiftOf(column, rates));
+    const rates: readonly Float64Array[] = ratesOf(follow, values);
+    const shifts: readonly (readonly number[])[] = rates.map(shift);
+    const rows: readonly number[] = Array.from({ length: 6 * tied.length }, (_, row) => row);
+    const solve = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(
+      rows.map((row) => rows.map((other) => shifts.reduce((sum, one) => sum + one[row]! * one[other]!, 0))),
+      DAMPING,
+    );
+    return {
+      rates,
+      shift,
+      lead: (missing) => {
+        if (solve === null) return null;
+        const weights: readonly number[] = solve(missing);
+        return shifts.map((one) => one.reduce((sum, value, row) => sum + value * weights[row]!, 0));
+      },
+    };
+  }
+
   /** Lead the held links to where the movement has them, by damped least squares over their joints. */
   function leadBack(
     moved: IAutoMovieResolvedPose.IBody,
     places: Float64Array,
-  ): Float64Array | null {
+  ): ISweptLinks | null {
     const { values } = moved;
-    const width: number = 6 + rig.coordinates.length;
     for (let step: number = 0;; ++step) {
-      const swept = passes.sweepTree({
-        rig,
-        pose: moved,
-        want: { derivatives: Int32Array.from(tied) },
-      }).value;
-      if (swept === null) return null;
+      const swept: ISweptLinks = sweepFrames(rig, moved, null, false);
       const missing: readonly number[] = tied.flatMap((link) =>
         between(
           frameOfLink(swept.frames, link),
           frameOfLink(places, first[body]! + link),
         ),
       );
-      const isBack = (metres: number, radians: number): boolean => missing.every(
-        (one, row) => Math.abs(one) <= (row % 6 < 3 ? metres : radians),
+      const isBack = (share: number): boolean => missing.every(
+        (one, row) => Math.abs(one) <= share * (row % 6 < 3 ? distance : angle / DEGREES),
       );
-      if (isBack(REST, REST)) return swept.frames;
-      if (step === STEPS)
-        return isBack(distance, angle / DEGREES) ? swept.frames : null;
-      // Radians and metres in the rows and in the columns.
-      const rows: readonly (readonly number[])[] = missing.map((_, row) => {
-        const matrix: Float64Array = swept.derivatives![Math.floor(row / 6)]!;
-        return follow.map(
-          (coordinate) => (matrix[(row % 6) * width + 6 + coordinate]! * scales[coordinate]!) / (row % 6 < 3 ? 1 : DEGREES),
-        );
-      });
-      const solve = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(
-        rows.map((one) =>
-          rows.map((other) =>
-            one.reduce((sum, value, at) => sum + value * other[at]!, 0),
-          ),
-        ),
-        DAMPING,
-      );
-      if (solve === null) return null;
-      const weights: readonly number[] = solve(missing);
+      if (isBack(REST)) return swept;
+      if (step === STEPS) return isBack(1) ? swept : null;
+      const changes: readonly number[] | null = tiesOf(swept, values).lead(missing);
+      if (changes === null) return null;
       follow.forEach((coordinate, at) => {
         const value: number = values[coordinate]!;
         const { least, most } = AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, values);
-        const next: number = value + scales[coordinate]! * rows.reduce((
-          sum,
-          row,
-          number,
-        ) => sum + row[at]! * weights[number]!, 0);
+        const next: number = value + scales[coordinate]! * changes[at]!;
         // One that the movement itself has beyond its range is not mended here.
         values[coordinate] = Math.min(Math.max(next, Math.min(least, value)), Math.max(most, value));
       });
@@ -285,74 +315,86 @@ export function prepareDeparture(
     }
   }
 
-  /** Let everything that hangs on the moved body go with the link that holds it. */
-  function carry(second: number, { places }: IBase, out: Float64Array): void {
-    const done: Set<number> = new Set([body]);
+  /** The link of the body on which each other one hangs then, itself or through others. */
+  function bearersAt(second: number): ReadonlyMap<number, number> {
+    const known: ReadonlyMap<number, number> | undefined = bearers.get(second);
+    if (known !== undefined) return known;
+    const found: Map<number, number> = new Map();
     for (let isGrown: boolean = true; isGrown; ) {
       isGrown = false;
       for (const other of staging.bodies.keys()) {
-        const own: IAutoMovieResolvedPieces | null = done.has(other)
+        const own: IAutoMovieResolvedPieces | null = other === body || found.has(other)
           ? null
           : findPieces(pieces, other, second, "right");
         const link: ReturnType<typeof holderLink> = own === null || own.holder === -1
           ? null
           : holderLink(staging, other, own.holder);
-        if (link === null || !done.has(link.body)) continue;
-        const at: number = first[link.body]! + link.link;
-        const shift = prepareCompose(
-          prepareCompose(frameOfLink(out, at))(inverse(frameOfLink(places, at))),
-        );
-        for (const number of staging.bodies[other]!.rig.links.keys()) {
-          const { position, rotation }: IAutoMovieRigidTransform = shift(
-            frameOfLink(places, first[other]! + number),
-          );
-          out.set(
-            [
-              position.x,
-              position.y,
-              position.z,
-              rotation.x,
-              rotation.y,
-              rotation.z,
-              rotation.w,
-            ],
-            7 * (first[other]! + number),
-          );
-        }
-        done.add(other);
+        const on: number | undefined = link?.body === body ? link.link : found.get(link?.body ?? -1);
+        if (on === undefined) continue;
+        found.set(other, on);
         isGrown = true;
       }
     }
+    bearers.set(second, found);
+    return found;
   }
 }
-
-/** Radians or metres by which a slope is read. */
-const STEP: number = 1e-4;
 
 /** Steps in which held links are led back at most. */
 const STEPS: number = 12;
 
-/** Radians or metres below which a held link counts as back. It is far below what a slope is read by. */
-const REST: number = 1e-9;
+/** Share of the tolerance of the staging below which a held link counts as back. */
+const REST: number = 0.01;
 
 /** Damping of these steps, squared metres, so that a limb that is stretched out takes a finite one. */
 const DAMPING: number = 1e-8;
 
-/** All bodies at a second as the movement has them. */
-interface IBase {
-  readonly pose: IAutoMovieResolvedPose;
+/** The body beside its way. */
+interface IStand {
+  readonly way: IWayPose;
+  readonly own: IAutoMovieResolvedPose.IBody;
 
-  /** Seven numbers for each link of each body. */
-  readonly places: Float64Array;
+  /** Its links, or `null` where it is on its way. */
+  readonly swept: ISweptLinks | null;
 }
 
-/** What a search of a way asks of a body. */
-interface IDeparture extends Pick<
-  AutoMoviePhysicsWaySearch.IProps,
-  "pose" | "lean" | "room"
-> {
-  /** What stood against reading the movement. The list grows while the search asks. */
-  readonly findings: readonly IPasses.IFinding[];
+/** What each freedom of a search changes on a pose. */
+interface IMoves {
+  /** The links with their columns. */
+  readonly swept: ISweptLinks;
+
+  /** For each freedom the change of the root and of each coordinate, in the units of the columns. */
+  readonly rates: readonly Float64Array[];
+}
+
+/** The joints that lead held links back on one pose. */
+interface ITies {
+  /** For each of them the change of the root and of each coordinate. */
+  readonly rates: readonly Float64Array[];
+
+  /** How far a change moves the held links, six numbers for each in metres and radians. */
+  readonly shift: (rates: Float64Array) => readonly number[];
+
+  /** How far each of these joints goes to move the held links so far, or `null` where that has no answer. */
+  readonly lead: (missing: readonly number[]) => readonly number[] | null;
+}
+
+/** The pose that was asked last. */
+interface ILast {
+  readonly second: number;
+  readonly departures: Float64Array;
+  readonly stand: IStand | null;
+  moves: IMoves | null;
+}
+
+/** Shift in metres and turn in radians of a link by its columns under a change of all freedoms. */
+function shiftOf(column: Float64Array, rates: Float64Array): readonly number[] {
+  return Array.from({ length: 6 }, (_, row) => {
+    let sum: number = 0;
+    for (let freedom: number = 0; freedom < rates.length; ++freedom)
+      sum += column[row * rates.length + freedom]! * rates[freedom]!;
+    return row < 3 ? sum : sum / DEGREES;
+  });
 }
 
 /** Shift in metres and turn in radians that lead one frame to another one. The turn is that of small angles, so it ends exactly. */

@@ -1,0 +1,114 @@
+import { AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieResolvedPieces, IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigJoint, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { standCurve } from "../curve-writing/standCurve";
+import { frameOfLink } from "../frame-moving/frameOfLink";
+import type { ITimed } from "../leg-solving/ITimed";
+import { acceptStaged } from "../test/acceptStaged";
+import { bindPasses } from "../test/bindPasses";
+import type { IDeparting } from "./IDeparting";
+import { prepareDeparture } from "./prepareDeparture";
+import { prepareWayPoses } from "./prepareWayPoses";
+
+const LEVEL = { x: 0, y: 0, z: 0, w: 1 } as const;
+const LIFE = { start: 0, end: 1 } as const;
+const SECOND: number = 0.5;
+
+/**
+ * A trunk on a leg whose foot is held, with an arm that carries a load. The wrist turns half as far as
+ * the shoulder. Seven joints lead the foot, one more than a held link needs.
+ */
+function climb() {
+  const turn = (id: string, direction: IAutoMovieVector3) => ({ id, motion: "turn" as const, direction, range: { least: -170, most: 170 }, rest: 0 });
+  const [X, Y, Z] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }] as const;
+  const joint = (id: string, parent: string, child: string, position: IAutoMovieVector3, axes: readonly ReturnType<typeof turn>[]): IAutoMovieRigJoint =>
+    ({ id, parent, child, frame: { position, rotation: LEVEL }, motion: { type: "axes", axes: [...axes] } });
+  const body: IAutoMovieRig = {
+    type: "rig", id: "climber",
+    links: ["trunk", "thigh", "shank", "foot", "arm", "hand"].map((id) => ({ id, mass: null, solids: [] })),
+    joints: [
+      joint("hip", "trunk", "thigh", { x: 0.1, y: -0.1, z: 0 }, [turn("x", X), turn("y", Y), turn("z", Z)]),
+      joint("knee", "thigh", "shank", { x: 0, y: -0.4, z: 0 }, [turn("x", X)]),
+      joint("ankle", "shank", "foot", { x: 0, y: -0.4, z: 0 }, [turn("x", X), turn("y", Y), turn("z", Z)]),
+      joint("shoulder", "trunk", "arm", { x: 0.2, y: 0.4, z: 0 }, [turn("z", Z)]),
+      joint("wrist", "arm", "hand", { x: 0.3, y: 0, z: 0 }, [turn("z", Z)]),
+    ],
+    couplings: [{ type: "table", id: "half", leader: { of: "shoulder" }, follower: { of: "wrist" }, rows: [{ leader: -170, follower: -85 }, { leader: 170, follower: 85 }] }],
+  };
+  const load: IAutoMovieRig = { type: "rig", id: "load", links: [{ id: "load", mass: null, solids: [] }] };
+  let sweeps: number = 0;
+  const [own, borne] = [body, load].map((rig) => acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig }))) as [IAutoMovieResolvedRig, IAutoMovieResolvedRig];
+  // Placing the links once looks at the joints of the rig once.
+  const counted: IAutoMovieResolvedRig = { ...own, rig: { ...own.rig, get joints() { ++sweeps; return own.rig.joints!; } } };
+  const numberOf = (of: string, axis: string): number => own.coordinates.findIndex((one) => one.of === of && one.axis === axis);
+  const linkOf = (id: string): number => own.links.findIndex((one) => one.id === id);
+  const still: Float64Array = new Float64Array(own.coordinates.length);
+  for (const [of, axis, value] of [["hip", "x", -30], ["hip", "z", 5], ["knee", "x", 60], ["ankle", "x", -30], ["shoulder", "z", 20], ["wrist", "z", 10]] as const)
+    still[numberOf(of, axis)] = value;
+
+  const frame = (number: number, link: number) => ({ type: "fixed", body: number, link, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: LEVEL } });
+  const staging = {
+    // Far below the step of the differences, so that a pose that is led back adds nothing to them.
+    staging: { tolerance: { distance: 1e-7, angle: 1e-5, time: 0.001 } },
+    bodies: [counted, borne].map((rig) => ({ rig })),
+    statements: [{ frames: [frame(0, linkOf("hand")), frame(1, 0)] }],
+  } as unknown as ITimed["staging"];
+  const standing = (number: number, holder: number, place: readonly number[], values: Float64Array): IAutoMovieResolvedPieces => ({
+    body: number, interval: LIFE, holder, place: standCurve("place", place, LIFE), attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+    coordinates: Array.from(values, () => null), still: values,
+  });
+  const pieces: readonly IAutoMovieResolvedPieces[] = [standing(0, -1, [0, 0.8, 0], still), standing(1, 0, [0.1, 0.05, 0], new Float64Array(0))];
+  const departing: IDeparting = {
+    body: 0, interval: LIFE, coordinates: [numberOf("shoulder", "z")], root: true, holder: -1, tied: [linkOf("foot")],
+    follow: [numberOf("hip", "x"), numberOf("hip", "y"), numberOf("hip", "z"), numberOf("knee", "x"), numberOf("ankle", "x"), numberOf("ankle", "y"), numberOf("ankle", "z")],
+  };
+  const first: Int32Array = Int32Array.of(0, own.links.length);
+  const poses = prepareWayPoses({ passes: bindPasses(), staging }, pieces, first);
+  return { ways: prepareDeparture(staging, pieces, departing, first, poses.at), linkOf, load: own.links.length, size: 7 * (own.links.length + 1), count: () => sweeps };
+}
+
+test("a point leans as the poses beside it show, with what follows, what is carried and what is held", (): void => {
+  const { ways, linkOf, load, size } = climb();
+  const STEP: number = 1e-4;
+  const POINT: IAutoMovieVector3 = { x: 0.03, y: -0.2, z: 0.05 };
+  const placeAt = (link: number, departures: Float64Array): IAutoMovieVector3 => {
+    const places: Float64Array = new Float64Array(size);
+    assert.ok(ways.pose(SECOND, departures, places));
+    return AutoMovieGeometryRigidTransform.preparePoint(frameOfLink(places, link))(POINT);
+  };
+  // Beside the way the leg may fold in more than one way, so there its knee is not asked.
+  for (const [departures, links] of [
+    [Float64Array.of(0, 0, 0, 0), ["thigh", "shank", "foot", "arm", "hand"]],
+    [Float64Array.of(0.4, 0.03, -0.05, 0.06), ["trunk", "foot", "arm", "hand"]],
+  ] as const) {
+    for (const [name, link] of [...links.map((id) => [id, linkOf(id)] as const), ["load", load] as const]) {
+      const leans: Float64Array = new Float64Array(12);
+      ways.lean(SECOND, departures, link, placeAt(link, departures), leans);
+      for (let freedom: number = 0; freedom < 4; ++freedom) {
+        const [before, after] = [-STEP, STEP].map((step) => placeAt(link, departures.map((one, at) => (at === freedom ? one + step : one)))) as [IAutoMovieVector3, IAutoMovieVector3];
+        const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(after, before), 1 / (2 * STEP));
+        const off: number = AutoMovieGeometryVector3.distance({ x, y, z }, { x: leans[3 * freedom]!, y: leans[3 * freedom + 1]!, z: leans[3 * freedom + 2]! });
+        assert.ok(off <= 1e-4, `${name}, freedom ${freedom}: ${leans.slice(3 * freedom, 3 * freedom + 3)} is not ${[x, y, z]}`);
+      }
+    }
+  }
+});
+
+test("how many points of a pose lean is read from its own columns", (): void => {
+  const { ways, linkOf, load, size, count } = climb();
+  const leans: Float64Array = new Float64Array(12);
+  const point: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  assert.ok(ways.pose(SECOND, new Float64Array(4), new Float64Array(size)));
+  const way: number = count();
+  for (const link of [linkOf("hand"), load, linkOf("thigh")]) ways.lean(SECOND, new Float64Array(4), link, point, leans);
+  assert.equal(count(), way + 1, "the way itself has no columns yet");
+  // A pose beside the way was led back with its columns, so nothing is placed for how it leans.
+  const beside: Float64Array = Float64Array.of(0.4, 0.03, -0.05, 0.06);
+  assert.ok(ways.pose(SECOND, beside, new Float64Array(size)));
+  const led: number = count();
+  for (const link of [linkOf("hand"), load]) ways.lean(SECOND, beside, link, point, leans);
+  assert.equal(count(), led);
+});
