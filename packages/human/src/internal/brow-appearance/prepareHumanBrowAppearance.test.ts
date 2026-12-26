@@ -38,11 +38,11 @@ function ridge(rise: number): number {
 const CANTHI: readonly (readonly [number, number])[] = [[1.856432, 2.585245], [4.445859, 2.663991]];
 
 /**
- * The medial head, lateral-third arch peak (75% across eye), and uplifted tail
- * of the canonical female brow in `HUMAN_BROW_LANDMARKS`, centimetres.
+ * Middle of a woman's brow at its head, over the outer rim of the iris and at its tail, centimetres: the lower edge
+ * stands 1.85, 1.89 and 2.1 over the eye line and the brow is 0.85, 0.61 and 0.3 high.
  */
 const MIDDLE: readonly (readonly [number, number])[] =
-  [[1.50, 4.18], [3.80, 4.58], [5.30, 4.28]];
+  [[1.50, 4.899618], [3.80, 4.819618], [5.30, 4.874618]];
 
 /** Height in the average face that lies on the fixture's eye line, centimetres. */
 const BASE: number = 2.624618;
@@ -237,15 +237,15 @@ test("a brow that does not stand over its eye is drawn and named", (): void => {
     };
   }
   // The brow spans 38 mm, so its mean may lie 13.3 mm from the eye's centre,
-  // and its lowest station, 15.55 mm above the eye corners, must clear the centre by 3.23.
+  // and its lowest station, 21.85 mm above the eye corners, must clear the centre by 3.23.
   function judge(y: number, z: number): readonly string[] {
     const findings: IHumanAppearanceFinding[] = [];
     assert.equal(prepareHumanBrowAppearance(moved(y, z))(pair(), findings).length, 2);
     return findings.map(({ path }): string => path);
   }
   const both: readonly string[] = ["browPair.left", "browPair.right"];
-  assert.deepEqual(judge(0.011, 0), []);
-  assert.deepEqual(judge(0.013, 0), both);
+  assert.deepEqual(judge(0.018, 0), []);
+  assert.deepEqual(judge(0.019, 0), both);
   assert.deepEqual(judge(0, 0.02), both);
 });
 
@@ -438,7 +438,7 @@ test.each(SCALES)("cards lie on the skin's own faces and hold as much hair as th
   }
 });
 
-test("brow arch peaks in the lateral third, tail stays above head, and male brows sit lower and fuller", (): void => {
+test("a woman's brow rises to the outer corner of the eye, and a man's sinks towards it and is fuller", (): void => {
   const femaleSkin: IHumanBrowSkin = { ...fixture(10), sex: "female" };
   const maleSkin: IHumanBrowSkin = { ...fixture(10), sex: "male" };
   const female: IHumanBrowSet = prepareHumanBrowAppearance(femaleSkin)(pair())[1]!;
@@ -483,14 +483,13 @@ test("brow arch peaks in the lateral third, tail stays above head, and male brow
   };
   const f = measureBrow(femaleSkin, female);
   const m = measureBrow(maleSkin, male);
-  // Westmore lateral-third arch (70-80% across eye) and non-drooping tail on both sexes.
-  assert.ok(f.peakEyePct >= 70 && f.peakEyePct <= 80, `female peak ${f.peakEyePct}%`);
-  assert.ok(m.peakEyePct >= 70 && m.peakEyePct <= 80, `male peak ${m.peakEyePct}%`);
-  assert.ok(f.tailY > f.headY, `female tail ${f.tailY} vs head ${f.headY}`);
-  assert.ok(m.tailY > m.headY, `male tail ${m.tailY} vs head ${m.headY}`);
-  // Male brow sits ~3 mm lower at head, flatter in arch, fuller in band and strand width.
-  assert.ok(f.headY - m.headY > 2.5 && f.headY - m.headY < 4.2, `drop ${f.headY - m.headY}`);
-  assert.ok(m.peakY - m.headY < f.peakY - f.headY - 1.5, `arch ${m.peakY - m.headY} vs ${f.peakY - f.headY}`);
+  // The survey reads a woman's brow highest over the outer corner of the eye, 1 mm over the inner one. A man's stands as
+  // high as hers over the inner corner and sinks from there, to 2.6 mm lower over the outer one.
+  assert.ok(f.peakEyePct > 90 && f.peakEyePct < 115, `female peak ${f.peakEyePct}%`);
+  assert.ok(Math.abs(f.headY - m.headY) < 0.5, `heads ${f.headY} and ${m.headY}`);
+  assert.ok(m.peakY - m.headY < 0.1, `male peak ${m.peakY} vs head ${m.headY}`);
+  assert.ok(f.tailY - m.tailY > 2 && f.tailY - m.tailY < 4, `tails ${f.tailY} and ${m.tailY}`);
+  // His is fuller in band and strand width.
   assert.ok(m.bandWidth > f.bandWidth + 1.5, `band ${m.bandWidth} vs ${f.bandWidth}`);
   // Realistic terminal brow hair caliber (~0.08-0.14 mm, not vanishing 0.02 mm).
   assert.ok(f.midStrandW > 0.08 && m.midStrandW > f.midStrandW, `strandW f=${f.midStrandW} m=${m.midStrandW}`);
