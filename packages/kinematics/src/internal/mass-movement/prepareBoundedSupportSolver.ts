@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryDenseLinearAlgebraOperations as Dense,
   AutoMovieGeometryMath,
   AutoMovieGeometrySparseQuadratic as Quadratic,
   AutoMovieGeometryVector3 as V,
@@ -16,6 +17,7 @@ import type { IMassCscPlan } from "./IMassCscPlan";
 import type { IMassSolution } from "./IMassSolution";
 import { buildBoundedSystem } from "./buildBoundedSystem";
 import { extractActiveProjection } from "./extractActiveProjection";
+import { isLimitedContact } from "./isLimitedContact";
 import { prepareMassCsc } from "./prepareMassCsc";
 import { solveActiveProjection } from "./solveActiveProjection";
 
@@ -48,13 +50,28 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     const about: Vector = { x: line.x, y: height, z: line.z };
     const length: number =
       Math.max(...allCorners.map((corner) => V.distance(corner, about))) || 1;
+    if (feasibilitySlot.prevFeasible !== null) {
+      const warm: Float64Array | null = tryWarmFeasible(
+        question,
+        about,
+        length,
+        feasibilitySlot.prevFeasible,
+      );
+      if (warm !== null) {
+        feasibilitySlot.prevFeasible = warm;
+        return true;
+      }
+    }
     const system: IBoundedSystem | null = buildBoundedSystem(
       question,
       about,
       length,
       null,
     );
-    if (system === null) return false;
+    if (system === null) {
+      feasibilitySlot.prevFeasible = null;
+      return false;
+    }
     const ready: IReadyMassSlot = syncSlot(feasibilitySlot, system, 0);
     ready.linear.fill(0);
     const result: Quadratic.IResult = ready.prepared.solve({
@@ -64,7 +81,12 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
       lower: system.lower,
       upper: system.upper,
     });
-    return result.success;
+    if (!result.success) {
+      feasibilitySlot.prevFeasible = null;
+      return false;
+    }
+    feasibilitySlot.prevFeasible = extractCornerForces(system, result.value.x);
+    return true;
   }
 
   function project(
@@ -318,6 +340,7 @@ interface IPreparedMassSlot {
   prepared: Quadratic.IPrepared | null;
   linear: number[];
   active: IActiveProjectionState | null;
+  prevFeasible: Float64Array | null;
 }
 
 interface IReadyMassSlot {
@@ -334,6 +357,7 @@ function createSlot(): IPreparedMassSlot {
     prepared: null,
     linear: [],
     active: null,
+    prevFeasible: null,
   };
 }
 
@@ -400,6 +424,7 @@ function syncSlot(
   slot.prepared = prepared;
   slot.linear = linear;
   slot.active = null;
+  slot.prevFeasible = null;
   return { csc, hessian, prepared, linear };
 }
 
@@ -531,4 +556,209 @@ function measureColdPosErr(
   const posErr: number =
     (momentErr + forceErr * lever + rowViolSum * size * length) / fyAbs;
   return posErr >= 0 && posErr < Infinity ? posErr : null;
+}
+
+/** Extract unscaled 3D corner force triples from a solved feasibility system. */
+function extractCornerForces(
+  system: IBoundedSystem,
+  x: readonly number[],
+): Float64Array {
+  const count: number = system.corners.length;
+  const out: Float64Array = new Float64Array(3 * count);
+  for (let i: number = 0; i < count; ++i) {
+    const meta = system.corners[i]!;
+    if (meta.normal !== null) {
+      const fn: number = x[meta.first]! * system.units[meta.first]!;
+      out[3 * i] = fn * meta.normal.x;
+      out[3 * i + 1] = fn * meta.normal.y;
+      out[3 * i + 2] = fn * meta.normal.z;
+    } else {
+      out[3 * i] = x[meta.first]! * system.units[meta.first]!;
+      out[3 * i + 1] = x[meta.first + 1]! * system.units[meta.first + 1]!;
+      out[3 * i + 2] = x[meta.first + 2]! * system.units[meta.first + 2]!;
+    }
+  }
+  return out;
+}
+
+/**
+ * Attempt a chronological 0-LP minimum-norm 6x6 Gram projection of the previous feasible
+ * 3D corner forces onto the new 6D wrench equilibrium, certifying exact unscaled 3D force,
+ * moment, and per-corner round friction-cone laws with zero slack before skipping Clarabel.
+ */
+function tryWarmFeasible(
+  question: IBearingQuestion,
+  about: Vector,
+  length: number,
+  prevF: Float64Array,
+): Float64Array | null {
+  const { contacts, force, twist, near } = question;
+  const size: number = V.length(force);
+  const fyAbs: number = Math.abs(force.y);
+  if (!(size > 0) || !(fyAbs > 0) || !(length > 0)) return null;
+
+  let totalCorners: number = 0;
+  for (let c: number = 0; c < contacts.length; ++c) {
+    const contact = contacts[c]!;
+    if (isLimitedContact(contact)) return null;
+    totalCorners += contact.corners.length;
+  }
+  if (totalCorners === 0 || prevF.length !== 3 * totalCorners) return null;
+
+  const along: Vector = V.scale(force, 1 / size);
+  const targetM: Vector = V.scale(along, twist);
+  const invLen: number = 1 / length;
+
+  // Build 6x6 Gram matrix `G = E E^T` and residual `r = w_target - E prevF`
+  // where `E` maps 3D corner forces (scaled by 1) to `[F; M / length]`.
+  let r0: number = force.x;
+  let r1: number = force.y;
+  let r2: number = force.z;
+  let r3: number = targetM.x * invLen;
+  let r4: number = targetM.y * invLen;
+  let r5: number = targetM.z * invLen;
+
+  const gram: number[][] = Array.from({ length: 6 }, () =>
+    new Array<number>(6).fill(0),
+  );
+  const armX: Float64Array = new Float64Array(totalCorners);
+  const armY: Float64Array = new Float64Array(totalCorners);
+  const armZ: Float64Array = new Float64Array(totalCorners);
+
+  let idx: number = 0;
+  for (let c: number = 0; c < contacts.length; ++c) {
+    const contact = contacts[c]!;
+    for (let k: number = 0; k < contact.corners.length; ++k) {
+      const corner: Vector = contact.corners[k]!;
+      const ax: number = (corner.x - about.x) * invLen;
+      const ay: number = (corner.y - about.y) * invLen;
+      const az: number = (corner.z - about.z) * invLen;
+      armX[idx] = ax;
+      armY[idx] = ay;
+      armZ[idx] = az;
+
+      const fx: number = prevF[3 * idx]!;
+      const fy: number = prevF[3 * idx + 1]!;
+      const fz: number = prevF[3 * idx + 2]!;
+      r0 -= fx;
+      r1 -= fy;
+      r2 -= fz;
+      r3 -= ay * fz - az * fy;
+      r4 -= az * fx - ax * fz;
+      r5 -= ax * fy - ay * fx;
+
+      // Contribution of corner `idx` (`[I_3; [a]_x]`) to `G = E E^T`:
+      // Top-left 3x3: `I_3`
+      gram[0]![0] = gram[0]![0]! + 1;
+      gram[1]![1] = gram[1]![1]! + 1;
+      gram[2]![2] = gram[2]![2]! + 1;
+      // Top-right 3x3: `[a]_x^T = -[a]_x`: rows (0,1,2) x cols (3,4,5)
+      gram[0]![4] = gram[0]![4]! + az;
+      gram[0]![5] = gram[0]![5]! - ay;
+      gram[1]![3] = gram[1]![3]! - az;
+      gram[1]![5] = gram[1]![5]! + ax;
+      gram[2]![3] = gram[2]![3]! + ay;
+      gram[2]![4] = gram[2]![4]! - ax;
+      // Bottom-right 3x3: `[a]_x [a]_x^T = (|a|^2) I_3 - a a^T`
+      const aSq: number = ax * ax + ay * ay + az * az;
+      gram[3]![3] = gram[3]![3]! + (aSq - ax * ax);
+      gram[3]![4] = gram[3]![4]! - ax * ay;
+      gram[3]![5] = gram[3]![5]! - ax * az;
+      gram[4]![4] = gram[4]![4]! + (aSq - ay * ay);
+      gram[4]![5] = gram[4]![5]! - ay * az;
+      gram[5]![5] = gram[5]![5]! + (aSq - az * az);
+      ++idx;
+    }
+  }
+  for (let i: number = 0; i < 6; ++i)
+    for (let j: number = i + 1; j < 6; ++j) gram[j]![i] = gram[i]![j]!;
+
+  const lambda: number[] | null = Dense.solveDenseSystem(gram, [
+    r0,
+    r1,
+    r2,
+    r3,
+    r4,
+    r5,
+  ]);
+  if (lambda === null) return null;
+  const l0: number = lambda[0]!;
+  const l1: number = lambda[1]!;
+  const l2: number = lambda[2]!;
+  const l3: number = lambda[3]!;
+  const l4: number = lambda[4]!;
+  const l5: number = lambda[5]!;
+
+  const nextF: Float64Array = new Float64Array(3 * totalCorners);
+  let sumFx: number = 0;
+  let sumFy: number = 0;
+  let sumFz: number = 0;
+  let sumMx: number = 0;
+  let sumMy: number = 0;
+  let sumMz: number = 0;
+
+  idx = 0;
+  for (let c: number = 0; c < contacts.length; ++c) {
+    const contact = contacts[c]!;
+    const { normal, friction, pull } = contact;
+    const held: number = pull ?? 0;
+    for (let k: number = 0; k < contact.corners.length; ++k) {
+      const ax: number = armX[idx]!;
+      const ay: number = armY[idx]!;
+      const az: number = armZ[idx]!;
+      // `E^T lambda = l_{0..2} + l_{3..5} x a`
+      const fx: number = prevF[3 * idx]! + l0 + (l4 * az - l5 * ay);
+      const fy: number = prevF[3 * idx + 1]! + l1 + (l5 * ax - l3 * az);
+      const fz: number = prevF[3 * idx + 2]! + l2 + (l3 * ay - l4 * ax);
+      if (
+        !(Math.abs(fx) < Infinity) ||
+        !(Math.abs(fy) < Infinity) ||
+        !(Math.abs(fz) < Infinity)
+      )
+        return null;
+      if (normal !== null) {
+        const fn: number = fx * normal.x + fy * normal.y + fz * normal.z;
+        if (pull !== Infinity) {
+          const capN: number = fn + held;
+          if (!(capN >= 0)) return null;
+          if (friction !== null && friction < Infinity) {
+            const tx: number = fx - fn * normal.x;
+            const ty: number = fy - fn * normal.y;
+            const tz: number = fz - fn * normal.z;
+            const ft: number = Math.sqrt(tx * tx + ty * ty + tz * tz);
+            if (friction === 0 ? ft !== 0 : !(ft <= friction * capN))
+              return null;
+          }
+        }
+      }
+      nextF[3 * idx] = fx;
+      nextF[3 * idx + 1] = fy;
+      nextF[3 * idx + 2] = fz;
+      sumFx += fx;
+      sumFy += fy;
+      sumFz += fz;
+      const corner: Vector = contact.corners[k]!;
+      const rx: number = corner.x - about.x;
+      const ry: number = corner.y - about.y;
+      const rz: number = corner.z - about.z;
+      sumMx += ry * fz - rz * fy;
+      sumMy += rz * fx - rx * fz;
+      sumMz += rx * fy - ry * fx;
+      ++idx;
+    }
+  }
+
+  const forceErr: number = V.distance({ x: sumFx, y: sumFy, z: sumFz }, force);
+  const momentErr: number = V.distance(
+    { x: sumMx, y: sumMy, z: sumMz },
+    targetM,
+  );
+  // Dimensionless binary64 equilibrium verification ceiling (`1e-11`) paired with exact `near` positional bound.
+  if (
+    !(forceErr <= 1e-11 * size) ||
+    !(momentErr <= 1e-11 * size * Math.max(1, length))
+  )
+    return null;
+  const posErr: number = (momentErr + forceErr * length) / fyAbs;
+  return posErr >= 0 && posErr <= near ? nextF : null;
 }

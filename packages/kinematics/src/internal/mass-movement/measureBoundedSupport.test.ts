@@ -309,10 +309,32 @@ describe("measureBoundedSupport optimization and certification guards", (): void
       assert.equal(lpSolves, 0);
       assert.equal(outlineCalls, 0);
 
-      // 3. Between floor and chair (x = 0.275, requires BOTH levels): 1 LP solve, 0 outline solves!
+      // 3. Between floor and chair (x = 0.275, requires BOTH levels): 0 LP solves via constructive multi-level witness, 0 outline solves!
       const bridged = reader.read(weight, { x: 0.275, y: 0.8, z: 0 }, false);
       assert.equal(bridged.success, true);
       assert.ok(bridged.value >= 0);
+      assert.equal(lpSolves, 0);
+      assert.equal(outlineCalls, 0);
+
+      // 3b. High yaw twist (135 N*m, above the per-level couple witness cap of ~119 N*m,
+      // feasible via inter-level friction couple): 1 LP solve on entry, 0 outline solves,
+      // then 0 extra LPs on neighboring interior shift via 6x6 Gram warm start!
+      const coupled = reader.read(
+        { force: weight.force, moment: { x: 0, y: 135, z: 0 } },
+        { x: 0.275, y: 0.8, z: 0 },
+        false,
+      );
+      assert.equal(coupled.success, true);
+      assert.ok(coupled.value >= 0);
+      assert.equal(lpSolves, 1);
+      assert.equal(outlineCalls, 0);
+      const coupledNext = reader.read(
+        { force: weight.force, moment: { x: 0, y: 133, z: 0 } },
+        { x: 0.27, y: 0.8, z: 0.005 },
+        false,
+      );
+      assert.equal(coupledNext.success, true);
+      assert.ok(coupledNext.value >= 0);
       assert.equal(lpSolves, 1);
       assert.equal(outlineCalls, 0);
 

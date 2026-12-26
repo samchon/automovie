@@ -17,8 +17,10 @@ import type { ILevelPoint } from "./ILevelPoint";
 import type { ILoadPlace } from "./ILoadPlace";
 import type { ILoadRegion } from "./ILoadRegion";
 import type { IMassLoad } from "./IMassLoad";
+import type { IMultiLevelGroup } from "./IMultiLevelGroup";
 import type { IRegionReserve } from "./IRegionReserve";
 import { boundLoadPlaces } from "./boundLoadPlaces";
+import { certifyMultiLevelSupport } from "./certifyMultiLevelSupport";
 import { isLimitedContact } from "./isLimitedContact";
 import { measureBoundedSupport } from "./measureBoundedSupport";
 import { measureFlatSupport } from "./measureFlatSupport";
@@ -125,11 +127,13 @@ export function prepareBearingReader(
     readonly maxTwistFactor: number;
     readonly wide: number;
   }[] = [];
+  const plainMultiLevels: IMultiLevelGroup[] = [];
   if (!plain && fall > 0) {
     const levelGroups: {
       height: number;
       maxLen: number;
       readonly contacts: AutoMovieKinematicsMassSupport.IContact[];
+      readonly levelContacts: IMultiLevelGroup.IContact[];
       readonly places: (ILoadPlace & { readonly y: number })[];
     }[] = [];
     let othersAllowZero: boolean = true;
@@ -152,13 +156,24 @@ export function prepareBearingReader(
         return pts.every(({ y }) => Math.abs(y - g.height) <= gNear);
       });
       if (group === undefined) {
-        group = { height: cHeight, maxLen: cMaxLen, contacts: [], places: [] };
+        group = {
+          height: cHeight,
+          maxLen: cMaxLen,
+          contacts: [],
+          levelContacts: [],
+          places: [],
+        };
         levelGroups.push(group);
       } else if (cMaxLen > group.maxLen) {
         group.maxLen = cMaxLen;
       }
       const contactIdx: number = group.contacts.length;
       group.contacts.push(contact);
+      group.levelContacts.push({
+        corners: pts,
+        normal: level.enter(contact.normal!),
+        friction: contact.friction!,
+      });
       for (const pt of pts)
         group.places.push({ ...pt, bearers: [contactIdx] });
     }
@@ -185,6 +200,13 @@ export function prepareBearingReader(
           maxTwistFactor: (subMax * subWide) / Math.sqrt(3),
           wide: subWide,
         });
+      }
+      if (levelGroups.length >= 2) {
+        for (const group of levelGroups)
+          plainMultiLevels.push({
+            height: group.height,
+            contacts: group.levelContacts,
+          });
       }
     }
   }
@@ -400,6 +422,11 @@ export function prepareBearingReader(
                 };
             }
           }
+          if (
+            plainMultiLevels.length >= 2 &&
+            certifyMultiLevelSupport(plainMultiLevels, push, turn, { x, y, z })
+          )
+            return { success: true, value: 0 };
         }
       }
       return ask(load, about, exact);

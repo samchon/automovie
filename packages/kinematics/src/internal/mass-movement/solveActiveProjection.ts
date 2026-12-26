@@ -13,10 +13,10 @@ import type { IBoundedSystem } from "./IBoundedSystem";
 import type { ILevelPoint } from "./ILevelPoint";
 
 /** Maximum number of columns eligible for the dense active-basis warm start. */
-const MAX_ACTIVE_COLS: number = 48;
+const MAX_ACTIVE_COLS: number = 128;
 
 /** Maximum active row basis size eligible for the dense Gram factorization. */
-const MAX_ACTIVE_BASIS: number = 48;
+const MAX_ACTIVE_BASIS: number = 64;
 
 /**
  * Attempt one deterministic active-basis warm-start solve for a repeated same-topology
@@ -169,16 +169,125 @@ function tryInterior(
     [],
     [],
   );
-  if (certified === null) return null;
-  return {
-    result: certified,
-    nextState: {
-      interior: true,
-      prevX: x,
-      activeRows: [],
-      activeSides: [],
-    },
-  };
+  if (certified !== null) {
+    return {
+      result: certified,
+      nextState: {
+        interior: true,
+        prevX: x,
+        activeRows: [],
+        activeSides: [],
+      },
+    };
+  }
+
+  // If Clarabel left tiny numerical inequality violations (e.g. `1e-11` on unloaded corners)
+  // that caused `posErr > near` under the strict 5-check bound, polish once by clamping those
+  // slightly violated inequality rows to their exact bounds alongside `eqRows` and re-verifying.
+  if (nf > 0) {
+    const polishRows: number[] = eqRows.slice();
+    const polishBounds: number[] = eqRows.map((r) => system.lower[r]!);
+    const { start, index, value } = matrix;
+    const ax: Float64Array = new Float64Array(m);
+    for (let col: number = 0; col < n; ++col) {
+      const xVal: number = x[col]!;
+      if (xVal === 0) continue;
+      for (let at: number = start[col]!; at < start[col + 1]!; ++at)
+        ax[index[at]!] = ax[index[at]!]! + value[at]! * xVal;
+    }
+    let addedViol: boolean = false;
+    for (let r: number = 0; r < m; ++r) {
+      const lo: number = system.lower[r]!;
+      const hi: number = system.upper[r]!;
+      if (lo === hi) continue;
+      const v: number = ax[r]!;
+      if (lo > -Infinity && v < lo) {
+        const scale: number = Math.max(1, Math.abs(lo));
+        // Only clamp interior-point rounding noise (`<= 1e-6 * scale`), never genuine large violations.
+        if (lo - v <= 1e-6 * scale) {
+          polishRows.push(r);
+          polishBounds.push(lo);
+          addedViol = true;
+        }
+      } else if (hi < Infinity && v > hi) {
+        const scale: number = Math.max(1, Math.abs(hi));
+        if (v - hi <= 1e-6 * scale) {
+          polishRows.push(r);
+          polishBounds.push(hi);
+          addedViol = true;
+        }
+      }
+    }
+    if (addedViol) {
+      const densePol: Float64Array[] = extractDenseRows(matrix, polishRows);
+      const forcePol: Float64Array[] = densePol.map((row) => row.subarray(2));
+      const { kept } = selectIndependentRows(forcePol, nf);
+      const k: number = kept.length;
+      if (k > 0 && k <= MAX_ACTIVE_BASIS) {
+        const gram: number[][] = Array.from({ length: k }, () =>
+          new Array<number>(k).fill(0),
+        );
+        const rhs: number[] = new Array<number>(k);
+        for (let i: number = 0; i < k; ++i) {
+          const idx: number = kept[i]!;
+          const fullRow: Float64Array = densePol[idx]!;
+          const ei: Float64Array = forcePol[idx]!;
+          let dotCur: number = 0;
+          for (let c: number = 0; c < nf; ++c) dotCur += ei[c]! * x[2 + c]!;
+          rhs[i] =
+            polishBounds[idx]! -
+            fullRow[0]! * targetX -
+            fullRow[1]! * targetZ -
+            dotCur;
+          for (let j: number = i; j < k; ++j) {
+            const ej: Float64Array = forcePol[kept[j]!]!;
+            let sum: number = 0;
+            for (let c: number = 0; c < nf; ++c) sum += ei[c]! * ej[c]!;
+            gram[i]![j] = sum;
+            gram[j]![i] = sum;
+          }
+        }
+        const lambda: number[] | null = Dense.solveDenseSystem(gram, rhs);
+        if (lambda !== null) {
+          const polished: Float64Array = x.slice();
+          for (let c: number = 0; c < nf; ++c) {
+            let delta: number = 0;
+            for (let i: number = 0; i < k; ++i)
+              delta += forcePol[kept[i]!]![c]! * lambda[i]!;
+            polished[2 + c] = polished[2 + c]! + delta;
+          }
+          const polCertified: IBoundedProjection | null = verifyFiveChecks(
+            question,
+            line,
+            about,
+            length,
+            targetX,
+            targetZ,
+            system,
+            matrix,
+            polished,
+            [],
+            [],
+            [],
+            [],
+            [],
+          );
+          if (polCertified !== null) {
+            return {
+              result: polCertified,
+              nextState: {
+                interior: true,
+                prevX: polished,
+                activeRows: [],
+                activeSides: [],
+              },
+            };
+          }
+        }
+      }
+    }
+  }
+  return null;
 }
 
 function tryExterior(

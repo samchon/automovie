@@ -1385,4 +1385,281 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
       );
     }
   });
+
+  test("Multi-level parallel frictional witness matches Clarabel across feasible/infeasible wrenches, twists, leans, heights, and scales with 0 LPs", (): void => {
+    const gravity = { x: 0, y: -9.81, z: 0 };
+    const zero = { x: 0, y: 0, z: 0 };
+
+    // 3-level seated+standing+table geometry (16 corners across y = 0, 0.43, 0.72, friction = 0.62).
+    const makeThreeLevelContacts = (scale: number): readonly AutoMovieKinematicsMassSupport.IContact[] => [
+      {
+        relation: 0,
+        corners: [
+          { x: -0.175 * scale, y: 0.43 * scale, z: -0.175 * scale },
+          { x: 0.175 * scale, y: 0.43 * scale, z: -0.175 * scale },
+          { x: 0.175 * scale, y: 0.43 * scale, z: 0.175 * scale },
+          { x: -0.175 * scale, y: 0.43 * scale, z: 0.175 * scale },
+        ],
+        habit: null,
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 0.62,
+        most: null,
+        pull: 0,
+        share: null,
+        force: null,
+      },
+      {
+        relation: 1,
+        corners: [
+          { x: -0.22 * scale, y: 0, z: 0.28 * scale },
+          { x: -0.12 * scale, y: 0, z: 0.28 * scale },
+          { x: -0.12 * scale, y: 0, z: 0.48 * scale },
+          { x: -0.22 * scale, y: 0, z: 0.48 * scale },
+        ],
+        habit: null,
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 0.62,
+        most: null,
+        pull: 0,
+        share: null,
+        force: null,
+      },
+      {
+        relation: 2,
+        corners: [
+          { x: 0.12 * scale, y: 0, z: 0.28 * scale },
+          { x: 0.22 * scale, y: 0, z: 0.28 * scale },
+          { x: 0.22 * scale, y: 0, z: 0.48 * scale },
+          { x: 0.12 * scale, y: 0, z: 0.48 * scale },
+        ],
+        habit: null,
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 0.62,
+        most: null,
+        pull: 0,
+        share: null,
+        force: null,
+      },
+      {
+        relation: 3,
+        corners: [
+          { x: -0.2 * scale, y: 0.72 * scale, z: 0.52 * scale },
+          { x: 0.2 * scale, y: 0.72 * scale, z: 0.52 * scale },
+          { x: 0.2 * scale, y: 0.72 * scale, z: 0.62 * scale },
+          { x: -0.2 * scale, y: 0.72 * scale, z: 0.62 * scale },
+        ],
+        habit: null,
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 0.62,
+        most: null,
+        pull: 0,
+        share: null,
+        force: null,
+      },
+    ];
+
+    for (const scale of [1, 10]) {
+      const contacts = makeThreeLevelContacts(scale);
+      const feasibleLoads = [
+        // Bridged between chair and feet, zero twist.
+        {
+          force: { x: 0, y: 700, z: 0 },
+          moment: zero,
+          about: { x: 0, y: 0.8 * scale, z: 0.23 * scale },
+        },
+        // Bridged with horizontal lean + dynamic yaw twist (arm reaching).
+        {
+          force: { x: 45, y: 700, z: -30 },
+          moment: { x: 12 * scale, y: 18 * scale, z: -15 * scale },
+          about: { x: 0.02 * scale, y: 0.8 * scale, z: 0.24 * scale },
+        },
+        // Bridged across all three levels (chair + feet + table) with negative yaw twist.
+        {
+          force: { x: -35, y: 700, z: 50 },
+          moment: { x: -10 * scale, y: -14 * scale, z: 8 * scale },
+          about: { x: 0, y: 0.8 * scale, z: 0.35 * scale },
+        },
+      ] as const;
+
+      let lpCalls: number = 0;
+      const origPrepare = Quadratic.prepare.bind(Quadratic);
+      const spy = vi.spyOn(Quadratic, "prepare").mockImplementation((args) => {
+        const prepared = origPrepare(args);
+        return {
+          solve: (req) => {
+            ++lpCalls;
+            return prepared.solve(req);
+          },
+        };
+      });
+      try {
+        const solver = prepareBoundedSupportSolver();
+        const reader = prepareBearingReader(contacts, gravity, 1e-3 * scale, solver);
+        for (const sample of feasibleLoads) {
+          const fast = reader.read(
+            { force: sample.force, moment: sample.moment },
+            sample.about,
+            false,
+          );
+          assert.equal(fast.success, true);
+          assert.ok(fast.value >= 0, `scale=${scale} feasible sample must return >= 0, got ${fast.value}`);
+        }
+        assert.equal(
+          lpCalls,
+          0,
+          `scale=${scale} multi-level feasible samples must execute 0 Clarabel LPs, got ${lpCalls}`,
+        );
+      } finally {
+        spy.mockRestore();
+      }
+
+      // Verify exact agreement with independent exact reader on every feasible AND infeasible sample.
+      const exactReader = prepareBearingReader(contacts, gravity, 1e-3 * scale);
+      for (const sample of feasibleLoads) {
+        const ref = exactReader.read(
+          { force: sample.force, moment: sample.moment },
+          sample.about,
+          true,
+        );
+        assert.equal(ref.success, true);
+        assert.ok(ref.value >= 0, `exact reference must agree feasible at scale=${scale}, got ${ref.value}`);
+      }
+
+      // Infeasible wrenches (excessive lean > friction, extreme overturn, excessive yaw twist) MUST never falsely certify >= 0.
+      const infeasibleLoads = [
+        // Lean > 0.62 * 700 = 434 N -> friction cone violated.
+        {
+          force: { x: 500, y: 700, z: 0 },
+          moment: zero,
+          about: { x: 0, y: 0.8 * scale, z: 0.23 * scale },
+        },
+        // Far outside full 3D support hull.
+        {
+          force: { x: 0, y: 700, z: 0 },
+          moment: zero,
+          about: { x: 3 * scale, y: 0.8 * scale, z: 0.23 * scale },
+        },
+        // Extreme yaw twist far above any possible friction couple.
+        {
+          force: { x: 0, y: 700, z: 0 },
+          moment: { x: 0, y: 5000 * scale, z: 0 },
+          about: { x: 0, y: 0.8 * scale, z: 0.23 * scale },
+        },
+      ] as const;
+
+      const fastSolver = prepareBoundedSupportSolver();
+      const fastReader = prepareBearingReader(contacts, gravity, 1e-3 * scale, fastSolver);
+      for (const sample of infeasibleLoads) {
+        const fast = fastReader.read(
+          { force: sample.force, moment: sample.moment },
+          sample.about,
+          false,
+        );
+        const ref = exactReader.read(
+          { force: sample.force, moment: sample.moment },
+          sample.about,
+          true,
+        );
+        assert.equal(fast.success, true);
+        assert.equal(ref.success, true);
+        assert.ok(fast.value < 0, `infeasible wrench must never certify >= 0, got ${fast.value}`);
+        assert.ok(ref.value < 0);
+      }
+    }
+  });
+
+  test("16+ frictional corners (n >= 50) stay on 5-check active-set projection with 0 fallback outlines", (): void => {
+    const gravity = { x: 0, y: -9.81, z: 0 };
+    // 16 frictional corners across 2 levels with a total-force cap -> limited = true, n = 2 + 16 * 3 = 50 columns (> old 48 cap).
+    const cornersFloor = [
+      { x: -0.25, y: 0, z: 0.25 },
+      { x: -0.1, y: 0, z: 0.25 },
+      { x: -0.1, y: 0, z: 0.45 },
+      { x: -0.25, y: 0, z: 0.45 },
+      { x: 0.1, y: 0, z: 0.25 },
+      { x: 0.25, y: 0, z: 0.25 },
+      { x: 0.25, y: 0, z: 0.45 },
+      { x: 0.1, y: 0, z: 0.45 },
+    ];
+    const cornersSeat = [
+      { x: -0.2, y: 0.43, z: -0.2 },
+      { x: 0.0, y: 0.43, z: -0.2 },
+      { x: 0.2, y: 0.43, z: -0.2 },
+      { x: 0.2, y: 0.43, z: 0.0 },
+      { x: 0.2, y: 0.43, z: 0.2 },
+      { x: 0.0, y: 0.43, z: 0.2 },
+      { x: -0.2, y: 0.43, z: 0.2 },
+      { x: -0.2, y: 0.43, z: 0.0 },
+    ];
+    const contacts: readonly AutoMovieKinematicsMassSupport.IContact[] = [
+      {
+        relation: 0,
+        corners: cornersFloor,
+        habit: null,
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 0.62,
+        most: 1000,
+        pull: 0,
+        share: null,
+        force: null,
+      },
+      {
+        relation: 1,
+        corners: cornersSeat,
+        habit: null,
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 0.62,
+        most: 1000,
+        pull: 0,
+        share: null,
+        force: null,
+      },
+    ];
+    const load = {
+      force: { x: 10, y: 700, z: -5 },
+      moment: { x: 0, y: 0, z: 0 },
+    };
+
+    let projectionSolves: number = 0;
+    let directionSolves: number = 0;
+    const origPrepare = Quadratic.prepare.bind(Quadratic);
+    const spy = vi.spyOn(Quadratic, "prepare").mockImplementation((args) => {
+      const prepared = origPrepare(args);
+      return {
+        solve: (req) => {
+          const isProjection: boolean =
+            req.hessian.value.length >= 2 &&
+            req.hessian.value[0] === 1 &&
+            req.hessian.value[1] === 1;
+          if (isProjection) ++projectionSolves;
+          else ++directionSolves;
+          return prepared.solve(req);
+        },
+      };
+    });
+
+    try {
+      const solver = prepareBoundedSupportSolver();
+      const reader = prepareBearingReader(contacts, gravity, 1e-3, solver);
+
+      // 8 consecutive interior points across the bridged region -> 1 Clarabel projection + 7 active-set hits, 0 directional fallback LPs!
+      for (let i: number = 0; i < 8; ++i) {
+        const res = reader.read(load, { x: -0.04 + 0.01 * i, y: 0.8, z: 0.12 + 0.02 * i }, false);
+        assert.equal(res.success, true);
+        assert.equal(res.value, 0, `interior step ${i} must certify 0`);
+      }
+      assert.equal(
+        directionSolves,
+        0,
+        `16-corner limited interior must never fall back to directional outline, got ${directionSolves}`,
+      );
+      assert.equal(
+        projectionSolves,
+        1,
+        `16-corner limited interior must reuse 5-check active-set after 1 Clarabel solve, got ${projectionSolves}`,
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
