@@ -36,7 +36,7 @@ export function solveStructuredRanks(
 function solveComponents(
   props: IStructuredProps,
 ): AutoMovieKinematicsRankedProgram.IStep {
-  const { size, ranks, weights, rounds, tolerance, miss } = props;
+  const { size, ranks, weights, rounds, tolerance, miss, pressures = true } = props;
   const rankCount: number = ranks.length;
   const ends: Int32Array = new Int32Array(rankCount + 1);
   for (let r: number = 0; r < rankCount; ++r)
@@ -272,7 +272,7 @@ function solveComponents(
     }
 
     // Check global miss across all components and all-zero rows in `rank`.
-    let anyMissed: boolean = zeroRankRows[rank]!.some((row) => {
+    let anyMissed: boolean = pressures && zeroRankRows[rank]!.some((row) => {
       const spec: IStructuredRank = ranks[rank]!;
       const share: number =
         spec.kind !== "room" && spec.weights !== null
@@ -288,7 +288,7 @@ function solveComponents(
     const compSlopes: (Float64Array | null)[] = new Array(
       activeComps.length,
     ).fill(null);
-    for (let c: number = 0; c < activeComps.length; ++c) {
+    for (let c: number = 0; pressures && c < activeComps.length; ++c) {
       const { state } = activeComps[c]!;
       const start: number = state.ends[rank]!;
       const end: number = state.ends[rank + 1]!;
@@ -347,7 +347,7 @@ function solveComponents(
 
   for (let c: number = 0; c < activeComps.length; ++c) {
     const { cols, globalRows, state } = activeComps[c]!;
-    finalizeComponentPressures(state, open, completedRanks);
+    if (pressures) finalizeComponentPressures(state, open, completedRanks);
     const localStep: Float64Array = unreflectStep(state);
     for (let i: number = 0; i < cols.length; ++i)
       step[cols[i]!] = localStep[i]!;
@@ -372,7 +372,7 @@ function solveComponents(
     origLast,
     step,
     globalStatus,
-    globalPressures,
+    pressures ? globalPressures : null,
     totalChanges,
     stopped,
   );
@@ -432,9 +432,9 @@ function solveSingleComponent(
       }
     }
 
-    const slope: Float64Array = new Float64Array(size);
+    const slope: Float64Array = new Float64Array(props.pressures === false ? 0 : size);
     let missed: boolean = false;
-    for (let row: number = start; row < end; ++row) {
+    for (let row: number = start; props.pressures !== false && row < end; ++row) {
       const miss: number = state.misses[row]!;
       if (miss === 0) continue;
       missed ||= Math.abs(miss) > RANKED_LIMITS.missed;
@@ -461,14 +461,16 @@ function solveSingleComponent(
     lockAndSettle(state, start, end, ended, rank < rankCount - 1);
   }
 
-  finalizeComponentPressures(state, open, completedRanks);
-  const step: Float64Array = unreflectStep(state);
-  const pressures: Float64Array =
-    completedRanks === rankCount
+  let pressures: Float64Array | null = null;
+  if (props.pressures !== false) {
+    finalizeComponentPressures(state, open, completedRanks);
+    pressures = completedRanks === rankCount
       ? state.pressures
       : state.pressures.map((value, row) =>
           row < ends[completedRanks]! ? value : 0,
         );
+  }
+  const step: Float64Array = unreflectStep(state);
   return buildFinalStep(
     size,
     ranks,
@@ -613,7 +615,7 @@ function buildFinalStep(
   origLast: Int32Array,
   step: Float64Array,
   status: Uint8Array,
-  pressures: Float64Array,
+  pressures: Float64Array | null,
   rounds: number,
   stopped: "settled" | "rounds",
 ): AutoMovieKinematicsRankedProgram.IStep {
@@ -666,7 +668,7 @@ function buildFinalStep(
     step,
     missed,
     active: atBounds,
-    pressures: atBounds.map(
+    pressures: pressures === null ? [] : atBounds.map(
       (held: Int32Array, rank: number): Float64Array =>
         Float64Array.from(
           held,
@@ -705,6 +707,8 @@ interface IStructuredProps {
   readonly tolerance?: number;
   /** Greatest miss of a row, in its own unit, that the softness may leave. */
   readonly miss?: number;
+  /** Whether the pressures are told. They cost a factor of their own. Absent, they are. */
+  readonly pressures?: boolean;
 }
 
 interface IActiveComponent {

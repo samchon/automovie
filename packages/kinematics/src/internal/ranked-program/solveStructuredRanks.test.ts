@@ -566,7 +566,7 @@ describe("Rank #5 block-diagonal splitting, implicit diagonal rows, and Round 2 
     const r1Upper: Float64Array = Float64Array.of(2.5, 0.8, 1.4);
     const weights: Float64Array = new Float64Array(size).fill(1);
 
-    const indexedAns = solveStructuredRanks({
+    const indexed: Parameters<typeof solveStructuredRanks>[0] = {
       size,
       weights,
       rounds: 400,
@@ -580,7 +580,10 @@ describe("Rank #5 block-diagonal splitting, implicit diagonal rows, and Round 2 
           weights: null,
         },
       ],
-    });
+    };
+    const indexedAns = solveStructuredRanks(indexed);
+    // Rows that nobody asks for their pressures leave everything else as it is.
+    assert.deepEqual(solveStructuredRanks({ ...indexed, pressures: false }), { ...indexedAns, pressures: [] });
     const denseAns = solveRanks({
       size,
       start: null,

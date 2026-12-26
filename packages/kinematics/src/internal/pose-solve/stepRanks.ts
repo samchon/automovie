@@ -139,6 +139,7 @@ export function stepRanks(
         tolerance: 1e-4,
         // The solver may take a tenth of what a row may miss and still count as met.
         miss: MET / 10,
+        pressures: false,
         ranks: structuredRanks,
       }),
     };
@@ -185,7 +186,6 @@ export function stepRanks(
     success: true,
     value: {
       step: stepOf(program),
-      program,
       promised: ranks.map((_: IPoseProblem.IRank, rank: number): IPoseMiss => {
         const missed: Float64Array = program.missed[rank + 1]!;
         const most: number = missed.reduce(
@@ -216,7 +216,4 @@ interface IRankedStep {
 
   /** What each rank would miss by the slopes of this pose. */
   readonly promised: readonly IPoseMiss[];
-
-  /** The program's own answer. Its ranks are the room first, then those of the pose. */
-  readonly program: AutoMovieKinematicsRankedProgram.IStep;
 }

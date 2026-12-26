@@ -29,8 +29,9 @@ export function serveByLength<
   solve: (props: Props) => AutoMovieKinematicsRankedProgram.IStep,
 ): AutoMovieKinematicsRankedProgram.IStep {
   const { ranks, weights, miss = 0 } = props;
+  const roots: Float64Array = weights.map(Math.sqrt);
   const parted: readonly (readonly IStructuredRank[])[] = ranks.map(
-    (rank, place) => (place === 0 || isDamped(rank) ? [rank] : partRank(rank, weights, miss / 2)),
+    (rank, place) => (place === 0 || isDamped(rank) ? [rank] : partRank(rank, roots, miss / 2)),
   );
   if (parted.every(({ length }) => length === 1)) return solve(props);
 
@@ -60,13 +61,14 @@ function isDamped(rank: IStructuredRank): boolean {
 /**
  * Part the rows of a rank wherever no row lies between two far different lengths, the longest rows first.
  *
+ * @param roots Square root of the weight of each unknown.
  * @param room What a row beside a far longer one may miss, in its own unit.
  */
-function partRank(rank: IStructuredRank, weights: Float64Array, room: number): readonly IStructuredRank[] {
+function partRank(rank: IStructuredRank, roots: Float64Array, room: number): readonly IStructuredRank[] {
   const lengths: Float64Array = rank.lower.map((_: number, row: number): number => {
     let peak: number = 0;
-    visitRow(rank, row, weights.length, (unknown: number, share: number): void => {
-      peak = Math.max(peak, Math.abs(share) / Math.sqrt(weights[unknown]!));
+    visitRow(rank, row, roots.length, (unknown: number, share: number): void => {
+      peak = Math.max(peak, Math.abs(share) / roots[unknown]!);
     });
     return peak * Math.sqrt((rank.kind === "room" ? null : rank.weights)?.[row] ?? 1);
   });
@@ -82,7 +84,7 @@ function partRank(rank: IStructuredRank, weights: Float64Array, room: number): r
   }
   return groups.length < 2
     ? [rank]
-    : groups.map((rows, place) => takeRows(rank, rows, weights.length, place === 0 ? 0 : room));
+    : groups.map((rows, place) => takeRows(rank, rows, roots.length, place === 0 ? 0 : room));
 }
 
 /** Some rows of a rank as a rank of their own, with room on both sides of their bounds. */
