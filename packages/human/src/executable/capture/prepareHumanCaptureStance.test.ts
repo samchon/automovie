@@ -92,7 +92,7 @@ test("the ankles of a relaxed person stand under the hips on level soles", (): v
   }
 });
 
-test("the fingers of a standing person hang bent and side by side, with the thumb before the index finger", (): void => {
+test("the fingers of a standing person hang bent and close together, with the thumb beside the index finger", (): void => {
   const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
   try {
     assert.ok(instance.applyPose({ root: null, values: prepareHumanCaptureStance(rig)(HUMAN_CAPTURE_STANCES.standing) }).success);
@@ -108,22 +108,28 @@ test("the fingers of a standing person hang bent and side by side, with the thum
       const across: THREE.Vector3 = bone("LittleProximal", "IndexProximal");
       across.addScaledVector(along, -across.dot(along)).normalize();
       const palm: THREE.Vector3 = new THREE.Vector3().crossVectors(along, across).multiplyScalar(side === "left" ? 1 : -1);
-      const inwards: THREE.Vector3 = new THREE.Vector3(side === "left" ? -1 : 1, 0, 0);
+      // The figure looks along +X with its right side at +Z.
+      const inwards: THREE.Vector3 = new THREE.Vector3(0, 0, side === "left" ? 1 : -1);
       assert.ok(degrees(palm.angleTo(inwards)) < 30, `${side} palm looks ${degrees(palm.angleTo(inwards)).toFixed(1)} degrees away from the thigh`);
-      // The way across the hand tells how far a finger leaves the others, and the rest of its way how far it bends. Each finger
-      // bends about its own axis, so bent ones lie a little apart. In the bound hand they lie 29 degrees apart.
+      // The way across the hand tells how far a finger leaves the others, and the rest of its way how far it bends. In the bound
+      // hand the fingers fan out by 29 degrees. Relaxed ones close to the middle finger, for they are narrower than the knuckles.
       const spreads: number[] = ["Index", "Middle", "Ring", "Little"].map((finger) => degrees(Math.asin(bone(`${finger}Proximal`, `${finger}Intermediate`).dot(across))));
-      assert.ok(Math.max(...spreads) - Math.min(...spreads) < 3, `${side} fingers lie at ${spreads.map((spread) => spread.toFixed(1)).join(", ")} degrees`);
+      const told: string = `${side} fingers lie at ${spreads.map((spread) => spread.toFixed(1)).join(", ")} degrees`;
+      assert.ok(spreads.slice(1).every((spread, i) => spread > spreads[i]!), told);
+      assert.ok(spreads[3]! - spreads[0]! < 20, told);
       for (const finger of ["Index", "Middle", "Ring", "Little"]) {
         const bent: number = degrees(bone(`${finger}Proximal`, `${finger}Intermediate`).angleTo(bone(`${finger}Intermediate`, `${finger}Distal`)));
         assert.ok(bent > 30 && bent < 46, `${side} ${finger} bends by ${bent.toFixed(1)} degrees`);
       }
-      // ESTIMATE: the end joint of the thumb hangs within a thumb's breadth of the first bone of the index finger and before it.
-      const thumb: THREE.Vector3 = at(`${side}ThumbDistal`);
-      const [root, middle]: THREE.Vector3[] = [at(`${side}IndexProximal`), at(`${side}IndexIntermediate`)];
-      const near: THREE.Vector3 = new THREE.Line3(root, middle).closestPointToPoint(thumb, true, new THREE.Vector3());
-      const [way, size]: [number, number] = [near.distanceTo(thumb), root!.distanceTo(middle!)];
-      assert.ok(way > 0.2 * size && way < size, `${side} thumb hangs ${(way / size).toFixed(2)} of the index finger's first bone away from it`);
+      // The tip of a resting thumb lies beside the middle joint of the index finger. Its end is nearly straight, so the tip lies
+      // on the way of the bone before it. ESTIMATE: nine tenths of that bone farther.
+      const [root, middle, before, end]: THREE.Vector3[] =
+        ["IndexProximal", "IndexIntermediate", "ThumbProximal", "ThumbDistal"].map((name) => at(side + name));
+      const tip: THREE.Vector3 = end!.clone().addScaledVector(end!.clone().sub(before!), 0.9);
+      const size: number = root!.distanceTo(middle!);
+      const [way, aside]: [number, number] = [tip.distanceTo(middle!) / size, tip.clone().sub(middle!).dot(across) / size];
+      assert.ok(way < 0.75, `${side} thumb ends ${way.toFixed(2)} of the index finger's first bone away from the middle joint`);
+      assert.ok(aside > 0.15, `${side} thumb ends ${aside.toFixed(2)} of the index finger's first bone beside the middle joint`);
     }
   } finally {
     instance.dispose();
