@@ -7,17 +7,22 @@ import { listLinkParents } from "../../internal/skin-rig/listLinkParents";
 import { createHumanCaptureTubeFigure } from "../../internal/test/skin-rig/createHumanCaptureTubeFigure";
 import { bindHumanTube } from "../../internal/test/skin-rig/bindHumanTube";
 import { AutoMovieHumanoidBoneParents } from "../../kinematics/skeleton/AutoMovieHumanoidBoneParents";
+import type { IHumanMatrixStage } from "../IHumanMatrixStage";
+import { createHumanMatrixStage } from "../createHumanMatrixStage";
 import { HUMAN_CAPTURE_REGIONS } from "./HUMAN_CAPTURE_REGIONS";
 import { HUMAN_CAPTURE_SURVEYS } from "./HUMAN_CAPTURE_SURVEYS";
 import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
 import type { IHumanCaptureFigure } from "./IHumanCaptureFigure";
 import type { IHumanCaptureGroup } from "./IHumanCaptureGroup";
 import type { IHumanCaptureRegion } from "./IHumanCaptureRegion";
+import type { IHumanCaptureShot } from "./IHumanCaptureShot";
 import type { IHumanCaptureSurveyScene } from "./IHumanCaptureSurveyScene";
 import type { IHumanCaptureSurveyed } from "./IHumanCaptureSurveyed";
 import { buildHumanCaptureSurvey } from "./buildHumanCaptureSurvey";
 import { listHumanCaptureShots } from "./listHumanCaptureShots";
 import { listHumanClinicalJoints } from "./listHumanClinicalJoints";
+import type { IHumanCaptureStudio } from "./portrait/IHumanCaptureStudio";
+import { prepareHumanPortraitStudio } from "./portrait/prepareHumanPortraitStudio";
 import { prepareHumanCapturePoses } from "./prepareHumanCapturePoses";
 import { sweepHumanCaptureJoints } from "./sweepHumanCaptureJoints";
 
@@ -187,6 +192,78 @@ test("a picture holds the whole part that it names, on a child as on a giant", a
     }
   }
   assert.deepEqual(cut, []);
+});
+
+test("a fixed-height portrait keeps the camera and lights when only shoulder span changes", async (): Promise<void> => {
+  // Widths of the narrow and broad adults in PEOPLE, in metres.
+  const portraits: number[][] = [];
+  const projected: number[] = [];
+  for (const span of [0.3623, 0.4315]) {
+    const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(tubeSkin);
+    const model: THREE.Object3D = figure.instance.model.object;
+    const width: number = new THREE.Box3().setFromObject(figure.root).getSize(new THREE.Vector3()).x;
+    model.scale.z = span / width;
+    const studio: IHumanCaptureStudio = prepareHumanPortraitStudio(1755.8);
+    const stage: IHumanMatrixStage = createHumanMatrixStage("study", model, studio);
+    const posed: IHumanCaptureSurveyed = surveyedOf(figure);
+    const shots: IHumanCaptureShot[] = listHumanCaptureShots([{
+      actions: [posed.pose("neutral")], of: ["body", "face"], from: ["front", "front-right", "right"],
+    }]);
+    let followed: number = 0;
+    const matrix: IHumanCaptureSurveyScene = buildHumanCaptureSurvey({
+      ...figure, ...stage, studio, follow(): void { ++followed; },
+    }, shots);
+    try {
+      const portrait: number[] = [];
+      for (const lamp of stage.scene.children)
+        if (lamp instanceof THREE.DirectionalLight) portrait.push(
+          ...lamp.position.toArray(), ...lamp.target.position.toArray(), lamp.intensity,
+          lamp.shadow.camera.right, lamp.shadow.normalBias,
+        );
+      for (const [index, shot] of shots.entries()) {
+        await matrix.seek(index / matrix.fps);
+        const camera: THREE.PerspectiveCamera = stage.camera;
+        portrait.push(...camera.matrixWorld.elements, ...camera.projectionMatrix.elements, camera.fov, camera.far);
+        if (shot.region === "body" && shot.view.name === "front") {
+          const bounds: THREE.Box3 = new THREE.Box3().setFromObject(stage.root);
+          projected.push(bounds.max.clone().project(camera).x - bounds.min.clone().project(camera).x);
+        }
+      }
+      assert.equal(followed, 1);
+      portraits.push(portrait);
+    } finally {
+      matrix.dispose();
+    }
+  }
+  assert.deepEqual(portraits[0], portraits[1]);
+  assert.ok(projected[1]! > projected[0]! && projected[0]! > 0);
+});
+
+test("a clothed portrait names the face controls and keeps speech on its native clock", (): void => {
+  const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(tubeSkin);
+  try {
+    const studio: IHumanCaptureStudio = prepareHumanPortraitStudio(1680);
+    const frames: readonly IHumanCaptureShot[] = studio.shots(surveyedOf(figure).pose);
+    function find(label: string): IHumanCaptureShot {
+      const shot: IHumanCaptureShot | undefined = frames.find((frame: IHumanCaptureShot): boolean => frame.label === label);
+      assert.ok(shot, label);
+      return shot;
+    }
+    const neutral: IHumanCaptureShot = find("neutral | face | front");
+    assert.equal(neutral.action, find("neutral | upper | front-right").action);
+    assert.equal(neutral.action, find("neutral | body | back").action);
+    assert.notDeepEqual(find("head-turned-jaw-open | face | right").action.pose, neutral.action.pose);
+    assert.deepEqual(find("return | face | front").action.pose, neutral.action.pose);
+    assert.deepEqual(find("eyeBlinkLeft 0.5 | face | front").action.pose.values, [
+      { coordinate: { of: "eyeBlinkLeft" }, value: 0.5 },
+    ]);
+    const first: IHumanCaptureShot = find("speech 0 | face | front");
+    const last: IHumanCaptureShot = find("speech 47 | face | front");
+    assert.equal((frames.indexOf(last) - frames.indexOf(first) + 1) / studio.fps, 2);
+    assert.notDeepEqual(first.action.pose, last.action.pose);
+  } finally {
+    figure.dispose();
+  }
 });
 
 test("an expression leaves the portrait where it is", async (): Promise<void> => {

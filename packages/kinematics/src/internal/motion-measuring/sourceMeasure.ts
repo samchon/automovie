@@ -67,7 +67,7 @@ export function sourceMeasure(
     case "direction":
       return inner.surfaces < 0
         ? sourceTrack(
-            prepareTrack(context, inner.from, inner.to, interval),
+            inner.track ?? prepareTrack(context, inner.from, inner.to, interval),
             inner,
             order,
             unit,

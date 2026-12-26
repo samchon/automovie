@@ -1,4 +1,5 @@
 import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -8,7 +9,7 @@ import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
-import { playActs } from "../../../internal/test/staging/playActs";
+import { drawActs } from "../../../internal/test/staging/drawActs";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
@@ -26,9 +27,25 @@ const takes = (id: string, x: number, carried: IAutoMovieVector3) => ({
   arrives: 0.8, loads: 0.1, closes: null, stance: UNSTATED, carry: { end: onPart(id, "middle"), target: worldAt(carried), arrives: 0.7, stance: UNSTATED },
 });
 
+function playSort(props: Parameters<typeof drawActs>[0]) {
+  const { played, errors } = drawActs(props);
+  const cuts = [0.8, 1.6, 2.4, 2.5, 3.3, 4, 4.1, 4.9, 5, 5.2, 5.5];
+  const positions = cuts.map((time) => [time, ...(["left", "right"] as const).map((side) =>
+    [played.frame("palm", "tip", time, side).position, played.frame("kept", "bottom", time, side).position,
+      played.frame("arm", "tip", time, side).position, played.frame("put", "top", time, side).position,
+      played.frame("put", null, time, side).position])]);
+  const detail = JSON.stringify({
+    positions, errors: errors.map(({ reason, path }) => [path, reason]),
+    spans: played.motion.bodies.filter(({ id }) => id === "kept" || id === "put")
+      .map(({ id, placements }) => [id, ...placements.map(({ interval, place }) => [interval, [...played.motion.curves[place]!.times]])]),
+  });
+  assert.deepEqual(errors, [], detail);
+  return { played, detail };
+}
+
 describe("One holder that keeps one thing and puts another one down", (): void => {
   test("the first thing is stowed and stays, and only the second one lies on its mark", (): void => {
-    const played = playActs({
+    const { played, detail } = playSort({
       // The second post is the part of the holder in which the first thing is stowed.
       seconds: 5.5, bodies: [placeReacher({ id: "arm", length: 0.45, at: { x: 0, y: 0, z: 0 } }), placeReacher({ id: "palm", length: 0.45, at: { x: 0, y: 0, z: 1.2 }, facing: 180 }), table, cube("kept", 0.15), cube("put", -0.15)],
       statements: [
@@ -43,9 +60,9 @@ describe("One holder that keeps one thing and puts another one down", (): void =
     });
     const seconds: readonly (readonly [string, number])[] = [["retained", 0.8], ["stowed", 2.5], ["selected", 3.3], ["settled", 4.9], ["leaves", 5], ["end", 5]];
     for (const [name, second] of seconds) assertNear(played.second(`sorts/${name}`), second, name);
-    for (const second of [2.4, 3.3, 4.9, 5.5]) assertNear(distanceOf(played.frame("palm", "tip", second).position, played.frame("kept", "bottom", second).position), 0, `the first one is kept at ${second}`);
-    for (const second of [3.3, 4, 4.9]) assertNear(distanceOf(played.frame("arm", "tip", second).position, played.frame("put", "top", second).position), 0, `the second one is held at ${second}`);
-    for (const second of [4.9, 5.5]) assertNear(distanceOf(played.frame("put", null, second).position, { x: 0, y: 0.63, z: 0.6 }), 0, `it lies at ${second}`);
+    for (const second of [2.4, 3.3, 4.9, 5.5]) assertNear(distanceOf(played.frame("palm", "tip", second).position, played.frame("kept", "bottom", second).position), 0, `the first one is kept at ${second}, ${detail}`);
+    for (const second of [3.3, 4, 4.9]) assertNear(distanceOf(played.frame("arm", "tip", second).position, played.frame("put", "top", second).position), 0, `the second one is held at ${second}, ${detail}`);
+    for (const second of [4.9, 5.5]) assertNear(distanceOf(played.frame("put", null, second).position, { x: 0, y: 0.63, z: 0.6 }), 0, `it lies at ${second}, ${detail}`);
   });
 
   test("stage covers stated stances, closing members, and finite stows holds", (): void => {
@@ -59,7 +76,7 @@ describe("One holder that keeps one thing and puts another one down", (): void =
     const fingerKept = placeReacher({ id: "fingerKept", length: 0.4, at: { x: 0.75, y: 0.04, z: 0.6 }, facing: -90, values: { lift: 40, bend: -50 } });
     const fingerPut = placeReacher({ id: "fingerPut", length: 0.4, at: { x: -0.75, y: 0.04, z: 0.6 }, facing: 90, values: { lift: 40, bend: -50 } });
     const keptClear = { type: "offset" as const, from: onPart("kept", "bottom"), by: { position: { x: 0, y: 0.04, z: 0 }, rotation: turnedBy("y", 0) } };
-    const played = playActs({
+    const { played, detail } = playSort({
       seconds: 5.5, gravity: 0,
       bodies: [placeReacher({ id: "arm", length: 0.45, at: { x: 0, y: 0, z: 0 } }), placeReacher({ id: "palm", length: 0.45, at: { x: 0, y: 0, z: 1.2 }, facing: 180 }), table, cube("kept", 0.15), cube("put", -0.15), member, fingerKept, fingerPut],
       statements: [
@@ -79,7 +96,7 @@ describe("One holder that keeps one thing and puts another one down", (): void =
       ],
     });
     assertNear(played.second("sorts/end"), 5, "end");
-    assertNear(distanceOf(played.frame("put", null, 5.2).position, { x: 0, y: 0.63, z: 0.6 }), 0, "put set down with stances and closes");
-    assertNear(distanceOf(played.frame("palm", "tip", 4.5).position, played.frame("kept", "bottom", 4.5).position), 0.04, "kept held during finite holds");
+    assertNear(distanceOf(played.frame("put", null, 5.2).position, { x: 0, y: 0.63, z: 0.6 }), 0, `put set down with stances and closes, ${detail}`);
+    assertNear(distanceOf(played.frame("palm", "tip", 4.5).position, played.frame("kept", "bottom", 4.5).position), 0.04, `kept held during finite holds, ${detail}`);
   });
 });

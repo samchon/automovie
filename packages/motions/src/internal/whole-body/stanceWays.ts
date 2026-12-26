@@ -2,6 +2,7 @@ import type { AutoMovieBodySide } from "@automovie/interface";
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { bodyOf } from "../statement/bodyOf";
+import { sum } from "../statement/sum";
 import type { floorWays } from "./floorWays";
 import { foothold } from "./foothold";
 import { limbsOf } from "./limbsOf";
@@ -54,16 +55,17 @@ export function stanceWays({ body, stood }: standsOn.IStanding) {
    * One step with a throw or a blow, whose beats are `still`, `loads`, where the foot leaves,
    * `passes`, `plants` and `over`, where the weight has come onto that foot.
    */
-  const step = ({ side, to, still = 0.3, loads = 0.4, swings = 0.4, bears = 0.35, sinks = leg(0.065), share = 0.7 }: stanceWays.IStep): Pick<floorWays.IWay, "contacts" | "balanced"> & { readonly still: number; readonly positions: readonly Omit<floorWays.IPosition, "arms">[] } => {
+  const step = ({ side, to, still = 0.3, loads = 0.4, swings = 0.4, bears = 0.35, sinks = leg(0.065), share = 0.7 }: stanceWays.IStep): Pick<floorWays.IWay, "contacts" | "balanced"> & { readonly still: number; readonly positions: readonly Omit<floorWays.IPosition<sized.IShare>, "arms">[] } => {
     const other: AutoMovieBodySide = otherOf(side);
     const { x = 0, z = 0 } = to;
     /** The hips so far down, and between the foot that stays and the one that has stepped after a share of the step. The trunk is left to the throw or the blow. */
-    const between = (part: number) => ({ bears: { [`${other}ToePads`]: 1 - part, [`${side}Sole`]: part }, hips: { x: null, y: sized.times(sinks, -1), z: null }, chest: null, leans: null });
+    const between = (part: number) => ({ bears: { [`${other}ToePads`]: sum(1, { value: part, factor: -1 }), [`${side}Sole`]: part }, hips: { x: null, y: sized.times(sinks, -1), z: null }, chest: null, leans: null });
+    const half = sum({ value: swings, factor: 0.5 });
     const stays = { bears: { [`${other}Sole`]: 1 }, hips: null, leans: null } as const;
     return {
       still, positions: [
-        { name: "loads", arrives: loads, ...stays }, { name: "passes", arrives: swings / 2, ...stays, feet: [footRaised(side, { x: sized.times(x, 0.5), y: leg(0.086), z: sized.times(z, 0.5) })], sets: "loads" },
-        { name: "plants", arrives: swings / 2, ...between(0.45) }, { name: "over", arrives: bears, ...between(share) },
+        { name: "loads", arrives: loads, ...stays }, { name: "passes", arrives: half, ...stays, feet: [footRaised(side, { x: sized.times(x, 0.5), y: leg(0.086), z: sized.times(z, 0.5) })], sets: "loads" },
+        { name: "plants", arrives: half, ...between(0.45) }, { name: "over", arrives: bears, ...between(share) },
       ],
       contacts: [
         ...FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: "loads", sets: null })), placed(side, to, { from: "plants", to: null, sets: null }),

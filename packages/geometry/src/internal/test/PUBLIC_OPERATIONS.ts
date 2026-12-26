@@ -240,6 +240,7 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieGeometryLooseSiteOperations: [
     "followLooseSite",
     "placeLooseSite",
+    "turnLooseSite",
   ],
   AutoMovieGeometryMeshBuildingOperations: [
     "buildConvexHull",

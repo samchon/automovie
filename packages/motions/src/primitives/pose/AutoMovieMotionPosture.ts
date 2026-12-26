@@ -2,7 +2,7 @@ import type {
   IAutoMovieEnvironmentCoupling,
   IAutoMovieStagingAddition,
   IAutoMovieStagingApproach,
-  IAutoMovieStagingCouplingMember,
+  IAutoMovieStagingBindings,
   IAutoMovieStagingCycle,
   IAutoMovieStagingGroup,
   IAutoMovieStagingKeys,
@@ -11,6 +11,7 @@ import type {
   IAutoMovieStagingTolerance,
 } from "@automovie/interface";
 
+import type { IActParts } from "../../internal/statement/IActParts";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { act } from "../../internal/statement/act";
 import { after } from "../../internal/statement/after";
@@ -18,7 +19,6 @@ import { at } from "../../internal/statement/at";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { edge } from "../../internal/statement/edge";
-import { followed } from "../../internal/statement/followed";
 import { keeping } from "../../internal/statement/keeping";
 import { lasts } from "../../internal/statement/lasts";
 import { located } from "../../internal/statement/located";
@@ -321,13 +321,7 @@ export namespace AutoMovieMotionPosture {
   }
   export namespace IFollow {
     /** One joint of the place with its member in the staging. */
-    export interface IMember {
-      /** The joint of the place. */
-      readonly joint: IAutoMovieEnvironmentCoupling.IJoint;
-
-      /** Its member in the staging. */
-      readonly as: IAutoMovieStagingCouplingMember;
-    }
+    export type IMember = IAutoMovieStagingBindings.IMember;
   }
 
   /**
@@ -336,18 +330,15 @@ export namespace AutoMovieMotionPosture {
    *
    * @returns The act with the moments `begin` and `end`.
    */
-  export function follow({ couplings, members, ...start }: IFollow): IAutoMovieStagingGroup {
-    const ties = couplings.map((coupling: IAutoMovieEnvironmentCoupling) => followed(coupling, members));
-    return act({ ...start, ties }, ({ ties: given, lasts: stays }) => {
-      const { moments, end } = lasts("begin", stays);
+  export function follow(props: IFollow): IAutoMovieStagingGroup {
+    return act(props, (
+      { couplings, members, lasts: stays }: Omit<IFollow, "id" | "location">,
+    ): IActParts & Pick<IAutoMovieStagingGroup, "bindings"> => {
+      const { moments, end }: ReturnType<typeof lasts> = lasts("begin", stays);
       return {
         moments,
-        way: given.map((tie, index: number): StatementDraft => ({
-          type: "coupling",
-          id: `follows${index}`,
-          during: during(at("begin"), end),
-          tie,
-        })),
+        way: [],
+        bindings: { couplings, members, prefix: "follows", during: during(at("begin"), end) },
       };
     });
   }

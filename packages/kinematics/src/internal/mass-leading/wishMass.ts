@@ -1,9 +1,11 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieDirections,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedStatement,
+  IAutoMovieStagingAimFrame,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,6 +17,7 @@ import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { readJointValues } from "../frame-moving/readJointValues";
 import { readPose } from "../frame-moving/readPose";
+import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import { findPieces } from "../piece-joining/findPieces";
@@ -388,13 +391,17 @@ export function wishMass(
     { statement, frames }: IAutoMovieResolvedStatement,
     centre: IAutoMovieVector3,
   ): IAutoMovieStagingResult<IWish["along"]> {
-    const hold = statement.type === "goal" && statement.aim.type === "frame"
-      ? (statement.aim.hold ?? {})
-      : {};
+    const aim: IAutoMovieStagingAimFrame | undefined = statement.type === "goal" && statement.aim.type === "frame"
+      ? statement.aim
+      : undefined;
+    const hold: IAutoMovieDirections = aim?.hold ?? {};
+    const own: IAutoMovieResolvedStatement["frames"][number] = frames[1]!;
+    const linear: IAutoMovieVector3 | undefined = second === end && own.type === "derived" && own.rule.type === "mass" &&
+      aim?.speedTolerance !== undefined ? aim.velocity?.linear : undefined;
     const isOpen: readonly boolean[] = (["x", "y", "z"] as const).map(
       (name) => hold[name]?.type === "open",
     );
-    if (!isOpen.includes(true))
+    if (!isOpen.includes(true) && !linear)
       return { success: true, value: massAlong(centre) };
     const target: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
       timed,
@@ -404,12 +411,15 @@ export function wishMass(
       sideAt(second),
     );
     if (!target.success) return target;
+    const { at, velocity }: IMoving = target.value[0]!;
+    // Relative velocity is measured in the target's axes at the wanted centre.
+    const rate: IAutoMovieVector3 | undefined = linear && AutoMovieGeometryVector3.add(
+      speedOfPoint(velocity, AutoMovieGeometryVector3.subtract(centre, at.position)),
+      AutoMovieGeometryQuaternion.rotateVector(at.rotation, linear),
+    );
     return {
       success: true,
-      value: massAlong(centre, {
-        rotation: target.value[0]!.at.rotation,
-        isOpen,
-      }),
+      value: massAlong(centre, { rotation: at.rotation, isOpen }, rate),
     };
   }
 

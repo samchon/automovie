@@ -49,7 +49,6 @@ export function composeWay(
     );
     let allowance: number = 0;
     const parts = (first: number, last: number): number => {
-      const [low, high] = [at(first), at(last)];
       const speed = cubicRange(
         progress.coefficients,
         4 * pace,
@@ -57,6 +56,12 @@ export function composeWay(
         last - start,
         1,
       );
+      // A turn inside a single piece can reach a greater bend than either endpoint.
+      const range: ReturnType<typeof cubicRange> | null = speed.least < 0 && speed.greatest > 0
+        ? cubicRange(progress.coefficients, 4 * pace, first - start, last - start)
+        : null;
+      const low: number = range ? range.least - base : at(first);
+      const high: number = range ? range.greatest - base : at(last);
       const turning: number = Math.max(
         ...[first, last].map((second) => Math.abs(cubicAcceleration(progress.coefficients, 4 * pace, second - start))),
       );

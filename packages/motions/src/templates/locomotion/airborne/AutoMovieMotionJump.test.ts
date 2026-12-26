@@ -4,8 +4,10 @@ import { test } from "vitest";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { onPart } from "../../../internal/statement/onPart";
+import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
@@ -76,12 +78,12 @@ test("a two-foot jump omits step moments and airborne free-leg bends, and applie
   }
 });
 
-test("jump plays through the SDK covering sinks, pushes, low/absorbed, kicks, until, order, and continuity", (): void => {
+test.each([false, true])("jump plays through the SDK covering sinks, pushes, low/absorbed, kicks, until, order, and continuity (ground %s)", (ground): void => {
   const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
   const low = { hips: { y: -0.2, z: -0.1 }, chest: { z: 0.04 } } as const;
   const absorbed = { hips: { y: -0.18, z: -0.12 }, chest: { z: 0.03 } } as const;
   const played = playActs({
-    bodies: [body], declarations: [declaration],
+    bodies: ground ? [GROUND, body] : [body], declarations: [declaration],
     statements: [
       AutoMovieMotionJump.jump({
         id: "jumps", from: STAGE_START, body: "a", still: 0.2, sinks: 0.3, pushes: 0.25,
@@ -97,22 +99,67 @@ test("jump plays through the SDK covering sinks, pushes, low/absorbed, kicks, un
     assertNear(played.second(`jumps/${name}`), second, name);
   }
   const restY: number = played.frame("a", null, 0).position.y;
+  assertNear(played.frame("a", null, played.second("jumps/still")).position.y, restY, "waits before sinking");
   assert.ok(played.frame("a", null, 0.5).position.y < restY - 0.1, "sinks into crouch at low");
   assert.ok(played.frame("a", null, 0.93).position.y > restY + 0.05, "rises in flight at air");
   assert.ok(played.frame("a", "rightSole", 0.93).position.y > 0.35, "kicks foot is free for another act until air");
   for (const join of [0.5, 0.75, 1.11, 1.41]) {
     const l = played.frame("a", null, join, "left").position;
     const r = played.frame("a", null, join).position;
-    assertNear(Math.hypot(l.x - r.x, l.y - r.y, l.z - r.z), 0, `continuity at ${join}`, 0.005);
+    assertNear(distanceOf(l, r), 0, `continuity at ${join}`, 0.005);
   }
 
-  // Calling off with `until` cancels the jump before takeoff.
+  // The short horizon can bring takeoff ahead of the cut. It still cancels travel.
   const cut = playActs({
-    seconds: 1.4, bodies: [body], declarations: [declaration],
+    seconds: 1.4, bodies: ground ? [GROUND, body] : [body], declarations: [declaration],
     statements: [AutoMovieMotionJump.jump({
       id: "cut", from: STAGE_START, until: { ...STAGE_START, offset: 0.6 }, body: "a",
       still: 0.2, sinks: 0.3, pushes: 0.25, low, absorbed, flight: 0.36, ahead: 0.4,
     })],
   });
   assert.ok(cut.frame("a", null, 1.1).position.z < 0.2, "cut jump does not travel to landing");
+});
+
+test("a one-foot jump launches from the bearing contact and lands after the free knee rises", (): void => {
+  const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+  const played = playActs({
+    bodies: [GROUND, body], declarations: [declaration],
+    statements: [AutoMovieMotionJump.jump({
+      id: "hop", from: STAGE_START, body: "a", still: 0.3, sinks: 0.14, pushes: 0.3,
+      low: { hips: { y: -0.215, z: -0.054 }, chest: { z: 0.0455 } },
+      absorbed: { hips: { y: -0.215, z: -0.15 }, chest: { z: 0.032 } },
+      flight: 0.4, ahead: 0.5, step: { free: "left", z: 0.4 },
+    })],
+  });
+  const takeoff = played.second("hop/takeoff");
+  const air = played.second("hop/air");
+  const land = played.second("hop/land");
+  assertNear(land - takeoff, 0.4, "duration off the ground");
+  assertNear(played.frame("a", "rightToePads", takeoff).position.y, 0, "the right foot pushes off");
+  assert.ok(played.frame("a", "leftSole", takeoff).position.y > 0, "the other leg has already lifted");
+  assert.ok(played.frame("a", "leftSole", air).position.y > played.frame("a", "rightSole", air).position.y);
+  assert.ok(played.frame("a", null, air).position.y > played.frame("a", null, takeoff).position.y);
+  for (const side of ["left", "right"] as const)
+    assertNear(played.frame("a", `${side}Sole`, played.second("hop/stood")).position.y, 0, `${side} foot finishes planted`);
+});
+
+test("a jump cut before takeoff preserves the two sides of the cut on repeated playback", (): void => {
+  const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+  const played = playActs({
+    seconds: 2.1, bodies: [GROUND, body], declarations: [declaration],
+    statements: [AutoMovieMotionJump.jump({
+      id: "cut", from: STAGE_START, until: { ...STAGE_START, offset: 0.6 }, body: "a",
+      still: 0.2, sinks: 0.3, pushes: 0.25, flight: 0.36, ahead: 0.4,
+      low: { hips: { y: -0.2, z: -0.1 }, chest: { z: 0.04 } },
+      absorbed: { hips: { y: -0.18, z: -0.12 }, chest: { z: 0.03 } },
+    })],
+  });
+  assert.ok(played.second("cut/takeoff") > 0.6);
+  const left = played.frame("a", null, 0.6, "left");
+  const right = played.frame("a", null, 0.6);
+  assertNear(distanceOf(left.position, right.position), 0, "continuous cut", 0.005);
+  assert.ok(played.frame("a", null, 1.1).position.z < 0.2, "no travel to the canceled landing");
+  assert.ok(played.frame("a", null, 1.1).position.y < right.position.y, "no launch after the cut");
+  assert.deepEqual(played.frame("a", null, 0.6), right);
+  assert.deepEqual(played.frame("a", null, 0.6, "left"), left);
 });

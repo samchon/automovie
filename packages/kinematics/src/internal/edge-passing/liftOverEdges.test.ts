@@ -287,6 +287,8 @@ describe("The way that keeps clear of a surface just outside a contact", (): voi
               const opened = moved.find((one) => one.body === body)!;
               return Array.from(opened.coordinates, (axis) => staging.bodies[body]!.rig.coordinates[axis]!.of);
             };
+            assert.deepEqual(axesAt(0.125), ["h2"], "the shared hinge carries both branches");
+            assert.deepEqual(axesAt(0.25), held ? ["h2"] : ["h0", "h2"], "the outgoing holder at release");
             assert.deepEqual(axesAt(0.5), ["h0", "h2"], "the independent goal keeps the shared hinge open");
             assert.deepEqual(axesAt(0.75), held ? ["h2"] : ["h0", "h2"]);
             const corrections = valueOf(liftOverEdges(timed, held ? movement : base, step));

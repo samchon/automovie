@@ -1,13 +1,24 @@
-import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { IMassCourse } from "./IMassCourse";
+import type { IMassLean } from "./IMassLean";
+import type { IMassPoint } from "./IMassPoint";
 import type { IMassWorld } from "./IMassWorld";
 import { leanMass } from "./leanMass";
 import { prepareLevelFrame } from "./prepareLevelFrame";
+import { readMassCourses } from "./readMassCourses";
 
 const ZERO = { x: 0, y: 0, z: 0 } as const;
+
+interface IClosingSample {
+  readonly second: number;
+  readonly rate: number;
+  readonly place: number;
+  readonly speed: number;
+}
 
 function makeWorld(near: number = 1e-12): IMassWorld {
   return {
@@ -69,6 +80,59 @@ function makeCourse(inner: IAutoMovieStagedCurve): IMassCourse {
 }
 
 describe("leanMass analytical load parabola", (): void => {
+  test("a terminal rate leaves the other axis and a known successor alone", (): void => {
+    const source: IMassCourse = makeCourse({
+      kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
+    });
+    const world: IMassWorld = makeWorld();
+    const start: AutoMovieKinematicsMassMovement.IState = { centre: source.start.place, velocity: ZERO };
+    const direction: IAutoMovieVector3 = { ...ZERO, x: 1 };
+    const [course]: readonly (IMassCourse | null)[] = readMassCourses([{
+      bodies: Int32Array.of(0),
+      phases: [source.stretches[0]!.source],
+      start, end: null,
+      wishes: [
+        { second: 1, statement: 0, rank: 1, weight: 1, along: [{ direction, place: 0, rate: 0.1 }] },
+        { second: 1, statement: 1, rank: 2, weight: 1, along: [{ direction, place: 0, rate: -1 }] },
+      ],
+    }], [], [true], world, []);
+    assert.ok(course);
+    const [moving]: readonly (IMassLean | null)[] = leanMass(course, world, (): [] => []);
+    const [known]: readonly (IMassLean | null)[] = leanMass({ ...course, end: source.end }, world, (): [] => []);
+    assert.ok(moving && known);
+    const { place, rate }: IMassPoint = moving.read(1, "left");
+    // A terminal condition fixes the divergent component, not two independent
+    // values when the prescribed pressure cannot satisfy both.
+    assert.ok(Math.abs(place.x * Math.sqrt(world.fall) + rate.x - 0.1) < 1e-12);
+    assert.equal(place.z, 0);
+    assert.equal(rate.z, 0);
+    assert.deepEqual(known.read(1, "left"), { place: ZERO, rate: ZERO });
+  });
+
+  test("a terminal rate carries steady motion through the last support", (): void => {
+    const source: IMassCourse = makeCourse({
+      kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
+    });
+    // The pressure moves uniformly under the centre. The centre can follow
+    // without accelerating, including when the last key is still moving.
+    const results: readonly IClosingSample[] = [0.1, -0.08].flatMap((rate: number): IClosingSample[] => {
+      const along: readonly AutoMovieKinematicsMassMovement.IAlong[] = [{ direction: { ...ZERO, z: 1 }, place: rate, rate }];
+      const [lean]: readonly (IMassLean | null)[] = leanMass({
+        ...source,
+        start: { ...source.start, rate: { ...ZERO, z: rate } },
+        end: null,
+        wants: [{ second: 1, rank: 1, weight: 1, along }],
+      }, makeWorld(), (): [] => []);
+      assert.ok(lean);
+      return [0, 0.5, 1].map((second: number): IClosingSample => {
+        const point: IMassPoint = lean.read(second, second === 1 ? "left" : "right");
+        return { second, rate, place: point.place.z, speed: point.rate.z };
+      });
+    });
+    assert.ok(results.every(({ second, rate, place, speed }: IClosingSample): boolean =>
+      Math.abs(place - rate * second) < 1e-12 && Math.abs(speed - rate) < 1e-12), JSON.stringify(results));
+  });
+
   test("never blows up when inner angular momentum has a rate jump near a merged knot or a tiny knot span", (): void => {
     // Piece 0: [0, 0.5] constant rate 0;
     // Piece 1: [0.5, 0.5 + 5e-13] tiny piece dropped by listCuts (`<= near`) with jump in rate;

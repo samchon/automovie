@@ -1,6 +1,8 @@
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieRigLink, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { drawActs } from "../../../internal/test/staging/drawActs";
+import { readHeldKnots } from "../../../internal/test/staging/readHeldKnots";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -67,6 +69,9 @@ describe("Things that are taken, used and put down", (): void => {
         }),
       ],
     });
+    const moments = ["puts/contact", "puts/leaves", "puts/end", "close"];
+    readHeldKnots(played, "arm", "tip", moments);
+    readHeldKnots(played, "cube", "top", moments);
     const seconds: readonly (readonly [string, number])[] = [["picks/contact", 1], ["picks/lifts", 1.1], ["picks/end", 2], ["puts/contact", 3], ["puts/leaves", 3.2], ["puts/end", 4]];
     for (const [name, second] of seconds) assertNear(played.second(name), second, name);
     for (const second of [0, 0.6, 1.1]) assertNear(distanceOf(played.frame("cube", null, second).position, LIES), 0, `it lies at ${second}`);
@@ -76,6 +81,32 @@ describe("Things that are taken, used and put down", (): void => {
     assertNear(distanceOf(played.frame("arm", "tip", 4).position, { x: 0, y: 0.95, z: 0.5 }), 0, "the holder comes back");
   });
 
+  test("a release and its return keep their targets when the idle tail changes", (): void => {
+    const back = { x: 0, y: 0.95, z: 0.5 };
+    const results = [4.25, 6].map((seconds) => {
+      const { played, errors } = drawActs({
+        seconds, bodies: [arm(0.525), table, cube(LIES)],
+        statements: [
+          AutoMovieMotionHandling.pickUp({ ...picks, holds: { type: "instant", id: "puts/leaves" } }),
+          AutoMovieMotionHandling.putDown({
+            id: "puts", from: { type: "instant", id: "picks/end" }, grip: null, place: { a: onTable(-0.15, 0), b: onPart("cube", "bottom"), clear: 0.05 },
+            arrives: 1, releases: 0.2, opens: null, stays: null, stance: UNSTATED, returns: { end: tip, target: worldAt(back), arrives: 0.8, stance: UNSTATED },
+          }),
+        ],
+      });
+      const release = played.second("puts/leaves");
+      const end = played.second("puts/end");
+      return { played, errors, release, end, seconds };
+    });
+    for (const { played, errors, release, end, seconds } of results) {
+      assert.deepEqual(errors, []);
+      assertNear(release, 3.2, "released");
+      assertNear(end, 4, "return");
+      assertNear(distanceOf(played.frame("arm", "tip", release, "left").position, played.frame("cube", "top", release, "left").position), 0, "last touch");
+      for (const second of [end, seconds])
+        assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, back), 0, "returned");
+    }
+  });
   test("a thing passes an opening on the way to its place", (): void => {
     const opening: IAutoMovieVector3 = { x: -0.15, y: 0.9, z: 0.65 };
     const played = playActs({
@@ -88,6 +119,7 @@ describe("Things that are taken, used and put down", (): void => {
         }),
       ],
     });
+    readHeldKnots(played, "arm", "tip", ["picks/end", "puts/contact", "puts/leaves", "close"]);
     assertNear(played.second("puts/contact"), 3.3, "contact");
     assertNear(played.second("puts/end"), 3.4, "end");
     assertNear(distanceOf(played.frame("cube", "top", 2.7).position, opening), 0, "opening");
@@ -170,6 +202,8 @@ describe("Things that are taken, used and put down", (): void => {
         pushes: { guide: { a: worldAt(mouth), b: onPart("cube", "middle"), hold: {} }, along: "z", meets: { tool: 0.06, thing: 0.1 }, left: { tool: 0.3, thing: 0.34 }, holds: null },
       })],
     });
+    readHeldKnots(played, "arm", "tip", ["rams/contact", "rams/home", "rams/leaves", "rams/end", "close"]);
+    readHeldKnots(played, "cube", "middle", ["rams/home", "rams/leaves", "rams/end", "close"]);
     for (const [name, second] of [["contact", 0.8], ["home", 1.4], ["leaves", 1.6], ["end", 2.1]] as const) assertNear(played.second(`rams/${name}`), second, name);
     for (const second of [0.8, 1.1, 1.4, 1.6, 1.9, 2.1]) {
       const { x, y } = played.frame("arm", "tip", second, "left").position;
@@ -235,6 +269,8 @@ describe("Things that are taken, used and put down", (): void => {
         closes: closeCube, stance, carry: brings(CARRIED, 0.7), stays: 0.4, holds: null,
       })],
     });
+    readHeldKnots(kept, "arm", "tip", ["picks/lifts", "picks/end", "picks/way/carries/end", "close"]);
+    readHeldKnots(kept, "cube", "top", ["picks/lifts", "picks/end", "picks/way/carries/end", "close"]);
     assertNear(kept.second("picks/end"), 1.6, "end at carry arrival");
     for (const second of [1.6, 1.8, 2.0]) assertNear(distanceOf(kept.frame("cube", "top", second, "left").position, CARRIED), 0, `kept place at ${second}`);
 
@@ -294,7 +330,7 @@ describe("Things that are taken, used and put down", (): void => {
     const member = placeReacher({ id: "member", length: 0.3, at: { x: 3, y: 0, z: 0 }, values: { bend: -45 } });
     const opens = { bends: [{ coordinate: { body: "member", of: "bend" }, value: -30 }] as const, arrives: 0.2 };
 
-    const put = playActs({
+    const { played: put, errors } = drawActs({
       seconds: 4.5, gravity: 0, bodies: [arm(0.5), table, cube(LIES), member],
       statements: [
         AutoMovieMotionHandling.pickUp({ ...picks, holds: { type: "instant", id: "puts/leaves" } }),
@@ -305,6 +341,9 @@ describe("Things that are taken, used and put down", (): void => {
         }),
       ],
     });
+    readHeldKnots(put, "arm", "tip", ["puts/contact", "puts/leaves", "puts/way/places/end", "close"]);
+    readHeldKnots(put, "cube", "top", ["puts/contact", "puts/leaves", "puts/way/places/end", "close"]);
+    assert.deepEqual(errors, []);
     assertNear(put.value("member", "bend", put.second("puts/contact") + 0.2), -30, "putDown opens executed", 0.6);
     assertNear(distanceOf(put.frame("cube", null, 3.2).position, { x: -0.15, y: 0.64, z: 0.65 }), 0, "putDown rests during finite stays");
 
@@ -371,6 +410,7 @@ describe("Things that are taken, used and put down", (): void => {
         ],
       });
       assertNear(played.second("feeds/home"), 1.5, `home for lasts=${String(lasts)}`);
+      readHeldKnots(played, "cube", null, ["feeds/takes", "feeds/home", "close"]);
       assertNear(distanceOf(played.frame("cube", null, 1.5).position, into), 0, `arrived for lasts=${String(lasts)}`);
     }
   });

@@ -1,7 +1,11 @@
-import type { IAutoMovieStaging } from "@automovie/interface";
+import type { IAutoMovieStaging, IAutoMovieStagingMeeting } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IPasses } from "../leg-solving/IPasses";
+import type { ITimed } from "../leg-solving/ITimed";
+import { layBase } from "../root-carrying/layBase";
+import { solidsAt } from "../target-solving/solidsAt";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -12,6 +16,7 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import { measureClearance } from "./measureClearance";
 import { needsSolids } from "./needsSolids";
 
 function makeStaging(more: Partial<IAutoMovieStaging> = {}): IAutoMovieStaging {
@@ -53,5 +58,50 @@ describe("needsSolids", (): void => {
       ],
     });
     assert.equal(needsSolids(timeStaging(withMeeting).staging), true);
+  });
+
+  test("a passage asks for no distances unless a later meeting keeps the blocks apart", (): void => {
+    const pass: IAutoMovieStagingMeeting = {
+      type: "meeting", id: "pass", during: spanOf(atMoment("begin")),
+      a: { bodies: ["a"] }, b: { bodies: ["b"] }, law: { type: "pass", resists: 2 },
+    };
+    const apart: IAutoMovieStagingMeeting = { ...pass, id: "apart", law: { type: "clear", margin: 0.03 } };
+    for (const clear of [false, true]) {
+      const timed: ITimed = timeStaging(makeStaging({
+        statements: [momentAt("begin", 0), momentAt("end", 2), pass, ...(clear ? [apart] : [])],
+      }));
+      const base: ReturnType<typeof layBase> = layBase(timed);
+      assert.ok(base.success);
+      let poses: number = 0;
+      let spans: number = 0;
+      const passes: IPasses = {
+        ...timed.passes,
+        readClearances: (...args: Parameters<IPasses["readClearances"]>): ReturnType<IPasses["readClearances"]> => {
+          ++poses;
+          return timed.passes.readClearances(...args);
+        },
+        measureClearances: (...args: Parameters<IPasses["measureClearances"]>): ReturnType<IPasses["measureClearances"]> => {
+          ++spans;
+          return timed.passes.measureClearances(...args);
+        },
+      };
+      const counted: ITimed = { ...timed, passes };
+      const at: ReturnType<typeof solidsAt> = solidsAt(counted, base.value.pieces, []);
+      const pose: ReturnType<typeof at> = at(1, "right", [{ body: 1, root: true, coordinates: new Int32Array(0) }]);
+      const checked: ReturnType<typeof measureClearance> = measureClearance(counted, base.value, null, null);
+      assert.ok(checked.success);
+      assert.deepEqual([poses, spans], clear ? [1, 1] : [0, 0]);
+      if (clear) {
+        assert.equal(pose?.solids.pairs[0]?.pair.gap, 0.03);
+        assert.equal(checked.value.measured.length, 1);
+        const { clearance }: typeof checked.value.measured[number] = checked.value.measured[0]!;
+        assert.equal(clearance.gap, 0.03);
+        assert.equal(clearance.least, 0);
+        assert.equal(clearance.answer, "below");
+      } else {
+        assert.equal(pose, null);
+        assert.deepEqual(checked.value.measured, []);
+      }
+    }
   });
 });

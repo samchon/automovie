@@ -5,8 +5,8 @@ const HIND: readonly [string, ...string[]] = ["leftHind", "rightHind"];
 const FORE: readonly [string, ...string[]] = ["leftFore", "rightFore"];
 
 /** Both feet of an end at one place, a little apart in height. */
-function both(end: "Fore" | "Hind", place: IAnimalAct.IPlace): Readonly<Record<string, IAnimalAct.IPlace>> {
-  return { [`left${end}`]: place, [`right${end}`]: { ...place, y: (place.y ?? 0) - 0.05 } };
+function both(end: "Fore" | "Hind", left: number, right: number, z: number): Readonly<Record<string, IAnimalAct.IPlace>> {
+  return { [`left${end}`]: { y: left, z }, [`right${end}`]: { y: right, z } };
 }
 
 /** Both feet of an end stand until a beat, and again from another one on. */
@@ -43,25 +43,26 @@ const LIMBS_SLACK: Readonly<Record<string, number>> = {
 };
 
 /** The hind legs carry the trunk, whose fore part is raised by some degrees. */
-function raised(degrees: number, sinks: number, stays: number): IAnimalAct {
+function raised(degrees: number, y: number, stays: number): IAnimalAct {
+  const fore: Readonly<Record<string, IAnimalAct.IPlace>> = both("Fore", 0.75, 0.7, 0.1);
   return {
     over: HIND, stands: between("Fore", "gathers", "lands"),
     beats: [
-      { name: "gathers", arrives: 0.45, trunk: { y: -sinks }, bends: { "neck.x": -10, "head.x": 5 } },
-      { name: "rises", arrives: 0.6, trunk: { y: -sinks, pitch: degrees }, raised: both("Fore", { y: 0.75, z: 0.1 }), bends: { "neck.x": 5, "head.x": 10 } },
-      { name: "holds", arrives: stays, trunk: { y: -sinks, pitch: degrees }, raised: both("Fore", { y: 0.75, z: 0.1 }) },
+      { name: "gathers", arrives: 0.45, trunk: { y }, bends: { "neck.x": -10, "head.x": 5 } },
+      { name: "rises", arrives: 0.6, trunk: { y, pitch: degrees }, raised: fore, bends: { "neck.x": 5, "head.x": 10 } },
+      { name: "holds", arrives: stays, trunk: { y, pitch: degrees }, raised: fore },
       { name: "lands", arrives: 0.6, trunk: STAND, bends: { "neck.x": 0, "head.x": 0 } },
     ],
   };
 }
 
 /** Both hind feet strike out behind, with the weight on the fore feet. */
-function kicks(up: number, back: number, nose: number): IAnimalAct {
+function kicks(left: number, right: number, z: number, pitch: number): IAnimalAct {
   return {
     over: FORE, stands: between("Hind", "gathers", "lands"),
     beats: [
       { name: "gathers", arrives: 0.35, trunk: { y: -0.06 }, bends: { "neck.x": 20 } },
-      { name: "strikes", arrives: 0.3, trunk: { y: -0.03, pitch: -nose }, raised: both("Hind", { y: up, z: -back }), bends: { "neck.x": 40, "tail.x": 60 } },
+      { name: "strikes", arrives: 0.3, trunk: { y: -0.03, pitch }, raised: both("Hind", left, right, z), bends: { "neck.x": 40, "tail.x": 60 } },
       { name: "lands", arrives: 0.4, trunk: STAND, bends: { "neck.x": 0, "tail.x": 0 } },
     ],
   };
@@ -83,17 +84,27 @@ function lifts(foot: string, place: IAnimalAct.IPlace, seconds: { readonly up: n
   };
 }
 
-/** A leap: all feet are in the air between `leaves` and `lands`, stated against the trunk. */
-function leaps({ far, high, flies, strikes = {} }: { readonly far: number; readonly high: number; readonly flies: number; readonly strikes?: IAnimalAct.IBeat["tucked"] }): IAnimalAct {
+/** Positions of the trunk along a leap, and time between its three airborne keys. */
+interface ILeap {
+  readonly peak: IAnimalAct.IPlace;
+  readonly lands: number;
+  readonly far: number;
+  readonly half: number;
+  readonly strikes?: IAnimalAct.IBeat["tucked"];
+}
+
+/** All feet are in the air between `leaves` and `lands`, stated against the trunk. */
+function leaps({ peak, lands, far, half, strikes = {} }: ILeap): IAnimalAct {
+  const fore: Readonly<Record<string, IAnimalAct.IPlace>> = both("Fore", 0.35, 0.3, 0.1);
   return {
     stands: {
       ...between("Fore", "gathers", "lands", { z: far }), ...between("Hind", "leaves", "settles", { z: far }),
     },
     beats: [
       { name: "gathers", arrives: 0.4, trunk: { y: -0.12, z: -0.05, pitch: 8 }, bends: { "neck.x": -5 } },
-      { name: "leaves", arrives: 0.25, trunk: { y: 0.1, z: 0.25, pitch: 20 }, tucked: both("Fore", { y: 0.35, z: 0.1 }) },
-      { name: "peaks", arrives: flies / 2, trunk: { y: high, z: far / 2 + 0.1, pitch: 0 }, tucked: { ...both("Fore", { y: 0.35, z: 0.1 }), ...both("Hind", { y: 0.3, z: -0.2 }), ...strikes }, bends: { "neck.x": 15 } },
-      { name: "lands", arrives: flies / 2, trunk: { y: 0, z: far - 0.1, pitch: -14 }, tucked: both("Hind", { y: 0.35, z: -0.2 }) },
+      { name: "leaves", arrives: 0.25, trunk: { y: 0.1, z: 0.25, pitch: 20 }, tucked: fore },
+      { name: "peaks", arrives: half, trunk: { ...peak, pitch: 0 }, tucked: { ...fore, ...both("Hind", 0.3, 0.25, -0.2), ...strikes }, bends: { "neck.x": 15 } },
+      { name: "lands", arrives: half, trunk: { y: 0, z: lands, pitch: -14 }, tucked: both("Hind", 0.35, 0.3, -0.2) },
       { name: "settles", arrives: 0.3, trunk: { z: far }, bends: { "neck.x": 0 } },
     ],
   };
@@ -116,13 +127,26 @@ function shows(bends: Readonly<Record<string, number>>, goes: number, stays: num
   return shifts(STAND, { goes, stays, back: goes }, bends);
 }
 
-/** A joint goes to and fro. */
-function swings(joints: Readonly<Record<string, number>>, times: number, half: number): IAnimalAct {
-  const bends = (sign: number) => Object.fromEntries(Object.entries(joints).map(([joint, degrees]) => [joint, sign * degrees]));
+/** The stated turns of each joint at the two ends of a swing. */
+function swings(
+  joints: Readonly<Record<string, readonly [there: number, back: number]>>,
+  times: number,
+  half: number,
+): IAnimalAct {
+  const there: Record<string, number> = {};
+  const back: Record<string, number> = {};
+  const rest: Record<string, number> = {};
+  for (const [joint, ends] of Object.entries(joints)) {
+    [there[joint], back[joint]] = ends;
+    rest[joint] = 0;
+  }
   return {
     beats: [
-      ...Array.from({ length: times }, (_, index) => [{ name: `there${index}`, arrives: half, bends: bends(1) }, { name: `back${index}`, arrives: half, bends: bends(-1) }]).flat(),
-      { name: "rests", arrives: half, trunk: STAND, bends: bends(0) },
+      ...Array.from({ length: times }, (_: unknown, index: number): IAnimalAct.IBeat[] => [
+        { name: `there${index}`, arrives: half, bends: there },
+        { name: `back${index}`, arrives: half, bends: back },
+      ]).flat(),
+      { name: "rests", arrives: half, trunk: STAND, bends: rest },
     ],
   };
 }
@@ -186,30 +210,28 @@ const BOWS: IAnimalAct = {
   ],
 };
 
-/** It turns about its hind feet, alternating diagonal pairs and closing square at the final heading. */
-function spins(degrees: number, steps: number, seconds: number): IAnimalAct {
-  const pairs: readonly (readonly [string, 0 | 1])[] = [["leftFore", 0], ["rightHind", 0], ["rightFore", 1], ["leftHind", 1]];
-  const name = (step: number): string => (step === 0 ? "begin" : `step${step}`);
-  const landings = (side: 0 | 1): readonly number[] => {
-    const own: number[] = Array.from({ length: steps }, (_, index) => index + 1).filter((step) => step % 2 === side);
-    return [...(side === 0 ? [0] : []), ...own, ...(steps % 2 === side ? [] : [steps + 1])];
-  };
-  return {
-    over: HIND,
-    // Each beat shifts one diagonal pair round the pivot while the other pair bears, then closes square.
-    stands: Object.fromEntries(pairs.map(([foot, side]) => [foot, landings(side).map((step, index, all) => ({
-      from: name(step),
-      turn: (degrees * Math.min(step, steps)) / steps,
-      ...(step === 0 ? {} : { sets: name(step - 1) }),
-      to: all[index + 1] === undefined ? null : name(all[index + 1]! - 1),
-    }))])),
-    beats: Array.from({ length: steps + 1 }, (_, index) => ({
-      name: name(index + 1),
-      arrives: seconds,
-      trunk: { yaw: (degrees * Math.min(index + 1, steps)) / steps, y: -0.04 },
-    })),
-  };
-}
+/** The two diagonals trade support, then stand square after the quarter turn. */
+const FIRST: readonly IAnimalAct.IStand[] = [
+  { from: "begin", turn: 0, to: "step1" },
+  { from: "step2", turn: 45, sets: "step1", to: "step3" },
+  { from: "step4", turn: 90, sets: "step3", to: null },
+];
+const SECOND: readonly IAnimalAct.IStand[] = [
+  { from: "step1", turn: 22.5, sets: "begin", to: "step2" },
+  { from: "step3", turn: 67.5, sets: "step2", to: "step4" },
+  { from: "step5", turn: 90, sets: "step4", to: null },
+];
+const SPIN: IAnimalAct = {
+  over: HIND,
+  stands: { leftFore: FIRST, rightHind: FIRST, rightFore: SECOND, leftHind: SECOND },
+  beats: [
+    { name: "step1", arrives: 0.35, trunk: { yaw: 22.5, y: -0.04 } },
+    { name: "step2", arrives: 0.35, trunk: { yaw: 45, y: -0.04 } },
+    { name: "step3", arrives: 0.35, trunk: { yaw: 67.5, y: -0.04 } },
+    { name: "step4", arrives: 0.35, trunk: { yaw: 90, y: -0.04 } },
+    { name: "step5", arrives: 0.35, trunk: { yaw: 90, y: -0.04 } },
+  ],
+};
 
 const QUICK = { up: 0.25, stays: 0.1, down: 0.25 } as const;
 const SLOW = { up: 0.5, stays: 1.2, down: 0.5 } as const;
@@ -222,22 +244,22 @@ const SLOW = { up: 0.5, stays: 1.2, down: 0.5 } as const;
  * of the riding school.
  */
 export const ANIMAL_ACTS = {
-  rear: raised(50, 0.08, 0.5),
-  levade: raised(33, 0.22, 1.2),
-  pesade: raised(45, 0.12, 1),
-  buck: kicks(0.75, 0.5, 25),
-  kick: kicks(0.5, 0.75, 14),
-  leap: leaps({ far: 1.6, high: 0.45, flies: 0.55 }),
-  hop: leaps({ far: 0.6, high: 0.15, flies: 0.3 }),
-  courbette: leaps({ far: 0.5, high: 0.2, flies: 0.4 }),
+  rear: raised(50, -0.08, 0.5),
+  levade: raised(33, -0.22, 1.2),
+  pesade: raised(45, -0.12, 1),
+  buck: kicks(0.75, 0.7, -0.5, -25),
+  kick: kicks(0.5, 0.45, -0.75, -14),
+  leap: leaps({ peak: { y: 0.45, z: 0.9 }, lands: 1.5, far: 1.6, half: 0.275 }),
+  hop: leaps({ peak: { y: 0.15, z: 0.4 }, lands: 0.5, far: 0.6, half: 0.15 }),
+  courbette: leaps({ peak: { y: 0.2, z: 0.35 }, lands: 0.4, far: 0.5, half: 0.2 }),
   // The hind feet strike out at the highest point.
-  capriole: leaps({ far: 0.3, high: 0.55, flies: 0.7, strikes: both("Hind", { y: 0.45, z: -0.6 }) }),
-  startle: leaps({ far: -0.4, high: 0.08, flies: 0.25 }),
+  capriole: leaps({ peak: { y: 0.55, z: 0.25 }, lands: 0.2, far: 0.3, half: 0.35, strikes: both("Hind", 0.45, 0.4, -0.6) }),
+  startle: leaps({ peak: { y: 0.08, z: -0.1 }, lands: -0.5, far: -0.4, half: 0.125 }),
   bow: BOWS,
   sit: SITS,
   lie: LIES,
   fall: FALLS,
-  spin: spins(90, 4, 0.35),
+  spin: SPIN,
   baulk: shifts({ z: -0.15, y: -0.08, pitch: 5 }, { goes: 0.25, stays: 0.8, back: 0.7 }, { "neck.x": -20, "head.x": 10 }),
   "set-back": shifts({ z: -0.25, y: -0.12, pitch: 8 }, { goes: 0.5, stays: 1, back: 0.8 }, { "neck.x": 15 }),
   "camp-out": shifts({ z: 0.15, y: -0.06 }, { goes: 0.8, stays: 1, back: 0.8 }, { "neck.x": -10 }),
@@ -259,8 +281,8 @@ export const ANIMAL_ACTS = {
   yawn: shows({ "neck.x": -15, "jaw.x": 20 }, 0.8, 0.8),
   "tail-up": shows({ "tail.x": 60, "tailMiddle.x": 20 }, 0.4, 1),
   threaten: shows({ "neck.x": 30, "leftEar.x": -70, "rightEar.x": -70, "jaw.x": 10 }, 0.35, 0.8),
-  chew: swings({ "jaw.x": 8 }, 5, 0.3),
-  shake: swings({ "neck.twist": 25, "tail.y": -20 }, 6, 0.08),
-  swish: swings({ "tail.y": 35, "tailMiddle.y": 20 }, 3, 0.35),
-  wag: swings({ "tail.y": 40, "tailMiddle.y": 25 }, 6, 0.12),
+  chew: swings({ "jaw.x": [8, -8] }, 5, 0.3),
+  shake: swings({ "neck.twist": [25, -25], "tail.y": [-20, 20] }, 6, 0.08),
+  swish: swings({ "tail.y": [35, -35], "tailMiddle.y": [20, -20] }, 3, 0.35),
+  wag: swings({ "tail.y": [40, -40], "tailMiddle.y": [25, -25] }, 6, 0.12),
 } as const satisfies Readonly<Record<string, IAnimalAct>>;

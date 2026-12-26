@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieRig,
   IAutoMovieStaging,
@@ -121,5 +122,43 @@ describe("Whole turns in a flight", (): void => {
       near(axis.y, 1, 1e-12, "the axis");
     }
     assert.equal(fly([turns("crate", undefined, "end", 0, 0)]), null);
+  });
+
+  test("each distinct pose is read once and only hinges bearing the frame are tried", (): void => {
+    const work = (frame: string | undefined, at: string) => withTimed({
+      ...TRIAL_SETTING, id: "flight", end: atMoment("end"),
+      bodies: [placeBody("spindle", spindle([500, 500]))],
+      statements: [momentAt("begin", 0), momentAt("half", 2), momentAt("end", 4), turns("spindle", frame, at, 0, 3)],
+    }, (timed: ITimed) => {
+      const { pieces } = valueOf(layBase(timed));
+      let reads = 0;
+      const hinges: number[] = [];
+      const observed = pieces.map((piece): IAutoMovieResolvedPieces => ({
+        ...piece,
+        get coordinates(): IAutoMovieResolvedPieces["coordinates"] {
+          ++reads;
+          return piece.coordinates;
+        },
+      }));
+      const turn = valueOf(turnsOfFlight({
+        ...timed,
+        passes: {
+          ...timed.passes,
+          sweepTree: (props) => {
+            const hinge = props.pose.rates?.indexOf(1) ?? -1;
+            if (hinge !== -1) hinges.push(hinge);
+            return timed.passes.sweepTree(props);
+          },
+        },
+      }, { pieces: observed }, 0, { start: 0, end: 4 }));
+      assert.equal(turn?.count, 3);
+      near(turn!.axis.y, 1, 1e-12, "the axis");
+      return { reads, hinges };
+    });
+    assert.deepEqual([work(undefined, "end"), work("h0Link", "half"), work("tip", "end")], [
+      { reads: 2, hinges: [] },
+      { reads: 3, hinges: [0] },
+      { reads: 2, hinges: [0, 1] },
+    ]);
   });
 });

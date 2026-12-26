@@ -170,7 +170,7 @@ function pulled(): IStagedCase {
 }
 
 /** The shot flies off, the gun rolls back on its wheels, and the bag of the charge stays in the bore. */
-function breaks(fire: ReturnType<typeof at>): IDoes {
+function breaks(fire: flies.IFlight["from"]): IDoes {
   const rolled = (share: number): readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] => {
     const spun: number = ((-share * RECOIL) / WHEEL) * (180 / Math.PI);
     return [{ of: "recoil", value: share * RECOIL }, { of: "leftSpin", value: spun }, { of: "rightSpin", value: spun }];

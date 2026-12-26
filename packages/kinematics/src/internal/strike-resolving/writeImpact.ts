@@ -139,9 +139,11 @@ export function writeImpact(
     parts.push(-1);
     touched.push(touches.push({
       statement, a: sideOf(a.body, a.link, answers[0]), b: sideOf(b.body, b.link, answers[1]),
-      point: placeOf(a).position, normal: normalOf(strike, normals[index] ?? null), response,
+      point: strike.witness?.point ?? placeOf(a).position,
+      normal: strike.witness?.normal ?? normalOf(strike, normals[index] ?? null),
+      response,
     }) - 1);
-    if (holds.length > 0) joins.push(joinOf(statement, a, on, holds, 0));
+    if (holds.length > 0) joins.push(joinOf(statement, a, on, holds, 0, strike.witness?.point));
   }
   return {
     success: true,
@@ -206,9 +208,9 @@ export function writeImpact(
     b: IAutoMovieResolvedFrameFixed,
     names: readonly (keyof IAutoMovieDirections)[],
     speed: number | null,
+    point: IAutoMovieVector3 = placeOf(b).position,
   ): AutoMoviePhysicsImpact.IJoin {
     const { rotation } = placeOf(a);
-    const { position: point } = placeOf(b);
     const [first, second] = [speedOf(a, point), speedOf(b, point)];
     const rows: number[] = [];
     const speeds: number[] = [];

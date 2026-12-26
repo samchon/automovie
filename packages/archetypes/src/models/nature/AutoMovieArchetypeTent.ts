@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { TENT_BANDS } from "../../internal/outdoor-structures/TENT_BANDS";
@@ -149,7 +150,7 @@ export namespace AutoMovieArchetypeTent {
    * Source location, kind, source and any free dimension, inside its band where
    * the source is published.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

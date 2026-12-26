@@ -1,4 +1,6 @@
 import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPart,
@@ -13,6 +15,7 @@ import { isRated } from "../joint-keeping/isRated";
 import { openTied } from "../joint-keeping/openTied";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { findPieces } from "../pose-joining/findPieces";
 import type { IRootSection } from "../root-carrying/IRootSection";
 import { basesAt } from "../root-carrying/basesAt";
 import { rootSections } from "../root-carrying/rootSections";
@@ -30,6 +33,7 @@ export function openForLift(
   relation: number,
   second: number,
   led: readonly IMovement.ILed[] = [],
+  sections: readonly IRootSection[] = rootSections(timed, true),
 ): IOpened {
   const { staging, reads, schedule: { seconds } } = timed;
   const freed: ReturnType<typeof freedBy> = freedBy(
@@ -37,7 +41,10 @@ export function openForLift(
     basesAt(staging, seconds, second),
   );
   const active: readonly number[] = [...activeAt(staging, seconds, second)];
-  const sections: readonly IRootSection[] = rootSections(timed, true);
+  const side: AutoMovieCompilerSide = second === seconds[1] ? "left" : "right";
+  function onSide({ start, end }: IAutoMovieMotionInterval): boolean {
+    return side === "right" ? start <= second && second < end : start < second && second <= end;
+  }
   /** Whether rolling, a rate or a base that lets nothing go decides a coordinate. */
   const isDecided = (body: number, one: number): boolean =>
     !freed(body, one) || isRolled(timed, body, one, second) || isRated(timed, body, one, second);
@@ -60,16 +67,16 @@ export function openForLift(
         continue;
       }
       if (!root || fixed) continue;
-      const by: IRootSection["by"] | undefined = sections.find(
+      const by: IRootSection["by"] | undefined = (sections.find(
+        (one: IRootSection): boolean => one.body === body && onSide(one.interval),
+      ) ?? sections.find(
         ({ body: other, interval: { start, end } }) => other === body && start <= second && second <= end,
-      )?.by;
-      const holder: number = pieces.find(({ body: other, interval }) => other === body && interval.start <= second && second <= interval.end)?.holder ??
-        -1;
+      ))?.by;
+      const holder: number = findPieces(pieces, body, second, side)?.holder ?? -1;
       const isLedRoot: boolean =
         by === "rest" &&
         led.some(
-          ({ body: other, interval: { start, end } }) =>
-            other === body && start <= second && second <= end,
+          (one: IMovement.ILed): boolean => one.body === body && onSide(one.interval),
         );
       // A body whose root is led in world space is rebased by carryRoots when its bearer moves,
       // so lifting the bearer alone does not carry it and its root must stay in moved.

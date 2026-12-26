@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedBody,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedSchedule,
   IAutoMovieStagingResult,
@@ -12,6 +13,7 @@ import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKi
 import { sameContent } from "../frame-reading/sameContent";
 import type { IReserveReader } from "../mass-movement/IReserveReader";
 import { prepareReserveReader } from "../mass-movement/prepareReserveReader";
+import { spanOf } from "../staged-motion/spanOf";
 import type { IBearingGroup } from "./IBearingGroup";
 import type { IFindings } from "./IFindings";
 import type { IMovementPart } from "./IMovementPart";
@@ -51,125 +53,123 @@ export function readSupports(
   props: AutoMovieKinematicsBaseChecking.IProps,
   keep: ReturnType<typeof keepAnswers>,
 ): IAutoMovieStagingResult<readonly IFindings[]> {
-  const { staging, reads, interval, last } = props;
-  const held = AutoMovieKinematicsHolderReading.read({
-    staging,
-    schedule: props.schedule,
-  });
-  if (!held.success) return held;
+  const { staging, reads, interval, last }: AutoMovieKinematicsBaseChecking.IProps = props;
   // What a simulation holds is no contact. Its force is given like that of an influence.
-  const schedule: IAutoMovieResolvedSchedule = {
+  const loose: readonly AutoMovieKinematicsBaseChecking.ILoose[] = props.loose ?? [];
+  const schedule: IAutoMovieResolvedSchedule = loose.length === 0 ? props.schedule : {
     ...props.schedule,
-    phases: props.schedule.phases.map((one, phase: number) => {
-      const loose: Int32Array = Int32Array.from(
-        (props.loose ?? []).flatMap((other): number[] => (other.phase === phase
-          ? [...other.relations]
-          : [])),
-      );
-      return loose.length === 0
-        ? one
-        : {
-            ...one,
-            relations: one.relations.filter(
-              (relation: number): boolean => !loose.includes(relation),
-            ),
-          };
+    phases: props.schedule.phases.map((one: IPhase, phase: number): IPhase => {
+      const removed: number[] = loose.flatMap((other: AutoMovieKinematicsBaseChecking.ILoose): number[] =>
+        other.phase === phase ? [...other.relations] : []);
+      return removed.length === 0 ? one : {
+        ...one, relations: one.relations.filter((relation: number): boolean => !removed.includes(relation)),
+      };
     }),
   };
-  const isLoose = (phase: number, body: number): boolean => (props.loose ?? []).some(
-    (one): boolean => one.phase === phase && one.bodies.includes(body),
-  );
+  function isLoose(phase: number, body: number): boolean {
+    return loose.some((one: AutoMovieKinematicsBaseChecking.ILoose): boolean =>
+      one.phase === phase && one.bodies.includes(body));
+  }
   const answers: IFindings[] = [];
-  for (
-    const [phase, { interval: time, relations }] of
-    schedule.phases.entries()
-  )
-    for (const group of bearingGroups(staging, held.value.flatMap((
-      one,
-    ): AutoMovieKinematicsHolderReading.IHeld[] =>
-      one.phase !== phase || isLoose(phase, one.body) ? [] : [{ ...one, relations: one.relations.filter((
-        relation: number,
-      ): boolean => relations.includes(relation)) }]))) {
-      const { bodies }: IBearingGroup = group;
-      const own: readonly IUnknown[] = Array.from(
-        bodies,
-        (body: number): IUnknown => wholeBody(staging, body),
-      );
-      const met: readonly number[] = Array.from(relations)
-        .map((relation: number): readonly number[] => staging.statements[relation]!.frames.slice(0, 2).flatMap(movingBodies))
-        .filter((ones: readonly number[]): boolean => ones.some((
-          body: number,
-        ): boolean => bodies.includes(body)))
-        .flat()
-        .filter((body: number): boolean => !bodies.includes(body));
-      const window: IAutoMovieMotionInterval = {
-        start: Math.max(interval.start, time.start),
-        end: Math.min(interval.end, time.end),
-      };
+  // An empty phase has one independent answer per present, free body. Keep
+  // those slots even on a flight so later answers retain their indices.
+  if (schedule.phases.every((one: IPhase): boolean => one.relations.length === 0)) {
+    const exists: readonly (IAutoMovieMotionInterval | null)[] = staging.bodies.map(
+      ({ fixed, from, to }: IAutoMovieResolvedBody): IAutoMovieMotionInterval | null =>
+        fixed ? null : spanOf(schedule, from, to),
+    );
+    for (const [phase, { interval: time }] of schedule.phases.entries())
+      for (const [body, life] of exists.entries())
+        if (life && life.start <= time.start && time.end <= life.end && !isLoose(phase, body))
+          answers.push({ violations: [], holds: [], untested: [] });
+    return { success: true, value: answers };
+  }
+  const held: ReturnType<typeof AutoMovieKinematicsHolderReading.read> =
+    AutoMovieKinematicsHolderReading.read({ staging, schedule: props.schedule });
+  if (!held.success) return held;
+  const byPhase: IHeld[][] = schedule.phases.map((): IHeld[] => []);
+  for (const one of held.value) {
+    if (staging.bodies[one.body]!.fixed || isLoose(one.phase, one.body)) continue;
+    const relations: Int32Array = schedule.phases[one.phase]!.relations;
+    byPhase[one.phase]!.push(relations === props.schedule.phases[one.phase]!.relations ? one : {
+      ...one, relations: one.relations.filter((relation: number): boolean => relations.includes(relation)),
+    });
+  }
+  for (const [phase, { interval: time, relations }] of schedule.phases.entries()) {
+    if (!relations.length) {
+      for (let index: number = 0; index < byPhase[phase]!.length; ++index)
+        answers.push({ violations: [], holds: [], untested: [] });
+      continue;
+    }
+    const window: IAutoMovieMotionInterval = {
+      start: Math.max(interval.start, time.start),
+      end: Math.min(interval.end, time.end),
+    };
+    for (const group of bearingGroups(staging, byPhase[phase]!)) {
       if (window.start > window.end) {
         answers.push({ violations: [], holds: [], untested: [] });
         continue;
       }
-      const applied: readonly IApplied[] = appliedOn(
-        props.forces,
-        phase,
-        bodies,
-      );
-      // The curves of a force are inputs like those of the bodies, so another force is another question.
-      const pushed: boolean = last !== null &&
-        !sameContent(applied, appliedOn(last.forces, phase, bodies));
-      const kept: IFindings | null = pushed ? null : keep("supports", answers.length, {
-        statement: -1, interval: time,
-        reads: heldReads(props, [...own, ...met.map((body: number): IUnknown => wholeBody(staging, body))]),
-        // A frame of a contact may stay where it was at another moment.
-        anchors: Array.from(relations).flatMap((
-          relation: number,
-        ): IAutoMovieMotionInterval[] =>
-          statementMoments(staging.statements[relation]!, reads.statements[relation]!).map((
-            moment: number,
-          ): IAutoMovieMotionInterval =>
-            ({ start: schedule.seconds[moment]!, end: schedule.seconds[moment]! }))),
-      });
-      answers.push(
-        kept ?? testGroup({ ...props, schedule }, group, phase, own, window, applied),
-      );
+      const { bodies }: IBearingGroup = group;
+      const forces: IForces = forcesOn(props.forces, phase, bodies);
+      const own: readonly IUnknown[] = Array.from(bodies, (body: number): IUnknown => wholeBody(staging, body));
+      let kept: IFindings | null = null;
+      if (last && (props.forces === last.forces || sameContent(forces, forcesOn(last.forces, phase, bodies)))) {
+        const met: readonly number[] = Array.from(relations)
+          .map((relation: number): readonly number[] => staging.statements[relation]!.frames.slice(0, 2).flatMap(movingBodies))
+          .filter((ones: readonly number[]): boolean => ones.some((body: number): boolean => bodies.includes(body)))
+          .flat()
+          .filter((body: number): boolean => !bodies.includes(body));
+        kept = keep("supports", answers.length, {
+          statement: -1, interval: time,
+          reads: heldReads(props, [...own, ...met.map((body: number): IUnknown => wholeBody(staging, body))]),
+          // A frame of a contact may stay where it was at another moment.
+          anchors: Array.from(relations).flatMap((relation: number): IAutoMovieMotionInterval[] =>
+            statementMoments(staging.statements[relation]!, reads.statements[relation]!).map(
+              (moment: number): IAutoMovieMotionInterval =>
+                ({ start: schedule.seconds[moment]!, end: schedule.seconds[moment]! }))),
+        });
+      }
+      answers.push(kept ?? testGroup({ ...props, schedule }, group, phase, own, window, forces));
     }
+  }
   return { success: true, value: answers };
 }
+type IPhase = IAutoMovieResolvedSchedule["phases"][number];
+type IHeld = AutoMovieKinematicsHolderReading.IHeld;
 type IUnknown = IAutoMovieResolvedPart.IUnknown;
 type IApplied = AutoMovieKinematicsMassMovement.IApplied;
 
 /** Part of the tolerance to which a reserve is found. */
 const RESOLUTION: number = 0.1;
 
-/** The entries of the forces on some bodies in a phase. */
+interface IForces {
+  readonly applied: readonly IApplied[];
+  readonly unknown: Int32Array;
+}
+
+/** An empty force entry states zero. Missing entries leave the corresponding pushes untested. */
 function forcesOn(
   forces: AutoMovieKinematicsBaseChecking.IProps["forces"],
   phase: number,
   bodies: Int32Array,
-): readonly AutoMovieKinematicsBaseChecking.IForces[] {
-  return (forces ?? []).filter(
-    (one): boolean => one.phase === phase && one.bodies.some((
-      body: number,
-    ): boolean => bodies.includes(body)),
-  );
-}
-
-/** The forces on bodies that are borne together, as far as they are given. */
-function appliedOn(
-  forces: AutoMovieKinematicsBaseChecking.IProps["forces"],
-  phase: number,
-  bodies: Int32Array,
-): readonly IApplied[] {
-  return forcesOn(forces, phase, bodies).flatMap(
-    ({ applied }): readonly IApplied[] => applied,
-  );
+): IForces {
+  if (!forces?.length) return { applied: [], unknown: bodies };
+  const applied: IApplied[] = [];
+  const known: number[] = [];
+  for (const one of forces) {
+    if (one.phase !== phase || !one.bodies.some((body: number): boolean => bodies.includes(body))) continue;
+    for (const body of one.bodies) known.push(body);
+    for (const force of one.applied) applied.push(force);
+  }
+  return {
+    applied,
+    unknown: known.length ? bodies.filter((body: number): boolean => !known.includes(body)) : bodies,
+  };
 }
 
 /**
  * Test the balance of bodies that are borne together, over a part of one phase.
- *
- * @param applied The forces from outside, as far as they are given.
  */
 function testGroup(
   props: AutoMovieKinematicsBaseChecking.IProps,
@@ -177,7 +177,7 @@ function testGroup(
   phase: number,
   own: readonly IUnknown[],
   window: IAutoMovieMotionInterval,
-  applied: readonly IApplied[],
+  { applied, unknown }: IForces,
 ): IFindings {
   const { staging, schedule, pieces } = props;
   const near: number = staging.staging.tolerance.distance;
@@ -216,13 +216,7 @@ function testGroup(
       missing: reader.errors[0]?.reason ?? "The balance has no answer.",
     });
   const { parts, read }: IReserveReader = reader.value;
-  const known: readonly number[] = forcesOn(props.forces, phase, bodies).flatMap(
-    (one): number[] => [...one.bodies],
-  );
-  const pushes: readonly IAutoMovieMotionInterval[] = pushedIntervals(
-    props,
-    bodies.filter((body: number): boolean => !known.includes(body)),
-  );
+  const pushes: readonly IAutoMovieMotionInterval[] = unknown.length ? pushedIntervals(props, unknown) : [];
   const found: readonly IFindings[] = divide(window, pushes).map(
     ({ interval, pushed }): IFindings =>
       tellFaults(

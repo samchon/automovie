@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieResolvedSet,
+  IAutoMovieResolvedStatement,
   IAutoMovieStagingHeld,
   IAutoMovieStagingReportRound,
   IAutoMovieStagingResult,
@@ -172,7 +174,13 @@ export function playSteps(
       outside: measureOutside(holdFindings(timed).timed, movement, [...timed.staging.bodies.keys()], { ...movement.outside, loads: loadRuns(timed, movement, movement.runs).loads }),
     },
   };
-  const first: IPassed | IRetimed = playAll(begin);
+  // Only a whole staging can reuse independent steps if loose things change the loads.
+  const record: boolean = asked === null &&
+    timed.steps.length > 1 &&
+    timed.requests.length > 0 &&
+    timed.staging.staging.clearance === null &&
+    begin.movement.runs.length === 0;
+  const first: IPassed | IRetimed = playAll(begin, record);
   if (first.type === "again") return first;
   if (first.loaded === null) return first.close();
   const { loads } = first.played.movement.outside;
@@ -180,27 +188,13 @@ export function playSteps(
     ...begin.movement,
     outside: { ...begin.movement.outside, loads },
   };
-  const hasInfluence: boolean = timed.staging.statements.some(
-    ({ statement }) => statement.type === "influence",
-  );
-  const hasCarriedSet: boolean = timed.staging.statements.some(({ sets }) =>
-    sets.some((s) => s.carried === true),
-  );
-  const hasFollowingAddition: boolean = timed.staging.statements.some(
-    ({ statement }) =>
-      statement.type === "addition" && statement.follows !== undefined,
-  );
-  // Gate cheap eligibility invariants BEFORE building any transitive coupling closure.
-  const mayReuseUncoupled: boolean =
-    asked === null &&
-    !isResumed &&
-    timed.staging.staging.clearance === null &&
+  const mayReuseUncoupled: boolean = record &&
     (first.played.movement.gaps?.length ?? 0) === 0 &&
-    begin.movement.runs.length === 0 &&
-    !hasInfluence &&
-    !hasCarriedSet &&
-    !hasFollowingAddition &&
-    timed.steps.length > 1;
+    !timed.staging.statements.some(({ statement, sets }: IAutoMovieResolvedStatement): boolean =>
+      statement.type === "influence" ||
+      (statement.type === "addition" && statement.follows !== undefined) ||
+      sets.some((one: IAutoMovieResolvedSet): boolean => one.carried === true),
+    );
   let coupledBodies: Set<number> | null = null;
   let coupledSteps: Set<number> | null = null;
   let statementGroups: readonly (readonly number[])[] | null = null;
@@ -334,11 +328,12 @@ export function playSteps(
   const second: IPassed | IRetimed = seed !== null && seed.success
     ? playAll(
         { ...begin, movement: seed.value },
+        false,
         coupledSteps!,
         first.steps,
         secondSeedTold,
       )
-    : playAll({ ...begin, movement: fallbackMovement });
+    : playAll({ ...begin, movement: fallbackMovement }, false);
   if (second.type === "again") return second;
   const [one, other] = [first, second].map(({ played }) =>
     scoreMovement(timed.staging, played.checked),
@@ -348,6 +343,7 @@ export function playSteps(
   /** Play all steps from their begin, optionally skipping steps outside `onlySteps` while carrying their state. */
   function playAll(
     from: IBegin,
+    save: boolean,
     onlySteps: ReadonlySet<number> | null = null,
     carried: readonly IStepRecord[] | null = null,
     initialTold: readonly Parameters<IPasses["tell"]>[] = [],
@@ -362,7 +358,7 @@ export function playSteps(
     const held: IAutoMovieStagingHeld[] = [];
     const rounds: IAutoMovieStagingReportRound[] = [];
     const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
-    const stepRecords: IStepRecord[] = timed.steps.map(() => ({
+    const stepRecords: IStepRecord[] = save ? timed.steps.map((): IStepRecord => ({
       mutatedTimed: false,
       told: [],
       knots: [],
@@ -370,7 +366,7 @@ export function playSteps(
       rounds: [],
       assumed: [],
       known: undefined,
-    }));
+    })) : [];
     const done: Set<number> = new Set(
       timed.steps.flatMap(({ stretches, runs }, step) =>
         (onlySteps !== null && !onlySteps.has(step)) ||
@@ -384,10 +380,16 @@ export function playSteps(
       ),
     );
     /** The second from which on no work is needed. */
-    const endOf = (): number => asked?.ends({ timed: { ...begun, tracks: timed.tracks }, movement, loose: legsOfRuns(timed, movement.runs, leg), done }) ??
-      Infinity;
+    function endOf(): number {
+      return asked?.ends({
+        timed: begun.tracks === timed.tracks ? begun : { ...begun, tracks: timed.tracks },
+        movement,
+        loose: legsOfRuns(timed, movement.runs, leg),
+        done,
+      }) ?? Infinity;
+    }
     let end: number = endOf();
-    let neededCacheEnd: number = NaN;
+    let neededCacheEnd: number | undefined;
     let neededCacheSteps: ITimed["steps"] | null = null;
     let neededCacheSchedule: ITimed["schedule"] | null = null;
     let neededCache: ReadonlySet<number> = new Set();
@@ -409,7 +411,6 @@ export function playSteps(
     /** Run what waits for a step. */
     const finish = (step: number): void => {
       known[step] = movement.outside;
-      stepRecords[step] = { ...stepRecords[step]!, known: movement.outside };
       movement = playRuns(timed, movement, step, leg);
       done.add(step);
       end = endOf();
@@ -436,7 +437,6 @@ export function playSteps(
           rounds.push(...rec.rounds);
           assumed.push(...rec.assumed);
           known[step] = rec.known;
-          stepRecords[step] = rec;
         }
         continue;
       }
@@ -450,7 +450,7 @@ export function playSteps(
       const assumedStart: number = assumed.length;
       if (timed.steps[step]!.stretches.length === 0) {
         finish(step);
-        stepRecords[step] = {
+        if (save) stepRecords[step] = {
           mutatedTimed: false,
           told: told.slice(toldStart),
           knots: knots.slice(knotsStart),
@@ -578,7 +578,7 @@ export function playSteps(
         ...nameSwings(timed, corrected.works),
       );
       finish(step);
-      stepRecords[step] = {
+      if (save) stepRecords[step] = {
         mutatedTimed: timed !== beforeTimed || begun !== beforeBegun,
         told: told.slice(toldStart),
         knots: knots.slice(knotsStart),

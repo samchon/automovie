@@ -1,8 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { touching } from "../contact-surfaces/touching";
+import { ovalBody } from "../profile-loft/ovalBody";
 import { ROCK_BANDS } from "./ROCK_BANDS";
 import { ROCK_COLOR } from "./ROCK_COLOR";
 import { ROCK_UNITS } from "./ROCK_UNITS";
@@ -15,7 +17,7 @@ export function createRockArchetype(
   AutoMovieArchetypeRock.Affordance,
   AutoMovieArchetypeRock.Dimension
 > {
-  const { kind, form } = params;
+  const { kind, form, detail } = params;
   const diameter = { dimension: "diameter" } as const;
   const radius = { operator: "*", left: 0.5, right: diameter } as const;
   // Specific gravity counts the density of water, kilograms per cubic metre.
@@ -24,7 +26,7 @@ export function createRockArchetype(
     left: 1000,
     right: { dimension: "gravity" },
   } as const;
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeRock.Affordance, AutoMovieArchetypeRock.Dimension> = {
     type: "model",
     id: params.id ?? "rock",
     name: kind,
@@ -64,6 +66,7 @@ export function createRockArchetype(
     parts: [
       {
         id: "stone",
+        roughness: 0.8,
         color: params.color ?? ROCK_COLOR,
         surface: "stone",
         shape: params.form === "ball"
@@ -121,4 +124,14 @@ export function createRockArchetype(
       ground: params.ground,
     },
   };
+  if (detail !== "high") return model;
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail,
+    drawings: [{
+      part: "stone",
+      form: params.form === "irregular"
+        ? { type: "truncate", share: 1 / 8 }
+        : ovalBody(radius, radius, radius),
+    }],
+  });
 }

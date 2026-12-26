@@ -1,14 +1,30 @@
-import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
+import type { IAutoMovieHumanPreparedSkin, IAutoMovieMesh } from "@automovie/interface";
 
 import { humanSkinPhysicalRows } from "./humanSkinPhysicalRows";
+import { restoreHumanSkin } from "./restoreHumanSkin";
 
-// Publish the indexed topology on the newly decoded meshes before any
-// texture chart duplicates a row. The archive needs no per-row JSON table.
+// Publish topology before a texture chart duplicates a row. The bound
+// meshes belong to the compiler and may still be read by the archive.
 export function attachRegisteredSkinTopology(
-  prepared: IAutoMovieHumanPreparedSkin,
+  prepared: Omit<IAutoMovieHumanPreparedSkin, "coordinate" | "locate" | "instantiate">,
 ): IAutoMovieHumanPreparedSkin {
+  const drawings: Map<IAutoMovieMesh, IAutoMovieMesh> = new Map<IAutoMovieMesh, IAutoMovieMesh>();
   humanSkinPhysicalRows(prepared, (mesh, rows): void => {
-    mesh.physicalVertices = rows;
+    drawings.set(mesh, { ...mesh, physicalVertices: rows });
   });
-  return prepared;
+  // The drawing and the named rig parts share the same mesh headers.
+  return restoreHumanSkin({
+    ...prepared,
+    bodyMesh: drawings.get(prepared.bodyMesh)!,
+    eyeMeshes: prepared.eyeMeshes.map((eye: typeof prepared.eyeMeshes[number]): typeof prepared.eyeMeshes[number] => ({ ...eye, mesh: drawings.get(eye.mesh)! })),
+    mouthMeshes: prepared.mouthMeshes.map((part: typeof prepared.mouthMeshes[number]): typeof prepared.mouthMeshes[number] => ({ ...part, mesh: drawings.get(part.mesh)! })),
+    model: {
+      ...prepared.model,
+      parts: prepared.model.parts.map((part: typeof prepared.model.parts[number]): typeof prepared.model.parts[number] => {
+        const { geometry } = part;
+        const mesh: IAutoMovieMesh | undefined = geometry.type === "mesh" ? drawings.get(geometry.mesh) : undefined;
+        return mesh ? { ...part, geometry: { type: "mesh", mesh } } : part;
+      }),
+    },
+  });
 }

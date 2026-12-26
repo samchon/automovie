@@ -1,12 +1,26 @@
 import type {
+  IAutoMovieBodySet,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedBody,
+  IAutoMovieResolvedRig,
   IAutoMovieResolvedPieces,
+  IAutoMovieResolvedStatement,
   IAutoMovieRig,
+  IAutoMovieRigLink,
+  IAutoMovieRigSolid,
+  IAutoMovieStagingBody,
+  IAutoMovieStagingMeeting,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
+import type { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { standCurve } from "../curve-writing/standCurve";
+import type { ITimed } from "../leg-solving/ITimed";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -15,9 +29,423 @@ import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import type { IFoundTouch } from "./IFoundTouch";
 import { findTouches } from "./findTouches";
 
 describe("findTouches stick-impact guards", (): void => {
+  test("a selected solid supplies both the measured bracket and the first impact on its link", (): void => {
+    const rig: IAutoMovieRig = createBlockRig({ id: "carrier", half: { x: 0.125, y: 0.125, z: 0.125 }, mass: 2, sites: [] });
+    const stop: IAutoMovieRig = createBlockRig({ id: "wall", half: { x: 0.125, y: 0.125, z: 0.125 }, mass: null, sites: [] });
+    const root: IAutoMovieRigLink = rig.links[0]!;
+    const back: IAutoMovieRigSolid = root.solids[0]!;
+    assert.equal(back.kind, "box");
+    const front: IAutoMovieRigSolid = { ...back, id: "front", transform: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.125, z: 0 } } };
+    function observe(part: string, reverse: boolean, swap: boolean): ISelection {
+      const driver: IAutoMovieRig = {
+        ...rig, links: [{ ...root, solids: swap ? [front, back] : [back, front] }],
+      };
+      const moving: IAutoMovieBodySet = { bodies: ["driven"], only: [{ body: "driven", part }] };
+      const fixed: IAutoMovieBodySet = { bodies: ["stop"] };
+      const timed: ITimed = timeStaging({
+        ...TRIAL_SETTING, id: "parts", end: atMoment("end"),
+        bodies: [placeBody("driven", driver), placeBody("stop", stop, {}, true)],
+        statements: [
+          momentAt("begin", 0), momentAt("end", 1),
+          { type: "meeting", id: "law", during: spanOf(atMoment("begin")), law: { type: "solid" },
+            a: reverse ? fixed : moving, b: reverse ? moving : fixed },
+        ],
+      });
+      const life: IAutoMovieMotionInterval = { start: 0, end: 1 };
+      // At 0.5 m/s the front reaches the panel at 0.5 s. The back takes another 0.25 s.
+      const pieces: readonly IAutoMovieResolvedPieces[] = [0, 1].map((body: number): IAutoMovieResolvedPieces => ({
+        body, interval: life, holder: -1,
+        place: body === 0 ? {
+          kind: "place", width: 3, times: Float64Array.of(0, 1),
+          coefficients: Float64Array.of(0, 0, 0, 0, -0.625, 0.5, 0, 0, 0, 0, 0, 0),
+        } : standCurve("place", [0, 0, 0], life),
+        attitude: standCurve("attitude", [0, 0, 0, 1], life), coordinates: [], still: new Float64Array(0),
+      }));
+      const { staging, schedule }: ITimed = timed;
+      const prepared: ReturnType<typeof AutoMovieKinematicsClearanceMeasuring.prepare> = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }: IAutoMovieResolvedBody): IAutoMovieResolvedRig => rig) });
+      assert.ok(prepared.success);
+      const measured: ReturnType<typeof AutoMovieKinematicsClearanceMeasuring.measure> = AutoMovieKinematicsClearanceMeasuring.measure({
+        staging, schedule, pieces, moving: [{ body: 0, interval: life }], later: [], last: null, prepared: prepared.value,
+      });
+      assert.ok(measured.success);
+      const found: IReport = findTouches(timed, {
+        pieces, begin: 0, counts: new Map(), touches: [], write: (): null => null, ends: (): Float64Array => Float64Array.of(1, 1),
+        measured: measured.value,
+      });
+      return {
+        part, reverse, swap,
+        below: measured.value.filter(({ clearance: c }: IMeasured): boolean => c.answer === "below").map(({ clearance: c }: IMeasured): number => c.interval.start),
+        hits: found.fresh.map(({ touch, remains }: IHit): number[] => [touch.second, remains.value]),
+      };
+    }
+    const all: ISelection[] = [false, true].flatMap((swap: boolean): ISelection[] => [false, true].flatMap((reverse: boolean): ISelection[] =>
+      [front.id, back.id, root.id].map((part: string): ISelection => observe(part, reverse, swap))));
+    const report: string = JSON.stringify(all);
+    for (const { part, below, hits } of all) {
+      const when: number = part === back.id ? 0.75 : 0.5;
+      assert.equal(below.length, 1, report);
+      assert.equal(hits.length, 1, report);
+      assert.ok(Math.abs(hits[0]![0]! - when) <= TRIAL_SETTING.tolerance.time, report);
+      assert.equal(hits[0]![1], 0.5, report);
+    }
+  });
+
+  test("two stationary surfaces already touching stick once without a rebound", (): void => {
+    const rig: IAutoMovieRig = createBlockRig({ id: "body", half: { x: 0.125, y: 0.125, z: 0.125 }, mass: 1, sites: [] });
+    function observe(law: "stick" | "solid" | "pass", apart: boolean, reverse: boolean): IStationary {
+      const timed: ITimed = timeStaging({
+        ...TRIAL_SETTING, id: "still", end: atMoment("end"),
+        bodies: [placeBody("a", rig), placeBody("b", rig, {}, true)],
+        statements: [
+          momentAt("begin", 0), momentAt("end", 1),
+          { type: "meeting", id: "law", during: spanOf(atMoment("begin")), law: { type: law },
+            a: { bodies: [reverse ? "b" : "a"] }, b: { bodies: [reverse ? "a" : "b"] } },
+        ],
+      });
+      const interval: IAutoMovieMotionInterval = { start: 0, end: 1 };
+      const pieces: readonly IAutoMovieResolvedPieces[] = [0, 1].map((body: number): IAutoMovieResolvedPieces => ({
+        body, interval, holder: -1,
+        place: standCurve("place", [0, body === 0 ? (apart ? -0.5 : -0.25) : 0, 0], interval),
+        attitude: standCurve("attitude", [0, 0, 0, 1], interval), coordinates: [], still: new Float64Array(0),
+      }));
+      const { staging, schedule }: ITimed = timed;
+      const prepared: ReturnType<typeof AutoMovieKinematicsClearanceMeasuring.prepare> = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }: IAutoMovieResolvedBody): IAutoMovieResolvedRig => rig) });
+      assert.ok(prepared.success);
+      const measured: ReturnType<typeof AutoMovieKinematicsClearanceMeasuring.measure> = AutoMovieKinematicsClearanceMeasuring.measure({
+        staging, schedule, pieces, moving: [{ body: 0, interval }], later: [], last: null, prepared: prepared.value,
+      });
+      assert.ok(measured.success);
+      const query: IQuery = {
+        pieces, begin: 0, counts: new Map(), touches: [], write: (): null => null, ends: (): Float64Array => Float64Array.of(1, 1),
+        measured: measured.value,
+      };
+      const first: IReport = findTouches(timed, query);
+      const again: IReport | null = first.next && findTouches(timed, { ...query, ...first.next });
+      return {
+        law, apart, reverse, gaps: measured.value.map(({ clearance: c }: IMeasured): (string | number | null)[] => [c.answer, c.least]),
+        first: first.fresh.map(({ touch, remains }: IHit): number[] => [touch.second, remains.value]),
+        repeats: again?.fresh.length ?? 0,
+      };
+    }
+    const all: IStationary[] = [false, true].flatMap((reverse: boolean): IStationary[] => [false, true].flatMap((apart: boolean): IStationary[] =>
+      (["stick", "solid", "pass"] as const).map((law: IStationary["law"]): IStationary => observe(law, apart, reverse))));
+    const report: string = JSON.stringify(all);
+    for (const { law, apart, first, repeats } of all) {
+      assert.deepEqual(first, law === "stick" && !apart ? [[0, 0]] : [], report);
+      assert.equal(repeats, 0, report);
+    }
+  });
+
+  test("a slow approach keeps its impact while a stationary crossing and a graze give no rebound speed", (): void => {
+    const rig: IAutoMovieRig = createBlockRig({ id: "body", half: { x: 0.125, y: 0.125, z: 0.125 }, mass: 1, sites: [] });
+    function observe(h: number, shape: "linear" | "starts" | "grazes"): IApproach {
+      const life: IAutoMovieMotionInterval = { start: 0, end: 2 * h };
+      const timed: ITimed = timeStaging({
+        ...TRIAL_SETTING, id: "cut", end: atMoment("end"),
+        bodies: [placeBody("driver", rig), { ...placeBody("wall", rig), fixed: true }],
+        statements: [
+          momentAt("begin", 0), momentAt("end", life.end),
+          { type: "meeting", id: "one", during: spanOf(atMoment("begin")), law: { type: "solid", rebound: 1 },
+            a: { bodies: ["driver"] }, b: { bodies: ["wall"] } },
+        ],
+      });
+      const speed: number = 0.125 / h;
+      const q: number = speed / h;
+      const linear: boolean = shape === "linear";
+      const pieces: readonly IAutoMovieResolvedPieces[] = [0, 1].map((body: number): IAutoMovieResolvedPieces => ({
+        body, interval: life, holder: -1,
+        place: body === 0 ? {
+          kind: "place", width: 3, times: Float64Array.of(0, h, 2 * h),
+          coefficients: Float64Array.of(
+            0, 0, 0, 0, -0.375, linear ? speed : 2 * speed, linear ? 0 : -q, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, -0.25, linear ? speed : 0, linear ? 0 : shape === "starts" ? q : -q, 0, 0, 0, 0, 0,
+          ),
+        } : standCurve("place", [0, 0, 0], life),
+        attitude: standCurve("attitude", [0, 0, 0, 1], life), coordinates: [], still: new Float64Array(0),
+      }));
+      const { staging, schedule }: ITimed = timed;
+      const prepared: ReturnType<typeof AutoMovieKinematicsClearanceMeasuring.prepare> = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }: IAutoMovieResolvedBody): IAutoMovieResolvedRig => rig) });
+      assert.ok(prepared.success);
+      const measured: ReturnType<typeof AutoMovieKinematicsClearanceMeasuring.measure> = AutoMovieKinematicsClearanceMeasuring.measure({
+        staging, schedule, pieces, moving: [{ body: 0, interval: life }], later: [], last: null, prepared: prepared.value,
+      });
+      assert.ok(measured.success);
+      const closing: number[] = [];
+      const found: IReport = findTouches({ ...timed, passes: {
+        ...timed.passes, placeFrames: (query: AutoMovieKinematicsFrameReading.IProps): ReturnType<typeof timed.passes.placeFrames> => {
+          const result: ReturnType<typeof timed.passes.placeFrames> = timed.passes.placeFrames(query);
+          if (result.success && query.frames.length === 2)
+            closing.push(result.value[0]!.velocity!.linear.y - result.value[1]!.velocity!.linear.y);
+          return result;
+        },
+      } }, {
+        pieces, begin: 0, counts: new Map(), touches: [], write: (): null => null, ends: (): Float64Array => Float64Array.of(life.end, life.end),
+        measured: measured.value,
+      });
+      return {
+        shape, h, speed, closing, below: measured.value.some(({ clearance: c }: IMeasured): boolean => c.answer === "below"),
+        touches: found.fresh.map(({ touch, remains }: IHit): number[] => [touch.second, remains.value]),
+        open: found.open.map(({ touch }: IHit): number => touch.second),
+      };
+    }
+    const all: IApproach[] = [0.5, 32].flatMap((h: number): IApproach[] =>
+      [observe(h, "linear"), observe(h, "starts"), observe(h, "grazes")]);
+    const report: string = JSON.stringify(all);
+    for (const { h, speed, shape, below, touches } of all) {
+      assert.equal(below, shape !== "grazes", report);
+      assert.equal(touches.filter(([, closing]: number[]): boolean => closing! > 0).length, Number(shape === "linear"), report);
+      if (shape === "linear") {
+        assert.ok(Math.abs(touches[0]![0]! - h) <= TRIAL_SETTING.tolerance.time, report);
+        assert.equal(touches[0]![1], speed, report);
+      }
+    }
+  });
+
+  test("a crossing prepares its pair once and uses each measured pose once", (): void => {
+    const rig: IAutoMovieRig = createBlockRig({ id: "piece", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+    function observe(count: number, pairs: number, together: boolean): ICount {
+      const ids: string[] = Array.from({ length: count }, (_: unknown, i: number): string => `piece${i}`);
+      const timed: ITimed = timeStaging({
+        ...TRIAL_SETTING, id: "lanes", end: atMoment("end"),
+        bodies: ids.map((id: string, i: number): IAutoMovieStagingBody => ({ ...placeBody(id, rig), fixed: i % 2 === 1 && !together })),
+        statements: [
+          momentAt("begin", 0), momentAt("end", 1),
+          ...Array.from({ length: pairs }, (_: unknown, i: number): IAutoMovieStagingMeeting => ({
+            type: "meeting" as const, id: `lane${i}`, during: spanOf(atMoment("begin")), law: { type: "solid" as const },
+            a: { bodies: [ids[2 * i]!] }, b: { bodies: [ids[2 * i + 1]!] },
+          })),
+        ],
+      });
+      const life: IAutoMovieMotionInterval = { start: 0, end: 1 };
+      const pieces: readonly IAutoMovieResolvedPieces[] = ids.map((_: string, body: number): IAutoMovieResolvedPieces => {
+        const y: number = body % 2 === 0 ? -0.25 : 0;
+        const speed: number = body % 2 === 0 ? (together ? 0.05 : 0.1) : (together ? -0.05 : 0);
+        return {
+          body, interval: life, holder: -1,
+          place: {
+            kind: "place", width: 3, times: Float64Array.of(0, 1),
+            coefficients: Float64Array.of(Math.floor(body / 2), 0, 0, 0, y, speed, 0, 0, 0, 0, 0, 0),
+          },
+          attitude: standCurve("attitude", [0, 0, 0, 1], life), coordinates: [], still: new Float64Array(0),
+        };
+      });
+      // Each side is one box. Reading its convex core prepares it, both for
+      // a direct question and for a snapshot of the selected pairs.
+      const starts: Uint32Array = new Uint32Array(count);
+      const poses: number[][] = ids.map((): number[] => []);
+      const watched: typeof timed = {
+        ...timed,
+        passes: {
+          ...timed.passes,
+          prepareClearance: (unit: string, request: IRigs): ReturnType<typeof timed.passes.prepareClearance> => {
+            const found: ReturnType<typeof timed.passes.prepareClearance> = timed.passes.prepareClearance(unit, request);
+            const { bodies }: AutoMovieKinematicsClearanceMeasuring.IPrepared = found.value;
+            const cores: ICores = bodies.cores.map((row: ICores[number], link: number): ICore[] => {
+              const copy: ICore[] = [...row];
+              Object.defineProperty(copy, 0, {
+                enumerable: true,
+                get(): ICore | undefined {
+                  starts[link] = starts[link]! + 1;
+                  return row[0];
+                },
+              });
+              return copy;
+            });
+            return { ...found, value: { ...found.value, bodies: { ...bodies, cores } } };
+          },
+          sweepTree: (request: AutoMovieKinematicsTreeSweep.IProps): ReturnType<typeof timed.passes.sweepTree> => {
+            const result: ReturnType<typeof timed.passes.sweepTree> = timed.passes.sweepTree(request);
+            if (result.success && request.want.links && !request.want.velocities)
+              poses[request.pose.body]!.push(result.value.frames[1]!);
+            return result;
+          },
+        },
+      };
+      const { fresh }: IReport = findTouches(watched, {
+        pieces, begin: 0, counts: new Map(), touches: [], write: (): null => null, ends: (): Float64Array => new Float64Array(count).fill(1),
+        measured: Array.from({ length: pairs }, (_: unknown, i: number): IMeasured => ({
+          away: false, yields: null, clearance: {
+            statement: timed.staging.statements.findIndex(({ statement }: IAutoMovieResolvedStatement): boolean => statement.id === `lane${i}`),
+            a: { body: 2 * i, link: 0 }, b: { body: 2 * i + 1, link: 0 },
+            gap: -0.0025, answer: "below", interval: { start: 0.75, end: 1 },
+            missing: null, least: -0.05, worst: 1,
+          },
+        })),
+      });
+      const keys: string[] = poses.flatMap((values: number[], body: number): string[] => body % 2 === 0
+        ? values.map((y: number, i: number): string => `${body}/${body + 1}/${y}/${poses[body + 1]![i]}`)
+        : []);
+      return {
+        count, pairs, together, starts: [...starts], asks: poses.map(({ length }: number[]): number => length),
+        reads: keys.length, distinct: new Set(keys).size,
+        hits: fresh.map(({ touch, remains }: IHit): number[] => [touch.a.body, touch.b.body, touch.second, remains.value]),
+      };
+    }
+    const all: ICount[] = [4, 8].flatMap((count: number): ICount[] => [false, true].flatMap((both: boolean): ICount[] =>
+      [observe(count, 1, both), observe(count, 2, both)]));
+    const report: string = JSON.stringify(all);
+    for (const one of all) {
+      assert.equal(one.hits.length, one.pairs, report);
+      for (const [i, hit] of one.hits.entries()) {
+        assert.deepEqual(hit.slice(0, 2), [2 * i, 2 * i + 1], report);
+        assert.ok(Math.abs(hit[2]! - 0.5) <= TRIAL_SETTING.tolerance.time, report);
+        assert.ok(Math.abs(hit[3]! - 0.1) <= Number.EPSILON, report);
+      }
+      assert.equal(one.starts.reduce((sum: number, value: number): number => sum + value, 0), 2 * one.pairs, report);
+      assert.equal(one.reads, one.asks.reduce((sum: number, value: number): number => sum + value, 0) / 2, report);
+      for (const [body, n] of one.starts.entries()) {
+        assert.equal(n, Number(body < 2 * one.pairs), report);
+        assert.equal(one.asks[body]! > 0, n > 0, report);
+        if (body % 2 === 1) assert.equal(one.asks[body], one.asks[body - 1], report);
+      }
+      assert.equal(one.reads, one.distinct, report);
+    }
+  });
+
+  test("the same crossing at two clock scales finds one contact in either order of the law", (): void => {
+    const rig: IAutoMovieRig = createBlockRig({ id: "unit", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+    function run(seconds: number, reverse: boolean, law: "solid" | "stick"): ITime[] {
+      const life: IAutoMovieMotionInterval = { start: 0, end: seconds };
+      const timed: ITimed = timeStaging({
+        ...TRIAL_SETTING, id: "cross", end: atMoment("end"),
+        tolerance: { ...TRIAL_SETTING.tolerance, time: TRIAL_SETTING.tolerance.time * seconds },
+        bodies: [placeBody("lower", rig), placeBody("upper", rig)],
+        statements: [
+          momentAt("begin", 0), momentAt("end", seconds),
+          { type: "meeting", id: "one", during: spanOf(atMoment("begin")), law: { type: law },
+            a: { bodies: [reverse ? "upper" : "lower"] }, b: { bodies: [reverse ? "lower" : "upper"] } },
+        ],
+      });
+      const pieces: readonly IAutoMovieResolvedPieces[] = [0, 1].map((body: number): IAutoMovieResolvedPieces => ({
+        body, interval: life, holder: -1,
+        place: body === 0 ? {
+          kind: "place", width: 3, times: Float64Array.of(0, seconds),
+          coefficients: Float64Array.of(0, 0, 0, 0, -0.25, 0.1 / seconds, 0, 0, 0, 0, 0, 0),
+        } : standCurve("place", [0, 0, 0], life),
+        attitude: standCurve("attitude", [0, 0, 0, 1], life), coordinates: [], still: new Float64Array(0),
+      }));
+      const { fresh }: IReport = findTouches(timed, {
+        pieces, begin: 0, counts: new Map(), touches: [], write: (): null => null, ends: (): Float64Array => Float64Array.of(seconds, seconds),
+        measured: [{
+          away: false, yields: null, clearance: {
+            statement: timed.staging.statements.findIndex(({ statement }: IAutoMovieResolvedStatement): boolean => statement.type === "meeting"),
+            a: { body: 0, link: 0 }, b: { body: 1, link: 0 },
+            gap: -0.0025, answer: "below", interval: { start: 0.75 * seconds, end: seconds },
+            missing: null, least: -0.05, worst: seconds,
+          },
+        }],
+      });
+      return fresh.map(({ touch, remains }: IHit): ITime => ({
+        first: touch.a.body, at: touch.second / seconds, speed: remains.value * seconds,
+      }));
+    }
+    const observations: ITrial[] = [1, 100].flatMap((seconds: number): ITrial[] => [false, true].flatMap((reverse: boolean): ITrial[] =>
+      (["solid", "stick"] as const).map((type: ITrial["type"]): ITrial => ({ seconds, reverse, type, found: run(seconds, reverse, type) }))));
+    for (const { reverse, found } of observations) {
+      assert.equal(found.length, 1, JSON.stringify(observations));
+      const [one]: readonly ITime[] = found;
+      assert.equal(one!.first, Number(reverse));
+      assert.ok(Math.abs(one!.at - 0.5) <= TRIAL_SETTING.tolerance.time, JSON.stringify(observations));
+      assert.ok(Math.abs(one!.speed - 0.1) <= Number.EPSILON, JSON.stringify(observations));
+    }
+  });
+
+  test("a closing bracket repeats only after a new separation, even one smaller than its residual", (): void => {
+    const rig: IAutoMovieRig = createBlockRig({ id: "unit", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+    for (const seconds of [1, 100]) for (const reverse of [false, true]) {
+      const time: number = TRIAL_SETTING.tolerance.time * seconds;
+      const timed: ITimed = timeStaging({
+        ...TRIAL_SETTING, id: "cross", end: atMoment("end"),
+        tolerance: { ...TRIAL_SETTING.tolerance, time },
+        bodies: [placeBody("lower", rig), placeBody("upper", rig)],
+        statements: [
+          momentAt("begin", 0), momentAt("end", seconds),
+          { type: "meeting", id: "one", during: spanOf(atMoment("begin")), law: { type: "solid" },
+            a: { bodies: [reverse ? "upper" : "lower"] }, b: { bodies: [reverse ? "lower" : "upper"] } },
+        ],
+      });
+      const interval: IAutoMovieMotionInterval = { start: 0, end: seconds };
+      const hit: number = 0.495 * seconds;
+      const speed: number = 0.1 / seconds;
+      const start: number = -0.2 - speed * hit;
+      const base: readonly IAutoMovieResolvedPieces[] = [0, 1].map((body: number): IAutoMovieResolvedPieces => ({
+        body, interval, holder: -1,
+        place: body === 0 ? {
+          kind: "place", width: 3, times: Float64Array.of(0, seconds),
+          coefficients: Float64Array.of(0, 0, 0, 0, start, speed, 0, 0, 0, 0, 0, 0),
+        } : standCurve("place", [0, 0, 0], interval),
+        attitude: standCurve("attitude", [0, 0, 0, 1], interval), coordinates: [], still: new Float64Array(0),
+      }));
+      const measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[] = [{
+        away: false, yields: null, clearance: {
+          statement: timed.staging.statements.findIndex((one: IAutoMovieResolvedStatement): boolean => one.statement.type === "meeting"),
+          a: { body: 0, link: 0 }, b: { body: 1, link: 0 }, gap: -0.0025, answer: "below",
+          interval: { start: 0.75 * seconds, end: seconds }, missing: null, least: speed * (hit - seconds), worst: seconds,
+        },
+      }];
+      function replay(
+        pieces: readonly IAutoMovieResolvedPieces[],
+        touches: readonly IFoundTouch[],
+        counts: ReadonlyMap<string, number>,
+      ): ReturnType<typeof findTouches> {
+        return findTouches(timed, {
+          pieces, measured, touches, counts, begin: 0,
+          write: (): null => null, ends: (): Float64Array => Float64Array.of(seconds, seconds),
+        });
+      }
+      const first: ReturnType<typeof findTouches> = replay(base, [], new Map());
+      assert.ok(first.next);
+      assert.equal(first.fresh.length, 1);
+      assert.equal(replay(base, first.next.touches, first.next.counts).next, null);
+
+      // Replay a contact accepted one quarter of the time tolerance before the zero.
+      const prior: number = hit - time / 4;
+      const previous: IFoundTouch = { ...first.next.touches[0]!, second: prior, through: hit + time / 4 };
+      const residual: number = speed * (hit - prior);
+      const middle: number = prior + (hit - prior) / 2;
+      for (const separation of [0, residual / 2, 0.001]) {
+        const turns: boolean = separation === residual / 2;
+        function trajectory(arrival: number): readonly IAutoMovieResolvedPieces[] {
+          const peak: number = prior + (arrival - prior) / 2;
+          const times: number[] = [0, prior, ...(turns ? [(prior + peak) / 2] : []), peak, arrival, seconds];
+          const gaps: number[] = [speed * hit, residual, ...(turns ? [0] : []), separation || residual / 2, 0, speed * (hit - seconds)];
+          const coefficients: number[] = [];
+          for (let i: number = 1; i < times.length; ++i) {
+            const rate: number = (gaps[i - 1]! - gaps[i]!) / (times[i]! - times[i - 1]!);
+            coefficients.push(0, 0, 0, 0, -0.2 - gaps[i - 1]!, rate, 0, 0, 0, 0, 0, 0);
+          }
+          return [{
+            ...base[0]!, place: {
+              kind: "place", width: 3, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients),
+            },
+          }, base[1]!];
+        }
+        const pieces: readonly IAutoMovieResolvedPieces[] = trajectory(hit);
+        const again: IReport = replay(pieces, [previous], first.next.counts);
+        assert.equal(again.fresh.length, Number(separation > 0));
+
+        // The same response can delay the zero past the end of the old bracket.
+        const delayed: readonly IAutoMovieResolvedPieces[] = trajectory(prior + time);
+        const late: IReport = replay(delayed, [previous], first.next.counts);
+        assert.equal(late.fresh.length, Number(separation > 0));
+        if (separation === 0) continue;
+        assert.ok(late.fresh[0]!.touch.second > previous.through!);
+        assert.ok(late.fresh[0]!.remains.value > 0);
+        assert.ok(late.next);
+        assert.equal(replay(delayed, late.next.touches, late.next.counts).next, null);
+        const { touch, remains }: (typeof again.fresh)[number] = again.fresh[0]!;
+        assert.ok(middle < touch.second && touch.second <= hit);
+        assert.ok(remains.value > 0);
+        assert.ok(again.next);
+        assert.equal(replay(pieces, again.next.touches, again.next.counts).next, null);
+      }
+    }
+  });
+
   test("never calls write() when no stick or breaking meeting exists, and ignores multi-link stick impacts when all gaps are unavailable", (): void => {
     const singleRig = createBlockRig({ id: "b", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
     const timedPass = timeStaging({
@@ -144,3 +572,74 @@ describe("findTouches stick-impact guards", (): void => {
     assert.equal(stickRes.next, null, "unavailable gaps on all link pairs must not accept an Infinity gap");
   });
 });
+
+type IReport = ReturnType<typeof findTouches>;
+type IHit = IReport["fresh"][number];
+type IMeasured = AutoMovieKinematicsClearanceMeasuring.IMeasured;
+type ICores = AutoMoviePhysicsClearancePreparing.IPrepared["cores"];
+type ICore = ICores[number][number];
+
+interface ISelection {
+  readonly part: string;
+  readonly reverse: boolean;
+  readonly swap: boolean;
+  readonly below: readonly number[];
+  readonly hits: readonly number[][];
+}
+
+interface IStationary {
+  readonly law: "stick" | "solid" | "pass";
+  readonly apart: boolean;
+  readonly reverse: boolean;
+  readonly gaps: readonly (string | number | null)[][];
+  readonly first: readonly number[][];
+  readonly repeats: number;
+}
+
+interface IApproach {
+  readonly shape: "linear" | "starts" | "grazes";
+  readonly h: number;
+  readonly speed: number;
+  readonly closing: readonly number[];
+  readonly below: boolean;
+  readonly touches: readonly number[][];
+  readonly open: readonly number[];
+}
+
+interface ICount {
+  readonly count: number;
+  readonly pairs: number;
+  readonly together: boolean;
+  readonly starts: readonly number[];
+  readonly asks: readonly number[];
+  readonly reads: number;
+  readonly distinct: number;
+  readonly hits: readonly number[][];
+}
+
+interface ITime {
+  readonly first: number;
+  readonly at: number;
+  readonly speed: number;
+}
+
+interface ITrial {
+  readonly seconds: number;
+  readonly reverse: boolean;
+  readonly type: "solid" | "stick";
+  readonly found: readonly ITime[];
+}
+
+interface IQuery {
+  readonly pieces: readonly IAutoMovieResolvedPieces[];
+  readonly measured: readonly IMeasured[];
+  readonly begin: number;
+  readonly counts: ReadonlyMap<string, number>;
+  readonly touches: readonly IFoundTouch[];
+  readonly write: () => null;
+  readonly ends: () => Float64Array;
+}
+
+interface IRigs {
+  readonly rigs: readonly IAutoMovieResolvedRig[];
+}

@@ -26,6 +26,7 @@ import type { IHumanHipFit } from "./IHumanHipFit";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { fitHumanHipLayout } from "./fitHumanHipLayout";
+import { fitHumanHipProfiles } from "./fitHumanHipProfiles";
 import { formHumanHip } from "./formHumanHip";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { layHumanLimbOnTrunk } from "./layHumanLimbOnTrunk";
@@ -158,15 +159,14 @@ export function sketchHumanBody(
   const step: number = STEP * Math.min(1, bodyScale);
   const palmStep: number = PALM_STEP * Math.min(1, bodyScale);
   const { place: seat } = trunkForm.swellings.buttock!;
-  /** One side of the hip with its reflection. */
-  const drawHip = ([bare, thigh]: IHip): [level: number, parts: ISketch["rows"][]] => [bare.frame(seat).origin[1], [
-    drawTrunk([bare], detail, step, [seat - BESIDE[0], seat + BESIDE[0]]).rows,
-    drawLimb(thigh, ROUND, detail, step, [thigh.reach.from, thigh.reach.from + BESIDE[1]]).rows,
-  ]];
   const missHip = (measure: string, asked: number, drawn: number): void => noteHumanGirths(notes, "trunk")(measure, seat, asked, drawn);
-  // The tape goes once round both sides, so each gives half of it, and half of the breadth and the depth.
-  const sizeHip = (hips: readonly IHip[]): HumanHipSizes => hips.map((hip) => readHumanHip(...drawHip(hip)))
-    .reduce((sum, own) => [0, 1, 2].map((k) => sum[k]! + own[k]! / hips.length) as [number, number, number], [0, 0, 0]);
+  // A single band spans the two thighs even when their joints or forms differ.
+  const sizeHip = (hips: readonly IHip[]): HumanHipSizes => {
+    const trunk = drawTrunk(hips.map(([bare]) => bare), detail, step, [seat - BESIDE[0], seat + BESIDE[0]]);
+    const legs = hips.map(([, thigh]) =>
+      drawLimb(thigh, ROUND, detail, step, [thigh.reach.from, thigh.reach.from + BESIDE[1]]).rows);
+    return readHumanHip(hips[0]![0].frame(seat).origin[1], [trunk.rows, legs[0]!], [legs.at(-1)!]);
+  };
   const { sizes: hipSizes, value: acceptedHip } = fitHumanHipLayout(
     [body.hipCircumference, body.hipBreadth, body.buttockDepth],
     (fit) => {
@@ -226,6 +226,13 @@ export function sketchHumanBody(
     const { sole, parts } = sketchHumanFoot(own, body, ankle, told, drawing);
     return { told, parts, leg: { ...drawLeg(leg, ankle, sole, detail, step), half: leg.girdle } };
   });
+  const trunks: readonly IHumanLimbTube[] = laid.map(([trunk]) => trunk);
+  const trunk: ISketch = drawTrunk(trunks, detail, step);
+  if (body.glutealFurrowHeight !== undefined)
+    fitHumanHipProfiles(
+      trunk.rows, feet.map(({ leg }, i) => ({ rows: leg.rows, joints: lower[i]!.legJoints })),
+      body.glutealFurrowHeight, trunks[0]!.frame(seat).origin[1], way[1]![1], body,
+    );
   const limbs = sides.map((_, side) => {
     const a = upper.length === 1 ? 0 : side;
     const b = lower.length === 1 ? 0 : side;
@@ -236,8 +243,6 @@ export function sketchHumanBody(
     return { arm: hand.arm, leg: foot.leg, ...hand.digits, ...foot.parts };
   });
   const neck: number = body.neckCircumference / (2 * Math.PI);
-  const trunks: readonly IHumanLimbTube[] = laid.map(([trunk]) => trunk);
-  const trunk: ISketch = drawTrunk(trunks, detail, step);
   // The heights, sagittal posture and section sizes also constrain the back tape.
   // Report their actual arc before the head joins, keeping the person's joints.
   if (body.backNeckToWaist !== undefined && body.waistHeight !== undefined) {
@@ -323,7 +328,7 @@ function drawLimb(limb: IHumanLimbTube, turns: readonly number[], detail: number
 }
 
 /** Draw the leg from the trunk to the foot, whose skin it passes into. */
-function drawLeg(leg: IHumanLimbTube, ankle: IHumanLimbTube, sole: IHumanLimbTube, detail: number, step: number): ISketch {
+function drawLeg(leg: IHumanLimbTube, ankle: IHumanLimbTube, sole: IHumanLimbTube, detail: number, step: number): ISketch & { rows: AutoMovieVector3Tuple[][] } {
   const rows: AutoMovieVector3Tuple[][] = placeHumanSketches(leg, ROUND, step, [leg.reach.from, ankle.reach.to]).map((place) => ROUND.map((turn) =>
     (place < ankle.reach.from ? buryHumanEnd(leg, place, turn) : layHumanLimbOnTrunk(ankle, sole, place, turn))));
   const rawEnd: AutoMovieVector3Tuple = dome(rows.at(-1)!, rows.at(-2)!);

@@ -261,6 +261,7 @@ describe("measureBoundedSupport optimization and certification guards", (): void
     let outlineCalls: number = 0;
     let witnessCalls: number = 0;
     let lpSolves: number = 0;
+    const outline = vi.spyOn(Balance, "prepareSupportOutline");
     const origRegion = Balance.prepareSupportRegion.bind(Balance);
     const regionSpy = vi.spyOn(Balance, "prepareSupportRegion").mockImplementation((args) => {
       ++outlineCalls;
@@ -301,6 +302,7 @@ describe("measureBoundedSupport optimization and certification guards", (): void
       assert.ok(onFloor.value >= 0);
       assert.equal(lpSolves, 0);
       assert.equal(outlineCalls, 0);
+      assert.equal(outline.mock.calls.length, 0);
 
       // 2. Over chair alone (x = 0.55): 0 LP solves, 0 outline solves!
       const onChair = reader.read(weight, { x: 0.55, y: 0.8, z: 0 }, false);
@@ -308,6 +310,7 @@ describe("measureBoundedSupport optimization and certification guards", (): void
       assert.ok(onChair.value >= 0);
       assert.equal(lpSolves, 0);
       assert.equal(outlineCalls, 0);
+      assert.equal(outline.mock.calls.length, 0);
 
       // 3. Between floor and chair (x = 0.275, requires BOTH levels): 0 LP solves via constructive multi-level witness, 0 outline solves!
       const bridged = reader.read(weight, { x: 0.275, y: 0.8, z: 0 }, false);
@@ -315,6 +318,7 @@ describe("measureBoundedSupport optimization and certification guards", (): void
       assert.ok(bridged.value >= 0);
       assert.equal(lpSolves, 0);
       assert.equal(outlineCalls, 0);
+      assert.equal(outline.mock.calls.length, 0);
 
       // 3b. High yaw twist (135 N*m, above the per-level couple witness cap of ~119 N*m,
       // feasible via inter-level friction couple): 1 LP solve on entry, 0 outline solves,
@@ -328,6 +332,7 @@ describe("measureBoundedSupport optimization and certification guards", (): void
       assert.ok(coupled.value >= 0);
       assert.equal(lpSolves, 1);
       assert.equal(outlineCalls, 0);
+      assert.equal(outline.mock.calls.length, 0);
       const coupledNext = reader.read(
         { force: weight.force, moment: { x: 0, y: 133, z: 0 } },
         { x: 0.27, y: 0.8, z: 0.005 },
@@ -337,6 +342,7 @@ describe("measureBoundedSupport optimization and certification guards", (): void
       assert.ok(coupledNext.value >= 0);
       assert.equal(lpSolves, 1);
       assert.equal(outlineCalls, 0);
+      assert.equal(outline.mock.calls.length, 0);
 
       // 4. Outside full multilevel support (x = 1.2): falls back to exact negative reserve without witness extraction!
       const outSign = reader.read(weight, { x: 1.2, y: 0.8, z: 0 }, false);
@@ -346,6 +352,8 @@ describe("measureBoundedSupport optimization and certification guards", (): void
       assert.equal(outExact.success, true);
       assert.ok(outSign.value < -0.4);
       assert.ok(Math.abs(outSign.value - outExact.value) <= 1e-12);
+      assert.equal(outline.mock.calls.length, 2);
+      assert.equal(outlineCalls, 0);
       assert.equal(witnessCalls, 0, "prepareBearingReader must never extract unused corner witnesses");
 
       // 5. Full MassSupport.measure still computes exact binding witnesses and loads!
@@ -367,6 +375,7 @@ describe("measureBoundedSupport optimization and certification guards", (): void
       assert.ok(fullSupport.value.binding.length >= 1);
       assert.ok(witnessCalls > 0, "full MassSupport.measure must retain corner witnesses for binding");
     } finally {
+      outline.mockRestore();
       regionSpy.mockRestore();
       lpSpy.mockRestore();
     }

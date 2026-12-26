@@ -16,7 +16,7 @@ import { prepareHumanCaptureFraming } from "./prepareHumanCaptureFraming";
 export function buildHumanCaptureSurvey(
   figure: IHumanCaptureFigure,
   shots: readonly IHumanCaptureShot[],
-  { fps = 1, onPlaced, onContact, onPoseFaults }: {
+  { fps = figure.studio?.fps ?? 1, onPlaced, onContact, onPoseFaults }: {
     readonly fps?: number;
 
     /** Hears of each placement, when all transforms are current, and the milliseconds that it took. */
@@ -31,7 +31,7 @@ export function buildHumanCaptureSurvey(
 ): IHumanCaptureSurveyScene {
   const { instance, root, scene, camera, raster, dispose }: IHumanCaptureFigure = figure;
   if (shots.length === 0) throw new Error("A survey needs a picture.");
-  const framing: ReturnType<typeof prepareHumanCaptureFraming> = prepareHumanCaptureFraming(figure, [...new Set(
+  const framing: ReturnType<typeof prepareHumanCaptureFraming> = figure.studio ?? prepareHumanCaptureFraming(figure, [...new Set(
     shots.filter(({ region }) => region === "body").map(({ action }) => action.pose),
   )]);
   figure.light?.(framing.radius);
@@ -59,6 +59,7 @@ export function buildHumanCaptureSurvey(
         root.updateMatrixWorld(true);
         if (faults.length !== 0) onPoseFaults?.(faults);
         onPlaced?.(action, performance.now() - start);
+        figure.follow?.();
         placed = action;
       }
       const { centre, distance, overview }: IHumanCaptureFraming = framing.read(region, action.pose);

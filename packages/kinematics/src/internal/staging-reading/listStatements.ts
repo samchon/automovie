@@ -12,6 +12,7 @@ import type { IReadingScope } from "./IReadingScope";
 import { addMoment } from "./addMoment";
 import { drawGroup } from "./drawGroup";
 import { isLateChoice } from "./isLateChoice";
+import { readWinding } from "./readWinding";
 
 /**
  * Give every occurrence of every statement its scope, its address and its number: groups are
@@ -53,10 +54,12 @@ export function listStatements(
   }
 
   function list(
-    node: IAutoMovieStagingStatement,
+    declared: IAutoMovieStagingStatement,
     segments: Reading.ReadingPath,
     { address: { path, passes }, phase, symmetries, scope }: IReadingAround,
   ): void {
+    const node = readWinding(declared);
+    if (node === null) return;
     const address: IAutoMovieStagingAddress = {
       path: [...path, node.id],
       passes,

@@ -2,6 +2,7 @@ import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { MOST_PIECES } from "../path-playing/MOST_PIECES";
+import { atJoinedKnot } from "./atJoinedKnot";
 import { countPieces } from "./countPieces";
 import { joinKnots } from "./joinKnots";
 import { scalarPieces } from "./scalarPieces";
@@ -92,9 +93,9 @@ export function multiplyPieces(
     const begin: number = knots[piece]!;
     const end: number = knots[piece + 1]!;
     const seconds: number = end - begin;
-    while (atLeft < a.times.length - 2 && a.times[atLeft + 1]! <= begin)
+    while (atLeft < a.times.length - 2 && atJoinedKnot(a.times[atLeft + 1]!, begin, end))
       ++atLeft;
-    while (atRight < b.times.length - 2 && b.times[atRight + 1]! <= begin)
+    while (atRight < b.times.length - 2 && atJoinedKnot(b.times[atRight + 1]!, begin, end))
       ++atRight;
     restartCubicPiece(
       left,

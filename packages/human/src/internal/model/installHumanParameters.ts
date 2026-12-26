@@ -6,6 +6,7 @@ import type {
   IAutoMovieHumanError,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
+  IAutoMovieHumanParts,
   IAutoMovieHumanSurveyPrior,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
@@ -19,6 +20,7 @@ import { humanParameterError } from "../parameter-resolution/humanParameterError
 import { noteHumanMassOfFat } from "../parameter-resolution/noteHumanMassOfFat";
 import { resolveHumanDesign } from "../parameter-resolution/resolveHumanDesign";
 import { humanEarFactory } from "../profile-loft/face/humanEarFactory";
+import { humanFeatureFactory } from "../profile-loft/face/humanFeatureFactory";
 import { humanSectionFactory } from "../profile-loft/limb/humanSectionFactory";
 import { HUMAN_MEASURE_LAWS } from "./HUMAN_MEASURE_LAWS";
 import type { IHumanRigPlacement } from "./IHumanRigPlacement";
@@ -98,7 +100,7 @@ export function installHumanParameters(
         return humanResult("human.skinPreparation", { success: false, value: null, errors: admitted.success ? [] : admitted.errors });
       const issues: IAutoMovieHumanError[] = [];
       const neutral = admitted.value.parameters;
-      const parameters = neutral.design ? resolveHumanDesign(neutral, issues, fixed).parameters : neutral;
+      const parameters: IAutoMovieHumanParameters = neutral.design ? resolveHumanDesign(neutral, issues, fixed, factories).parameters : neutral;
       return humanResult("human.skinPreparation", {
         success: true, value: parameters,
         warnings: [...sexless, ...unread, ...findings, ...noteHumanMassOfFat(neutral), ...(admitted.success ? [] : admitted.errors), ...issues]
@@ -153,6 +155,8 @@ export function installHumanParameters(
       const ears = design?.parts?.ears;
       const sections = design?.parts?.sections?.map(({ factory }) =>
         humanSectionFactory(factory, factories)?.revision ?? null);
+      const features: IAdmitInput["features"] = design?.parts?.features?.map(({ region, factory }: IAutoMovieHumanParts.IFeature): string | null =>
+        humanFeatureFactory(region, factory, factories)?.revision ?? null);
       const installed = ears && (["left", "right"] as const).flatMap((side) => {
         const selection = ears[side];
         if (!selection) return [];
@@ -163,6 +167,7 @@ export function installHumanParameters(
         ...(design && { design, fixed: Boolean(member.child("bones") || member.child("observations")?.child(0)) }),
         ...(installed?.length && { installed }),
         ...(sections?.length && { sections }),
+        ...(features?.length && { features }),
         body: parameters.child("body")!.value,
         anatomy: anatomy.value,
         head: parameters.child("head")?.value,
@@ -202,6 +207,7 @@ interface IBody {
 }
 
 interface IAdmitInput {
+  readonly features?: readonly (string | null)[];
   readonly sections?: readonly (string | null)[];
   readonly installed?: readonly (readonly [string, boolean] | null)[];
   readonly design?: IAutoMovieHumanParameters["design"];

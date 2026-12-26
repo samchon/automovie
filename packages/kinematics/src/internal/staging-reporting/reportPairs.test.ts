@@ -1,3 +1,4 @@
+import { ulps } from "@automovie/config";
 import type {
   IAutoMovieRig,
   IAutoMovieRigLink,
@@ -10,6 +11,7 @@ import { describe, test, vi } from "vitest";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsMotionBounding } from "../../services/AutoMovieKinematicsMotionBounding";
+import { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { preparePairTable } from "../clearance-measuring/preparePairTable";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { seenSeconds } from "../motion-measuring/seenSeconds";
@@ -778,4 +780,64 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
       `expected penetration depth near -1 m, got ${breach.least?.value}`,
     );
   });
+});
+
+test("reports the analytic passage minimum across odd branch counts and reversed declarations", () => {
+  for (const count of [3, 17]) {
+    const line = makeBoxRig("chain", count);
+    const base = makeBoxRig("fan", count);
+    // A star and a chain place their boxes on the same half-metre grid.
+    // Shift the star up one step so all closest pairs have different indices.
+    const star: IAutoMovieRig = {
+      ...base,
+      joints: base.joints!.map((joint, index) => ({
+        ...joint,
+        parent: "link-0",
+        frame: {
+          ...joint.frame,
+          position: { x: 0, y: (index + 1) / 4, z: 0 },
+        },
+      })),
+    };
+    for (const initial of [1, 1 / 32]) {
+      const answers: IAutoMovieStagingReportPair[] = [];
+      for (const reverse of [false, true]) {
+        const { staging, schedule, motion } = playStated({
+          end: 1,
+          bodies: [
+            { id: "row", rig: line, place: [[0, 1 / 8], 0, 0] },
+            { id: "rack", rig: star, place: [[initial, 5 / 32], 0.5, 0] },
+          ],
+          statements: [{
+            type: "meeting",
+            id: "cross",
+            during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+            a: { bodies: [reverse ? "rack" : "row"] },
+            b: { bodies: [reverse ? "row" : "rack"] },
+            law: { type: "pass" },
+          }],
+        });
+        const report = AutoMovieKinematicsStagingReporting.report({
+          staging, schedule, motion, laid: null, masses: [], held: [], rounds: [],
+          untested: [], assumed: [],
+        });
+        assert.ok(report.success, JSON.stringify(report));
+        const pairs = report.value.pairs;
+        assert.equal(pairs.length, 1);
+        const pair = pairs[0]!;
+        answers.push(pair);
+        assert.deepEqual([pair.a, pair.b, pair.meeting], [
+          "row", "rack", { path: ["cross"], passes: [] },
+        ]);
+        // The relative x speed is +1/32 m/s. The overlapping variant
+        // stays inside throughout, so both minima occur at the start.
+        assert.equal(pair.least?.unit, "m");
+        assert.ok(Math.abs(pair.least.value - (initial - 0.1)) <= ulps(1, 4));
+        assert.equal(pair.answer.worst, 0);
+        assert.deepEqual(pair.answer.interval, { start: 0, end: 1 });
+        assert.equal(pair.answer.outcome.type, "met");
+      }
+      assert.deepEqual(answers[0], answers[1]);
+    }
+  }
 });

@@ -9,6 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -42,6 +43,21 @@ import { wishMass } from "./wishMass";
 const POST: number = 1;
 
 describe("How explicit mass wishes combine with solved target poses", (): void => {
+  test("a terminal speed accompanies the stated direction in rotated axes", (): void => {
+    const hold: IAutoMovieDirections = { x: { type: "open" }, y: { type: "open" }, z: { type: "held", value: 0 } };
+    for (const yaw of [0, 90]) {
+      const wishes: readonly AutoMovieKinematicsMassMovement.IWish[] = collectWishes(hold, yaw, 0, true, 0.3);
+      assert.equal(wishes.length, 1);
+      assert.equal(wishes[0]!.second, 1);
+      const { along }: AutoMovieKinematicsMassMovement.IWish = wishes[0]!;
+      assert.equal(along.length, 1);
+      const axis: AutoMovieKinematicsMassMovement.IAlong = along[0]!;
+      near(yaw ? axis.direction.x : axis.direction.z, 1, 1e-12, "direction");
+      assert.ok("rate" in axis && typeof axis.rate === "number", JSON.stringify(axis));
+      near(axis.rate, 0.3, 1e-12, "speed along the moving direction");
+    }
+  });
+
   test("a stated start outside its support uses the moving load before a flight", (): void => {
     for (const z of [-0.25, 0, 0.25]) {
       const floor = offsetFrom(onBody("ground", "floor"), { x: 0, y: 0, z });
@@ -222,7 +238,9 @@ function collectWishes(
   yawDeg: number,
   drop: number,
   contact: boolean = false,
-) {
+  terminalSpeed?: number,
+): readonly AutoMovieKinematicsMassMovement.IWish[] {
+  const at: string = terminalSpeed === undefined ? "middle" : "end";
   const weight = { type: "mass" as const, bodies: ["post"] };
   const ref = offsetFrom({ type: "held", frame: weight, at: atMoment("begin") }, TRIAL_ORIGIN.position, turnBy("y", yawDeg));
   const staging: IAutoMovieStaging = {
@@ -237,8 +255,13 @@ function collectWishes(
       ...(hold === null
         ? []
         : [{
-            type: "goal" as const, id: "above", when: { type: "moment" as const, at: atMoment("middle") },
-            aim: { type: "frame" as const, in: ref, frame: weight, hold },
+            type: "goal" as const, id: "above", when: { type: "moment" as const, at: atMoment(at) },
+            aim: {
+              type: "frame" as const, in: ref, frame: weight, hold,
+              ...(terminalSpeed === undefined ? {} : {
+                velocity: { linear: { x: 0, y: 0, z: terminalSpeed } }, speedTolerance: 0.01,
+              }),
+            },
           }]),
     ],
   };
@@ -262,13 +285,14 @@ function collectWishes(
   const goalIndex: number = timed.staging.statements.findIndex(({ statement }) => statement.type === "goal");
   const standIndex: number = timed.staging.statements.findIndex(({ statement }) => statement.type === "relation");
   const laid = [{ body: POST, root: true, coordinates: Int32Array.of(0) }] as const;
+  const second: number = terminalSpeed === undefined ? 0.5 : 1;
   const target: IPosedTarget = {
-    second: 0.5,
+    second,
     statements: contact ? [standIndex, goalIndex] : [goalIndex >= 0 ? goalIndex : standIndex],
     open: laid,
     roots: [POST],
     laid,
-    knot: { second: 0.5, pose, asked: [], parts: [] },
+    knot: { second, pose, asked: [], parts: [] },
     near: pose,
     stated: () => false,
   };

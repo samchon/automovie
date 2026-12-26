@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieModelPublication, IAutoMovieVector3 } from "@automovie/interface";
 
 import { CHAIN_INPUTS } from "../../../executable/cases/internal/CHAIN_INPUTS";
@@ -76,7 +77,7 @@ describe("AutoMovieArchetypeFish", (): void => {
     for (const seed of [0, 1, 2]) {
       const model: Fish = fish(seed);
       // FishBase, Oncorhynchus mykiss: W = 0.00933 L^3.03, grams from centimetres.
-      const grams: number = 0.00933 * (length(model) * 100) ** 3.03;
+      const grams: number = 0.00933 * AutoMovieGeometryMath.pow(length(model) * 100, 3.03);
       assert.ok(Math.abs(model.model.properties!.mass - grams / 1000) <= 1e-12, `${seed}: ${model.model.properties!.mass}`);
     }
   });

@@ -38,6 +38,7 @@ export type * from "./IAutoMovieStagingPaceEased";
 export type * from "./IAutoMovieStagingPaceEven";
 export type * from "./IAutoMovieStagingPaceFastest";
 export type * from "./IAutoMovieStagingPaceKeyed";
+export type * from "./IAutoMovieStagingRotation";
 export type * from "./IAutoMovieStagingScalar";
 export type * from "./IAutoMovieStagingWindow";
 export type * from "./IAutoMovieSurfacePlace";

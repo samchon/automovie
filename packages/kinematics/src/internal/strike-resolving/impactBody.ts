@@ -152,7 +152,7 @@ export function impactBody(
         ? AutoMovieGeometryVector3.addScaled(
             origin,
             AutoMovieGeometryVector3.cross(turn, way),
-            1 / (AutoMovieGeometryMath.radians(1) * scale ** 2),
+            1 / (AutoMovieGeometryMath.radians(1) * (scale * scale)),
           )
         : origin,
       state: isStiff

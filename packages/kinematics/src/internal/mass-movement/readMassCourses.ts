@@ -66,8 +66,10 @@ export function readMassCourses(
     );
     const from: number = lasting[0]!.interval.start;
     const to: number = lasting[lasting.length - 1]!.interval.end;
-    const wants = group.wishes.map(
-      ({ second: asked, along, rank, weight, statement }) => {
+    type Along = AutoMovieKinematicsMassMovement.IAlong;
+    const wants: IMassCourse["wants"] = group.wishes.map(({
+      second: asked, along, rank, weight, statement,
+    }: AutoMovieKinematicsMassMovement.IWish): IMassCourse["wants"][number] => {
       const second: number = Math.min(Math.max(asked, from), to);
       if (second !== asked)
         findings.push(tellMass("range", asked, "A second inside the phases", `Statement ${statement} wants a place at ${asked} s, outside the phases. It is asked at ${second} s.`, "Ask for the phases that contain the second."));
@@ -75,13 +77,12 @@ export function readMassCourses(
         second,
         rank: rank ?? Infinity,
         weight,
-        along: along.map(({ direction, place }) => ({
-          direction: enter(direction),
-          place,
+        along: along.map((one: Along): Along => ({
+          ...one,
+          direction: enter(one.direction),
         })),
       };
-    },
-    );
+    });
 
     const stretches: IMassStretch[] = [];
     let carried: Pick<IMassStretch, "joins" | "pushes"> = { joins: [], pushes: [] };

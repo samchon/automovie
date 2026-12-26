@@ -512,6 +512,111 @@ test("carrying holds both ends of each supported run and the depth of its band",
   assert.deepEqual(observed, [[0, 1], [0, 2], [0, 1, 2], [0, 1], [0, 1, 2]]);
 });
 
+test("neutral and carried contact use the original signed skin seam without welding the other side", (): void => {
+  const rest: Float64Array = Float64Array.from([...Array.from(skin.positions), 0, 0, 0, 1, 1, 0]);
+  const wearer: IAutoMovieModelProducts["wearer"] = {
+    positions: rest, indices: [0, 1, 2, 4, 5, 3], joints: {},
+    physicalVertices: {
+      sources: [{ domain: "sheet", id: 0 }, { domain: "sheet", id: 2 }, { domain: "sheet", id: 0 }],
+      vertices: [0, null, 1, null, 2, 1],
+    },
+  };
+  const placed: ReturnType<typeof placeDressingLayers> = placeDressingLayers(wearer, pair, [cut, cut], {});
+  assert.ok(placed.success);
+  const held: IAutoMovieModelProducts.ILayer[] = placed.value.map((
+    layer: IAutoMovieModelProducts.ILayer,
+  ): IAutoMovieModelProducts.ILayer => ({ ...layer, cut: { ...layer.cut, holds: [{ opening: "rim" }] } }));
+  const observed: number[][] = [];
+  const solver: IAutoMovieGarmentSolver = {
+    ...AutoMoviePhysicsGarment,
+    prepareGap(props: Parameters<IAutoMovieGarmentSolver["prepareGap"]>[0]): ReturnType<IAutoMovieGarmentSolver["prepareGap"]> {
+      assert.equal(props.inner.incidence, "indices");
+      observed.push(Array.from(props.inner.indices));
+      const measure: ReturnType<IAutoMovieGarmentSolver["prepareGap"]> = AutoMoviePhysicsGarment.prepareGap(props);
+      return (outer: IAutoMovieGarmentSolver.ISurface): ReturnType<typeof measure> => {
+        assert.equal(outer.incidence, "indices");
+        return measure(outer);
+      };
+    },
+  };
+  const fit: ReturnType<typeof bindDressingFit> = bindDressingFit(wearer, pair, held, undefined, undefined, undefined, solver);
+  assert.ok(fit.success);
+  const buffers: Float32Array[] = [new Float32Array(9), new Float32Array(9)];
+  const bent: Float64Array = rest.slice();
+  bent[2] = 1 / 128;
+  bent[14] = 1 / 128;
+  for (const pose of [rest, bent]) {
+    assert.ok(fit.value.update(pose, buffers, false).success);
+    const report: IAutoMovieGarmentStretchFit.IReport = fit.value.update(pose, buffers, true);
+    assert.ok(report.success, JSON.stringify(report));
+    assert.equal(report.contacts?.length, 3);
+    assert.deepEqual(fit.value.update(pose.slice(), buffers, true), report);
+  }
+  assert.deepEqual(observed, [[0, 1, 2, 0, 2, 3], [0, 1, 2], [0, 1, 2, 0, 2, 3], [0, 1, 2]]);
+});
+
+test("the final worn mesh follows the original skin seam and never a separated copy", (): void => {
+  // Each triangle of the square has its own chart. The diagonal is one
+  // physical edge even where two table entries name the same source.
+  const rest = Float64Array.from([...Array.from(skin.positions), 0, 0, 0, 1, 1, 0]);
+  const wearer = {
+    positions: rest, indices: [0, 1, 2, 4, 5, 3], joints: {},
+    physicalVertices: {
+      sources: [0, 2, 0].map((id) => ({ domain: "sheet", id })),
+      vertices: [0, null, 1, null, 2, 1],
+    },
+  };
+  const inner = pair[0]!;
+  const placed = placeDressingLayers(wearer, [inner], [cut], {});
+  assert.ok(placed.success);
+  const chart = placed.value[0]!;
+  // The final drape is shifted from its original panel placement.
+  const final = Array.from(chart.surface.mesh.positions, (v, i) => i % 3 === 2 ? v + 1 / 64 : v);
+  const worn = {
+    ...chart,
+    cut: { ...chart.cut, holds: [{ opening: "rim" }] },
+    surface: { ...chart.surface, mesh: { ...chart.surface.mesh, positions: final } },
+  };
+  let bindings = 0;
+  const solver: IAutoMovieGarmentSolver = {
+    ...AutoMoviePhysicsGarment,
+    prepareCarrying(surface) {
+      assert.deepEqual(Array.from(surface.indices), [0, 1, 2, 0, 2, 3]);
+      const result = AutoMoviePhysicsGarment.prepareCarrying(surface);
+      if (!result.success) return result;
+      return { ...result, value: {
+        ...result.value,
+        bind(cloth) {
+          ++bindings;
+          assert.deepEqual(Array.from(cloth.positions), final);
+          return result.value.bind(cloth);
+        },
+      } };
+    },
+  };
+  const fit = bindDressingFit(wearer, [inner], [worn], undefined, undefined, undefined, solver);
+  assert.ok(fit.success);
+  const buffer = new Float32Array(final.length);
+  assert.ok(fit.value.update(rest, [buffer]).success);
+  assert.deepEqual(buffer, Float32Array.from(final));
+  assert.equal(bindings, 0);
+  const bent = rest.slice();
+  bent[2] = bent[14] = 1 / 128;
+  const shown = fit.value.update(bent, [buffer]);
+  assert.ok(shown.success, JSON.stringify(shown));
+  const drawing = buffer.slice();
+  assert.notDeepEqual(drawing, Float32Array.from(final));
+  for (const offset of [14, 17]) {
+    const split = bent.slice();
+    split[offset]! += 1 / 1024;
+    const report = fit.value.update(split, [buffer]);
+    assert.ok(!report.success && report.findings?.some((reason) => /skin.*seam/iu.test(reason)), JSON.stringify(report));
+    assert.deepEqual(fit.value.update(bent, [buffer]), shown);
+    assert.deepEqual(buffer, drawing);
+  }
+  assert.equal(bindings, 1);
+});
+
 test("a rounded wearer and a bent wearer share the same two bindings but keep independent draw checks", (): void => {
   // The second vertex is less than half a float32 step past 1. The remaining
   // corners stay put, so drawing the skin is not a rigid translation.

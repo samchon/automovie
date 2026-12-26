@@ -1,4 +1,12 @@
-import type { IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieKinematicsRigAdmission,
+  AutoMovieKinematicsSolveOrder,
+  AutoMovieKinematicsStagingOpening,
+  AutoMovieKinematicsStagingReading,
+  AutoMovieKinematicsStatementReads,
+} from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -38,6 +46,220 @@ const flag = (id: string, bend: number): readonly IAutoMovieStagingStatement[] =
 })];
 
 describe("Something that is met with speed", (): void => {
+  test("a named strike follows its two frames and support independently of distant links", (): void => {
+    const at = reacherTip(0.5, AT);
+    // The spot is on a projecting frame so that no collision can intervene.
+    const extend = (body: IAutoMovieStagingBody, count: number, side: number): IAutoMovieStagingBody => {
+      const { rig } = body;
+      assert.ok(rig.type === "rig");
+      const base = rig.links[0]!;
+      const more = Array.from({ length: count }, (_, i) => ({
+        ...base, id: `other${i}`,
+        solids: base.solids.map((solid) => ({ ...solid, id: `shape${i}` })),
+      }));
+      return { ...body, rig: {
+        ...rig,
+        links: [...rig.links, ...more],
+        joints: [...(rig.joints ?? []), ...more.map(({ id }, i) => ({
+          id: `joint${i}`, parent: base.id, child: id,
+          frame: { rotation: { x: 0, y: 0, z: 0, w: 1 }, position: { ...ORIGIN, x: side * (i + 3) } },
+          motion: { type: "axes" as const, axes: [{
+            id: "turn", motion: "turn" as const, direction: { ...ORIGIN, y: 1 }, range: { least: -90, most: 90 }, rest: 0,
+          }] },
+        }))],
+        sites: [...(rig.sites ?? []), ...(side > 0 ? [{
+          id: "spot", material: "wood", surface: { type: "point" as const },
+          on: { type: "link" as const, id: base.id, frame: {
+            rotation: { x: 0, y: 0, z: 0, w: 1 }, position: { ...ORIGIN, z: -1 },
+          } },
+        }] : [])],
+      } };
+    };
+    const rounds = [];
+    for (const law of ["pass", "solid"] as const) for (const named of [true, false]) {
+      const pair = [4, 8].map((n) => {
+        const blow = AutoMovieMotionStrike.strike({
+          id: "blow", from: STAGE_START, end: tip, target: onPart("pad", "spot"), speed: null,
+          windup: { type: "joints", joints: JOINTS }, preparation: 0.5, delivery: 0.4, finish: 0.4,
+          between: named ? { a: ARM, b: { bodies: ["pad"], only: [{ body: "pad", part: "box" }] } }
+            : { a: { bodies: ["arm"] }, b: { bodies: ["pad"] } },
+          law: law === "pass" ? { type: law } : { type: law, depth: 0 },
+          ...alone, bearings: [{ type: "stays", end: onPart("arm", "post"), on: onPart("floor", "top") }],
+        });
+        const staging: IAutoMovieStaging = {
+          type: "staging", id: "strike", tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
+          gravity: { ...ORIGIN, y: -9.81 }, clearance: null, end: { type: "instant", id: "close" }, report: [],
+          bodies: [
+            extend(placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), n, -1),
+            extend(placeBox({ id: "pad", half: small, mass: null, at: { ...at, z: at.z + 1 } }), n, 1),
+            placeBox({ id: "floor", half: small, mass: null, at: { ...ORIGIN, y: -small.y } }),
+          ],
+          statements: [
+            { type: "instant", id: STAGE_START.id, at: { type: "second", second: 0 } },
+            { type: "instant", id: "close", at: { type: "second", second: 2 } }, blow,
+          ],
+        };
+        const read = AutoMovieKinematicsStagingOpening.read({
+          staging, rig: () => assert.fail("inline rigs"),
+          passes: {
+            admitRig: (_, props) => AutoMovieKinematicsRigAdmission.admit(props),
+            readStaging: (_, props) => AutoMovieKinematicsStagingReading.read(props),
+            findReads: (_, props) => AutoMovieKinematicsStatementReads.find(props),
+          },
+        });
+        assert.ok(read.success, read.success ? "" : JSON.stringify(read.errors));
+        const { reads, staging: resolved } = read.value;
+        const arrives = resolved.statements.flatMap(({ statement }, i) =>
+          statement.type === "goal" && statement.aim.type === "frame" ? [reads.statements[i]!] : []);
+        const goals = arrives.map(({ ends, may }) => ({
+          frames: ends.map(({ body, target }) => [body, target]),
+          moves: may.map(({ body, root, coordinates }) => [body, root, [...coordinates]]),
+        }));
+        const active = resolved.statements.flatMap(({ statement }, i) =>
+          statement.type === "goal" || statement.type === "relation" || statement.type === "meeting" ? [i] : []);
+        const order = AutoMovieKinematicsSolveOrder.order({
+          staging: resolved, reads, active: Int32Array.from(active), open: null, rows: new Int32Array(0),
+        });
+        assert.ok(order.success);
+        const parts = order.value.parts.map(({ unknowns }) =>
+          unknowns.map(({ body, root, coordinates }) => [body, root, [...coordinates]]));
+        const executed = new Map<string, number>();
+        const compiler = new AutoMovieCompiler({ observe: ({ type, name }) => {
+          if (type === "execute" || type === "service") executed.set(name, (executed.get(name) ?? 0) + 1);
+        } });
+        try {
+          const result = compiler.staging.compile({ staging });
+          assert.ok(result.value !== null);
+          const findings = result.success ? [] : result.errors.map(({ producer, reason }) => [producer, reason]);
+          const bearings = resolved.statements.filter(({ statement }) => statement.type === "relation").length;
+          const counts = Object.fromEntries(executed);
+          return { goals, parts, findings, bearings, counts };
+        } finally {
+          compiler.close();
+        }
+      });
+      rounds.push(pair);
+    }
+    for (const pair of rounds) {
+      for (const { goals, parts, bearings, findings, counts } of pair) {
+        assert.equal(goals.length, 1);
+        assert.equal(bearings, 1);
+        assert.deepEqual(goals[0]!.frames, [[1, true], [0, false]]);
+        // The frame reads the root. Only the solve order can exclude its fixed motion.
+        assert.deepEqual(goals[0]!.moves, [[0, true, [0, 1, 2]]]);
+        assert.deepEqual(parts, [[[0, false, [0, 1, 2]]]]);
+        assert.deepEqual(findings, []);
+        assert.ok(counts["stagingCompilation.pose"]! > 0 && counts["stagingCompilation.pose"]! <= 2);
+        assert.ok(counts["stagingCompilation.approach"]! > 0 && counts["stagingCompilation.approach"]! <= 6);
+      }
+      assert.deepEqual(pair[0], pair[1]);
+    }
+  });
+
+  test("the stated turning point fixes the duration of a slide through contact", (): void => {
+    const results = [];
+    for (const axis of ["x", "z"] as const) {
+      const id = axis === "x" ? "shuttle" : "piston";
+      const scale = axis === "x" ? 2 : 1;
+      const along = { ...ORIGIN, [axis]: 1 };
+      const level = { x: 0, y: 0, z: 0, w: 1 };
+      const body: IAutoMovieStagingBody = {
+        id, fixed: true,
+        start: { in: { type: "world" }, place: { position: ORIGIN, rotation: level },
+          values: [{ of: "travel", value: 0.9 * scale }] },
+        rig: {
+          type: "rig", id, links: ["guide", "tip"].map((name) => ({ id: name, mass: null, solids: [] })),
+          joints: [{
+            id: "travel", parent: "guide", child: "tip", frame: { position: ORIGIN, rotation: level },
+            motion: { type: "axes", axes: [{
+              id: "along", motion: "slide", direction: along, rest: scale, range: { least: 0.1 * scale, most: 3 * scale },
+            }] },
+          }],
+        },
+      };
+      for (const explicit of [false, true]) for (const wanted of [3, 6.18]) {
+        const { played, errors } = drawActs({
+          seconds: 1.5, gravity: 0, bodies: axis === "x" ? [away("pad"), body] : [body, away("pad")],
+          statements: [AutoMovieMotionStrike.strike({
+            id: "press", from: STAGE_START, end: onPart(id, "tip"),
+            target: worldAt({ ...ORIGIN, [axis]: scale }),
+            speed: { along, value: wanted * scale, tolerance: 0.05 * scale },
+            windup: { type: "place", turn: { ...ORIGIN, [axis]: -0.3 * scale } },
+            between: { a: { bodies: [id] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
+            preparation: 0.5, delivery: 0.15, finish: 0.5, ...alone,
+            ...(explicit ? { approach: { from: { type: "instant" as const, id: "press/turn" } } } : {}),
+          })],
+        });
+        const read = (second: number) => played.value(id, "travel", second) / scale;
+        const speed = (read(0.6505) - read(0.6495)) / 0.001;
+        const answers = played.report.statements.find(({ statement }) => statement.path.at(-1) === "speed")?.answers ?? [];
+        const miss = answers.map(({ outcome }) => outcome.type === "nearest" || outcome.type === "impossible"
+          ? Math.abs(outcome.remains.value) / scale : null);
+        results.push({
+          axis, explicit, wanted, speed, miss, start: played.second("press/turn"), end: played.second("press/contact"),
+          samples: [0.5, 0.51, 0.55, 0.65].map(read), errors: errors.map(({ kind, producer }) => [kind, producer]),
+        });
+      }
+    }
+    assert.ok(results.every(({ wanted, speed, miss, samples, start, end, errors }) =>
+      errors.length === 0 && Math.abs(start - 0.5) <= 0.001 && Math.abs(end - 0.65) <= 0.001 &&
+      Math.abs(samples[0]! - 0.7) <= 0.001 && Math.abs(samples[3]! - 1) <= 0.001 &&
+      (wanted === 3 ? Math.abs(speed - wanted) <= 0.05
+        : speed > 2 && speed < 6.01 && miss.some((value) => value !== null && Math.abs(value - (wanted - speed)) <= 0.05))),
+    JSON.stringify(results));
+  });
+
+  test("a frame target at the keyed pose leaves each joint's peak and follow-through intact", (): void => {
+    const results = [];
+    for (const [name, length] of [["arm", 0.4], ["linkage", 0.55]] as const) {
+      const arm = placeReacher({ id: name, length, at: ORIGIN });
+      const pad = away("pad");
+      const target = reacherTip(length, AT);
+      const bodies = name === "arm" ? [arm, pad] : [pad, arm];
+      for (const timing of ["declared", "base", "same"] as const) {
+        const samples = [0.35, 0.65, null].map((peak) => {
+          const joint = (index: 0 | 1) => ({
+            ...JOINTS[index], coordinate: { ...JOINTS[index].coordinate, body: name },
+            ...(peak === null ? {} : { peak, share: 1 }),
+          });
+          const joints = [joint(0), joint(1)] as const;
+          const group = AutoMovieMotionStrike.strike({
+            id: "blow", from: STAGE_START, end: onPart(name, "tip"), target: worldAt(target), speed: null,
+            windup: { type: "joints", joints },
+            between: { a: { bodies: [name], only: [{ body: name, part: "far" }] }, b: { bodies: ["pad"] } },
+            law: { type: "pass" }, preparation: 0.5, delivery: 0.4, finish: 0.4, ...alone,
+            ...(timing === "same" ? { approach: { own: joints.map(({ coordinate, share }) => ({
+              coordinate, pace: { type: "eased" as const, passes: share, ...(peak === null ? {} : { peak }) },
+            })) } } : {}),
+          });
+          // The control leaves the goal, bases and clock in place. Only its approach is absent.
+          const control = (one: IAutoMovieStagingStatement): IAutoMovieStagingStatement => {
+            if (one.type === "group") return { ...one, statements: one.statements.map(control) };
+            if (one.type !== "goal" || one.aim.type !== "frame") return one;
+            const { approach: _approach, ...goal } = one;
+            return goal;
+          };
+          const { played, errors } = drawActs({
+            seconds: 2, bodies, statements: [timing === "base" ? control(group) : group],
+          });
+          const contact = played.second("blow/contact");
+          return {
+            peak, contact, turn: played.second("blow/turn"), stop: played.second("blow/end"),
+            lift: played.value(name, "lift", 0.75), bend: played.value(name, "bend", 0.95),
+            gap: distanceOf(played.frame(name, "tip", 0.9).position, target),
+            errors: errors.map(({ producer, kind }) => [producer, kind]),
+          };
+        });
+        results.push({ name, timing, samples });
+      }
+    }
+    assert.ok(results.every(({ samples }) =>
+      samples[0]!.lift < samples[1]!.lift - 0.5 && samples[2]!.bend > AT.bend + 1 &&
+      samples.every(({ contact, turn, stop, gap, errors }) =>
+        Math.abs(contact - 0.9) <= 0.001 && Math.abs(turn - 0.5) <= 0.001 &&
+        Math.abs(stop - 1.3) <= 0.001 && gap <= 0.001 && errors.length === 0)), JSON.stringify(results));
+  });
+
   test.each([0.4, 0.55])("each joint turns at its own second and the end meets the target, with bars of %d m", (length): void => {
     const target: IAutoMovieVector3 = reacherTip(length, AT);
     const played = playActs({
@@ -330,6 +552,66 @@ describe("Something that is met with speed", (): void => {
       })],
     });
     assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "unkept grip must report a finding");
+  });
+
+  test("a gripped end passes through the turn and the release in their own frames", (): void => {
+    const grip = {
+      a: tip, b: onPart("ball", "middle"),
+      hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+    } as const;
+    const origin = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
+    const release = { x: 0, y: 0.75, z: 0.65 };
+    const results = [];
+    for (const external of [true, false]) for (const pull of [0.15, 0.075]) {
+      const group = AutoMovieMotionStrike.launch({
+        id: "throws", from: STAGE_START, thrown: grip.b, grips: external ? [] : [grip],
+        windup: { type: "place", turn: { ...ORIGIN, z: -pull }, release: worldAt(release) },
+        leaves: { type: "speed", in: { type: "world" }, velocity: {
+          linear: { x: 0, y: 0.5, z: 1.5 }, angular: { ...ORIGIN, y: 90 },
+        }, speedTolerance: 0.1, turnTolerance: 10 },
+        preparation: 0.5, delivery: 0.4, finish: 0.3, ...alone,
+      });
+      const holder = placeReacher({ id: "arm", length: 0.5, at: ORIGIN });
+      const ball = placeBox({ id: "ball", half: small, mass: 0.2, at: origin });
+      for (const approach of ["declared", "turn", "place"] as const) {
+        const alter = (one: IAutoMovieStagingStatement): IAutoMovieStagingStatement => {
+          if (one.type === "group") return { ...one, statements: one.statements.map(alter) };
+          if (one.type !== "goal" || (one.id !== "leaves" && one.id !== "leavesWith")) return one;
+          if (approach === "place" && one.id === "leavesWith") return one;
+          return { ...one, approach: { ...one.approach, from: { type: "instant", id: "../turn" } } };
+        };
+        const { played, errors } = drawActs({
+          seconds: 1.6, bodies: external ? [holder, ball] : [ball, holder],
+          statements: [
+            ...(external ? [AutoMovieMotionContact.hold({
+              id: "externalGrip", from: STAGE_START, ...grip,
+              lasts: { type: "instant", id: "throws/release" }, stance: UNSTATED,
+            })] : []),
+            approach === "declared" ? group : alter(group),
+          ],
+        });
+        const place = (second: number) => played.frame("ball", "middle", second).position;
+        const gaps = [0.5, 0.7, 0.9].map((second) => distanceOf(played.frame("arm", "tip", second, "left").position, place(second)));
+        const missed = played.report.statements.flatMap(({ statement, answers }) =>
+          answers.flatMap(({ part, outcome }) => outcome.type === "met" ? [] : [[
+            statement.path.at(-1), part, outcome.type, "remains" in outcome ? outcome.remains.value : null,
+          ]]));
+        results.push({
+          external, pull, approach, gaps, missed,
+          clock: [played.second("throws/turn"), played.second("throws/release")],
+          turn: distanceOf(place(0.5), { ...release, z: release.z - pull }),
+          gap: distanceOf(place(0.9), release), after: place(1.1).z,
+          z: [0.5, 0.7, 0.9].map((second) => place(second).z),
+          speed: (place(0.901).z - place(0.9).z) / 0.001,
+          errors: errors.map(({ kind, producer }) => [kind, producer]),
+        });
+      }
+    }
+    assert.ok(results.every(({ turn, gap, gaps, after, clock, speed, errors }) =>
+      turn <= 0.001001 && gap <= 0.001001 && gaps.every((value) => value <= 0.001001) &&
+      Math.abs(after - (release.z + 1.5 * 0.2)) <= 0.03 && Math.abs(speed - 1.5) <= 0.1 &&
+      Math.abs(clock[0]! - 0.5) <= 0.001 && Math.abs(clock[1]! - 0.9) <= 0.001 && errors.length === 0),
+    JSON.stringify(results));
   });
 
   test("launch covers speed leaves with tolerances, place windup, release, empty grips, place hold, and impossible throw finding", (): void => {

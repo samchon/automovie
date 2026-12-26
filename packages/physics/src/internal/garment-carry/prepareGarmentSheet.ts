@@ -17,11 +17,14 @@ export function prepareGarmentSheet(
   const indices: Uint32Array = Uint32Array.from(kept);
   const starts: Uint32Array = new Uint32Array(count + 1);
   const sides: Map<number, number> = new Map();
+  let nonmanifold: number | undefined;
   for (let i: number = 0; i < indices.length; ++i) {
     const [row, next] = [indices[i]!, indices[i % 3 === 2 ? i - 2 : i + 1]!];
     ++starts[row + 1]!;
     const side: number = Math.min(row, next) * count + Math.max(row, next);
-    sides.set(side, (sides.get(side) ?? 0) + 1);
+    const uses: number = (sides.get(side) ?? 0) + 1;
+    sides.set(side, uses);
+    if (uses === 3) nonmanifold ??= ordinals[Math.floor(i / 3)]!;
   }
   for (let row: number = 0; row < count; ++row)
     starts[row +
@@ -42,5 +45,6 @@ export function prepareGarmentSheet(
     const b: number = indices[from + (i + 2) % 3]!;
     if (sides.get(Math.min(a, b) * count + Math.max(a, b)) === 1) free[i] = 1;
   }
-  return { indices, starts, faces, rim, free, ordinals: Uint32Array.from(ordinals) };
+  return { indices, starts, faces, rim, free, ordinals: Uint32Array.from(ordinals),
+    ...(nonmanifold !== undefined && { nonmanifold }) };
 }

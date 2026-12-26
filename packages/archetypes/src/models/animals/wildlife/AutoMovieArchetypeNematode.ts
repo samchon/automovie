@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import { NEMATODE_BUILD } from "../../../internal/nematode-geometry/NEMATODE_BUILD";
 import { NEMATODE_COLORS } from "../../../internal/nematode-geometry/NEMATODE_COLORS";
@@ -59,7 +60,7 @@ export namespace AutoMovieArchetypeNematode {
     | "mass";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

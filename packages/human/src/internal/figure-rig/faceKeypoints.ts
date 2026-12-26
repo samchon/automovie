@@ -56,9 +56,10 @@ export function faceKeypoints(
     : [V.add(assumed, half), V.subtract(assumed, half)] as const;
   const middle: IAutoMovieVector3 = V.scale(V.add(left, right), 0.5);
   const { nose, ear } = KEYPOINT_FACE;
-  // The head stands level in the T-pose, as it was measured.
+  // The nose lies on the midline of the measured head. The midpoint of
+  // asymmetric eyes can lie to one side of it.
   const marks: readonly IAutoMovieVector3[] = face
-    ? [face.nose, { ...face.ear, x: -face.ear.x }, face.ear]
+    ? [face.nose, { ...face.ear, x: 2 * face.nose.x - face.ear.x }, face.ear]
     : [offset(nose), offset({ ...ear, side: -ear.side }), offset(ear)];
   const [tip, rightEar, leftEar] = marks.map((mark) => V.add(middle, mark)) as
     [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];

@@ -30,6 +30,7 @@ export function prepareStagedMotion(
 ): IPlayback {
   const computed: boolean[] = [...asked];
   const open: number[] = asked.flatMap((one, number) => (one ? [number] : []));
+  const requested: number = open.length;
   for (const number of open)
     for (const placement of motion.bodies[number]!.placements)
       if (placement.type === "held" && !computed[placement.body]) {
@@ -96,7 +97,7 @@ export function prepareStagedMotion(
     loose: motion.bodies.map((body, number) => (asked[number]
       ? spanLoose(body)
       : [])),
-    ...cutSections(motion, computed),
+    ...cutSections(motion, computed, open.length > requested ? asked : null),
     scratch: { depth: 0, values: [], rates: [] },
   };
 }

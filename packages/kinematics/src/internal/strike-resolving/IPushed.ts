@@ -5,8 +5,8 @@ export interface IPushed {
   /** The push on the struck body in the world, newton seconds. */
   readonly push: IAutoMovieVector3;
 
-  /** Unit normal from the striking side to the struck one in the world, along which it can give that. */
-  readonly normal: IAutoMovieVector3;
+  /** Unit direction of the push in the world, or null for an explicit unchanged speed. */
+  readonly normal: IAutoMovieVector3 | null;
 
   /** Where the push acts on the struck body, metres in the world. */
   readonly at: IAutoMovieVector3;

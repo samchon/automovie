@@ -195,6 +195,149 @@ describe("missMeshes pure-shear, all-held, inverted-tet, and scratch reuse guard
     }
   });
 
+  test("builds the flat directions once per held tree and unchanged sheet", (): void => {
+    const expected: number[][] = [];
+    const work: number[][] = [];
+    for (const count of [8, 16])
+      for (const scale of [1, 1e-75, 1e75])
+        for (const contraction of [null, 1 / 4]) {
+          const base = unitRightSheet(500, 1000, contraction);
+          const original = base.shape.sheets[0]!;
+          const source = base.meshes.sheets[0]!;
+          const meshes = {
+            sheets: [{ ...source, fabrics: [{ ...source.fabrics[0]!, retardation: 1 / 240 }] }],
+            volumes: [],
+          };
+          // Both coordinates of every corner are needed for the present strain.
+          // Only the inverse of the flat chart additionally reads corners 1 and 2.
+          let charts: number = 0;
+          let strains: number = 0;
+          const sheet = (axes: readonly number[], area: number) => {
+            const slopes = Float64Array.from(axes, (x) => x / scale);
+            const measured = new Proxy(slopes, {
+              get(values, key): unknown {
+                if (key === "0") ++strains;
+                if (key === "2") ++charts;
+                return Reflect.get(values, key, values);
+              },
+            });
+            const bare = { ...original, slopes, areas: Float64Array.of(area * scale * scale) };
+            return { plain: { sheets: [bare], volumes: [] }, measured: { sheets: [{ ...bare, slopes: measured }], volumes: [] } };
+          };
+          const first = sheet([-1, -1, 1, 0, 0, 1], 0.5);
+          const tilted = sheet([-1, -1, 0.75, -0.5, 0.25, 1.5], 0.4);
+          const flat = sheet([0, 0, 0, 0, 0, 0], 0);
+          const held = (points: number[]) => orderMesh(original, new Set(points), []);
+          const tree = held([0]);
+          const reverse = { ...tree, cells: [...tree.cells].reverse(), threads: [...tree.threads].reverse() };
+          const other = held([1, 2]);
+          const changed = { ...tree, branches: other.branches };
+          const fixed = held([0, 1, 2]);
+          const reads: number[] = [];
+          const run = (shape: typeof first, order: ILooseMeshOrder, backward: ILooseMeshOrder = order): void => {
+            charts = strains = 0;
+            for (let i: number = 0; i < count; ++i) {
+              const live = i % 2 ? backward : order;
+              const cold = { cells: live.cells, threads: live.threads, branches: live.branches };
+              const sweep = makeSweep(Float64Array.from([0, 0, 0, 1, 0, 0, 0.25, 1.5, 0], (x) => scale * x));
+              sweep.places[3]! += scale / (i + 2);
+              const wear = Float64Array.of(0, 0.01 * i, -0.005 * i);
+              const forces = { strains: [{ cells: Float64Array.of(0.1, -0.2, i / 16), threads: [] }], sizes: [] };
+              const read = (input: ILooseMeshShape, visit: ILooseMeshOrder) => {
+                const scratch: IMissScratch = {
+                  present: createStrained(), past: createStrained(), points: [0, 0, 0],
+                  lags: emptyF64, misses: emptyF64, wanted: emptyF64, far: emptyF64,
+                };
+                const miss = missMeshes(meshes, input, [visit], sweep, wear, forces, i % 2 === 0, undefined, scratch);
+                return { miss, cell: scratch.misses, far: scratch.far };
+              };
+              const actual = read(shape.measured, live);
+              assert.deepEqual(actual, read(shape.plain, cold));
+              if (shape === flat) assert.equal(actual.miss, 0);
+              else assert.ok(actual.miss > 0 && actual.miss < Infinity);
+            }
+            // Half the calls also read the previous positions to measure lag.
+            assert.equal(strains, shape === flat ? 0 : count + count / 2);
+            reads.push(charts - strains);
+          };
+          run(first, tree, reverse);
+          run(first, reverse, tree);
+          run(tilted, tree);
+          run(tilted, other);
+          run(tilted, changed);
+          run(tilted, tree);
+          run(tilted, fixed);
+          run(flat, tree);
+          run(first, tree);
+          work.push(reads);
+          expected.push([2, 0, 2, 1, 1, 2, 0, 0, 2]);
+        }
+    assert.deepEqual(work, expected, JSON.stringify(work));
+  });
+
+  test("keeps the live tree intact on nested and interrupted rest chart reads", (): void => {
+    const { meshes, shape } = unitRightSheet(null, null, 0);
+    const sheet = shape.sheets[0]!;
+    const tree = orderMesh(sheet, new Set([0]), []);
+    const sweep = makeSweep(Float64Array.of(0, 0, 0, 1.125, 0, 0, 0, 0.5, 0));
+    const read = (next: typeof sheet): Float64Array => {
+      const scratch: IMissScratch = {
+        present: createStrained(), past: createStrained(), points: [0, 0, 0],
+        lags: emptyF64, misses: emptyF64, wanted: emptyF64, far: emptyF64,
+      };
+      missMeshes(
+        meshes, { sheets: [next], volumes: [] }, [tree], sweep, new Float64Array(3),
+        { strains: [{ cells: new Float64Array(3), threads: [] }], sizes: [] }, true, undefined, scratch,
+      );
+      return scratch.far;
+    };
+    // The material axes are orthogonal. The first edge has a length of 1
+    // or 2 metres at rest. The other always starts at 1 metre.
+    const expectUnit = (values: Float64Array): void => {
+      assert.equal(values[0], 0);
+      assert.equal(values[1], 0.125);
+      assert.equal(values[2], -0.5);
+    };
+    let reenter = true;
+    let probes: number = 0;
+    const stretched = {
+      ...sheet, areas: Float64Array.of(1),
+      slopes: new Proxy(Float64Array.of(-0.5, -1, 0.5, 0, 0, 1), {
+        get(values, key): unknown {
+          if (key === "2") {
+            ++probes;
+            if (reenter) {
+              reenter = false;
+              expectUnit(read(sheet));
+            }
+          }
+          return Reflect.get(values, key, values);
+        },
+      }),
+    };
+    const first = read(stretched);
+    assert.equal(first[0], 0);
+    assert.equal(first[1], -0.875);
+    assert.equal(first[2], -0.5);
+    assert.equal(probes, 3);
+    const failed = {
+      ...sheet,
+      slopes: new Proxy(sheet.slopes, {
+        get(values, key): unknown {
+          if (key === "3") throw new Error("Interrupted chart");
+          return Reflect.get(values, key, values);
+        },
+      }),
+    };
+    assert.throws(() => read(failed), /Interrupted chart/);
+    assert.deepEqual(read(stretched), first);
+    // Only the changing strain reads this coefficient again.
+    assert.equal(probes, 4);
+    expectUnit(read(sheet));
+    assert.deepEqual(read(stretched), first);
+    assert.equal(probes, 7);
+  });
+
   test("reuses all four scratch buffers below high water and ignores poisoned inactive tails", (): void => {
     const { meshes, shape } = unitRightSheet(500, 1000, 0);
     const order: ILooseMeshOrder = orderMesh(

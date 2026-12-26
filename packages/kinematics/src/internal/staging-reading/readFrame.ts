@@ -4,7 +4,10 @@ import type { IAutoMovieFrameReference } from "@automovie/interface";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainFrame } from "./PlainFrame";
+import { orientOffset } from "./orientOffset";
+import { readMoment } from "./readMoment";
 import { readShift } from "./readShift";
+import { readSum } from "./readSum";
 
 /** Write a declared frame with plain numbers. */
 export function readFrame(
@@ -15,8 +18,12 @@ export function readFrame(
 ): PlainFrame {
   switch (frame.type) {
     case "offset": {
-      const { shift, from, ...rest } = frame;
-      const plain: PlainFrame = { ...rest, from: inner("from", from) };
+      const { shift, from, by, ...rest } = frame;
+      const plain: PlainFrame = {
+        ...rest,
+        from: inner("from", from),
+        by: orientOffset(reading.report, segments, by),
+      };
       return shift === undefined
         ? plain
         : {
@@ -42,7 +49,7 @@ export function readFrame(
         ...frame,
         members: frame.members.map(
           ({ frame: one, weight }, member: number) => ({
-            weight,
+            weight: readSum(weight),
             frame: readFrame(
               reading,
               entry,
@@ -61,6 +68,7 @@ export function readFrame(
     case "projected":
       return { ...frame, from: inner("from", frame.from) };
     case "held":
+      return { ...frame, frame: inner("frame", frame.frame), at: readMoment(frame.at) };
     case "delayed":
       return { ...frame, frame: inner("frame", frame.frame) };
     case "base":

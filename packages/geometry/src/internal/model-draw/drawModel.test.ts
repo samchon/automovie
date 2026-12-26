@@ -1,7 +1,8 @@
-import type { IAutoMovieModelDraw } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { drawModel } from "./drawModel";
 import { modelArithmetic } from "./modelArithmetic";
 
@@ -291,6 +292,48 @@ test("constraints on arithmetic results are checked after resolving their inputs
   });
   assert.ok(!result.success);
   assert.deepEqual(result.errors[0]!.segments, ["constraints", 0]);
+});
+
+test("a coefficient stated as a formula binds a draw as its number does", (): void => {
+  const source = { type: "estimate", reason: "design" } as const;
+  const body = (
+    share: number | IAutoMovieModelDeclaration.IExpression<never>, rest: Partial<IAutoMovieModelDraw>,
+  ) => drawModel({
+    family: "body", units: { bout: "m", waist: "m" }, unseeded: "midpoint",
+    bands: {
+      bout: { unit: "m", minimum: 0.2, maximum: 0.4, source },
+      waist: { unit: "m", minimum: 0.1, maximum: 0.3, source },
+    },
+    constraints: [{ terms: { bout: share, waist: -0.5 }, minimum: 0, reason: "outline" }],
+    ...rest,
+  });
+  for (const angle of [0, 35, 60, 80]) {
+    const formula = { operator: "/", left: { function: "cos", of: angle }, right: 2 } as const;
+    const share: number = cosBinary64(angle * (Math.PI / 180)) / 2;
+    for (const rest of [
+      {}, { seed: 7 }, { fixed: { bout: 0.4 } }, { fixed: { bout: 0.2, waist: 0.3 } }, { fixed: { bout: 0.4, waist: 0.1 } },
+    ]) assert.deepEqual(body(formula, rest), body(share, rest), `${angle} degrees, ${JSON.stringify(rest)}`);
+  }
+  // At 60 degrees the bout ends at a quarter of its width on each side.
+  const half = { operator: "/", left: { function: "cos", of: 60 }, right: 2 } as const;
+  const wide = body(half, { fixed: { bout: 0.4, waist: 0.25 } });
+  assert.ok(!wide.success);
+  assert.deepEqual(wide.errors.map(({ segments, reason }) => [segments, reason]), [[["constraints", 0], "outline"]]);
+  assert.ok(body(half, { fixed: { bout: 0.4, waist: 0.15 } }).success);
+});
+
+test("a coefficient without a value is told once, and the other rows still bind", (): void => {
+  const result = drawModel({
+    ...box, fixed: { width: 3, height: 3 },
+    constraints: [
+      { terms: { width: { operator: "/", left: 1, right: 0 }, height: 1 }, maximum: 0, reason: "ratio" },
+      { terms: { width: 1, height: 1 }, maximum: 4, reason: "perimeter" },
+    ],
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ segments, reason }) => [segments, reason]),
+    [[["constraints", 0, "terms", "width"], "A dimension divisor is zero"], [["constraints", 1], "perimeter"]]);
+  assert.deepEqual(result.value?.dimensions, { height: 3, width: 3, sum: 6 });
 });
 
 test("lesser spans retain units and both operands must be valid", (): void => {

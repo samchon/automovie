@@ -2,32 +2,38 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRigSolidMesh } from "@automovie/interface";
 
 import { surfaceFault } from "../clearance/surfaceFault";
+import type { IGarmentObstacle } from "./IGarmentObstacle";
 
 /**
  * Move a surface outward, so that what touches it keeps a distance from where it was.
  *
  * Each corner goes along the mean of the normals of its faces, farther where they lean, so that the
- * faces themselves go by the stated way. Corners at one place are one corner.
+ * faces themselves go by the stated way. Use the supplied incidence when
+ * seams are already joined. Otherwise join render copies by position.
  *
  * @param by Metres, not negative.
+ * @param close Form a slab from an open lifted surface and its original corners.
  * @returns The surface, which bounds a volume where every side of its triangles has another one against it, or
  *   `null` where it has no triangle.
  */
 export function raiseSurface(
-  { positions, indices }: { readonly positions: ArrayLike<number>; readonly indices: ArrayLike<number> },
+  { positions, indices, incidence }: Pick<IGarmentObstacle, "positions" | "indices" | "incidence">,
   by: number,
   id: string,
+  close?: (surface: IAutoMovieRigSolidMesh, base: readonly number[]) => IAutoMovieRigSolidMesh | null,
 ): IAutoMovieRigSolidMesh | null {
-  const numbers: Map<string, number> = new Map();
+  const numbers: Map<string | number, number> = new Map();
   const places: number[] = [];
   const corners: readonly number[] = Array.from(indices, (vertex) => {
-    const at: readonly number[] = [0, 1, 2].map((axis) => positions[3 * vertex + axis]!);
-    const key: string = at.join();
+    const at: number = 3 * vertex;
+    const key: string | number = incidence === "indices"
+      ? vertex
+      : `${positions[at]},${positions[at + 1]},${positions[at + 2]}`;
     const known: number | undefined = numbers.get(key);
     if (known !== undefined) return known;
     const corner: number = numbers.size;
     numbers.set(key, corner);
-    places.push(...at);
+    places.push(positions[at]!, positions[at + 1]!, positions[at + 2]!);
     return corner;
   });
   const kept: number[] = [];
@@ -43,7 +49,7 @@ export function raiseSurface(
       u![0]! * v![1]! - u![1]! * v![0]!,
     ];
     const length: number = normalLength(normal);
-    if (!(length > 0)) continue;
+    if (length === 0) continue;
     kept.push(...own);
     const unit: readonly number[] = normal.map((value) => value / length);
     faces.push(unit);
@@ -83,7 +89,9 @@ export function raiseSurface(
     indices: Uint32Array.from(kept),
     closed: true,
   };
-  return surfaceFault(mesh) === null ? mesh : { ...mesh, closed: false };
+  if (surfaceFault(mesh, incidence) === null) return mesh;
+  const open = { ...mesh, closed: false };
+  return by > 0 && close ? close(open, places) ?? open : open;
 }
 
 /** Least share by which a corner still goes farther. A guess: a sharper tip would become a spike, so it is blunted. */

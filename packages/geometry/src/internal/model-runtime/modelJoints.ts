@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IJointTraits } from "../affordance-admission/IJointTraits";
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { jointTraits } from "../affordance-admission/jointTraits";
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
@@ -275,8 +276,10 @@ export function modelJoints(
       ball("abduction", side, joint.abduction);
       ball("twist", y, joint.twist);
     } else {
-      const { at, carries, rides, travel: stop, reverse: back, beam, ...spec } = joint;
-      const { turns, way: direction } = jointTraits(joint);
+      const {
+        at, carries, rides, travel: stop, reverse: back, beam, rollingRadius, ...spec
+      }: IAutoMovieModelJointTravel = joint;
+      const { turns, way: direction }: IJointTraits = jointTraits(joint);
       const linear: boolean = !turns;
       if (joint.axis && !length(joint.axis))
         issues.tell("model.assembly", "range", [...path, "axis"],
@@ -288,9 +291,18 @@ export function modelJoints(
         travel,
         reverse: declared,
       });
+      if (rollingRadius !== undefined) {
+        if (linear)
+          issues.tell("model.assembly", "unsupported", [...path, "rollingRadius"],
+            `Joint ${id} slides, so it cannot roll.`, rollingRadius);
+        if (rollingRadius <= 0)
+          issues.tell("model.assembly", "range", [...path, "rollingRadius"],
+            `The rolling radius of joint ${id} must be positive.`, rollingRadius);
+      }
+      const rolls: boolean = turns && rollingRadius !== undefined && rollingRadius > 0;
       // What rolls on goes round without end, so a whole turn is no stop.
-      const rolling: boolean = joint.rollingRadius !== undefined && !linear && travel === 360;
-      const range: [number, number] | null = rolling || (travel === undefined && (joint.endless || led.has(id)))
+      const range: [number, number] | null = (rolls && travel === 360) ||
+        (travel === undefined && (joint.endless || led.has(id)))
         ? null
         : [minimum ?? 0, maximum ?? 0];
       axes.push({
@@ -303,6 +315,7 @@ export function modelJoints(
         issues.attempt("model.assembly", [...path, "beam"], () => jointBeam(layout.placed, joint, frame, beam));
       affordances.push({
         ...spec,
+        ...(rolls ? { rollingRadius } : {}),
         frame,
         extent: null,
         parts,

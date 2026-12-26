@@ -52,23 +52,19 @@ export function raiseObstacles(
   });
 
   function raise(obstacle: IGarmentObstacle, by: number, id: string): IAutoMovieRigSolidMesh[] {
-    const raised: IAutoMovieRigSolidMesh | null = raiseSurface(obstacle, by, id);
-    if (!raised) return [];
-    if (raised.closed || !(by > 0)) return [raised];
-    const slab: IAutoMovieRigSolidMesh | null = extrudeOpenSlab(obstacle, raised, id);
-    return [slab ?? raised];
+    const raised = raiseSurface(obstacle, by, id, (surface, base) =>
+      extrudeOpenSlab(base, surface, obstacle.incidence));
+    return raised ? [raised] : [];
   }
 }
 
 /** Close a raised open manifold surface into a solid slab spanning `[0, by]` along its outward normals. */
 function extrudeOpenSlab(
-  obstacle: IGarmentObstacle,
+  base: readonly number[],
   raised: IAutoMovieRigSolidMesh,
-  id: string,
+  incidence: IGarmentObstacle["incidence"],
 ): IAutoMovieRigSolidMesh | null {
-  const base: IAutoMovieRigSolidMesh | null = raiseSurface(obstacle, 0, id);
-  if (!base || base.positions.length !== raised.positions.length) return null;
-  const vertCount: number = base.positions.length / 3;
+  const vertCount: number = base.length / 3;
   const srcIndices = raised.indices;
   const edgeCounts: Map<string, number> = new Map();
   const directedEdges: [number, number][] = [];
@@ -91,9 +87,9 @@ function extrudeOpenSlab(
     else if (fwd > 1) return null;
   }
   if (boundary.length === 0) return null;
-  const positions: Float64Array = new Float64Array(2 * base.positions.length);
-  positions.set(base.positions, 0);
-  positions.set(raised.positions, base.positions.length);
+  const positions: Float64Array = new Float64Array(2 * base.length);
+  positions.set(base, 0);
+  positions.set(raised.positions, base.length);
   const indices: Uint32Array = new Uint32Array(
     2 * srcIndices.length + 6 * boundary.length,
   );
@@ -125,5 +121,5 @@ function extrudeOpenSlab(
     indices,
     closed: true,
   };
-  return surfaceFault(slab) === null ? slab : null;
+  return surfaceFault(slab, incidence) === null ? slab : null;
 }

@@ -11,6 +11,7 @@ import type { IMissScratch } from "./IMissScratch";
 import { createStrained } from "./createStrained";
 import { deformCell } from "./deformCell";
 import { keepSlopes } from "./keepSlopes";
+import { prepareSheetDirections } from "./prepareSheetDirections";
 import { readThreadMatter } from "./readThreadMatter";
 import { strainFacet } from "./strainFacet";
 
@@ -43,6 +44,8 @@ export function missMeshes(
     const sheet = meshes.sheets[number]!;
     const own = shape.sheets[number]!;
     const { first, count, areas, slopes, threads, mesh: { cells } } = own;
+    const { branches, directions } = orders[sheet.matter]!;
+    const { widths, spans } = (directions ?? prepareSheetDirections())(own, branches);
     const cellCount: number = areas.length;
     const triple: number = 3 * cellCount;
     const stays: Float64Array = wear.subarray(
@@ -147,8 +150,8 @@ export function missMeshes(
       }
     }
     for (let cell: number = 0; cell < cellCount; ++cell) {
-      const area: number = areas[cell]!;
-      if (area === 0) continue;
+      const width: number = widths[cell]!;
+      if (width === 0) continue;
       const at: number = 3 * cell;
       points[0] = first + cells[at]!;
       points[1] = first + cells[at + 1]!;
@@ -173,34 +176,20 @@ export function missMeshes(
       // Local worst-direction strain residual across the cell, catching all-held cells and shear orthogonal to branches.
       const cellStrain: number =
         0.5 * (Math.abs(m0 + m1) + Math3.hypot(m0 - m1, m2));
-      const cellMiss: number = cellStrain * Math.sqrt(2 * area);
+      const cellMiss: number = cellStrain * width;
       if (cellMiss > most) most = cellMiss;
     }
-    const branches = orders[sheet.matter]!.branches;
     for (let i: number = 0; i < branches.length; ++i) {
       const { cell, point, parent } = branches[i]!;
       let fp: number = far[parent]!;
-      const area: number = areas[cell]!;
-      if (area !== 0) {
-        const s6: number = 6 * cell;
-        const a: number = slopes[s6 + 2]!;
-        const c: number = slopes[s6 + 3]!;
-        const b: number = slopes[s6 + 4]!;
-        const d: number = slopes[s6 + 5]!;
-        const invFlat: number = 1 / (a * d - b * c);
+      if (widths[cell] !== 0) {
         const c3: number = 3 * cell;
-        const c0: number = cells[c3]!;
-        const c1: number = cells[c3 + 1]!;
-        const fromU: number = parent === c0 ? 0 : parent === c1 ? d * invFlat : -c * invFlat;
-        const fromV: number = parent === c0 ? 0 : parent === c1 ? -b * invFlat : a * invFlat;
-        const toU: number = point === c0 ? 0 : point === c1 ? d * invFlat : -c * invFlat;
-        const toV: number = point === c0 ? 0 : point === c1 ? -b * invFlat : a * invFlat;
-        const u: number = toU - fromU;
-        const v: number = toV - fromV;
+        const u: number = spans[3 * i]!;
+        const v: number = spans[3 * i + 1]!;
         fp +=
           (misses[c3]! * u * u +
             misses[c3 + 1]! * v * v +
-            misses[c3 + 2]! * u * v) / Math.sqrt(u * u + v * v);
+            misses[c3 + 2]! * u * v) / spans[3 * i + 2]!;
       }
       far[point] = fp;
       const absFp: number = Math.abs(fp);

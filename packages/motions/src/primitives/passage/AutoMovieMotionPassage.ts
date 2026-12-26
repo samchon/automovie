@@ -2,6 +2,7 @@ import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
+  IAutoMovieNumberSum,
   IAutoMovieStagingAimFrame,
   IAutoMovieStagingApproach,
   IAutoMovieStagingBase,
@@ -133,10 +134,10 @@ export namespace AutoMovieMotionPassage {
        *
        * @minimum 0
        */
-      readonly from: number;
+      readonly from: number | IAutoMovieNumberSum;
 
-      /** Share at which it ends. Beyond 1 it lasts into the next pass. */
-      readonly to: number;
+      /** Share at which it ends. A stated number beyond 1 lasts into the next pass. */
+      readonly to: number | IAutoMovieNumberSum;
     }
 
     /** Joints of a limb over the pass, as a base. */
@@ -163,7 +164,7 @@ export namespace AutoMovieMotionPassage {
          * @minimum 0
          * @maximum 1
          */
-        readonly share: number;
+        readonly share: number | IAutoMovieNumberSum;
 
         /**
          * The joints.
@@ -205,7 +206,7 @@ export namespace AutoMovieMotionPassage {
           ) => stated({
             phase, symmetries,
             statements: located(location, [
-              ...(contacts.every(({ from, to }: ISteps.IStand): boolean => from <= 1 && to <= 1) ? [] : [after(passedBy(id), edge("pass", "end"), 0)]),
+              ...(contacts.some(({ from, to }: ISteps.IStand): boolean => (typeof from === "number" && from > 1) || (typeof to === "number" && to > 1)) ? [after(passedBy(id), edge("pass", "end"), 0)] : []),
               // The first pass has none before it, and then this edge is the begin of the act.
               ...contacts.map((
                 stand: ISteps.IStand,
@@ -372,7 +373,7 @@ export namespace AutoMovieMotionPassage {
     }
 
     /** Turns between leaving and landing. */
-    export interface ITurns extends IAutoMovieStagingAimFrame.ITurns {
+    export interface ITurns extends IAutoMovieStagingAimFrame.IDeclaredTurns {
       /** The frame that turns. */
       readonly frame: IAutoMovieFrameReference;
 
@@ -734,11 +735,11 @@ export namespace AutoMovieMotionPassage {
       pace,
       ramp,
       during: during(
-        shareOf("pass", first.share, passedBy(id)),
-        shareOf("pass", last.share, passedBy(id)),
+        shareOf("pass", first.share),
+        shareOf("pass", last.share),
       ),
       keys: keys.map(({ share, values }: ISteps.ILimb.IKey) => ({
-        at: shareOf("pass", share, passedBy(id)),
+        at: shareOf("pass", share),
         values,
       })),
     });

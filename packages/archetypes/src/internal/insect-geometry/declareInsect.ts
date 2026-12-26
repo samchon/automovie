@@ -7,9 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { declareJointedBuild } from "../jointed-legs/declareJointedBuild";
+import { drawJointedBodies } from "../jointed-legs/drawJointedBodies";
 import { jointedCopies } from "../jointed-legs/jointedCopies";
 import { strayRides } from "../jointed-legs/strayRides";
 import { INSECT_BANDS } from "./INSECT_BANDS";
@@ -22,7 +24,7 @@ export function declareInsect(
   params: AutoMovieArchetypeInsect.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, sizes, build, colors: own, ...fixed } = params;
+  const { location, id, sizes, build, colors: own, detail, ...fixed } = params;
   const colors: Readonly<Record<string, string>> = { ...INSECT_COLORS, ...own };
   const { wings, ...body } = { ...INSECT_BUILD, ...build };
   const jointed = declareJointedBuild<Dimension, Affordance>(body, { dimension: "length" }, colors);
@@ -32,7 +34,7 @@ export function declareInsect(
   const flying = wings.map((wing) =>
     declareWings(wing, colors[wing.color] ?? wing.color, bodyIds),
   );
-  return {
+  const model: IAutoMovieModelDeclaration<Affordance, Dimension> = {
     type: "model",
     location,
     id: id ?? "insect",
@@ -61,6 +63,11 @@ export function declareInsect(
       acoustic: "soft",
     },
   };
+  if (detail !== "high") return model;
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail,
+    drawings: drawJointedBodies<AutoMovieArchetypeInsect.Dimension>(body, { dimension: "length" }),
+  });
 }
 type Dimension = AutoMovieArchetypeInsect.Dimension;
 type Affordance = AutoMovieArchetypeInsect.Affordance;
@@ -92,6 +99,7 @@ function declareWings(
       parts.push({
         id: names[index]!,
         color,
+        roughness: 0.8,
         opacity: wing.opacity,
         shape: {
           type: "extrusion",

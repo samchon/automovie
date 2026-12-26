@@ -1,6 +1,6 @@
 import type { AutoMovieBodySide, IAutoMovieFrameMass, IAutoMovieStagingGoal, IAutoMovieStagingGroup } from "@automovie/interface";
 
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { UP } from "../../../internal/statement/UP";
 import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
@@ -12,6 +12,7 @@ import { held } from "../../../internal/statement/held";
 import { measured } from "../../../internal/statement/measured";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
+import { sum } from "../../../internal/statement/sum";
 import { beat } from "../../../internal/whole-body/beat";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
@@ -62,11 +63,11 @@ export namespace AutoMovieMotionBow {
     const above: IAutoMovieMotionPlacing = { frame: weight, in: held(weight, from), place: { x: 0, z: 0 }, spread: spreadsOf(body).hips };
     // How far ahead or back the hips are is left to the weight.
     const down = { root: { ...hipsAt({}), place: { x: 0, y: 0 } }, named: [above] };
-    const lean: number = (degrees * Math.PI) / 180;
     /** The line from the hips to the chest leans, wherever the hips are. */
     const leans: IAutoMovieStagingGoal = {
       ...measured("leans", during(at(`${start.id}/low`), at(`${start.id}/left`)), {
-        type: "angle", a: held(onPart(body), from), axisA: { ...ORIGIN, y: Math.cos(lean), z: Math.sin(lean) }, b: { type: "aimed", from: onPart(body), axis: UP, toward: onPart(body, "chest") }, axisB: UP,
+        type: "angle", a: shifted(held(onPart(body), from), undefined, { ...LEVEL, turns: [{ axis: "x", degrees }] }), axisA: UP,
+        b: { type: "aimed", from: onPart(body), axis: UP, toward: onPart(body, "chest") }, axisB: UP,
       }, { least: 0, most: tolerance }),
       ...(start.location === undefined ? {} : { location: start.location }), approach: { from: at(`${start.id}/still`) },
     };
@@ -107,7 +108,7 @@ export namespace AutoMovieMotionBow {
     const { hipsAt, footing } = standsOn({ body, stood });
     const { legs } = limbsOf(body);
     const front: AutoMovieBodySide = otherOf(behind);
-    const low = hipsAt(legs({ y: -sinks }));
+    const low = hipsAt(legs({ y: sum({ value: sinks, factor: -1 }) }));
     // The outward normal of a sole looks down, so its +X goes to the right.
     const toes = onPart(body, `${behind}ToePads`);
     return AutoMovieMotionPassage.course({
@@ -121,7 +122,7 @@ export namespace AutoMovieMotionBow {
         ...FOOT_PARTS.map((part) => footing(`${behind}${part}`, {}, { from: "begin", to: "still", sets: null })),
         // Behind it stands on its toes alone, and its heel may rise.
         {
-          a: facing(shifted(held(toes, stood), legs({ x: across * outOf(behind), z: -back }))), b: toes,
+          a: facing(shifted(held(toes, stood), legs({ x: sum({ value: across, factor: outOf(behind) }), z: sum({ value: back, factor: -1 }) }))), b: toes,
           hold: foothold.TUCKED, from: "placed", to: "risen", sets: "still",
         },
         ...FOOT_PARTS.map((part) => footing(`${behind}${part}`, {}, { from: "home", to: null, sets: "risen" })),

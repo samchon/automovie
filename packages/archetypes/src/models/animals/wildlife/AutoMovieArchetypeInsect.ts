@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import { INSECT_BANDS } from "../../../internal/insect-geometry/INSECT_BANDS";
 import { INSECT_BUILD } from "../../../internal/insect-geometry/INSECT_BUILD";
@@ -63,7 +64,7 @@ export namespace AutoMovieArchetypeInsect {
   export type Dimension = "length" | "mass";
 
   /** Source location, optional model id and fixed dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

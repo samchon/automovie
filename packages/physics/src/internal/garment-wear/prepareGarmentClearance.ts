@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { findOverlaps } from "../loose-simulation/findOverlaps";
+import { prepareWearerObstacle } from "./prepareWearerObstacle";
 import { raiseObstacles } from "./raiseObstacles";
 import { requestGarment } from "./requestGarment";
 
@@ -32,7 +33,7 @@ export const prepareGarmentClearance: IAutoMovieGarmentSolver["prepareClearance"
     }
   }
   const solids = raiseObstacles(
-    [{ positions: wearer.positions, indices: wearer.indices, clearance }, ...under],
+    [prepareWearerObstacle(wearer, clearance), ...under],
     measured ?? thickness,
   );
   const triangles: Uint32Array = Uint32Array.from(indices);

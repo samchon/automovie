@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
 import { MYRIAPOD_BUILD } from "../../../internal/myriapod-geometry/MYRIAPOD_BUILD";
@@ -64,7 +65,7 @@ export namespace AutoMovieArchetypeMyriapod {
     | "mass";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 import { GRASS_BANDS } from "../../internal/plant-geometry/GRASS_BANDS";
 import { GRASS_COLORS } from "../../internal/plant-geometry/GRASS_COLORS";
@@ -106,7 +107,7 @@ export namespace AutoMovieArchetypeGrass {
   export const COLORS: Readonly<Record<Colored, string>> = GRASS_COLORS;
 
   /** Source location, model id, source, form and any fixed dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

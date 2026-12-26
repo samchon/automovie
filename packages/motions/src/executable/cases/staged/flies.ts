@@ -1,12 +1,12 @@
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieQuaternion, IAutoMovieStagingPath } from "@automovie/interface";
+import type { AutoMovieResolvedNumbers, IAutoMovieFrameReference, IAutoMovieInstantNamed, IAutoMovieInstantReference, IAutoMovieQuaternion, IAutoMovieStagingPath } from "@automovie/interface";
 
-import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
+import { sum } from "../../../internal/statement/sum";
 import { here } from "../../../internal/test/here";
 
 /** A loose thing goes through stated places at stated seconds, such as a shot, a spent case or a cartridge that is fed. */
 export function flies({ id, thing, in: frame, from, places, turned }: flies.IFlight): IAutoMovieStagingPath {
-  const after = (seconds: number): IAutoMovieInstantReference => ({ ...from, offset: (from.type === "instant" ? from.offset ?? 0 : 0) + seconds });
+  const after = (seconds: number): IAutoMovieInstantReference => ({ ...from, offset: sum(from.offset ?? 0, seconds) });
   return {
     type: "path", id, location: here(), during: during(from, after(places.at(-1)![3])), pace: { type: "keyed" },
     course: {
@@ -23,8 +23,8 @@ export namespace flies {
     readonly thing: IAutoMovieFrameReference;
     readonly in: IAutoMovieFrameReference;
 
-    /** When it sets out from where it is. */
-    readonly from: ReturnType<typeof at>;
+    /** The named instant from which the elapsed seconds are counted. */
+    readonly from: AutoMovieResolvedNumbers<IAutoMovieInstantNamed>;
 
     /** Metres, and seconds since then. */
     readonly places: readonly [IPlace, ...IPlace[]];

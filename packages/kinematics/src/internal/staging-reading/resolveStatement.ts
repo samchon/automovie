@@ -19,6 +19,7 @@ import { listStatements } from "./listStatements";
 import { ownMomentKey } from "./ownMomentKey";
 import { readMended } from "./readMended";
 import { readStatement } from "./readStatement";
+import { readWinding } from "./readWinding";
 import { recallDecisions } from "./recallDecisions";
 
 /** Read one more statement with the names and the moments of a staging that was read. */
@@ -74,8 +75,19 @@ function readAgainst(
     });
     return { report, value: undefined as never };
   }
+  const node = readWinding(statement);
+  if (node === null) {
+    Reading.addFinding(report, {
+      kind: "missing",
+      segments: [...segments, "aim", "turns", "count"],
+      expected: "An active whole-turn goal",
+      reason: "These headings differ by at most a half turn, so there is no supplemental goal to resolve.",
+      fix: "State a count of zero to ask explicitly for the short arc.",
+    });
+    return { report, value: undefined as never };
+  }
   const read: IAutoMovieResolvedStatement | null = readStatement(reading, {
-    node: statement,
+    node,
     segments,
     address: { path: [statement.id], passes: [] },
     scope: top,

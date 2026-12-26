@@ -21,6 +21,7 @@ import { lasts } from "../../internal/statement/lasts";
 import { leaning } from "../../internal/statement/leaning";
 import { shifted } from "../../internal/statement/shifted";
 import { stated } from "../../internal/statement/stated";
+import { sum } from "../../internal/statement/sum";
 import { AHEAD } from "../../internal/statement/AHEAD";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UP } from "../../internal/statement/UP";
@@ -181,8 +182,8 @@ export namespace AutoMovieMotionTravel {
             keys: values.map(([seconds, value]: readonly [number, number]) => ({ at: second(seconds), values: [{ ...joint, value } satisfies IAutoMovieStagingValue] })),
           })),
           ...beats.map(({ joints, period, trails = 0, ahead = 0, ramp, from = 0, to = whole }: IBeat, index: number): StatementDraft => AutoMovieMotionPosture.layOver({
-            id: `beats${index}`, location, from: second(from), lasts: to - from, ramp, law: { type: "wave", period, sines: [{ amplitude: 1, phase: ahead }] },
-            on: joints.map(({ size, ...joint }, order: number) => ({ type: "coordinate", coordinate: { body, ...joint }, factor: size, delay: order * trails })),
+            id: `beats${index}`, location, from: second(from), lasts: to === from ? 0 : sum(to, { value: from, factor: -1 }), ramp, law: { type: "wave", period, sines: [{ amplitude: 1, phase: ahead }] },
+            on: joints.map(({ size, ...joint }, order: number) => ({ type: "coordinate", coordinate: { body, ...joint }, factor: size, delay: sum({ value: order, factor: trails }) })),
           })),
         ],
       };

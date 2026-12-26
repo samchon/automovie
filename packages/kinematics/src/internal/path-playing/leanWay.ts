@@ -85,7 +85,8 @@ export function leanWay(
       ];
       const missed: number = lean.miss(from, to, begin, end);
       const known: boolean = missed <= tolerance;
-      if (known || to - from <= SHORTEST * all) {
+      const middle: number = (from + to) / 2;
+      if (known || to - from <= SHORTEST * all || middle <= from || middle >= to) {
         // A part this short that still misses has no side, so its lean goes straight over.
         const even: number = (end.value - begin.value) / (to - from);
         writeCubicPiece(
@@ -105,7 +106,6 @@ export function leanWay(
         if (times.length > MOST_PIECES) return times.length;
         continue;
       }
-      const middle: number = (from + to) / 2;
       open.push([middle, to], [from, middle]);
     }
   }
@@ -285,7 +285,7 @@ export function leanWay(
         const inverse: Bounds = chainBounds(
           [
             1 / square,
-            1 / square ** 2,
+            1 / (square * square),
             2 / AutoMovieGeometryMath.pow(square, 3),
             6 / AutoMovieGeometryMath.pow(square, 4),
             24 / AutoMovieGeometryMath.pow(square, 5),

@@ -2,9 +2,13 @@ import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geo
 import type {
   IAutoMovieCoordinateReference,
   IAutoMovieFrameReference,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { PlainFrame } from "../staging-reading/PlainFrame";
+import { orientOffset } from "../staging-reading/orientOffset";
+import { readMoment } from "../staging-reading/readMoment";
+import { readSum } from "../staging-reading/readSum";
 
 /**
  * Give a frame plain numbers, and leave out what has a value only in a staging: a drawn
@@ -35,13 +39,15 @@ export function settleFrame(
         frame.from,
         rangeOf,
       );
+      const by: IAutoMovieRigidTransform = orientOffset(report, segments, frame.by);
       return shift
         ? {
             ...rest,
             from,
+            by,
             shift: settleShift(report, [...segments, "shift"], shift, rangeOf),
           }
-        : { ...rest, from };
+        : { ...rest, from, by };
     }
     case "carried":
       return {
@@ -80,7 +86,7 @@ export function settleFrame(
       return {
         ...frame,
         members: frame.members.map((one, member) => ({
-          ...one,
+          weight: readSum(one.weight),
           frame: settleFrame(
             report,
             [...segments, "members", member, "frame"],
@@ -106,6 +112,11 @@ export function settleFrame(
         from: settleFrame(report, [...segments, "from"], frame.from, rangeOf),
       };
     case "held":
+      return {
+        ...frame,
+        at: readMoment(frame.at),
+        frame: settleFrame(report, [...segments, "frame"], frame.frame, rangeOf),
+      };
     case "delayed":
       return {
         ...frame,
@@ -141,7 +152,7 @@ function settleShift(
       (axis): readonly (readonly [string, number])[] => {
         const value = shift[axis];
         if (value === undefined) return [];
-        if (typeof value === "number") return [[axis, value]];
+        if (typeof value === "number" || value.type === "sum") return [[axis, readSum(value)]];
         if (value.type === "range") {
           const range = rangeOf(value.coordinate, [
             ...segments,

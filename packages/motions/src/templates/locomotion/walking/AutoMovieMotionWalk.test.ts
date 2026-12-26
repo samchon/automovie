@@ -9,8 +9,10 @@ import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawActs } from "../../../internal/test/staging/drawActs";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placePerson } from "../../../internal/test/staging/placePerson";
+import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -213,6 +215,21 @@ test("walk plays through the SDK covering slope, waits, toes, passes, bobs, sink
   assertNear(distanceOf(played.frame("a", null, join, "left").position, played.frame("a", null, join).position), 0, "walk join continuity", 0.005);
 });
 
+test("an absent support on one side does not pin that foot to the world before the first mark", (): void => {
+  const { played, errors } = drawActs({
+    seconds: 1,
+    bodies: [GROUND, placeWalker({ id: "carrier", legs: 2, height: 0.52, speed: 0 })],
+    statements: [AutoMovieMotionWalk.onMarks({
+      id: "crossing", from: STAGE_START, body: { id: "carrier", names: { leftSole: "foot0", rightSole: "foot1" } },
+      seconds: 0.6, shared: 0.25, loads: 0.3, rests: { left: onPart("absentPlatform", "top") },
+      marks: [{ side: "left", to: worldAt({ x: 0.1, y: 0, z: 0.1 }), lift: 0.04 }],
+    })],
+  });
+  const contacts = played.motion.relations.map(({ statement }) => statement.path.join("/"));
+  assert.deepEqual(contacts, ["crossing/way/touch1", "crossing/way/touch2"]);
+  assert.ok(errors.some(({ reason }) => reason.includes("absentPlatform")), JSON.stringify(errors));
+});
+
 test("onMarks plays through the SDK covering ground, rests, waits, leans, lift, until, order, and continuity", (): void => {
   const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
   const rest = playActs({ seconds: 0.1, gravity: 0, bodies: [body], declarations: [declaration], statements: [] });
@@ -247,5 +264,10 @@ test("onMarks plays through the SDK covering ground, rests, waits, leans, lift, 
       ],
     })],
   });
+  assert.deepEqual(cut.motion.relations.map(({ statement }) => statement.path.join("/")), ["cut/way/touch0", "cut/way/touch1"]);
+  assertNear(cut.motion.relations[0]!.interval.end, cut.second("cut/off1"), "first foot leaves before cancellation");
+  assertNear(cut.motion.relations[1]!.interval.end, 0.4, "last contact ends at cancellation");
+  for (const site of ["leftSole", "rightSole"])
+    assertNear(distanceOf(cut.frame("a", site, 0.4, "left").position, cut.frame("a", site, 0.4).position), 0, `${site} at cancellation`);
   assert.ok(cut.frame("a", "rightSole", 1.3).position.z < rightStart.z + 0.5, "until cancels remaining marks");
 });

@@ -3,6 +3,7 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagedOrder,
   IAutoMovieStagedParted,
+  IAutoMovieStagedPlacement,
 } from "@automovie/interface";
 
 import type { IPlayback } from "./IPlayback";
@@ -12,11 +13,13 @@ import { partedDuring } from "./partedDuring";
  * Cut the time wherever a placement, an order, an opening or a relation begins or ends,
  * and list what holds between two cuts. A body begins and ends to exist with a placement.
  *
- * @param computed Which bodies are computed, by number.
+ * @param computed Bodies that may be needed anywhere in the motion, by number.
+ * @param asked Bodies to return, or null when all computed bodies were asked for.
  */
 export function cutSections(
   motion: IAutoMovieStagedMotion,
   computed: readonly boolean[],
+  asked: readonly boolean[] | null,
 ): Pick<IPlayback, "begins" | "sections"> {
   const { start, end } = motion.interval;
   const intervals: readonly IAutoMovieMotionInterval[] = [
@@ -48,6 +51,17 @@ export function cutSections(
           ? body.placements.findIndex((one) => holds(one.interval))
           : -1,
       );
+      // A holder precedes everything it holds. Following that order backwards
+      // visits each requested body's current chain before filtering the order.
+      const active: boolean[] | null = asked && order ? [...asked] : null;
+      if (active && order)
+        for (let index: number = order.bodies.length - 1; index >= 0; --index) {
+          const body: number = order.bodies[index]!;
+          if (!active[body]) continue;
+          const placement: IAutoMovieStagedPlacement | undefined = motion.bodies[body]!.placements[placements[body]!];
+          if (placement?.type === "held") active[placement.body] = true;
+        }
+      const selected: readonly boolean[] = active ?? computed;
       const parted: (readonly IAutoMovieStagedParted[])[] = motion.bodies.map((body, number) => {
         const placementIndex: number = placements[number]!;
         if (placementIndex < 0) return EMPTY_PARTED;
@@ -67,7 +81,7 @@ export function cutSections(
       });
       return {
         order: order
-          ? order.bodies.filter((body) => computed[body]!)
+          ? order.bodies.filter((body: number): boolean => selected[body]!)
           : new Int32Array(0),
         placements,
         relations: Int32Array.from(

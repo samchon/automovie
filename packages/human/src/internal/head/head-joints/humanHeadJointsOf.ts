@@ -143,8 +143,10 @@ export function humanHeadJointsOf(
     skull,
     crown: [skull[0], measures.stature, 0],
     jaw: [
-      tragion[0] + hinge * canthus[0] + JAW_CENTRE[0] * size,
-      tragion[1] + hinge * canthus[1] + JAW_CENTRE[1] * size,
+      head.jawAheadOfTragion === undefined
+        ? tragion[0] + hinge * canthus[0] + JAW_CENTRE[0] * size : tragion[0] + head.jawAheadOfTragion,
+      head.jawBelowTragion === undefined
+        ? tragion[1] + hinge * canthus[1] + JAW_CENTRE[1] * size : tragion[1] - head.jawBelowTragion,
       0,
     ],
     chin: [

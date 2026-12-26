@@ -1,43 +1,41 @@
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
   IAutoMovieHumanSkinInstance,
-  IAutoMovieHumanSkinInstancePatch,
-  IAutoMovieHumanSkinInstanceSnapshot,
-  IAutoMovieHumanSkinInstanceUpdateResult,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { createHumanSkinInstance } from "../skin-rig/createHumanSkinInstance";
+import type { IHumanAttachment } from "./IHumanAttachment";
 import type { IHumanAttachmentKeys } from "./IHumanAttachmentKeys";
 import type { IHumanAttachmentPose } from "./IHumanAttachmentPose";
 
+type IRowReader = (
+  bones: readonly IAutoMovieResolvedBone[], weights: readonly number[],
+) => Pick<IHumanAttachmentPose, "body" | "probe">;
+
 /**
- * Pose the body and an attachment's bare skinning at each key pose.
+ * Pose the attachment's source rows and its bare skinning at each key pose.
  *
- * @param keys Skin and its key poses.
+ * @param keys Skin, its key poses and all the rows read by the attachment.
  * @param probe Points skinned like the attachment, without shapes.
  * @param lost Takes every key pose that is refused or samples no shape of its own.
  * @returns One reader per body shape a key samples, by shape name.
  */
 export function poseHumanAttachment(
-  keys: IHumanAttachmentKeys,
+  keys: IHumanAttachmentKeys & Pick<IHumanAttachment, "vertices">,
   probe: IAutoMovieMesh,
   lost: string[],
 ): ReadonlyMap<string, () => IHumanAttachmentPose> {
   const { skin, poses }: IHumanAttachmentKeys = keys;
-  const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(
-    {
-      ...skin,
-      mouthMeshes: [{ bone: "head", name: PROBE, material: PROBE, mesh: probe }],
-    },
-    undefined,
-  );
-  const rest: IAutoMovieHumanSkinInstanceSnapshot = instance.snapshot();
+  const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(skin, undefined);
+  let draw: IRowReader | undefined;
   const targets: readonly IAutoMovieMeshMorphTarget[] = skin.bodyMesh.targets ??
     [];
   const sampled: Map<string, () => IHumanAttachmentPose> = new Map();
   for (const pose of poses) {
-    if (!take(pose)) {
+    if (!instance.applyPose({ root: pose.root ?? null, values: pose.values ?? [] }).success) {
       lost.push(JSON.stringify(pose));
       continue;
     }
@@ -63,29 +61,34 @@ export function poseHumanAttachment(
       lost.push(JSON.stringify(pose));
       continue;
     }
-    sampled.set(name, (): IHumanAttachmentPose => {
-      take(pose);
-      const active: readonly number[] = instance.morphWeights();
-      return {
-        weights: new Map(targets.map((
-          target: IAutoMovieMeshMorphTarget, index: number,
-        ): [string, number] => [target.name, active[index]!])),
-        body: instance.positions(),
-        probe: instance.partPositions(PROBE),
-      };
-    });
+    const bones: readonly IAutoMovieResolvedBone[] = instance.resolvedBones();
+    sampled.set(name, (): IHumanAttachmentPose => ({
+      weights: new Map(targets.map((target: IAutoMovieMeshMorphTarget, i: number): [string, number] =>
+        [target.name, weights[i]!])),
+      ...(draw ??= prepareRows())(bones, weights),
+    }));
   }
+  instance.dispose();
   return sampled;
 
-  /** Whether the body can take a pose, which it then has. */
-  function take(pose: IAutoMovieHumanSkinInstancePatch): boolean {
-    instance.restore(rest);
-    const result: IAutoMovieHumanSkinInstanceUpdateResult = instance.patch(
-      pose,
-    );
-    return result.success;
+  function prepareRows(): IRowReader {
+    const subset: Int32Array = Int32Array.from(keys.vertices);
+    const body: IAutoMovieMesh = skin.bodyMesh;
+    const { correctives, ...binding } = body.skin!;
+    // A fold can only displace its published rows. If one row is needed,
+    // keep the full fold and its neighbours for the original fairing.
+    const read: ReadonlySet<number> = new Set(subset);
+    const mesh: IAutoMovieMesh = correctives && !correctives.moved.some((vertex: number): boolean => read.has(vertex))
+      ? { ...body, skin: binding }
+      : body;
+    const poseBody: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
+      AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, skin.restBones);
+    const poseProbe: typeof poseBody = AutoMovieGeometrySkinning.prepareSkinMeshInto(probe, skin.restBones);
+    const rows: Float64Array = new Float64Array(body.positions.length);
+    const frame: Float64Array = new Float64Array(probe.positions.length);
+    return (bones: readonly IAutoMovieResolvedBone[], weights: readonly number[]): Pick<IHumanAttachmentPose, "body" | "probe"> => ({
+      body: poseBody(bones, rows, weights, subset),
+      probe: poseProbe(bones, frame),
+    });
   }
 }
-
-/** Name of the probe among the instance's parts. */
-const PROBE: string = "attachment.probe";

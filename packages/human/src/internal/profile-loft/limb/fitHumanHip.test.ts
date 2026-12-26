@@ -28,6 +28,20 @@ test("a hip that no sections give keeps the tape and the sections of the form", 
   assert.ok(Math.abs(draw(fit)[0] - 950) <= 0.05);
 });
 
+test("a hip at the ratio limit keeps its best admissible callipers", (): void => {
+  // The broadest admissible change brings the breadth from 365 to 352 mm.
+  // The tape and depth already agree. No further step can reach 350 mm.
+  const solved = fitHumanHipLayout([950, 350, 240], (fit) => {
+    const change: number = fit.ratio - 1;
+    const breadth: number = 365 + change * (change >= 0 ? 1 / 0.03 : 13 / 0.45);
+    return { sizes: [fit.girth, breadth, 240 + 100 * fit.square], value: fit };
+  });
+  assert.ok(Math.abs(solved.sizes[0] - 950) <= 0.05);
+  assert.ok(Math.abs(solved.sizes[1] - 352) <= 0.5, String(solved.sizes));
+  assert.ok(Math.abs(solved.sizes[2] - 240) <= 0.5);
+  assert.deepEqual(solved.fit, solved.value);
+});
+
 test("a hip that no girth gives takes the nearest one and says so", (): void => {
   const told: number[] = [];
   const tape = (girth: number): number => 1000 + (girth - 850) ** 2 / 100;
@@ -47,6 +61,17 @@ test("the tape runs round both sides at its level", (): void => {
   assert.ok(Math.abs(both - (160 * Math.PI + 360)) < 0.1, `${both}`);
   // A trunk inside the band changes nothing.
   assert.ok(Math.abs(readHumanHip(13, [tube(90, 80), tube(0, 70)])[0] - both) < 1e-9);
+});
+
+test("the tape runs round offset thighs only once", (): void => {
+  const thigh = (offset: number): AutoMovieVector3Tuple[][] => [0, 10].map((y) => [
+    [50, y, offset - 10], [70, y, offset - 10], [70, y, offset + 10], [50, y, offset + 10],
+  ]);
+  const [tape, breadth, depth] = readHumanHip(5, [thigh(0)], [thigh(50)]);
+  // The two bridges run 120 mm across and 50 mm forward, so each is 130 mm.
+  assert.equal(breadth, 140);
+  assert.equal(depth, 70);
+  assert.equal(tape, 2 * 130 + 4 * 20);
 });
 
 test("fitHumanHipLayout returns the accepted candidate without rebuilding and reuses initial FORM on fallback", (): void => {

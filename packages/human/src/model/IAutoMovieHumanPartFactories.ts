@@ -4,14 +4,23 @@ import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanAppearance,
   IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanDentition,
   IAutoMovieHumanEar,
+  IAutoMovieHumanEyeGlobeMeasures,
+  IAutoMovieHumanHeadIdentity,
+  IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanParts,
   IAutoMovieHumanPreparedSkin,
 } from "@automovie/interface";
 
 import type { IHumanBrowSet } from "../internal/brow-appearance/IHumanBrowSet";
 import type { IHumanLashSet } from "../internal/eyelashes/IHumanLashSet";
+import type { IHumanSkinSketch } from "../internal/profile-loft/IHumanSkinSketch";
 import type { IHumanEar } from "../internal/profile-loft/face/IHumanEar";
+import type { IHumanHead } from "../internal/profile-loft/face/IHumanHead";
+import type { IHumanLidOpening } from "../internal/profile-loft/face/IHumanLidOpening";
+import type { IHumanMouth } from "../internal/profile-loft/face/IHumanMouth";
+import type { IHumanLimbForm } from "../internal/profile-loft/limb/IHumanLimbForm";
 import type { IHumanScalpHair } from "../internal/scalp-hair/IHumanScalpHair";
 
 /**
@@ -27,11 +36,93 @@ export interface IAutoMovieHumanPartFactories {
   readonly ears?: Readonly<Record<string, IAutoMovieHumanPartFactories.IEar>>;
   /** Builders for sections of a continuous trunk, limb or digit drawing. */
   readonly sections?: Readonly<Record<string, IAutoMovieHumanPartFactories.ISections>>;
+  /** Facial profiles by implementation name. The anatomical name is reserved. */
+  readonly features?: Readonly<Record<string, IAutoMovieHumanPartFactories.IFeature>>;
   /** Optional hair builders. These affect appearance only. */
   readonly attachments?: Readonly<Record<string, IAutoMovieHumanPartFactories.IAttachment>>;
 }
 
 export namespace IAutoMovieHumanPartFactories {
+  /** The jaw profile and rotation centre share a frame with the dental arches. */
+  export interface IJaw extends Pick<IAutoMovieHumanHeadIdentity,
+    "mandibularWidth" | "jawAheadOfTragion" | "jawBelowTragion" |
+    "pogonionAboveMenton" | "pogonionAheadOfGlabella" | "submentalInclination"> {
+    /** Distance between the upper first molars in millimetres, before individual tooth edits. */
+    readonly intermolarWidth?: number;
+  }
+
+  /** Profiles on the head tube, by anatomical relief name. Keep each address. */
+  export type IRelief = IHumanLimbForm["swellings"];
+
+  /** Products consumed before the skeleton, the surface or the oral cavity is drawn. */
+  export interface IFeatureParts {
+    readonly jaw: IJaw;
+    readonly teeth: IAutoMovieHumanDentition;
+    readonly globe: IAutoMovieHumanEyeGlobeMeasures;
+    readonly skull: IRelief;
+    readonly face: IRelief;
+    readonly brow: IRelief;
+    readonly nose: IRelief;
+    readonly nostril: IHumanSkinSketch;
+    readonly socket: IHumanSkinSketch;
+    readonly lids: IHumanLidOpening;
+    readonly lips: IHumanMouth;
+    readonly tongue: IAutoMovieHumanOralAnatomy["tongue"];
+    readonly mouth: Pick<IAutoMovieHumanOralAnatomy, "cavity" | "pharynx" | "palate">;
+  }
+
+  /** Landmarks required by particular openings and the oral lining. */
+  export interface IFeatureSites {
+    readonly jaw: undefined;
+    readonly teeth: undefined;
+    readonly globe: undefined;
+    readonly skull: undefined;
+    readonly face: undefined;
+    readonly brow: undefined;
+    readonly nose: undefined;
+    readonly socket: IHumanLidOpening;
+    readonly lids: AutoMovieVector3Tuple;
+    readonly lips: Pick<IHumanHead, "landmarks" | "front" | "stomion">;
+    readonly nostril: Pick<IHumanHead, "landmarks" | "front">;
+    readonly mouth: Pick<IAutoMovieHumanOralAnatomy, "teeth" | "tongue">;
+    readonly tongue: Pick<IAutoMovieHumanOralAnatomy, "teeth">;
+  }
+
+  export interface IFeatureFrame {
+    readonly joints: Readonly<Record<string, AutoMovieVector3Tuple>>;
+    readonly accuracyMm: number;
+  }
+
+  type Frames = Record<"jaw" | "teeth" | "globe", undefined> &
+    Record<Exclude<IAutoMovieHumanParts.Feature, "jaw" | "teeth" | "globe">, IFeatureFrame>;
+
+  /**
+   * Draw a paired profile in the left frame. Skin coordinates are millimetres
+   * left, up and forward. Inside the mouth they are forward, up and right.
+   * The jaw, teeth and globes determine joint placement before surface drawing.
+   */
+  export interface IFeatureInput<K extends IAutoMovieHumanParts.Feature> {
+    readonly selection: IAutoMovieHumanParts.IFeature;
+    readonly side: AutoMovieBodySide | undefined;
+    readonly measurements: IAutoMovieHumanBodyMeasures;
+    readonly identity: Readonly<IAutoMovieHumanHeadIdentity>;
+    readonly sites: IFeatureSites[K];
+    readonly anatomical: () => IFeatureParts[K];
+    readonly report: (note: IAutoMovieConstructionDiagnostic) => void;
+    /** Absent only for a profile that precedes joint placement. */
+    readonly frame: Frames[K];
+  }
+
+  export interface IFeatureBuilder<K extends IAutoMovieHumanParts.Feature> {
+    readonly region: K;
+    readonly revision: string;
+    readonly prepare: (input: IFeatureInput<K>) => IFeatureParts[K];
+  }
+
+  export type IFeature = {
+    [K in IAutoMovieHumanParts.Feature]: IFeatureBuilder<K>
+  }[IAutoMovieHumanParts.Feature];
+
   /** Geometry prepared for the present skin, before joint and lid binding. */
   export interface IAttachmentParts {
     readonly scalp: IHumanScalpHair | null;

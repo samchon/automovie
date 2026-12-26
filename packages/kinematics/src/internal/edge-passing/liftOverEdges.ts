@@ -19,6 +19,8 @@ import { curveStretch } from "../least-work/curveStretch";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import type { IRootSection } from "../root-carrying/IRootSection";
+import { rootSections } from "../root-carrying/rootSections";
 import { decidingSeconds } from "../schedule-setting/decidingSeconds";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
@@ -28,6 +30,7 @@ import { uniteUnknowns } from "../span-correcting/uniteUnknowns";
 import { nameSecond } from "../staging-opening/nameSecond";
 import { solveSecond } from "../target-solving/solveSecond";
 import type { IEdgeLift } from "./IEdgeLift";
+import type { IOpenedLift } from "./IOpenedLift";
 import { findEdgeLifts } from "./findEdgeLifts";
 import { openForLift } from "./openForLift";
 import { wishLifts } from "./wishLifts";
@@ -62,6 +65,7 @@ export function liftOverEdges(
     step,
   );
   const findings: IPasses.IFinding[] = [...findingsOf(lifts)];
+  const sections: readonly IRootSection[] = lifts.value.length === 0 ? [] : rootSections(timed, true);
   const departures: IAutoMovieResolvedPieces[] = [];
   for (const { lifts: own, interval, unknowns } of groupLifts(lifts.value)) {
     if (unknowns.length === 0) {
@@ -103,15 +107,16 @@ export function liftOverEdges(
   function groupLifts(all: readonly IEdgeLift[]): readonly IGroup[] {
     let groups: readonly IGroup[] = [];
     for (const lift of all) {
-      const { moved } = openForLift(
+      const { moved, open }: ReturnType<typeof openForLift> = openForLift(
         timed,
         pieces,
         lift.statement,
         lift.second,
         led,
+        sections,
       );
       const alone: IGroup = {
-        lifts: [lift],
+        lifts: [{ ...lift, open }],
         interval: lift.interval,
         unknowns: moved,
       };
@@ -134,7 +139,7 @@ export function liftOverEdges(
 
   /** Solve one second near the movement, with the height that each lift has there. */
   function solve(
-    own: readonly IEdgeLift[],
+    own: readonly IOpenedLift[],
     second: number,
     alone: boolean,
   ): IAutoMovieStagingResult<ISolvedKnot> {
@@ -158,13 +163,13 @@ export function liftOverEdges(
     );
     if (!wished.success) return wished;
     const asked: readonly number[] = wished.value.statements;
-    const acting: readonly IEdgeLift[] = own.filter(
+    const acting: readonly IOpenedLift[] = own.filter(
       (_, index) => asked[index] !== -1,
     );
     const open: readonly IAutoMovieResolvedPart.IUnknown[] = uniteUnknowns(
       acting.flatMap(
-        ({ statement }) =>
-          openForLift(timed, pieces, statement, second, led).open,
+        (lift: IOpenedLift): readonly IAutoMovieResolvedPart.IUnknown[] => lift.second === second ? lift.open :
+          openForLift(timed, pieces, lift.statement, second, led, sections).open,
       ),
     );
     if (open.length === 0)
@@ -274,7 +279,7 @@ function throughRate(
 
 /** Lifts that move the same joints at the same time, so that they are found together. */
 interface IGroup {
-  readonly lifts: readonly IEdgeLift[];
+  readonly lifts: readonly IOpenedLift[];
   readonly interval: IAutoMovieMotionInterval;
   readonly unknowns: readonly IAutoMovieResolvedPart.IUnknown[];
 }

@@ -1,3 +1,4 @@
+import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
 import type { IAutoMovieModelSource } from "./IAutoMovieModelSource";
 
 /**
@@ -11,8 +12,12 @@ import type { IAutoMovieModelSource } from "./IAutoMovieModelSource";
  * @template Dimension The family's dimensions.
  */
 export interface IAutoMovieModelConstraint<Dimension extends string = string> {
-  /** Finite coefficient of each coupled dimension. */
-  terms: Readonly<Partial<Record<Dimension, number>>>;
+  /**
+   * Finite coefficient of each coupled dimension, as a number or as a formula over
+   * numbers, such as the cosine of a stated angle. The row stays linear, so the
+   * formula reads no dimension.
+   */
+  terms: Readonly<Partial<Record<Dimension, number | IAutoMovieModelDeclaration.IExpression<never>>>>;
 
   /** Least value of the sum; absent when unbounded below. */
   minimum?: number;

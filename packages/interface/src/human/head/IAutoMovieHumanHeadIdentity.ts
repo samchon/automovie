@@ -75,6 +75,12 @@ export interface IAutoMovieHumanHeadIdentity {
    */
   mandibularWidth: number;
 
+  /** Jaw rotation centre ahead of tragion in millimetres. Omit to derive it from the eye and ear. */
+  jawAheadOfTragion?: number;
+
+  /** Jaw rotation centre below tragion in millimetres. Omit to derive it from the eye and ear. */
+  jawBelowTragion?: number;
+
   /**
    * Minimum frontal width: frontotemporale to frontotemporale, the narrowest
    * forehead between the temporal crests, millimetres.

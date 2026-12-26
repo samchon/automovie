@@ -4,8 +4,10 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { addCurves } from "./addCurves";
 import { curveStretch } from "./curveStretch";
+import { jumpFaults } from "./jumpFaults";
 
 test("a sum of two stopping cubics has their incoming rate even when one starts later", (): void => {
   // Two independent slides on [2, 3] and [2.75, 3]. Both have zero terminal
@@ -70,6 +72,64 @@ test("a shared stop preserves the displacement and acceleration of the sum and l
       const actual = read(coefficients, start, t);
       const magnitude = read === Cubic.cubicAcceleration ? 6 * 0.7 : read === Cubic.cubicRate ? 3 * 0.7 : 1.05;
       assert.ok(nclose(actual, expected, ulps(magnitude, 3 * 6 + 2)), JSON.stringify({ t, actual, expected }));
+    }
+  }
+});
+
+test("the same two slides distinguish a real velocity jump from endpoint rounding", (): void => {
+  const interval = { start: 2.75, end: 4 };
+  const duration = 3 - interval.start;
+  for (const scale of [1, -1, 2, -2]) {
+    const slide = (start: number, values: number[]): IAutoMovieStagedCurve => ({
+      kind: "scalar", width: 1, times: Float64Array.of(start, 3),
+      coefficients: Float64Array.from(values, (value) => scale * value),
+    });
+    const a = slide(2, [0.35, 0, -1.0499999999999998, 0.7]);
+    const b = slide(2.75, [0.020312500000000108, -0.05625000000000002, -0.525000000000005, 1.7000000000000135]);
+    const segment = (curve: IAutoMovieStagedCurve) => curveStretch(curve, { start: interval.start, end: 3 })!.coefficients;
+    const raw = segment(a).map((value, i) => value + b.coefficients[i]!);
+    const joined = segment(addCurves(a, b));
+    const separate = (read: typeof Cubic.cubicValue, t: number) =>
+      read(a.coefficients, 0, 0.75 + t) + read(b.coefficients, 0, t);
+    const hermite = new Float64Array(4);
+    Cubic.writeCubicPiece(hermite, 0, duration,
+      separate(Cubic.cubicValue, 0), separate(Cubic.cubicRate, 0),
+      separate(Cubic.cubicValue, duration), separate(Cubic.cubicRate, duration));
+    for (const [method, piece] of Object.entries({ raw, joined, hermite })) {
+      const jumps = (after: number) => jumpFaults([{
+        body: 0, holder: -1, interval, place: null, attitude: null, still: new Float64Array(1),
+        coordinates: [{
+          kind: "scalar", width: 1, times: Float64Array.of(interval.start, 3, interval.end),
+          coefficients: Float64Array.of(...piece, 0, after, 0, 0),
+        }],
+      }], {
+        read: (one) => one.coordinates[0]!, held: false, unit: "m/s",
+        tolerance: TRIAL_SETTING.tolerance.distance, near: TRIAL_SETTING.tolerance.time,
+      }, interval, () => false);
+      const stopped = jumps(0);
+      const moving = jumps(1.5 * scale);
+      const errors = [Cubic.cubicValue, Cubic.cubicRate, Cubic.cubicAcceleration].map((read) => {
+        let maximum = 0;
+        let change = 0;
+        for (let i = 0; i <= 100; ++i) {
+          const t = duration * i / 100;
+          const value = read(piece, 0, t);
+          maximum = Math.max(maximum, Math.abs(value - separate(read, t)));
+          change = Math.max(change, Math.abs(value - read(raw, 0, t)));
+        }
+        return { maximum, change };
+      });
+      const detail: string = JSON.stringify({
+        scale,
+        method,
+        rate: Cubic.cubicRate(piece, 0, duration),
+        end: Cubic.cubicValue(piece, 0, duration),
+        acceleration: Cubic.cubicAcceleration(piece, 0, duration),
+        errors,
+        jumps: [stopped.length, moving.length],
+      });
+      assert.deepEqual(stopped, [], detail);
+      assert.deepEqual(moving.map(({ worst }) => worst), [3], detail);
     }
   }
 });

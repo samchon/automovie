@@ -51,7 +51,7 @@ export function turnStrikes(
     )
       continue;
     const { value: pushed } = pushOfStrike(timed, { pieces }, statement);
-    if (!pushed) continue;
+    if (pushed === null || pushed.normal === null) continue;
     strikes.push(statement);
 
     const { hold = {} } = goal.aim;

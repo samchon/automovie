@@ -39,7 +39,7 @@ export function standsOn({ body, stood }: standsOn.IStanding) {
       ({ frame: onPart(body, "chest"), in: from("chest", over), place: { ...along("x", x), ...along("z", z) }, spread: spreads.chest }),
 
     /** The trunk leaning ahead and tipping to the right by degrees, wherever it is. */
-    trunkAt: (leans: number, tips: number = 0): IAutoMovieMotionPlacing => ({ frame: onPart(body, "chest"), in: from("chest", undefined), leans, tips, spread: spreads.chest }),
+    trunkAt: (leans: sized.IShare, tips: sized.IShare = 0): IAutoMovieMotionPlacing => ({ frame: onPart(body, "chest"), in: from("chest", undefined), leans, tips, spread: spreads.chest }),
 
     /** The sole of a foot in the air. An axis that is not stated is open. A second shift is added to it, such as the way to a rim that the body hangs under. */
     footRaised: (side: AutoMovieBodySide, place: sized.IShift, over?: sized.IShift): IAutoMovieMotionPlacing => {
@@ -59,7 +59,7 @@ export function standsOn({ body, stood }: standsOn.IStanding) {
 }
 export namespace standsOn {
   /** Parts that bear a body, such as `leftSole`, with their shares, whose sum is 1. */
-  export type IBears = Readonly<Record<string, number>>;
+  export type IBears = Readonly<Record<string, sized.IShare>>;
 
   /** Who stands, and when. */
   export interface IStanding {

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 import { FLOWER_BANDS } from "../../internal/plant-geometry/FLOWER_BANDS";
 import { FLOWER_COLORS } from "../../internal/plant-geometry/FLOWER_COLORS";
@@ -122,7 +123,7 @@ export namespace AutoMovieArchetypeFlower {
 
   /** The live shoot's mass, and any drawn dimension to fix. */
   export interface IParams
-    extends Partial<
+    extends AutoMovieArchetypeDetail.IOptions, Partial<
       Record<
         Exclude<Dimension, "radius" | "tilt" | "incline" | "rise">,
         number

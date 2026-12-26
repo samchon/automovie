@@ -5,11 +5,24 @@ function four(leftFore: number, rightFore: number, leftHind: number, rightHind: 
   return { leftFore, rightFore, leftHind, rightHind };
 }
 
-/** Pairs of legs, from the front to the back: the left one of each at a phase, and the right one so much later. */
-function pairs(count: number, left: (pair: number) => number, between: number): Readonly<Record<string, number>> {
-  const share = (phase: number): number => ((phase % 1) + 1) % 1;
-  return Object.fromEntries(Array.from({ length: count }, (_, index) => [[`leftLeg${index + 1}`, share(left(index))], [`rightLeg${index + 1}`, share(left(index) + between)]] as const).flat());
+type Pair = readonly [left: number, right: number];
+
+/** Pairs of legs from the front to the back, each with its two phases. */
+function pairs(...phases: readonly Pair[]): Readonly<Record<string, number>> {
+  return Object.fromEntries(phases.flatMap(([left, right]: Pair, index: number): readonly PairEntry[] => [
+    [`leftLeg${index + 1}`, left],
+    [`rightLeg${index + 1}`, right],
+  ]));
 }
+
+type PairEntry = readonly [leg: string, phase: number];
+
+const LEFT: Pair = [0, 0.5];
+const RIGHT: Pair = [0.5, 0];
+const ALTERNATING: Readonly<Record<string, number>> = pairs(LEFT, RIGHT, LEFT, RIGHT);
+
+/** Five pairs to each wave, with the right legs half a cycle ahead. */
+const WAVE: readonly Pair[] = [LEFT, [0.8, 0.3], [0.6, 0.1], [0.4, 0.9], [0.2, 0.7]];
 
 /**
  * Gaits of bodies on two, four, six, eight or more feet.
@@ -34,10 +47,10 @@ export const ANIMAL_GAITS = {
   draught: { feet: four(0.25, 0.75, 0, 0.5), stride: { z: 0.6 }, period: 3.4, swings: true, duty: 0.7, lift: 0.05, sinks: 0.07 },
   stalk: { feet: four(0.25, 0.75, 0, 0.5), stride: { z: 0.7 }, period: 5, swings: true, duty: 0.75, lift: 0.08, sinks: 0.2 },
   // Legs beside each other take turns, and so do those of a side.
-  sideways: { feet: pairs(4, (pair) => (pair % 2) / 2, 0.5), stride: { x: 0.5 }, period: 0.5, duty: 0.6, lift: 0.08 },
-  tripod: { feet: pairs(3, (pair) => (pair % 2) / 2, 0.5), stride: { z: 0.35 }, period: 0.16, duty: 0.55, lift: 0.05 },
-  tetrapod: { feet: pairs(4, (pair) => (pair % 2) / 2, 0.5), stride: { z: 0.5 }, period: 0.4, duty: 0.6, lift: 0.1 },
+  sideways: { feet: ALTERNATING, stride: { x: 0.5 }, period: 0.5, duty: 0.6, lift: 0.08 },
+  tripod: { feet: pairs(LEFT, RIGHT, LEFT), stride: { z: 0.35 }, period: 0.16, duty: 0.55, lift: 0.05 },
+  tetrapod: { feet: ALTERNATING, stride: { z: 0.5 }, period: 0.4, duty: 0.6, lift: 0.1 },
   // The wave of the legs runs from the last pair to the first one.
-  wave: { feet: pairs(11, (pair) => -pair / 5, 0.5), stride: { z: 0.07 }, period: 0.4, duty: 0.6, lift: 0.01 },
+  wave: { feet: pairs(...WAVE, ...WAVE, LEFT), stride: { z: 0.07 }, period: 0.4, duty: 0.6, lift: 0.01 },
   strut: { feet: { leftFoot: 0, rightFoot: 0.5 }, stride: { z: 0.45 }, period: 0.45, duty: 0.6, lift: 0.08, sinks: 0.02 },
 } as const satisfies Readonly<Record<string, IAnimalGait>>;

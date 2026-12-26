@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieModelPlace,
+  IAutoMovieModelProducts,
   IAutoMovieModelRepeat,
   IAutoMovieRigCouplingTable,
 } from "@automovie/interface";
@@ -10,7 +12,10 @@ import { assembleTestModel } from "../test/model/assembleTestModel";
 import type { ICoursePath } from "./ICoursePath";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
+import { ModelIssues } from "./ModelIssues";
 import { coursePath } from "./coursePath";
+import { modelJoints } from "./modelJoints";
+import { placeModel } from "./placeModel";
 
 const PLAIN: IModelInput = {
   id: "thing", family: "thing", name: "thing", stands: false, dimensions: {},
@@ -23,6 +28,38 @@ const tables = (record: IModelRecord): readonly IAutoMovieRigCouplingTable[] =>
   (record.statedRig?.couplings ?? []).filter((one) => one.type === "table");
 
 describe("modelJoints", (): void => {
+  test("a rolling radius needs a turn and cannot erase a stop when invalid", (): void => {
+    const input: IModelInput = {
+      ...PLAIN,
+      joints: [
+        { id: "slide", kind: "slider", at: { part: null }, carries: [], travel: 2, rollingRadius: 0.3 },
+        { id: "stop", kind: "hinge", at: { part: null }, carries: [], travel: 360, rollingRadius: 0 },
+        { id: "wheel", kind: "hinge", at: { part: null }, carries: [], travel: 360, rollingRadius: 0.3 },
+      ],
+    };
+    const issues: ModelIssues = new ModelIssues();
+    const layout: ReturnType<typeof placeModel> = placeModel(input, (): never => assert.fail("No part to place"), issues);
+    const { joints, affordances }: ReturnType<typeof modelJoints> = modelJoints(layout.input, layout, [], issues);
+    assert.deepEqual(joints.map(
+      ({ id, axes }: IAutoMovieModelProducts.IJoint): [string, string, IAutoMovieModelProducts.IAxis["range"]] =>
+        [id, axes[0]!.unit, axes[0]!.range],
+    ), [
+      ["slide", "m", [0, 2]], ["stop", "deg", [0, 360]], ["wheel", "deg", null],
+    ]);
+    assert.deepEqual(affordances.map(
+      ({ id, rollingRadius }: IAutoMovieModelPlace): [string, number | undefined] => [id, rollingRadius],
+    ), [
+      ["slide", undefined], ["stop", undefined], ["wheel", 0.3],
+    ]);
+    assert.deepEqual(issues.errors.map(
+      ({ kind, segments, value }: ModelIssues["errors"][number]): readonly ModelIssues["errors"][number]["value"][] =>
+        [kind, ...segments, value],
+    ), [
+      ["unsupported", "joints", 0, "rollingRadius", 0.3],
+      ["range", "joints", 1, "rollingRadius", 0],
+    ]);
+  });
+
   test("the links of a closed chain go round without end, each from its own place", (): void => {
     const corners = [[0, 0, 0], [1, 0, 90], [1, 1, 180], [0, 1, 270]] as const;
     const record: IModelRecord = assembleTestModel({

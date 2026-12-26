@@ -32,6 +32,9 @@ export function moveCarriedPart(
     standing(whole!, rest, turn).invert().multiply(matrixIn(object, node));
   return {
     learn: (blocks: readonly IAutoMovieStagedLoose[]): ReturnType<ICarriedPart["learn"]> => {
+      if (blocks.length === 0)
+        return (now: Float32Array | null, key: Uint32Array | null): boolean =>
+          write(now, key === null ? whole! : null);
       const sites: Map<Uint32Array | null, ISite | null> = new Map([[null, whole!]]);
       let cells: Uint32Array | null = null;
       const followed: readonly (ISite | null)[] =

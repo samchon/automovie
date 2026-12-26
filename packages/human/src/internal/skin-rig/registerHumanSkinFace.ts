@@ -9,6 +9,7 @@ import type { IHumanFaceStations } from "../face-motion/IHumanFaceStations";
 import { humanMouthCreate } from "../head/mouth/humanMouthCreate";
 import type { HumanFaceLandmark } from "../profile-loft/face/HumanFaceLandmark";
 import type { IHumanFace } from "../profile-loft/face/IHumanFace";
+import type { prepareHumanFeatures } from "../profile-loft/face/prepareHumanFeatures";
 
 /**
  * Place a person's face landmarks and the oral anatomy behind the closed lips, in
@@ -27,6 +28,7 @@ export function registerHumanSkinFace(
   accuracy: number,
   dentition?: IAutoMovieHumanDentition,
   notes: IAutoMovieConstructionDiagnostic[] = [],
+  features?: ReturnType<typeof prepareHumanFeatures>,
 ): { faceLandmarks: IHumanFaceStations; mouth: IAutoMovieHumanOralAnatomy } {
   if (!joints.jaw) throw new RangeError("Missing joint: jaw");
   const turn = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
@@ -77,7 +79,7 @@ export function registerHumanSkinFace(
     contact: () => stomion[1],
     // The mouth reads the lips' front at their contact and at the labrale only.
     front: (y) => (y === stomion[1] ? stomion[0] : upper[0]),
-  }, notes);
+  }, notes, features);
   return {
     mouth: {
       ...mouth,

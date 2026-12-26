@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathPlaying } from "../../services/AutoMovieKinematicsPathPlaying";
+import { standCurve } from "../curve-writing/standCurve";
 import { unrollPieces } from "../motion-addition/unrollPieces";
 import { refuseWay } from "../path-laying/refuseWay";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
@@ -95,18 +96,53 @@ export function playWay(
     unrollPieces(props.progress),
   );
 
-  const played = playFinest(
-    (allowed) => composeWay(place, progress, begin, allowed),
+  let diameter: number | undefined;
+  const played: ReturnType<typeof playFinest<IFittedWay>> = playFinest(
+    (allowed: number): IFittedWay | number => composeWay(place, progress, begin, allowed),
     tolerance.distance,
-  )!;
-  if (played.coarse) tellCount("distance", played.answer.error);
+    extent,
+  );
+  if (played === null) tellLimit("distance", "The place stays where it begins.");
+  else if (played.coarse) tellCount("distance", played.answer.error);
   const turned: ITurned | null = attitude && turn(attitude);
   return answerWith({
-    place: played.answer.curve,
+    place: played?.answer.curve ?? stay(place),
     attitude: turned && turned.curve,
     roll: turned && turned.roll,
-    error: { distance: played.answer.error, angle: turned ? turned.angle : 0 },
+    error: { distance: played?.answer.error ?? extent(), angle: turned ? turned.angle : 0 },
   }, findings);
+
+  /** The bounding box diagonal bounds the distance from any point of the way to its start. */
+  function extent(): number {
+    if (diameter !== undefined) return diameter;
+    let squared: number = 0;
+    const { cubicRange }: typeof AutoMovieGeometryCubicPieceOperations = AutoMovieGeometryCubicPieceOperations;
+    for (let axis: number = 0; axis < place.width; ++axis) {
+      let low: number = place.coefficients[4 * axis]!;
+      let high: number = low;
+      for (let piece: number = 0; piece < place.times.length - 1; ++piece) {
+        const range: ReturnType<typeof cubicRange> = cubicRange(
+          place.coefficients, 4 * (place.width * piece + axis), 0, place.times[piece + 1]! - place.times[piece]!,
+        );
+        low = Math.min(low, range.least);
+        high = Math.max(high, range.greatest);
+      }
+      squared += (high - low) * (high - low);
+    }
+    diameter = Math.sqrt(squared);
+    return diameter;
+  }
+
+  /** Keep an unwritable channel at its initial value while the other channel plays. */
+  function stay(way: IAutoMovieStagedCurve): IAutoMovieStagedCurve {
+    const values: Float64Array = new Float64Array(way.width);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      way, progress.coefficients[0]!, "right", values, null, 0,
+    );
+    return standCurve(way.kind, values, {
+      start: begin + progress.times[0]!, end: begin + progress.times.at(-1)!,
+    });
+  }
 
   /** The progress, at rest at the end of the way where it would pass it. */
   function keepOnWay(asked: IAutoMovieStagedCurve): IAutoMovieStagedCurve {
@@ -154,7 +190,7 @@ export function playWay(
         fix: "State the attitude by keys, or leave the heading and the bank out.",
       }, ["course", "attitude", heading ? "heading" : "bank"]);
     const balanced: boolean = bank !== null && "type" in bank;
-    const leaning: ILean | null = axes && lean(along, axes);
+    const leaning: ILean | null | undefined = axes && lean(along, axes);
     const headed: readonly IWayTurn[] = axes && heading
       ? [{ axis: axes.up, angle: cover("heading", heading) }]
       : [];
@@ -166,12 +202,12 @@ export function playWay(
     const turns: readonly IWayTurn[] = balanced
       ? [...banked, ...headed]
       : [...headed, ...banked];
-    const support = balance && rest(balance.fall);
+    const support: IFittedWay | null = balance && rest(balance.fall);
     const shares: number = 1 +
       (balanced && leaning ? 1 : 0) +
       (support ? 1 : 0);
-    const written = playFinest(
-      (allowed) => (turns.length === 0 && !support
+    const written: ReturnType<typeof playFinest<IFittedWay>> = playFinest(
+      (allowed: number): IFittedWay | number => (turns.length === 0 && !support
         ? composeWay(along, progress, begin, allowed)
         : turnWay(
             along,
@@ -182,8 +218,14 @@ export function playWay(
             allowed,
           )),
       sineOf(tolerance.angle / shares),
-    )!;
-    const angle: number = angleOf(written.answer.error) +
+      (): number => 1,
+    );
+    if (written === null) {
+      tellLimit("angle", "The attitude stays where it begins.");
+      return { curve: stay(along), angle: 180, roll: null };
+    }
+    const lost: boolean = (balance !== null && support === null) || leaning === undefined;
+    const angle: number = lost ? 180 : angleOf(written.answer.error) +
       (leaning?.error ??
       0) +
       (support ? angleOf(support.error) : 0);
@@ -191,18 +233,23 @@ export function playWay(
     return {
       curve: written.answer.curve,
       angle,
-      roll: leaning && fastest(leaning.curve),
+      roll: leaning ? fastest(leaning.curve) : null,
     };
   }
 
   /** The turn that keeps the frame on its support. */
-  function rest(
-    fall: number,
-  ): { readonly curve: IAutoMovieStagedCurve; readonly error: number } {
-    const { answer: found, coarse } = playFinest(
-      (allowed) => balanceWay(place, progress, fall, allowed),
+  function rest(fall: number): IFittedWay | null {
+    type Support = Exclude<ReturnType<typeof balanceWay>, number>;
+    const fitted: ReturnType<typeof playFinest<Support>> = playFinest(
+      (allowed: number): Support | number => balanceWay(place, progress, fall, allowed),
       sineOf(tolerance.angle / 2),
-    )!;
+      (): number => 1,
+    );
+    if (fitted === null) {
+      tellLimit("angle", "The attitude plays without the turn onto the support.");
+      return null;
+    }
+    const { answer: found, coarse }: NonNullable<typeof fitted> = fitted;
     if (coarse) tellCount("angle", angleOf(found.error));
     if (found.loose !== null)
       tell({
@@ -252,10 +299,11 @@ export function playWay(
     return coverSeconds(angle, from, to);
   }
 
+  /** A missing or inapplicable bank gives null. Only an unwritable bank gives undefined. */
   function lean(
     along: IAutoMovieStagedCurve,
     { forward }: IFrameAxes,
-  ): ILean | null {
+  ): ILean | null | undefined {
     if (bank === null) return null;
     if (!("type" in bank)) return { curve: cover("bank", bank), error: 0 };
     const { fall } = bank;
@@ -299,10 +347,17 @@ export function playWay(
         ? -1
         : 1;
     };
-    const { answer: found, coarse } = playFinest(
-      (allowed) => leanWay(place, progress, fall, directionOf, allowed),
+    type Bank = Exclude<ReturnType<typeof leanWay>, number>;
+    const fitted: ReturnType<typeof playFinest<Bank>> = playFinest(
+      (allowed: number): Bank | number => leanWay(place, progress, fall, directionOf, allowed),
       tolerance.angle / 2,
-    )!;
+      (): number => 180,
+    );
+    if (fitted === null) {
+      tellLimit("angle", "The attitude plays without the bank.");
+      return undefined;
+    }
+    const { answer: found, coarse }: NonNullable<typeof fitted> = fitted;
     if (coarse) tellCount("angle", found.error);
     if (found.upward !== null)
       tell({
@@ -353,6 +408,16 @@ export function playWay(
       AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(sine, Math.sqrt(Math.max(0, 1 - sine * sine))));
   }
 
+  function tellLimit(unit: "distance" | "angle", result: string): void {
+    tell({
+      kind: "range",
+      value: tolerance[unit],
+      expected: `At most ${MOST_PIECES} pieces`,
+      reason: `Even the full range of the way does not fit in ${MOST_PIECES} pieces. ${result}`,
+      fix: "Use fewer changes of direction or split the way into shorter passages.",
+    }, ["tolerance", unit]);
+  }
+
   function tellCount(unit: "distance" | "angle", error: number): void {
     tell({
       kind: "range",
@@ -362,6 +427,12 @@ export function playWay(
       fix: "State a greater tolerance.",
     }, ["tolerance", unit]);
   }
+}
+
+/** A curve with a bound on the error of its approximation. */
+interface IFittedWay {
+  readonly curve: IAutoMovieStagedCurve;
+  readonly error: number;
 }
 
 const PRODUCER = "AutoMovieKinematicsPathPlaying.play";

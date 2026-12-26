@@ -9,6 +9,7 @@ import { at } from "../statement/at";
 import { bodyOf } from "../statement/bodyOf";
 import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
+import { sum } from "../statement/sum";
 import type { IArm } from "./IArm";
 import { spreadsOf } from "./spreadsOf";
 import { limbsBent } from "./limbsBent";
@@ -65,7 +66,7 @@ export function floorWays({ body, stood, act, ground, lay, first = "right" }: fl
   /** A knee on the ground, so far ahead of where the body stood. `null`, where the shank over its toes lets it come down. */
   const knee = (side: AutoMovieBodySide, z: sized.ILength | null, span: ISpan): IContact => z === null
     ? { a: ground, b: onPart(body, `${side}Knee`), hold: { ...tilted(40), ...kept(span) }, ...span }
-    : { a: shifted(ground, { x: leg(0.1 * outOf(side)), z }), b: onPart(body, `${side}Knee`), hold: tilted(40), ...span };
+    : { a: shifted(ground, { x: leg(sum({ value: 0.1, factor: outOf(side) })), z }), b: onPart(body, `${side}Knee`), hold: tilted(40), ...span };
 
   /** Both feet stand until the heels come up, and then one foot leaves after the other. */
   const lifts = (leaves: string, follows: string): readonly IContact[] => [
@@ -128,7 +129,7 @@ export function floorWays({ body, stood, act, ground, lay, first = "right" }: fl
   /** Down on both palms and then on both knees, with the hips over the knees. The palms, the knees and the toe pads bear the body. */
   const fours = (): floorWays.IWay => {
     const passes: floorWays.IPose = { hips: null, arms: HANGING, hands: FREE, bends: limbsBent({ elbow: ARM }) };
-    const half = legs({ y: 0.055, z: SHANK / 2 });
+    const half = legs({ y: 0.055, z: sum({ value: SHANK, factor: 0.5 }) });
     return {
       positions: [
         FOLDS, { ...passes, name: "tips", arrives: 0.4 }, { ...passes, name: "steps", arrives: 0.3, feet: [footRaised(first, half)] }, { ...passes, name: "stepped", arrives: 0.3 },
@@ -153,7 +154,7 @@ export function floorWays({ body, stood, act, ground, lay, first = "right" }: fl
       { ...sitting(), name: "seated", arrives: 0.4 },
     ],
     contacts: SIDES.flatMap((side) => [
-      footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), palm(side, legs({ x: 0.24, z: SEAT - 0.215 }), { from: "props", to: "seated", sets: "crouches" }),
+      footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), palm(side, legs({ x: 0.24, z: sum(SEAT, -0.215) }), { from: "props", to: "seated", sets: "crouches" }),
     ]),
     on: (part, to) => part === "seat" ? lain(part, { from: "seated", to, sets: "props" })
       // The heels were up in the crouch.
@@ -204,11 +205,11 @@ export namespace floorWays {
   }
 
   /** How the body is at a moment. Places are counted from where the same part was when it stood. */
-  export interface IPosition {
+  export interface IPosition<Duration extends sized.IShare = number> {
     readonly name: string;
 
     /** Seconds since the position before. */
-    readonly arrives: number;
+    readonly arrives: Duration;
 
     /** What is added to the places of the hips and the chest, such as the way of a foot that they are over. Nothing when absent. */
     readonly over?: sized.IShift;

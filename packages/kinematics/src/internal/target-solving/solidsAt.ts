@@ -33,7 +33,7 @@ export function solidsAt(
   gaps: readonly IKeptGap[],
 ): SolidsAt {
   const { passes, staging, schedule, steps } = timed;
-  const skipSolids: boolean = gaps.length === 0 && !needsSolids(staging);
+  const skipSolids: boolean = gaps.length === 0 && !needsSolids(staging, "measure");
   let bound: {
     readonly first: Int32Array;
     readonly bodies: AutoMovieKinematicsClearanceMeasuring.IPrepared["bodies"];

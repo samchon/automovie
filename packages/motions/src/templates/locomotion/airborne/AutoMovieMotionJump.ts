@@ -3,6 +3,7 @@ import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/inter
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { bounded } from "../../../internal/statement/bounded";
 import { onPart } from "../../../internal/statement/onPart";
+import { sum } from "../../../internal/statement/sum";
 import { beat } from "../../../internal/whole-body/beat";
 import { bendsOf } from "../../../internal/whole-body/bendsOf";
 import { foothold } from "../../../internal/whole-body/foothold";
@@ -64,22 +65,22 @@ export namespace AutoMovieMotionJump {
   export function jump({ body, id, location, from, until, stood = from, still, sinks, pushes, low, absorbed, flight, ahead = 0, turns, step, kicks }: IJump): IAutoMovieStagingGroup {
     const { legs } = limbsOf(body);
     const { hipsAt, massOver, chestAt, footRaised, footing } = standsOn({ body, stood });
-    const half: number = flight / 2;
+    const half = sum({ value: flight, factor: 0.5 });
     const start: number = step?.z ?? 0;
-    const lands: number = start + ahead;
+    const lands = sum(start, ahead);
     const bears = SIDES.filter((side) => side !== step?.free);
     const [first, ...others] = [
       beat("still", still),
       ...(step === undefined ? [] : [
         beat("loads", 0.35, { root: hipsAt({ x: null, y: null, z: null }), named: [massOver({ [`${step.free}Sole`]: 1 })], sets: "still" }),
-        beat("passes", 0.18, { named: [footRaised(otherOf(step.free), legs({ y: 0.11, z: start / 2 }))] }),
+        beat("passes", 0.18, { named: [footRaised(otherOf(step.free), legs({ y: 0.11, z: sum({ value: start, factor: 0.5 }) }))] }),
         beat("plants", 0.17, { root: hipsAt({ x: null, y: null, z: null }), named: [massOver({ [`${step.free}ToePads`]: 0.55, [`${bears[0]!}Sole`]: 0.45 })] }),
       ]),
-      beat("low", sinks, { root: hipsAt(legs({ y: low.hips.y, z: start + low.hips.z })), named: [chestAt(legs({ z: start + low.chest.z }))], sets: step === undefined ? "still" : null }),
+      beat("low", sinks, { root: hipsAt(legs({ y: low.hips.y, z: sum(start, low.hips.z) })), named: [chestAt(legs({ z: sum(start, low.chest.z) }))], sets: step === undefined ? "still" : null }),
       beat("takeoff", pushes),
       // The knee of the free leg drives up against the hips, so it flies with the body.
       beat("air", half, step === undefined ? {} : { bends: bendsOf(body, limbsBent({ hip: 90, knee: 90 }, [step.free])) }), beat("land", half, turns === undefined ? {} : { turns: { from: "takeoff", frame: onPart(body), in: { type: "world" }, axis: UP, count: turns, hold: { turnX: bounded(12), turnY: bounded(12), turnZ: bounded(12) } } }),
-      beat("absorbed", 0.3, { root: hipsAt(legs({ y: absorbed.hips.y, z: lands + absorbed.hips.z })), named: [chestAt(legs({ z: lands + absorbed.chest.z }))], sets: "land" }), beat("stood", 0.5, { root: hipsAt(legs({ z: lands })) }),
+      beat("absorbed", 0.3, { root: hipsAt(legs({ y: absorbed.hips.y, z: sum(start, ahead, absorbed.hips.z) })), named: [chestAt(legs({ z: sum(start, ahead, absorbed.chest.z) }))], sets: "land" }), beat("stood", 0.5, { root: hipsAt(legs({ z: lands })) }),
     ];
     const who = bodyOf.id(body);
     const stands: string = step === undefined ? "begin" : "plants";

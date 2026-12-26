@@ -54,12 +54,6 @@ export function wrapGarment(props: {
     ...(topology.overlays ?? []).flatMap(({ above, below }) => above.map((draw, i): [number, number] => [draw, below[i]!])),
     ...shut,
   ];
-  /** Mean length of the cloth's edges. Sections closer than that show nothing more. */
-  const edge: number = indices.reduce((sum, a, k) => {
-    const b: number = indices[k % 3 === 2 ? k - 2 : k + 1]!;
-    return sum + AutoMovieGeometryMath.hypot(flat[a]!.x - flat[b]!.x, flat[a]!.y - flat[b]!.y);
-  }, 0) / indices.length;
-
   for (const [owner, name] of names.entries()) {
     const ring: IGarmentRing = rings.get(name)!;
     const read = Object.entries(placements).flatMap(([id, { around, layer = 0 }]) => {
@@ -74,7 +68,19 @@ export function wrapGarment(props: {
     });
     if (!read.length) continue;
     let [low, high] = [Infinity, -Infinity];
-    for (const { levels } of read) for (const level of levels.values()) [low, high] = [Math.min(low, level), Math.max(high, level)];
+    // Only the material being wrapped round this part sets its sampling distance.
+    let length: number = 0;
+    let edges: number = 0;
+    for (const { levels, faces } of read) {
+      for (const level of levels.values()) [low, high] = [Math.min(low, level), Math.max(high, level)];
+      edges += faces.length;
+      for (let k: number = 0; k < faces.length; ++k) {
+        const a = flat[faces[k]!]!;
+        const b = flat[faces[k % 3 === 2 ? k - 2 : k + 1]!]!;
+        length += AutoMovieGeometryMath.hypot(a.x - b.x, a.y - b.y);
+      }
+    }
+    const edge: number = length / edges;
     const count: number = Math.max(1, Math.ceil((high - low) / Math.max(edge, ring.radius / SECTIONS)));
     const step: number = (high - low) / count;
     const strips: IGarmentStrip[] = read.map(({ faces, ...strip }) => ({

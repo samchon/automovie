@@ -17,8 +17,10 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import { readerCuts } from "../clearance-measuring/readerCuts";
 import { findingsOf } from "../finding-placing/findingsOf";
 import type { IMoving } from "../frame-moving/IMoving";
 import { WORLD } from "../frame-moving/WORLD";
@@ -34,9 +36,11 @@ import { momentKeys } from "../staging-opening/momentKeys";
 import type { IStrike } from "../strike-resolving/IStrike";
 import { strikesOf } from "../strike-resolving/strikesOf";
 import { arrivesAt } from "../target-solving/arrivesAt";
+import type { IFirstTouch } from "./IFirstTouch";
 import type { IFoundTouch } from "./IFoundTouch";
 import { countTouches } from "./countTouches";
 import { findFirstTouch } from "./findFirstTouch";
+import { isTouchPair } from "./isTouchPair";
 import { meetingsOf } from "./meetingsOf";
 import { partTouches } from "./partTouches";
 import { prepareGapReader } from "./prepareGapReader";
@@ -105,6 +109,7 @@ export function findTouches(timed: ITimed, props: {
     timed,
     pieces,
   );
+  let cuts: readonly number[] | undefined;
   const met: IMet[] = [...listArrivals(), ...listCrossings(), ...listStuck()]
     .filter(({ touch }) => touch.second < until)
     .sort((one, other) => one.touch.second - other.touch.second || compareText(one.touch.meeting, other.touch.meeting));
@@ -127,7 +132,8 @@ export function findTouches(timed: ITimed, props: {
   }
   const openOf = ({ touch, speed }: IMet): IOpenTouch => ({
     touch,
-    remains: { value: speed, unit: "m/s" },
+    // Stationary contact has no direction, even when reversing the normal negates zero.
+    remains: { value: speed === 0 ? 0 : speed, unit: "m/s" },
   });
   return {
     next: fresh.length === 0 && parted.length === 0 ? null : layFresh(),
@@ -226,17 +232,16 @@ export function findTouches(timed: ITimed, props: {
           moment === undefined || holds.length === 0 || second <= begin || b.body === -1 || isJoined(a, b, second)
         )
           return [];
-        if (
-          known.some((touch) => touch.moment === moment && isPair(touch, a, b)) || !arrivesAt(timed, pieces, strike)
-        )
-          return [];
+        if (known.some((touch: IFoundTouch): boolean => touch.moment === moment && isTouchPair(touch, a, b))) return [];
+        const arrival: ReturnType<typeof arrivesAt> = arrivesAt(timed, pieces, strike, read);
+        if (!arrival?.end) return [];
         const side: AutoMovieCompilerSide = sideAt([a, b], second);
-        const end: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [a], second, side);
-        if (!end.success) return [];
-        const { position, rotation }: IAutoMovieRigidTransform = end.value[0]!.at;
-        const outward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
-        const normal: IAutoMovieVector3 = isTurned || a.site !== -1 ? outward : (read(a, b, second, side)?.normal ?? outward);
-        return listMet({ a, b, second, side, moment, position, normal, statement: null });
+        const { witness, meeting }: IStrike = arrival.strike;
+        const position: IAutoMovieVector3 = witness?.point ?? arrival.end.position;
+        const normal: IAutoMovieVector3 = witness?.normal ??
+          (isTurned || a.site !== -1 ? undefined : read(a, b, second, side, meeting)?.normal) ??
+          AutoMovieGeometryQuaternion.rotateVector(arrival.end.rotation, { x: 0, y: 1, z: 0 });
+        return listMet({ a, b, second, side, moment, position, normal, statement: meeting ?? null });
       });
     });
   }
@@ -244,37 +249,105 @@ export function findTouches(timed: ITimed, props: {
   /** The pairs whose ways cross. */
   function listCrossings(): readonly IMet[] {
     return measured.flatMap((
-      { clearance: { a, b, statement, answer, interval, worst } },
+      { clearance: { a, b, statement, answer, interval, least, worst } }: AutoMovieKinematicsClearanceMeasuring.IMeasured,
     ): readonly IMet[] => {
       if (
-        answer !== "below" || statement === -1 || a.body === b.body || a.body === -1 || b.body === -1
+        statement === -1 || a.body === b.body || a.body === -1 || b.body === -1
       )
         return [];
-      const law = lawOf(staging.statements[statement]!.statement);
+      const law: ReturnType<typeof lawOf> = lawOf(staging.statements[statement]!.statement);
       if (law === null) return [];
       const opens: number = Math.max(
         statementInterval(staging, seconds, statement).start, ...[a, b].map((
           { body },
         ) => seconds[staging.bodies[body]!.from]!),
       );
-      const gapAt = (second: number): number | null => read(a, b, second, second <= opens ? "right" : "left")?.distance ?? null;
-      const from: number | undefined = [interval.start, ...(worst === null ? [] : [worst])].find((
-        second,
-      ) => (gapAt(second) ?? 0) < 0);
-      if (from === undefined || isJoined(a, b, from)) return [];
-      const last: readonly number[] = known.filter((touch) => isPair(touch, a, b)).flatMap((
-        { second, until: parts },
-      ) => [second, ...(parts === null ? [] : [parts])]);
-      const earlier: readonly number[] = last.filter((second) => second <= from);
-      const low: number = Math.max(opens, begin, ...earlier);
+      const resting: boolean = law.type === "stick" && answer === "clear" && least !== null && least <= 0 &&
+        interval.start === opens;
+      if (!resting && answer !== "below") return [];
+      function sample(at: number): AutoMoviePhysicsClearanceReading.IReading | null {
+        return read(a, b, at, at <= opens ? "right" : "left", statement);
+      }
+      const entry: AutoMoviePhysicsClearanceReading.IReading | null = sample(interval.start);
+      if (entry === null || (resting && entry.distance > 0)) return [];
+      const from: number | null = resting || entry.distance < 0 ? interval.start : worst;
+      if (from === null || isJoined(a, b, from)) return [];
+      const closed: AutoMoviePhysicsClearanceReading.IReading | null = from === interval.start ? entry : sample(from);
+      if (closed === null || (!resting && closed.distance >= 0)) return [];
+      let low: number = Math.max(opens, begin);
+      let explained: boolean = low !== opens;
+      let prior: IFoundTouch | undefined;
+      for (const touch of known) {
+        if (!isTouchPair(touch, a, b)) continue;
+        for (const time of [touch.second, touch.until])
+          if (time !== null && time >= low && time <= from) {
+            low = time;
+            explained = true;
+            prior = time === touch.second && touch.through !== undefined &&
+              touch.meeting === addressKey(staging.statements[statement]!.address) &&
+              !missed.some((one: IOpenTouch): boolean => one.touch === touch) ? touch : undefined;
+          }
+      }
       if (low > from) return [];
-      const first: ReturnType<typeof findFirstTouch> = findFirstTouch({ gapAt, from, low, tolerance });
-      // What touches since a touch that is known, or since a leg before, is explained by that.
-      if (
-        first === null || (first.isOpen && (low !== opens || earlier.includes(low)))
-      )
-        return [];
-      const { second, isOpen } = first;
+      // A measured positive opening is already evidence of separation. Keep the
+      // witnesses at the two bracket ends and any exact zero, not a history of poses.
+      if (entry.distance > 0) low = Math.max(low, interval.start);
+      let open: AutoMoviePhysicsClearanceReading.IReading = entry;
+      let zero: AutoMoviePhysicsClearanceReading.IReading = entry;
+      let zeroAt: number = interval.start;
+      let initial: AutoMoviePhysicsClearanceReading.IReading = closed;
+      let openAt: number = interval.start;
+      function gapAt(at: number): number | null {
+        const one: AutoMoviePhysicsClearanceReading.IReading | null = at === interval.start ? entry : at === from ? closed : sample(at);
+        if (one === null) return null;
+        if (at === low) initial = one;
+        if (one.distance === 0) {
+          zero = one;
+          zeroAt = at;
+        }
+        if (one.distance > 0) {
+          open = one;
+          openAt = at;
+        }
+        return one.distance;
+      }
+      const first: IFirstTouch | null = low === from ? { second: low, isOpen: true }
+        : findFirstTouch({
+          gapAt, from, low, tolerance, gap: closed.distance,
+          cuts: cuts ??= [...new Set([...seconds, ...readerCuts(pieces, [])])].sort((one: number, other: number): number => one - other),
+        });
+      if (first === null || (first.isOpen && explained)) return [];
+      const { second, isOpen, through }: IFirstTouch = first;
+      // A response can delay closing beyond the old bracket. Check for
+      // separation on the new path, stopping at the first witness of reopening.
+      if (prior?.through !== undefined) {
+        if (second === prior.second) return [];
+        let later: number = open.distance;
+        let parted: boolean = false;
+        if (cuts !== undefined) {
+          let left: number = 0;
+          let right: number = cuts.length;
+          while (left < right) {
+            const middle: number = Math.floor((left + right) / 2);
+            if (cuts[middle]! < openAt) left = middle + 1;
+            else right = middle;
+          }
+          while (left > 0 && cuts[left - 1]! > prior.second) {
+            const cut: number = cuts[--left]!;
+            const before: number | undefined = (cut === interval.start ? entry : sample(cut))?.distance;
+            if (before === undefined) return [];
+            if (before < later) {
+              parted = true;
+              break;
+            }
+            later = before;
+          }
+        }
+        if (!parted) {
+          const at: AutoMoviePhysicsClearanceReading.IReading | null = read(a, b, prior.second, "right", statement);
+          if (at !== null && at.distance <= tolerance.distance && later <= at.distance) return [];
+        }
+      }
       if (
         (second <= begin && !isOpen) || isJoined(a, b, second) || [a, b].some((
         { body },
@@ -282,11 +355,10 @@ export function findTouches(timed: ITimed, props: {
       )
         return [];
       const side: AutoMovieCompilerSide = isOpen ? "right" : "left";
-      const near: ReturnType<typeof read> = read(a, b, second, side);
-      if (near === null) return [];
+      const near: AutoMoviePhysicsClearanceReading.IReading = isOpen ? initial : zero.distance === 0 && second === zeroAt ? zero : open;
       const position: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(near.pointA, near.pointB), 1 / 2);
-      return listMet({ a, b, second, side, moment: null, position, normal: near.normal, statement }).filter(
-        ({ speed }) => law.type === "stick" || speed > tolerance.distance,
+      return listMet({ a, b, second, side, moment: null, position, normal: near.normal, statement, through }).filter(
+        ({ speed }: IMet): boolean => law.type === "stick" || speed > 0,
       );
     });
   }
@@ -334,7 +406,7 @@ export function findTouches(timed: ITimed, props: {
         isJoined(a, b, event.second) ||
         known.some(
           (touch) =>
-            isPair(touch, a, b) &&
+            isTouchPair(touch, a, b) &&
             touch.second <= event.second &&
             (touch.until === null || event.second < touch.until),
         )
@@ -377,7 +449,7 @@ export function findTouches(timed: ITimed, props: {
       if (meeting === undefined) continue;
       for (const b of meeting.others) {
         if (b.body !== bodyB) continue;
-        const measured = read(a, b, second, side);
+        const measured: AutoMoviePhysicsClearanceReading.IReading | null = read(a, b, second, side, statement);
         if (measured === null) continue;
         const gap: number = Math.abs(measured.distance);
         if (gap < bestGap) {
@@ -395,7 +467,7 @@ export function findTouches(timed: ITimed, props: {
    * @param normal Unit direction from `a` to `b`.
    * @param statement Number of the law, or `null` for the first one that counts for the pair.
    */
-  function listMet({ a, b, second, side, moment, position, normal, statement }: {
+  function listMet({ a, b, second, side, moment, position, normal, statement, through }: {
     readonly a: IPart;
     readonly b: IPart;
     readonly second: number;
@@ -404,6 +476,7 @@ export function findTouches(timed: ITimed, props: {
     readonly position: IAutoMovieVector3;
     readonly normal: IAutoMovieVector3;
     readonly statement: number | null;
+    readonly through?: number | undefined;
   }): readonly IMet[] {
     const law = meetingsOf(timed, second, a).find((one) =>
       (statement === null || one.statement === statement) && one.others.some((
@@ -447,6 +520,7 @@ export function findTouches(timed: ITimed, props: {
           moment,
           second,
           until: null,
+          ...(through === undefined ? {} : { through }),
           a: first,
           b: other,
         },
@@ -477,7 +551,7 @@ export function findTouches(timed: ITimed, props: {
       const { start, end } = statementInterval(staging, seconds, number);
       if (!(start <= second && second < end)) return false;
       const [one, other] = [rigidFrame(frames[0]!), rigidFrame(frames[1]!)];
-      return one !== null && other !== null && isPair({ a: one, b: other }, a, b);
+      return one !== null && other !== null && isTouchPair({ a: one, b: other }, a, b);
     });
   }
 }
@@ -521,19 +595,6 @@ function lawOf(
   if (statement.type !== "meeting") return null;
   const { law } = statement;
   return law.type === "solid" || law.type === "stick" ? law : null;
-}
-
-function isPair(
-  pair: { readonly a: IPart; readonly b: IPart },
-  a: IPart,
-  b: IPart,
-): boolean {
-  const isSame = (one: IPart, other: IPart): boolean => one.body === other.body &&
-    one.link === other.link;
-  return (isSame(pair.a, a) &&
-    isSame(pair.b, b)) ||
-    (isSame(pair.a, b) &&
-    isSame(pair.b, a));
 }
 
 function frameOn(

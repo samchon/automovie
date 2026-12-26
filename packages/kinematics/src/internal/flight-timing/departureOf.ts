@@ -101,8 +101,9 @@ export function departureOf(
       {
         before,
         turning,
+        ...stated.value,
         linear: stated.value.linear,
-        angular: stated.value.angular,
+        speedTolerance: stated.value.speedTolerance ?? 0,
       },
       findings,
     );
@@ -223,6 +224,8 @@ export function departureOf(
       turning,
       linear,
       angular: stated.value.angular ?? (isTurned ? angular : null),
+      // A velocity difference accumulates for the whole flight to its last target.
+      speedTolerance: tolerance.distance / (last - second),
     },
     findings,
   );
@@ -317,6 +320,9 @@ interface IDeparture {
 
   /** Speed of its centre of mass afterwards, metres per second. */
   readonly linear: IAutoMovieVector3;
+
+  /** Greatest speed error in metres per second. A prescribed initial state is exact. */
+  readonly speedTolerance: number;
 
   /** Its turning speed afterwards, degrees per second, or `null` when nothing states it. */
   readonly angular: IAutoMovieVector3 | null;

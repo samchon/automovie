@@ -1,11 +1,11 @@
 import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import { AutoMovieHumanParameters } from "@automovie/human";
 import type { IAutoMovieDeclaration, IAutoMovieHumanInput, IAutoMovieModelDeclaration, IAutoMovieRigLink, IAutoMovieStagedMotion, IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieStagingMeetingLaw, IAutoMovieStagingNumber, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
+import { AutoMovieKinematicsClearanceMeasuring, AutoMovieKinematicsMotionPlaying, AutoMovieKinematicsTouchFinding } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { afterAll, beforeAll, describe, test } from "vitest";
+import { afterAll, beforeAll, describe, test, vi } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
@@ -204,6 +204,381 @@ describe("One blow on bodies of every kind", (): void => {
 
   afterAll((): void => {
     suiteCompiler.close();
+  });
+
+  test("closing speed at the wall is read on the approaching side of the actual pair", (): void => {
+    const arm = placeReacher({ id: "arm", length: LENGTH, at: ORIGIN, values: { lift: 45, bend: -130 } });
+    const observe = (lead: number, reverse: boolean) => {
+      const face: number = PLACE.z - lead;
+      const guard = placeBox({ id: "pad", half: { x: 0.3, y: 0.5, z: 0.02 }, mass: null, at: { ...PLACE, z: face + 0.02 } });
+      const input = blow({ struck: guard, law: { type: "solid", rebound: 0 } });
+      const probes: number[][] = [];
+      const locate = AutoMovieKinematicsTouchFinding.find;
+      const find = vi.spyOn(AutoMovieKinematicsTouchFinding, "find").mockImplementation((timed, props) => {
+        const { passes } = timed;
+        return locate({ ...timed, passes: {
+          ...passes,
+          placeFrames: (query) => {
+            const result = passes.placeFrames(query);
+            const index = query.frames.findIndex((item) =>
+              item.type === "fixed" && item.body === Number(reverse) && item.link === 3);
+            if (result.success && index >= 0 && query.frames.length === 2) {
+              const { at, velocity } = result.value[index]!;
+              assert.ok(velocity);
+              const cap = AutoMovieGeometryRigidTransform.prepareCompose(at)({
+                position: { x: 0, y: 0, z: LENGTH - 0.02 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+              }).position;
+              const { angular, linear } = velocity;
+              // The nearest point of the cap is along Z. Its Z speed follows from the centre.
+              const rate = linear.z + AutoMovieGeometryMath.radians(1) * (
+                angular.x * (cap.y - at.position.y) - angular.y * (cap.x - at.position.x));
+              probes.push([face - cap.z - 0.02, rate, linear.z, angular.x, cap.y - PLACE.y]);
+            }
+            return result;
+          },
+        } }, props);
+      });
+      try {
+        const { played, errors } = drawActs({ ...input, bodies: reverse ? [guard, arm] : [arm, guard] });
+        const rounds = find.mock.calls.map(([timed, props], i) => ({
+          active: timed.requests.length, closes: [...props.ends()], missed: props.measured
+            .filter(({ clearance }) => clearance.answer === "below").map(({ clearance }) => clearance.least),
+          fresh: find.mock.results[i]?.type === "return"
+            ? find.mock.results[i].value.fresh.map(({ touch, remains }) => [touch.second, remains.value]) : [],
+        }));
+        return { lead, reverse, probes, rounds, errors: errors.map(({ kind }) => kind),
+          hits: played.motion.events.filter(({ kind }) => kind === "impact").map(({ second, speed }) => [second, speed]) };
+      } finally {
+        find.mockRestore();
+      }
+    };
+    const cases = [0.1, 0.13].flatMap((lead) => [observe(lead, false), observe(lead, true)]);
+    const report = JSON.stringify(cases);
+    for (const { probes, rounds, hits } of cases) {
+      assert.ok(probes.some(([, rate]) => rate! > 0), report);
+      assert.ok(rounds.some(({ fresh }) => fresh.length > 0), report);
+      assert.ok(hits.length > 0, report);
+    }
+  });
+
+  test("two impacts need a separation, and rebound belongs to the contact point", (): void => {
+    const observe = (rebound: number, friction?: number) => {
+      const { played, errors } = drawActs(blow({
+        struck: ball(), law: { type: "solid", rebound, ...(friction !== undefined && { friction }) },
+      }));
+      const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: played.motion }).value;
+      const events = played.motion.events.filter(({ kind }) => kind === "impact");
+      const axisGap = (t: number): number => {
+        const local = AutoMovieGeometryRigidTransform.prepareLocalPoint(played.frame("pad", null, t));
+        const point = AutoMovieGeometryRigidTransform.preparePoint(played.frame("arm", "far", t));
+        const a = local(point({ x: 0, y: 0, z: 0.02 }));
+        const b = local(point({ x: 0, y: 0, z: LENGTH - 0.02 }));
+        // A positive projection separates the entire capsule and the rotating box.
+        return Math.max(...(["x", "y", "z"] as const).flatMap((axis) =>
+          [Math.min(a[axis], b[axis]), -Math.max(a[axis], b[axis])])) - HALF - 0.02;
+      };
+      const contacts = events.map(({ second, normal, point, bodies, speed, impulse }, index) => {
+        assert.ok(point && normal);
+        const at = (side: "left" | "right") => {
+          const sample = reader.read({ second, side, rates: true });
+          const projected = (body: number): number => {
+            const state = sample.bodies[body];
+            assert.ok(state?.type === "present" && state.velocities);
+            const link = body === 0 ? 3 : 0;
+            const [x = 0, y = 0, z = 0] = state.frames.subarray(7 * link);
+            const [vx = 0, vy = 0, vz = 0, a = 0, b = 0, c = 0] = state.velocities.subarray(6 * link);
+            const unit = AutoMovieGeometryMath.radians(1);
+            return normal.x * (vx + unit * (b * (point.z - z) - c * (point.y - y))) +
+              normal.y * (vy + unit * (c * (point.x - x) - a * (point.z - z))) +
+              normal.z * (vz + unit * (a * (point.y - y) - b * (point.x - x)));
+          };
+          return projected(bodies[0]!) - projected(bodies[1]!);
+        };
+        const previous = events[index - 1];
+        const separation = previous === undefined ? null : Math.max(...Array.from({ length: 63 }, (_, i) =>
+          axisGap(previous.second + (second - previous.second) * (i + 1) / 64)));
+        return { second, speed, before: at("left"), after: at("right"), separation,
+          impulse: impulse?.z, offset: point.y - played.frame("pad", null, second).position.y };
+      });
+      return { rebound, friction, contacts, leaving: leaving(played, 0.905), errors: errors.map(({ kind }) => kind) };
+    };
+    const cases = [undefined, 0].flatMap((friction) => [0, 0.3, 1].map((e) => observe(e, friction)));
+    const report = JSON.stringify(cases);
+    for (const { rebound, contacts, errors } of cases) {
+      assert.deepEqual(errors, [], report);
+      assert.ok(contacts.length > 0, report);
+      for (const { separation, before, after } of contacts) {
+        assert.ok(separation === null || separation > 0, report);
+        assert.ok(before > 0 && Math.abs(after + rebound * before) <= 0.001, report);
+      }
+    }
+  });
+
+  test("laying a new sticking relation leaves its incoming joint curves and the first contact intact", (): void => {
+    const times = [0.2, 0.5, 0.7, 0.85];
+    const observe = (law: IAutoMovieStagingMeetingLaw) => {
+      const find = vi.spyOn(AutoMovieKinematicsTouchFinding, "find");
+      try {
+        const { played, errors } = drawActs(blow({ struck: ball(), law }));
+        const rounds = find.mock.calls.map(([timed, props], i) => {
+          const joint = timed.staging.bodies[0]!.rig.coordinates.findIndex(({ of }) => of === "bend");
+          assert.ok(joint >= 0);
+          const motion = times.map((second) => {
+            const piece = props.pieces.find((p) => p.body === 0 && p.interval.start <= second && second < p.interval.end);
+            assert.ok(piece);
+            const curve = piece.coordinates[joint];
+            if (!curve) return [piece.still[joint], 0, null, null];
+            const value = new Float64Array(1), rate = new Float64Array(1);
+            AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "right", value, rate);
+            const next = curve.times.findIndex((t) => t > second);
+            return [value[0], rate[0], curve.times[next - 1], curve.times[next]];
+          });
+          return {
+            motion, existing: props.touches.map(({ second }) => second),
+            found: find.mock.results[i]?.type === "return"
+              ? find.mock.results[i].value.fresh.map(({ touch }) => touch.second) : [],
+          };
+        });
+        return {
+          rounds, errors: errors.map(({ kind }) => kind),
+          bend: times.map((t) => played.value("arm", "bend", t)),
+          events: played.motion.events.filter(({ kind }) => kind === "impact").map(({ second }) => second),
+        };
+      } finally {
+        find.mockRestore();
+      }
+    };
+    const free = observe({ type: "pass" }), fixed = observe({ type: "stick" });
+    const report = JSON.stringify({ free, fixed });
+    assert.deepEqual(fixed.errors, [], report);
+    assert.deepEqual(fixed.bend, free.bend, report);
+    assert.deepEqual(fixed.events, fixed.rounds[0]!.found, report);
+  });
+
+  test("an independent goal well after contact cannot turn into a strike from empty space", (): void => {
+    const law = { type: "solid", rebound: 0.5 } as const;
+    const wish = { ...PLACE, z: PLACE.z + HALF + 0.8 };
+    const there = wished("there", 1, { in: worldAt(wish), hold: {
+      turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" },
+    } });
+    const late: IAutoMovieStagingStatement = {
+      type: "meeting", id: "after", a: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] },
+      b: { bodies: ["pad"] }, law: { type: "pass" },
+      during: during({ type: "instant", id: "blow/contact", offset: 0.95 }, null),
+    };
+    const answers = [[there], [there, late]].map((beside) => {
+      const { played, errors } = drawActs(blow({ struck: ball(), law, beside }));
+      const contact = played.second("blow/contact");
+      const goal = contact + 1;
+      return {
+        contact, goal, z: played.frame("pad", null, goal).position.z,
+        separation: distanceOf(played.frame("arm", "tip", goal).position, played.frame("pad", null, goal).position),
+        events: played.motion.events.filter(({ kind }) => kind === "impact").map(({ second, speed }) => [second, speed]),
+        issues: errors.map(({ kind, reason }) => [kind, reason]),
+      };
+    });
+    const report = JSON.stringify(answers);
+    for (const { z, goal, events, issues } of answers) {
+      assert.ok(events.every(([at]) => at !== goal), report);
+      assert.deepEqual(issues, [], report);
+      assert.ok(Math.abs(z - wish.z) <= MET, report);
+    }
+  });
+
+  test("the forward and reversed fixed pair both announce the crossing of the face", (): void => {
+    const face = PLACE.z - 0.1;
+    const guard = placeBox({ id: "pad", half: { x: 0.3, y: 0.5, z: 0.02 }, mass: null, at: { ...PLACE, z: face + 0.02 } });
+    const arm = placeReacher({ id: "arm", length: LENGTH, at: ORIGIN, values: { lift: 45, bend: -130 } });
+    const input = blow({ struck: guard, law: { type: "solid", rebound: 0 } });
+    const changes = [false, true].map((reverse) => {
+      const sampled: number[][] = [];
+      const placed: number[][] = [];
+      const locate = AutoMovieKinematicsTouchFinding.find;
+      const find = vi.spyOn(AutoMovieKinematicsTouchFinding, "find").mockImplementation((timed, props) => {
+        const { passes } = timed;
+        return locate({ ...timed, passes: {
+          ...passes,
+          sweepTree: (query) => {
+            const outcome = passes.sweepTree(query);
+            const link = query.rig.links.findIndex(({ id }) => id === "far");
+            if (outcome.success && link >= 0 && query.want.links?.includes(link)) {
+              const [x = 0, y = 0, z = 0, qx = 0, qy = 0, qz = 0, qw = 1] =
+                outcome.value.frames.subarray(7 * link, 7 * link + 7);
+              const radius = 0.02;
+              const head = AutoMovieGeometryRigidTransform.prepareCompose({
+                position: { x, y, z }, rotation: { x: qx, y: qy, z: qz, w: qw },
+              })({ position: { x: 0, y: 0, z: LENGTH - radius }, rotation: { x: 0, y: 0, z: 0, w: 1 } }).position;
+              const row = [head.x, head.y - PLACE.y, face - (head.z + radius)];
+              if (query.want.velocities) placed.push(row);
+              else sampled.push(row);
+            }
+            return outcome;
+          },
+        } }, props);
+      });
+      try {
+        const { played, errors } = drawActs({ ...input, bodies: reverse ? [guard, arm] : [arm, guard] });
+        const gap = (t: number) => {
+          const tip = played.frame("arm", "tip", t).position;
+          const elbow = played.frame("arm", "far", t).position;
+          return face - (tip.z + 0.02 * (1 - (tip.z - elbow.z) / LENGTH));
+        };
+        const passes = find.mock.calls.map(([timed, props], index) => ({
+          begin: props.begin, requests: timed.requests.length, body: timed.staging.bodies.map(({ id }) => id),
+          below: props.measured.flatMap(({ clearance: c }) => c.answer !== "below" ? [] : [{
+            a: c.a, b: c.b, statement: c.statement, start: c.interval.start, worst: c.worst,
+          }]),
+          fresh: find.mock.results[index]?.type === "return"
+            ? find.mock.results[index].value.fresh.map(({ touch, remains }) => [touch.second, remains.value]) : [],
+        }));
+        const times = [0.7, 0.8, 0.85, 0.9, 0.95];
+        return {
+          reverse, passes, sampled, placed, errors: errors.map(({ kind }) => kind),
+          events: played.motion.events.filter(({ kind }) => kind === "impact").map(({ second }) => second),
+          travel: times.map((t) => [t, gap(t - 0.001), gap(t), gap(t + 0.001)]),
+        };
+      } finally {
+        find.mockRestore();
+      }
+    });
+    assert.ok(changes.every(({ passes, events }) =>
+      passes.some(({ fresh }) => fresh.length > 0) && events.length > 0), JSON.stringify(changes));
+  });
+
+  test("the declared start distinguishes an initial overlap from a later crossing", (): void => {
+    const face = PLACE.z - 0.1;
+    const centre = { ...PLACE, z: face + 0.02 };
+    const half = { x: 0.3, y: 0.5, z: 0.02 };
+    const guard = placeBox({ id: "pad", half, mass: null, at: centre });
+    const law = { type: "solid", rebound: 0 } as const;
+    const observations = [undefined, { lift: 45, bend: -130 }].map((values) => {
+      const arm = placeReacher({ id: "arm", length: LENGTH, at: ORIGIN, ...(values && { values }) });
+      const find = vi.spyOn(AutoMovieKinematicsTouchFinding, "find");
+      try {
+        const { played, errors } = drawActs({ ...blow({ struck: guard, law }), bodies: [arm, guard] });
+        const { frame } = played;
+        const elbow = frame("arm", "far", 0).position;
+        const tip = frame("arm", "tip", 0).position;
+        // Test the centre line inside the cylindrical part, excluding both hemispheres.
+        const share = (centre.z - elbow.z) / (tip.z - elbow.z);
+        const y = elbow.y + share * (tip.y - elbow.y);
+        const x = elbow.x + share * (tip.x - elbow.x);
+        const overlap = 0.02 < share * LENGTH && share * LENGTH < LENGTH - 0.02 &&
+          Math.abs(x - centre.x) < half.x && Math.abs(y - centre.y) < half.y;
+        const z = Array.from({ length: 251 }, (_, i) => frame("arm", "tip", i / 100).position.z);
+        return {
+          overlap, face, tip, elbow, share, x, y, errors: errors.map(({ kind, value }) => [kind, value]),
+          peak: Math.max(...z), afterTurn: Math.max(...z.slice(50)), turn: z[50], end: z[250],
+          impacts: played.motion.events.filter(({ kind }) => kind === "impact").map(({ second }) => second),
+          passes: find.mock.calls.map(([, { measured }], i) => ({
+            below: measured.flatMap(({ clearance: c }) => c.answer === "below"
+              ? [[c.interval.start, c.interval.end, c.worst, c.least]] : []),
+            fresh: find.mock.results[i]?.type === "return"
+              ? find.mock.results[i].value.fresh.map(({ touch, remains }) => [touch.second, remains.value])
+              : null,
+          })),
+        };
+      } finally {
+        find.mockRestore();
+      }
+    });
+    const report = JSON.stringify(observations);
+    assert.deepEqual(observations.map(({ overlap }) => overlap), [true, false], report);
+    assert.ok(observations[0]!.tip.z > face && observations[1]!.tip.z < face, report);
+    assert.ok(observations.every(({ turn }) => turn! < face), report);
+    assert.ok(observations.every(({ afterTurn }) => Math.abs(afterTurn - face) <= 0.002), report);
+  });
+
+  test("a requested departure and conflicting speeds can each be judged through the end", (): void => {
+    const law = { type: "solid", rebound: 0.5 } as const;
+    const quick = wished("quick", 0, { velocity: { linear: { x: 0, y: 0, z: 1 } }, speedTolerance: 0.05 });
+    const aim = { ...PLACE, z: PLACE.z + HALF + 0.8 };
+    const there = wished("there", 1, { in: worldAt(aim), hold: {
+      turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" },
+    } });
+    const speed = { along: { x: 0, y: 0, z: 1 }, value: 6, tolerance: 0.05 };
+    const answers = [
+      { beside: [quick] }, { beside: [there] }, { beside: [quick], speed },
+    ].map((input) => {
+      const { played, errors } = drawActs(blow({ struck: ball(), law, ...input }));
+      const { frame } = played;
+      const at = played.second("blow/contact");
+      const conflict = errors.find(({ kind }) => kind === "conflict");
+      return {
+        at, speed: leaving(played, at + 0.01), miss: distanceOf(frame("pad", null, at + 1).position, aim),
+        before: [0, 0.2, 0.5, 0.85].map((t) => frame("pad", null, t).position.z),
+        errors: errors.map(({ kind, value, reason }) => [kind, value, reason]),
+        names: ["quick", "speed"].map((id) => conflict !== undefined && JSON.stringify(conflict).includes(id)),
+      };
+    });
+    const report = JSON.stringify(answers);
+    assert.ok(answers[0]!.errors.length === 0 && Math.abs(answers[0]!.speed - 1) <= 0.06, report);
+    assert.ok(answers[1]!.errors.length === 0 && answers[1]!.miss <= MET, report);
+    assert.deepEqual(answers[2]!.names, [true, true], report);
+  });
+
+  test("the first encounter decides the response and leaves every earlier pose unchanged", (): void => {
+    const pass = playActs(blow({ struck: ball(), law: { type: "pass" } }));
+    const face = PLACE.z - 0.1;
+    const guard = placeBox({ id: "pad", half: { x: 0.3, y: 0.5, z: 0.02 }, mass: null, at: { ...PLACE, z: face + 0.02 } });
+    const quick = wished("quick", 0, { velocity: { linear: { x: 0, y: 0, z: 1 } }, speedTolerance: 0.05 });
+    const aim = { ...PLACE, z: PLACE.z + HALF + 0.8 };
+    const there = wished("there", 1, { in: worldAt(aim), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } });
+    const cases: readonly (readonly [string, Parameters<typeof blow>[0]])[] = [
+      ["dead", { struck: ball(), law: { type: "solid", rebound: 0 } }],
+      ["soft", { struck: ball(), law: { type: "solid", rebound: 0.3 } }],
+      ["lively", { struck: ball(), law: { type: "solid", rebound: 1 } }],
+      ["stick", { struck: ball(), law: { type: "stick" } }],
+      ["speed", { struck: ball(), law: { type: "solid", rebound: 0.5 }, beside: [quick] }],
+      ["place", { struck: ball(), law: { type: "solid", rebound: 0.5 }, beside: [there] }],
+      ["guard", { struck: guard, law: { type: "solid", rebound: 0 } }],
+    ];
+    const results = cases.map(([name, input]) => {
+      const find = vi.spyOn(AutoMovieKinematicsTouchFinding, "find");
+      const measure = vi.spyOn(AutoMovieKinematicsClearanceMeasuring, "measure");
+      try {
+        const { played, errors } = drawActs(blow(input));
+        const { motion, frame } = played;
+        const earlier = input.struck === guard ? [0.2, 0.5, 0.65] : [0.2, 0.5, 0.7, 0.85];
+        const moved = earlier.flatMap((t) => {
+          const shift = distanceOf(frame("arm", "tip", t).position, pass.frame("arm", "tip", t).position);
+          const drift = input.struck === guard ? 0 : distanceOf(frame("pad", null, t).position, pass.frame("pad", null, t).position);
+          return shift === 0 && drift === 0 ? [] : [[t, shift, drift]];
+        });
+        const impacts = motion.events.filter(({ kind }) => kind === "impact");
+        const until = impacts[0]?.second ?? 0.9;
+        const pad = motion.bodies[1]!;
+        const first = motion.curves[pad.placements[0]!.place]!;
+        const fastest = Math.max(...Array.from({ length: 251 }, (_, i) => frame("arm", "tip", i / 100).position.z));
+        const gap = (second: number): number => distanceOf(frame("arm", "tip", second).position, frame("pad", null, second).position);
+        const speed = leaving(played, 0.905);
+        const met = name === "guard" ? Math.abs(fastest - face) <= 0.002
+          : name === "place" ? distanceOf(frame("pad", null, 1.9).position, aim) <= MET
+          : name === "speed" ? Math.abs(leaving(played, 0.91) - 1) <= 0.06
+          : name === "stick" ? [1.2, 2, 2.5].every((t) => Math.abs(gap(t) - gap(1)) <= MET)
+          : speed > 0;
+        return {
+          name, speed, met, moved, errors: errors.map(({ kind, value }) => [kind, value]),
+          impacts: impacts.map(({ second, normal, point, impulse, speed }) => [second, normal?.z, point?.z, impulse?.z, speed]),
+          measured: measure.mock.calls.length,
+          meetings: find.mock.calls.map(([, { measured, touches }]) => [
+            touches.map(({ second }) => second),
+            measured.filter(({ clearance }) => clearance.answer === "below").map(({ clearance }) => [clearance.least, clearance.worst]),
+          ]),
+          before: Array.from(first.coefficients.subarray(4, 12)), until, fastest,
+          around: [until - 0.001, until, until + 0.001, 0.9].map((t) => frame("arm", "tip", t).position.z),
+        };
+      } finally {
+        measure.mockRestore();
+        find.mockRestore();
+      }
+    });
+    const slow = results[0]!.speed;
+    const ratios = [results[1]!.speed / slow, results[2]!.speed / slow];
+    const failures = results.filter(({ moved, errors, met, impacts }) =>
+      moved.length > 0 || errors.length > 0 || !met || impacts.length !== 1);
+    assert.ok(failures.length === 0 && Math.abs(ratios[0]! - 1.3) <= 0.05 && Math.abs(ratios[1]! - 2) <= 0.05,
+      JSON.stringify({ results, ratios }));
   });
 
   test("the teeth of an excavator turn and arrive as the closed form says", (): void => {

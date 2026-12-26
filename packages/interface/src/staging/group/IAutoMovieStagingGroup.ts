@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerNode } from "../../compiler/IAutoMovieCompilerNode";
 import type { IAutoMovieStagingStatement } from "../IAutoMovieStagingStatement";
 import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
+import type { IAutoMovieStagingBindings } from "./IAutoMovieStagingBindings";
 import type { IAutoMovieStagingTracks } from "./IAutoMovieStagingTracks";
 
 /**
@@ -29,8 +30,11 @@ export interface IAutoMovieStagingGroup extends IAutoMovieCompilerNode {
   /** The statements. */
   readonly statements: readonly IAutoMovieStagingStatement[];
 
-  /** Coordinate tracks on a common clock. Absent, only the explicit statements play. */
+  /** Coordinate tracks on a common clock. Absent, no tracks are added. */
   readonly tracks?: IAutoMovieStagingTracks;
+
+  /** Couplings appended after the explicit statements. Absent, no couplings are added. */
+  readonly bindings?: IAutoMovieStagingBindings;
 
   /**
    * Moment at which the group is called off, such as the first touch that stops a

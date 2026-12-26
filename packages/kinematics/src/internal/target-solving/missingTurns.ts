@@ -15,6 +15,7 @@ import type {
 import { frameMotion } from "../frame-moving/frameMotion";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import { framesBelow } from "../frame-owners/framesBelow";
+import { movesLink } from "../frame-owners/movesLink";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMissingTurns } from "./IMissingTurns";
@@ -82,8 +83,13 @@ export function missingTurns(
       (all) => all.filter((frame) => frame.body === body),
     );
     const isWanted: boolean = borne.some((frame) => frame.body === body);
+    // A unit rate off both ancestor chains gives zero. A detached link can
+    // carry angular velocity of its own, even when the root stands still.
+    const zeroExcluded: boolean = least > 0 && (own.parted?.length ?? 0) === 0;
     for (const [coordinate, { motion }] of rig.coordinates.entries()) {
       if (motion !== "turn" && motion !== "twist") continue;
+      if (zeroExcluded && !frames.some(({ link }) => movesLink(rig, coordinate, link)))
+        continue;
       const rates: Float64Array = new Float64Array(rig.coordinates.length);
       rates[coordinate] = 1;
       const moved: ReturnType<typeof placeFramesIn> = placeFramesIn({

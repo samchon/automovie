@@ -3,6 +3,7 @@ import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import type * as THREE from "three";
 
 import type { IHumanCaptureTouch } from "./IHumanCaptureTouch";
+import type { IHumanCaptureStudio } from "./portrait/IHumanCaptureStudio";
 
 /** One person on the stage of the captures. */
 export interface IHumanCaptureFigure {
@@ -15,10 +16,16 @@ export interface IHumanCaptureFigure {
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
 
-  /** Centre of the bare figure's bounds at rest, metres. */
+  /** Fixed comparison frame when several people must share the same camera and lights. */
+  readonly studio?: IHumanCaptureStudio;
+
+  /** Update the finish after a successful pose and fit, once across all its views. */
+  readonly follow?: () => void;
+
+  /** Centre of the stage or the bare figure's bounds at rest, metres. */
   readonly centre: THREE.Vector3;
 
-  /** Diagonal of those bounds, metres. */
+  /** Diameter of the stage or the diagonal of those bounds, metres. */
   readonly size: number;
 
   /** Pixels on each side of a picture. */

@@ -6,8 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { ovalBody } from "../profile-loft/ovalBody";
 import { SNAKE_BANDS } from "./SNAKE_BANDS";
 import { SNAKE_BUILD } from "./SNAKE_BUILD";
 import { SNAKE_COLORS } from "./SNAKE_COLORS";
@@ -33,6 +35,7 @@ export function declareSnake(
   const parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[] = [
     {
       id: "head",
+      roughness: 0.8,
       color: colors.head,
       shape: {
         type: "sphere",
@@ -51,6 +54,7 @@ export function declareSnake(
     const [from, to] = [radii[i]!, radii[i + 1]!];
     parts.push({
       id: `segment-${i}`,
+      roughness: 0.8,
       color: colors.body,
       shape: {
         type: "strut",
@@ -69,6 +73,7 @@ export function declareSnake(
     const ahead = { part: `segment-${i - 1}`, align: { y: "max" } } as const;
     parts.push({
       id: `joint-${i}`,
+      roughness: 0.8,
       color: colors.body,
       // The links already weigh the tissue the ball covers.
       density: 0,
@@ -88,7 +93,8 @@ export function declareSnake(
       carries: [`segment-${i}`, `joint-${i}`],
     });
   }
-  return {
+  const { detail } = params;
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeSnake.Affordance, Dimension> = {
     type: "model",
     location: params.location,
     id: params.id ?? "snake",
@@ -123,6 +129,12 @@ export function declareSnake(
     joints,
     physics: { mass: { dimension: "mass" }, material: "skin", acoustic: "soft" },
   };
+  if (detail !== "high") return model;
+  const radius = params.headRadius;
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail,
+    drawings: [{ part: "head", form: ovalBody<Dimension>(radius, radius, radius) }],
+  });
 }
 
 type Dimension = AutoMovieArchetypeSnake.Dimension;

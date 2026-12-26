@@ -197,6 +197,61 @@ describe("wrapGarment", () => {
       assert.ok(apart(whole.at("front", row, column), tenth.at("front", row, column).map((value) => 10 * value) as Point) < 1e-9);
   });
 
+  it("keeps a wrapped panel outside the widest section when an unrelated flat piece is added", () => {
+    for (const scale of [1, 0.1]) {
+      const body = post([0, -scale, 0], [0, scale, 0], 0.15 * scale, [0, 0, 1]);
+      // The post widens to 200 mm at the middle and narrows again.
+      for (let i = 0; i < body.positions.length; i += 3) {
+        const taper = Math.max(0, 1 - Math.abs(body.positions[i + 1]!) / (0.25 * scale));
+        body.positions[i] = body.positions[i]! * (1 + taper / 3);
+        body.positions[i + 2] = body.positions[i + 2]! * (1 + taper / 3);
+      }
+      const axis = { ...body.ring, points: body.ring.points.map(({ x, y, z }) =>
+        ({ x: 4 * x / 3, y, z: 4 * z / 3 })) };
+      const wearer = { ...body, rings: { axis } };
+      const strip = {
+        xs: steps(-0.06 * scale, 0.06 * scale, 4), ys: steps(-0.4 * scale, 0.4 * scale, 16),
+        placement: { translation: { x: 0, y: 0, z: scale }, around: "axis" },
+      };
+      const flat = {
+        xs: [-1.5 * scale, 1.5 * scale], ys: [-1.5 * scale, 1.5 * scale],
+        placement: { translation: { x: 0, y: 0, z: 2 * scale } },
+      };
+      const alone = wrap({ strip }, wearer, [], scale);
+      const together = wrap({ strip, flat }, wearer, [], scale);
+      const before = alone.at("strip", 8, 2)[2];
+      const after = together.at("strip", 8, 2)[2];
+      assert.ok(before >= 0.2 * scale && after >= 0.2 * scale, JSON.stringify({ before, after, scale }));
+      for (const row of strip.ys.keys()) for (const column of strip.xs.keys())
+        assert.ok(apart(together.at("strip", row, column), alone.at("strip", row, column)) < CHORD * scale);
+    }
+  });
+
+  it("counts a sewn horizontal rim once when laying a band below a tube", (): void => {
+    for (const scale of [1, 0.1]) {
+      const body = post([0, -scale, 0], [0, scale, 0], 0.15 * scale, [0, 0, 1]);
+      const wearer = { ...body, rings: { axis: body.ring } };
+      const xs = steps(-0.52 * scale, 0.52 * scale, 18);
+      const ys = steps(-0.52 * scale, 0.52 * scale, 18);
+      const placement = { translation: { x: 0, y: 0, z: scale }, around: "axis" };
+      const whole = wrap({ tube: { xs, ys, placement } }, wearer, [["tube", 0, "tube", -1]], scale);
+      // Turn the upper chart half a turn so both charts end at the join.
+      const joined = wrap({
+        tube: { xs: [...xs].reverse(), ys: ys.slice(9).reverse(), placement },
+        band: { xs, ys: ys.slice(0, 10), placement },
+      }, wearer, [["tube", 0, "tube", -1], ["band", 0, "band", -1]], scale,
+      undefined, [["tube", "band", 9, [...xs.keys()]]]);
+      for (const column of xs.keys()) {
+        const expected = whole.at("tube", 9, column);
+        const a = joined.at("tube", 9, xs.length - 1 - column);
+        const b = joined.at("band", 9, column);
+        assert.ok(apart(a, expected) < CHORD * scale, JSON.stringify({ expected, a, b }));
+        assert.ok(apart(b, expected) < CHORD * scale);
+        assert.ok(apart(a, b) < 0.001 * scale);
+      }
+    }
+  });
+
   it("a seam across the unsupported end does not open the sides round a post", (): void => {
     const opened: number[][] = [];
     for (const scale of [1, 0.1]) {

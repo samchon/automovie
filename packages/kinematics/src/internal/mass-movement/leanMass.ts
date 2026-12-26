@@ -11,6 +11,7 @@ import type { IMassBurden } from "./IMassBurden";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLean } from "./IMassLean";
 import type { IMassStretch } from "./IMassStretch";
+import type { IMassWant } from "./IMassWant";
 import type { IMassWorld } from "./IMassWorld";
 import { clampMassPlace } from "./clampMassPlace";
 import { joinMass } from "./joinMass";
@@ -199,9 +200,7 @@ export function leanMass(
     }
     const tail: IMassStretch = stretches[after - 1]!;
     const speed: number = speedOf(after - 1);
-    const stop: Vector = after === stretches.length && end
-      ? V.addScaled(level(end.place), level(end.rate), 1 / speed)
-      : readNode(nodes.get(after - 1)!, tail.end);
+    const stop: Vector = terminal();
     const written = solveMassLean(
       pieces,
       first === 0 && !cycle
@@ -211,6 +210,37 @@ export function leanMass(
       cycle,
       close,
     );
+
+    /**
+     * A support at rest supplies the closing divergent component only where
+     * motion has no stated continuation. A moving end asks for c + v / ω.
+     * A stronger place-only row keeps its original boundary on that axis.
+     *
+     * @reference [Englsberger, section 5.3](https://mediatum.ub.tum.de/doc/1311519/1311519.pdf#page=68)
+     */
+    function terminal(): Vector {
+      if (after === stretches.length && end)
+        return V.addScaled(level(end.place), level(end.rate), 1 / speed);
+      const support: Vector = readNode(nodes.get(after - 1)!, tail.end);
+      if (after !== stretches.length || repeats) return support;
+      const closing: readonly IMassWant[] = wants.filter(
+        ({ second }: IMassWant): boolean => Math.abs(second - to) <= near,
+      );
+      type Along = IMassWant["along"][number];
+      if (!closing.some(({ along }: IMassWant): boolean =>
+        along.some(({ rate }: Along): boolean => rate !== undefined),
+      ))
+        return support;
+      const at: Vector = { ...support, y: heightAt(to) };
+      return level(pullMassPlace(at, closing.map(({ along, ...wish }: IMassWant): IMassWant => ({
+        ...wish,
+        along: along.map(({ direction, place, rate }: Along): Along => ({
+          direction,
+          place: rate === undefined ? V.dot(direction, at) : place + rate / speed,
+        })),
+      }))));
+    }
+
     for (const index of own) {
       const mine = owners.flatMap(({ stretch, begin }, piece) =>
         (stretch === index ? [{ begin, read: written[piece]! }] : []),

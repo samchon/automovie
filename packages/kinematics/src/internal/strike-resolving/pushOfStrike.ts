@@ -13,7 +13,6 @@ import { AutoMoviePhysicsImpact } from "@automovie/physics";
 import { answerWith } from "../finding-placing/answerWith";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { departureOf } from "../flight-timing/departureOf";
-import { rigidFrame } from "../frame-moving/rigidFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IPushed } from "./IPushed";
 import type { IStrike } from "./IStrike";
@@ -28,20 +27,21 @@ import { strikesOf } from "./strikesOf";
  * change its turning the normal is turned so far that friction gives the rest.
  *
  * @param pieces The movement in which the struck body is finished, or has its first way.
- * @param statement Number of the statement of the contact.
+ * @param source The strike, or its statement number when planning the approach.
  */
 export function pushOfStrike(
   timed: ITimed,
   { pieces }: { readonly pieces: readonly IAutoMovieResolvedPieces[] },
-  statement: number,
+  source: number | IStrike,
 ): IAutoMovieStagingResult<IPushed | null, IPushed | null> {
-  const { staging, schedule: { seconds } } = timed;
-  const strike: IStrike | undefined = strikesOf(timed, statement).find(
-    ({ kind }) => kind !== "end" && kind !== "touch",
-  );
-  if (strike === undefined || strike.b.body === -1 || !strike.answers[1])
+  const { staging }: ITimed = timed;
+  const strike: IStrike | undefined = typeof source === "number"
+    ? strikesOf(timed, source).find(({ kind }: IStrike): boolean => kind !== "end" && kind !== "touch")
+    : source;
+  if (strike === undefined || strike.kind === "end" || strike.kind === "touch" ||
+    strike.b.body === -1 || !strike.answers[1])
     return { success: true, value: null };
-  const { b: { body }, second } = strike;
+  const { b: { body }, second, statement }: IStrike = strike;
   if (staging.bodies[body]!.fixed) return { success: true, value: null };
   const leaves: ReturnType<typeof departureOf> = departureOf(
     timed,
@@ -57,13 +57,13 @@ export function pushOfStrike(
     mass,
   );
   const size: number = AutoMovieGeometryVector3.length(push);
-  const tolerance: number = Math.min(staging.staging.tolerance.distance, ...staging.statements.flatMap((
-    { statement: goal, frames, from },
-  ) =>
-    goal.type === "goal" && goal.aim.type === "frame" && goal.aim.speedTolerance !== undefined && seconds[from] === second && rigidFrame(frames[1]!)?.body === body
-      ? [goal.aim.speedTolerance] : []));
-  // It goes on as it does already, so whatever comes there gives it nothing.
-  if (size <= mass * tolerance) return answerWith(null, findingsOf(leaves));
+  const tolerance: number = leaves.value.speedTolerance;
+  // Even a wish to stay at rest can conflict with the actual impulse. It supplies no direction.
+  if (size === 0)
+    return answerWith(
+      { push, normal: null, at: centre, mass, angular, tolerance },
+      findingsOf(leaves),
+    );
   const along: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
     push,
     1 / size,

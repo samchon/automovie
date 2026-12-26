@@ -84,6 +84,46 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
     }
   });
 
+  test("empty pair selections keep travel findings without placing a single link", (): void => {
+    for (const law of ["pass", "solid"] as const) {
+      const { movement }: ReturnType<typeof run> = run(0.25, {
+        clearance: null, statements: [meets({ type: law })],
+      });
+      const { prepared }: typeof movement = movement;
+      for (const missing of [false, true]) {
+        let balls: number = 0;
+        const reader: AutoMovieKinematicsClearanceMeasuring.IReader = AutoMovieKinematicsClearanceMeasuring.read({
+          ...movement,
+          pieces: missing ? movement.pieces.slice(0, 1) : movement.pieces,
+          prepared: {
+            ...prepared,
+            bodies: {
+              ...prepared.bodies,
+              get balls(): Float64Array {
+                ++balls;
+                return prepared.bodies.balls;
+              },
+            },
+          },
+        });
+        const asked: boolean = law === "solid" && !missing;
+        for (const side of ["left", "right"] as const) {
+          const reading: AutoMovieKinematicsClearanceMeasuring.IReading = reader.at({
+            second: 0.5, side,
+            named: [{ a: { body: 0, link: 0 }, b: { body: 1, link: 0 }, gap: 0.5 }],
+          });
+          assert.deepEqual([...reading.first], asked ? [0, 1] : [-1, -1]);
+          assert.equal(reading.pairs.length, Number(asked));
+          if (asked) assert.equal(reading.pairs[0]!.pair.gap, 0.5);
+          assert.equal(reading.slack, movement.staging.staging.tolerance.distance / 2);
+          assert.equal(reading.findings.length, Number(missing));
+          if (missing) assert.equal(reading.findings[0]!.kind, "missing");
+        }
+        assert.equal(balls > 0, law === "solid");
+      }
+    }
+  });
+
   test("a changed path at a piece cut keeps the two one-sided pair sets", (): void => {
     const { movement } = run(0.25);
     const far = run(2).movement.pieces;

@@ -4,6 +4,20 @@ import { describe, test } from "vitest";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
 
 describe("prepareGarmentDistance closed/open surface queries, touch threshold, and Float64 vs number[]", (): void => {
+  test("touching fans with independent indices keep each face normal", () => {
+    const surface = {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1],
+      indices: [0, 1, 2, 3, 4, 5],
+      incidence: "indices" as const,
+    };
+    const read = prepareGarmentDistance(surface, true);
+    for (const [point, axis] of [[[0.25, 0.25, 0], 2], [[-0.25, 0, 0.25], 1]] as const) {
+      const hit = read(point);
+      assert.ok(Math.abs(hit.gap) <= Number.EPSILON);
+      assert.ok(Math.abs(hit.normal[axis] - 1) <= Number.EPSILON);
+    }
+  });
+
   /** Closed unit cube spanning [-1, 1]^3 with outward normals. */
   function closedUnitBox() {
     const positions: number[] = [

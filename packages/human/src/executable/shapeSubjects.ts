@@ -1,4 +1,6 @@
-import type { AutoMovieVector3Tuple, IAutoMovieMark, IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple, IAutoMovieHumanError, IAutoMovieHumanParameters, IAutoMovieMark, IAutoMovieModel, IAutoMovieModelPart,
+} from "@automovie/interface";
 import type { IAutoMovieRenderDrawScene, IAutoMovieRenderDrawSubject } from "@automovie/render";
 
 import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
@@ -6,12 +8,17 @@ import { humanBodyAnatomyResolve } from "../internal/body-anatomy/body-anatomy/h
 import { humanCanonicalJointsOf } from "../internal/canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { readHumanFingerGirths } from "../internal/digit/readHumanFingerGirths";
 import { humanHeadAnatomyResolve } from "../internal/head/head-anatomy/humanHeadAnatomyResolve";
+import { resolveHumanDesign } from "../internal/parameter-resolution/resolveHumanDesign";
 import { HUMAN_SKIN_ASSEMBLY } from "../internal/profile-loft/HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "../internal/profile-loft/IHumanSkinNode";
 import type { IHumanSkinSketch } from "../internal/profile-loft/IHumanSkinSketch";
 import type { IHumanSurface } from "../internal/profile-loft/IHumanSurface";
 import { buildHumanSurface } from "../internal/profile-loft/buildHumanSurface";
+import { sketchHumanOralLining } from "../internal/profile-loft/face/sketchHumanOralLining";
 import { sketchHumanSkin } from "../internal/profile-loft/sketchHumanSkin";
+import { HUMAN_SKIN_ACCURACY } from "../internal/skin-rig/HUMAN_SKIN_ACCURACY";
+import { registerHumanSkinFace } from "../internal/skin-rig/registerHumanSkinFace";
+import type { IAutoMovieHumanPartFactories } from "../model";
 import { F1_PARAMETERS } from "./F1_PARAMETERS";
 import { buildExplicitModelScene } from "./buildExplicitModelScene";
 
@@ -29,24 +36,38 @@ type ISketches = Readonly<Record<string, IHumanSkinSketch>>;
  * `<part>/<sketch>` and `sketch/point` their points as
  * `<part>/<sketch>/<point>`.
  */
-export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>> {
-  const sketches: ISketches = sketchPerson();
+export function subjects(
+  parameters: IAutoMovieHumanParameters = F1_PARAMETERS,
+  factories?: IAutoMovieHumanPartFactories,
+): Readonly<Record<string, IAutoMovieRenderDrawSubject>> {
+  const sketches: ISketches = sketchPerson(parameters, factories);
   return Object.fromEntries(Object.entries(REGIONS).map(([id, parts]) =>
     [id, { create: async (): Promise<IAutoMovieRenderDrawScene> => drawShape(id, parts, sketches) }]));
 }
 
-function sketchPerson(): ISketches {
-  const body: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(F1_PARAMETERS);
-  const admission = F1_PARAMETERS.design?.parts && AutoMovieHumanParameters.admit(F1_PARAMETERS);
-  if (admission && !admission.success)
-    for (const { path, reason } of admission.errors) console.error(path, reason);
-  return sketchHumanSkin(
-    humanCanonicalJointsOf(F1_PARAMETERS), body, humanHeadAnatomyResolve(F1_PARAMETERS, body), readHumanFingerGirths(F1_PARAMETERS.extremities),
-    undefined, admission?.value?.parameters.design?.parts,
-  ).sketches;
+function sketchPerson(source: IAutoMovieHumanParameters, factories?: IAutoMovieHumanPartFactories): ISketches {
+  let person: IAutoMovieHumanParameters = source;
+  if (source.design) {
+    const admission: ReturnType<typeof AutoMovieHumanParameters.admit> = AutoMovieHumanParameters.admit(source, factories);
+    const findings: IAutoMovieHumanError[] = admission.success ? [] : [...admission.errors];
+    if (!admission.value) throw new RangeError("The subject has no body measurements.");
+    person = resolveHumanDesign(admission.value.parameters, findings, false, factories).parameters;
+    for (const { path, reason } of findings) console.error(path, reason);
+  }
+  const body: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(person);
+  const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(person);
+  const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(person, body);
+  const { sketches, face, features, notes } = sketchHumanSkin(
+    joints, body, head, readHumanFingerGirths(person.extremities), undefined, person.design?.parts, factories,
+  );
+  if (!person.design?.parts?.features?.length) return sketches;
+  const { mouth } = registerHumanSkinFace(face, joints, body.sex, HUMAN_SKIN_ACCURACY,
+    head.face.mouth.dentition, [], features);
+  for (const { node, detail } of notes) console.error(node, detail);
+  return { ...sketches, "mouth.sac": sketchHumanOralLining(mouth, HUMAN_SKIN_ACCURACY) };
 }
 
-const HEAD: readonly string[] = ["head", "ear", "earHollow", "lids", "globe", "nostril", "lips", "lipSlit"];
+const HEAD: readonly string[] = ["head", "ear", "earHollow", "lids", "globe", "nostril", "lips", "lipSlit", "mouth.sac"];
 const DIGITS: readonly string[] = ["thumb", "index", "middle", "ring", "pinky"];
 const TOES: readonly string[] = ["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"];
 

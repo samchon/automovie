@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeShoppingTrolley {
   /** The model's id, its free dimensions and which castors. */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "id" | "colors" | "castor" | "rearCastors" | Exclude<Dimension, "wheelDiameter">
+    "detail" | "location" | "id" | "colors" | "castor" | "rearCastors" | Exclude<Dimension, "wheelDiameter">
   >;
 
   /** Reference measurements in metres and kilograms. */

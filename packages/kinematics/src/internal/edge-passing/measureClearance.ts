@@ -26,6 +26,11 @@ export function measureClearance(
   last: AutoMovieKinematicsClearanceMeasuring.ILast | null,
 ): IAutoMovieStagingResult<AutoMovieKinematicsClearanceMeasuring.ILast, AutoMovieKinematicsClearanceMeasuring.ILast> {
   const { passes, staging, schedule } = timed;
+  const measure: boolean = needsSolids(staging, "measure");
+  // With several steps only the final look can publish the moving spans.
+  // No pair reads a step's spans when the staging asks for no distances.
+  if (!measure && step !== null && timed.steps.length > 1)
+    return { success: true, value: { pieces, moving: [], later: [], measured: [] } };
   const moving: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] =
     step === null
       ? staging.bodies.map(({ from, to }, body) => ({
@@ -36,11 +41,10 @@ export function measureClearance(
           },
         }))
       : stretchesOf(timed, step);
+  if (!measure) return { success: true, value: { pieces, moving, later: [], measured: [] } };
   const later: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] = step === null
     ? []
     : laterStretches(timed, step);
-  if (!needsSolids(staging))
-    return { success: true, value: { pieces, moving, later, measured: [] } };
   const measured = passes.measureClearances(staging.staging.id, {
     staging,
     schedule,

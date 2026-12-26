@@ -57,8 +57,9 @@ export function dressingRig(
     }
     const shut: readonly string[] = layer.support.fastened ?? [];
     if (shut.length > 0)
-      losses.push([layer.id, "A closure that is shut stays shut, because both of its sides are one point there."]);
-    const points: readonly number[] = sewnPoints(topology, shut);
+      losses.push([layer.id, "A closure that is shut stays shut throughout the staging."]);
+    const ties: number[] = [];
+    const points: readonly number[] = sewnPoints(topology, shut, { cut: layer.cut, ties });
     const sheet: IAutoMovieRigLooseSheet = AutoMoviePhysicsGarmentSheet.write(
       layer.cut,
       topology,
@@ -82,6 +83,7 @@ export function dressingRig(
     const solids = garmentSolids(layer.id, layer.cut.solids ?? [], placed);
     loose.push({
       ...sheet,
+      ...(ties.length && { ties: Uint32Array.from(ties) }),
       parts: [AutoMovieGeometryGarment.namePart(layer.id)],
       ...(solids.carries.length > 0 && { carries: solids.carries }),
     });

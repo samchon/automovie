@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -8,6 +9,8 @@ import { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinem
 import { findingsOf } from "../finding-placing/findingsOf";
 import { locateFindings } from "../finding-placing/locateFindings";
 import { tellAt } from "../finding-placing/tellAt";
+import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
+import { comparedFrames } from "../least-work/comparedFrames";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
@@ -42,8 +45,11 @@ export function raiseFrames(
   const { stretches } = timed.steps[step]!;
   const own: ReadonlySet<number> = new Set(stretches.map(({ body }) => body));
   const asked: IMovement["added"]["frames"] = movement.added.frames.filter(
-    ({ addition }) =>
-      reads.statements[addition]!.may.some(({ body }) => own.has(body)),
+    ({ addition, target }: IMovement["added"]["frames"][number]): boolean => {
+      const [, frame]: ReturnType<typeof comparedFrames> = comparedFrames(staging.statements[addition]!, { target });
+      return ownersOfFrame(frame).some((body: number): boolean => own.has(body)) &&
+        reads.statements[addition]!.may.some(({ body }: IAutoMovieResolvedPart.IUnknown): boolean => own.has(body));
+    },
   );
   if (asked.length === 0) return movement;
   const tell = (answer: IAutoMovieStagingResult<unknown, unknown>): void =>
@@ -98,7 +104,7 @@ export function raiseFrames(
   tell(played);
   return start;
 
-  /** Put the frames that share a body together, since its pose serves all of them. */
+  /** A shared body or a held relation between two targets needs one pose. */
   function groupFrames(all: readonly IMovedFrame[]): readonly IGroup[] {
     const found: IGroup[] = [];
     for (const frame of all) {
@@ -108,7 +114,7 @@ export function raiseFrames(
         const other: number = found.findIndex(({ opened }) =>
           opened.part.unknowns.some(({ body }) =>
             now.opened.part.unknowns.some((one) => one.body === body),
-          ),
+          ) || opened.part.statements.some((one: number): boolean => now.opened.part.statements.includes(one)),
         );
         if (other === -1) {
           found.push(now);

@@ -4,6 +4,7 @@ import type { IAutoMovieStagingStatement } from "@automovie/interface";
 import { test } from "vitest";
 
 import { animalHelpers } from "../../../internal/legged/animalHelpers";
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
@@ -13,6 +14,7 @@ import { assertNear } from "../../../internal/test/staging/assertNear";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeHorse } from "../../../internal/test/staging/placeHorse";
+import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { AutoMovieMotionAnimal } from "./AutoMovieMotionAnimal";
@@ -21,6 +23,117 @@ useStageCompiler();
 
 const GROUND = onPart("ground", "top");
 const TRUNK = onPart("horse", "trunk");
+
+test("an absent support is reported for planted feet while the act keeps its clock", (): void => {
+  const { played, errors } = drawActs({
+    seconds: 1,
+    bodies: [placeWalker({ id: "carrier", legs: 2, height: 0.52, speed: 0 })],
+    statements: [AutoMovieMotionAnimal.does({
+      id: "wait", from: STAGE_START, body: "carrier", trunk: onPart("carrier"),
+      ground: onPart("absentPlatform", "top"), size: 0.52, feet: ["foot0", "foot1"],
+      what: { beats: [{ name: "ready", arrives: 0.4 }, { name: "done", arrives: 0.6 }] },
+    })],
+  });
+  assertNear(played.second("wait/ready"), 0.4, "first beat");
+  assertNear(played.second("wait/way/feet/ready"), played.second("wait/ready"), "feet share the first beat");
+  assertNear(played.second("wait/way/feet/end"), played.second("wait/end"), "feet share the last beat");
+  assertNear(played.second("wait/end"), 1, "remaining motion");
+  assert.ok(errors.some(({ reason }) => reason.includes("absentPlatform")), JSON.stringify(errors));
+  assert.equal(played.motion.relations.length, 0, "no invented support in world space");
+});
+
+test("planted feet follow a moving platform until the act is called off", (): void => {
+  const cut = { ...STAGE_START, offset: 0.5 };
+  const end = { ...STAGE_START, offset: 1 };
+  const platform = placeBox({
+    id: "ground", half: { x: 1, y: 0.1, z: 1 }, mass: 25, at: { x: 0, y: -0.1, z: 0 },
+    velocity: { x: 0, y: 0, z: 0.04 },
+  });
+  const played = playActs({
+    seconds: 1, gravity: 0,
+    bodies: [platform, placeWalker({ id: "carrier", legs: 2, height: 0.52, speed: 0.04 })],
+    statements: [
+      {
+        type: "path", id: "platform", during: { type: "interval", from: STAGE_START, to: end }, pace: { type: "keyed" },
+        course: {
+          type: "points", frame: GROUND, in: { type: "world" },
+          points: [
+            { at: STAGE_START, place: ORIGIN },
+            { at: cut, place: { ...ORIGIN, z: 0.02 } },
+            { at: end, place: { ...ORIGIN, z: 0.04 } },
+          ],
+          attitude: { type: "keyed", keys: [{ at: STAGE_START, rotation: LEVEL }] },
+        },
+      },
+      AutoMovieMotionAnimal.does({
+        id: "ride", from: STAGE_START, until: cut, body: "carrier", trunk: onPart("carrier"),
+        ground: GROUND, size: 0.52, feet: ["foot0", "foot1"],
+        what: { beats: [{ name: "done", arrives: 1, trunk: { z: 0.04 / 0.52 } }] },
+      }),
+    ],
+  });
+  assert.equal(played.motion.relations.length, 2);
+  for (const { interval } of played.motion.relations) {
+    assertNear(interval.start, 0, "planted from the start");
+    assertNear(interval.end, 0.5, "contact ends at the cut");
+  }
+  const advance = played.frame("ground", "top", 0.5, "left").position.z - played.frame("ground", "top", 0).position.z;
+  assertNear(advance, 0.02, "moving platform");
+  for (const foot of ["foot0", "foot1"]) {
+    const before = played.frame("carrier", foot, 0.5, "left").position;
+    assertNear(before.z - played.frame("carrier", foot, 0).position.z, advance, "foot stays on its place on the platform");
+    const after = played.frame("carrier", foot, 0.5).position;
+    assertNear(AutoMovieGeometryMath.hypot(before.x - after.x, before.y - after.y, before.z - after.z), 0, "no jump at the cut");
+  }
+});
+
+test("the moving platform keeps its declared keys with and without a rider", (): void => {
+  const cut = { ...STAGE_START, offset: 0.5 };
+  const end = { ...STAGE_START, offset: 1 };
+  const results = (["alone", "through", "cut"] as const).map((mode) => {
+    const platform = placeBox({
+      id: "ground", half: { x: 1, y: 0.1, z: 1 }, mass: 25, at: { x: 0, y: -0.1, z: 0 },
+      velocity: { x: 0, y: 0, z: 0.04 },
+    });
+    const feet = ["foot0", "foot1"];
+    const { played, errors } = drawActs({
+      seconds: 1, gravity: 0, report: ["corrections"],
+      bodies: mode === "alone" ? [platform] : [platform, placeWalker({ id: "carrier", legs: 2, height: 0.52, speed: 0.04 })],
+      statements: [
+        {
+          type: "path", id: "platform", during: { type: "interval", from: STAGE_START, to: end }, pace: { type: "keyed" },
+          course: {
+            type: "points", frame: GROUND, in: { type: "world" },
+            points: [
+              { at: STAGE_START, place: ORIGIN },
+              { at: cut, place: { ...ORIGIN, z: 0.02 } },
+              { at: end, place: { ...ORIGIN, z: 0.04 } },
+            ],
+            attitude: { type: "keyed", keys: [{ at: STAGE_START, rotation: LEVEL }] },
+          },
+        },
+        ...(mode === "alone" ? [] : [AutoMovieMotionAnimal.does({
+          id: "ride", from: STAGE_START, ...(mode === "cut" ? { until: cut } : {}), body: "carrier", trunk: onPart("carrier"),
+          ground: GROUND, size: 0.52, feet,
+          what: { beats: [{ name: "done", arrives: 1, trunk: { z: 0.04 / 0.52 } }] },
+        })]),
+      ],
+    });
+    const keys = [0, 0.5, 1].map((second) => {
+      const z = played.frame("ground", "top", second, "left").position.z;
+      const drift = mode === "alone" || (mode === "cut" && second > 0.5) ? [] : feet.map((foot) =>
+        played.frame("carrier", foot, second, "left").position.z - played.frame("carrier", foot, 0).position.z - z);
+      return { second, z, drift };
+    });
+    return {
+      mode, keys, errors,
+      corrections: played.report.corrections?.filter(({ coordinate }) => coordinate === null),
+      answers: played.report.statements.filter(({ statement }) => statement.path.at(-1) === "platform"),
+    };
+  });
+  assert.ok(results.every(({ errors, keys }) => !errors.length && keys.every(({ second, z, drift }) =>
+    Math.abs(z - 0.04 * second) <= 0.001 && drift.every((value) => Math.abs(value) <= 0.001))), JSON.stringify(results));
+});
 
 function flatten(statements: readonly IAutoMovieStagingStatement[]): readonly IAutoMovieStagingStatement[] {
   return statements.flatMap((statement) => (statement.type === "group" ? [statement, ...flatten(statement.statements)] : [statement]));

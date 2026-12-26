@@ -1,6 +1,7 @@
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMeshOrder } from "./ILooseMeshOrder";
 import type { ILooseThread } from "./ILooseThread";
+import { prepareSheetDirections } from "./prepareSheetDirections";
 
 /**
  * Order the cells of a sheet or a volume from what holds it outward.
@@ -59,6 +60,7 @@ export function orderMesh(
   return {
     cells: order,
     branches,
+    ...(width === 3 && { directions: prepareSheetDirections() }),
     threads: [...threads.keys()].sort((a, b) => firsts[a] - firsts[b] || a - b),
   };
 }

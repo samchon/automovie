@@ -34,7 +34,7 @@ export function leadAround(
   );
   findingsOf(below).forEach((finding) => timed.passes.tell(finding));
   const { measured } = below.value!;
-  const { gaps } = listPairs(timed, step, known, measured, false);
+  const { gaps }: ReturnType<typeof listPairs> = listPairs(timed, known, below.value!, false);
   const ways: ReturnType<typeof findDepartures> = findDepartures(
     timed,
     start,

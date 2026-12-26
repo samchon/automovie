@@ -7,6 +7,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawActs } from "../../../internal/test/staging/drawActs";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
@@ -38,6 +39,23 @@ const beside = (body: string, part: string | undefined, position: IAutoMovieVect
 const SIDES: readonly (readonly [string, number])[] = [["arm", -0.03], ["other", 0.03]];
 const grip = (holder: string, z: number, lead?: number) => ({ a: onPart(holder, "tip"), b: beside("load", "top", { x: 0, y: 0, z }), hold: OPEN, ...(lead === undefined ? {} : { lead }) });
 const instant = (id: string): IAutoMovieInstantNamed => ({ type: "instant", id });
+
+function walkWithLoad(props: Parameters<typeof playActs>[0]): ReturnType<typeof playActs> {
+  const { played, errors } = drawActs(props);
+  const { motion } = played;
+  const cuts = motion.instants
+    .filter(({ statement }) => statement.path.at(-1) === "end")
+    .map(({ statement, second }) => [statement.path.join("/"), second]);
+  const tails = motion.bodies
+    .filter(({ id }) => id === "load" || id === "walker")
+    .map(({ id, placements }) => {
+      const last = placements.at(-1)!;
+      const curve = motion.curves[last.place]!;
+      return { id, interval: last.interval, cuts: [...curve.times.slice(-4)], z: [...curve.coefficients.slice(-24)] };
+    });
+  assert.deepEqual(errors, [], JSON.stringify({ cuts, tails, errors: errors.map(({ reason }) => reason) }));
+  return played;
+}
 
 describe("Loads that several holders move", (): void => {
   test("a load slides along the surface and takes both holders along", (): void => {
@@ -83,17 +101,32 @@ describe("Loads that several holders move", (): void => {
       ],
     });
     const seconds: readonly (readonly [string, number])[] = [["lifts/contact", 1], ["lifts/lifts", 1.1], ["lifts/end", 1.8], ["sets/contact", 2.6], ["sets/leaves", 2.7], ["sets/end", 3.2], ["joins/end", 3.4]];
+    const trace = [1, 1.1, 1.4, 1.8, 2.2, 2.6, 2.65, 2.7, 3.2, 3.4, 4].map((at) => {
+      const sides = (["left", "right"] as const).map((side) => [
+        ...SIDES.map(([holder]) => played.frame(holder, "tip", at, side).position),
+        played.frame("load", "top", at, side).position,
+        played.frame("load", null, at, side).position,
+      ]);
+      return [at, ...sides];
+    });
+    const detail = JSON.stringify({
+      trace,
+      spans: played.motion.bodies.find(({ id }) => id === "load")!.placements.map(({ interval, place }) => [interval, [...played.motion.curves[place]!.times]]),
+      contacts: played.motion.relations.map(({ statement, interval }) => [statement.path.join("/"), interval]),
+      knots: played.motion.bodies.map(({ id, coordinates }) => [id, [...coordinates].map((number) =>
+        number < 0 ? [] : [...played.motion.curves[number]!.times].filter((time) => time >= 2.6))]),
+    });
     for (const [name, second] of seconds) assertNear(played.second(name), second, name);
     assertNear(distanceOf(played.frame("load", "middle", 1.8).position, carried), 0, "it is carried");
     assertNear(Math.abs(played.frame("load", null, 1.8).rotation.w), 1, "it is level", 1e-4);
     for (const second of [1, 1.4, 1.8, 2.2, 2.7]) {
       const ends = SIDES.map(([holder]) => played.frame(holder, "tip", second, "left").position);
       const [near = ORIGIN, far = ORIGIN] = ends;
-      assertNear(distanceOf(near, far), 0.06, `both keep their places at ${second}`, 0.002);
+      assertNear(distanceOf(near, far), 0.06, `both keep their places at ${second}, ${detail}`, 0.002);
       const top: IAutoMovieVector3 = played.frame("load", "top", second, "left").position;
       assertNear(distanceOf({ x: (near.x + far.x) / 2, y: (near.y + far.y) / 2, z: (near.z + far.z) / 2 }, top), 0, `the load is between them at ${second}`);
     }
-    for (const second of [2.6, 3.4, 4]) assertNear(distanceOf(played.frame("load", null, second).position, { x: 0.1, y: 0.64, z: 0.65 }), 0, `it lies at ${second}`);
+    for (const second of [2.6, 3.4, 4]) assertNear(distanceOf(played.frame("load", null, second).position, { x: 0.1, y: 0.64, z: 0.65 }), 0, `it lies at ${second}, ${detail}`);
     assertNear(distanceOf(played.frame("arm", "tip", 3.2).position, { x: 0, y: 0.95, z: 0.5 }), 0, "the first holder comes back");
     assertNear(distanceOf(played.frame("other", "tip", 3.4).position, { x: 0, y: 0.95, z: 0.8 }), 0, "the second holder comes back");
   });
@@ -121,7 +154,7 @@ describe("Loads that several holders move", (): void => {
     const hung = { a: beside("walker", undefined, { x: 0, y: 0.25, z: 0.2 }), b: onPart("load", "top"), hold: OPEN, lead: 1 };
     const level = { end: onPart("load"), target: { type: "world" as const }, arrives: 0, stance: UNSTATED, hold: { ...LEVEL, x: { type: "open" as const }, y: { type: "open" as const }, z: { type: "open" as const } } };
     const base = { id: "goes", from: STAGE_START };
-    const played = playActs({
+    const played = walkWithLoad({
       seconds, bodies: [
         ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: stride }),
         placeBox({ id: "load", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: start, velocity: { x: 0, y: 0, z: stride } }),
@@ -131,9 +164,15 @@ describe("Loads that several holders move", (): void => {
         : AutoMovieMotionCarrying.carryHang({ ...base, loads: [{ grip: hung, place: level, limb: null }], moves: { type: "walks", steps } })],
     });
     assertNear(played.second("goes/end"), seconds, "end");
+    const detail: string = JSON.stringify({
+      placement: played.motion.bodies.filter(({ id }) => id === "walker" || id === "load")
+        .map(({ id, placements }) => [id, ...placements.map(({ interval, place }) => [interval, [...played.motion.curves[place]!.times]])]),
+      positions: [0, 0.25, 0.5, 0.7, 0.75, 1, 1.4, 2.2, seconds].map((time) =>
+        [time, played.frame("walker", null, time).position, played.frame("load", null, time).position, played.frame("load", "top", time).position]),
+    });
     for (const second of [0, 0.7, 1.4, 2.2]) {
       const { position, rotation } = played.frame("load", null, second);
-      assertNear(distanceOf(position, { ...start, z: start.z + stride * second }), 0, `load at ${second}`, 0.003);
+      assertNear(distanceOf(position, { ...start, z: start.z + stride * second }), 0, `load at ${second}, ${detail}`, 0.003);
       assertNear(Math.abs(rotation.w), 1, `level at ${second}`, 1e-4);
     }
   });
@@ -229,7 +268,7 @@ describe("Loads that several holders move", (): void => {
     const start: IAutoMovieVector3 = { x: 0, y: HEIGHT + 0.21, z: 0.2 };
     const helperStart: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
     const endMiddle: IAutoMovieVector3 = { x: 0, y: HEIGHT + 0.21, z: 0.2 + stride * seconds };
-    const played = playActs({
+    const played = walkWithLoad({
       seconds,
       bodies: [
         ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: stride }),

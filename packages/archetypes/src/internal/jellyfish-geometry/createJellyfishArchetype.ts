@@ -1,10 +1,15 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { roundSection } from "../container-geometry/roundSection";
 import { placeAt } from "../device-parts/placeAt";
+import type { IRadialLimbs } from "../jointed-legs/IRadialLimbs";
 import { declareRadialLimbs } from "../jointed-legs/declareRadialLimbs";
 import { JELLYFISH_BUILD } from "./JELLYFISH_BUILD";
 import { JELLYFISH_COLORS } from "./JELLYFISH_COLORS";
@@ -21,7 +26,7 @@ export function createJellyfishArchetype(
   params: AutoMovieArchetypeJellyfish.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, build, colors: own, ...fixed } = params;
+  const { location, id, build, colors: own, detail, ...fixed } = params;
   const made = { ...JELLYFISH_BUILD, ...build };
   const colors = { ...JELLYFISH_COLORS, ...own };
   const bellHeight = { dimension: "bellHeight" } as const;
@@ -43,9 +48,9 @@ export function createJellyfishArchetype(
     }) as const;
   const rims = Array.from({ length: made.tentacles }, (_, index) => ({
     id: `margin${index + 1}` as const,
-    angle: ((2 * Math.PI) / made.tentacles) * index,
+    angle: (360 / made.tentacles) * index,
   }));
-  const tentacles = declareRadialLimbs<Dimension, Affordance>({
+  const threads: IRadialLimbs<Dimension, Affordance> = {
     count: made.tentacles,
     links: made.tentacleLinks,
     part: (index) => `thread${index + 1}`,
@@ -59,8 +64,8 @@ export function createJellyfishArchetype(
     },
     limits: {},
     color: colors.tentacles,
-  });
-  const arms = declareRadialLimbs<Dimension, Affordance>({
+  };
+  const oral: IRadialLimbs<Dimension, Affordance> = {
     count: made.arms,
     links: made.armLinks,
     part: (index) => `mouthArm${index + 1}`,
@@ -76,8 +81,10 @@ export function createJellyfishArchetype(
     },
     limits: {},
     color: colors.arms,
-  });
-  return {
+  };
+  const tentacles = declareRadialLimbs(threads);
+  const arms = declareRadialLimbs(oral);
+  const model: IAutoMovieModelDeclaration<Affordance, Dimension> = {
     type: "model",
     location,
     id: id ?? "jellyfish",
@@ -110,6 +117,7 @@ export function createJellyfishArchetype(
     parts: [
       {
         id: "bell",
+        roughness: 0.8,
         color: colors.bell,
         opacity: made.opacity,
         shape: bell(radius, bellHeight),
@@ -137,7 +145,11 @@ export function createJellyfishArchetype(
           part: null,
           facing: {
             out: { x: 0, y: 0, z: 1 },
-            along: { x: -Math.cos(angle), y: -Math.sin(angle), z: 0 },
+            along: {
+              x: scaled<Dimension>(-1, { function: "cos", of: angle }),
+              y: scaled<Dimension>(-1, { function: "sin", of: angle }),
+              z: 0,
+            },
           },
         },
         travel: inward,
@@ -187,6 +199,41 @@ export function createJellyfishArchetype(
       acoustic: "soft",
     },
   };
+  if (detail !== "high") return model;
+  // The bell changes shape. Only the rigid links have local drawings.
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail,
+    drawings: [
+      ...drawLinks(oral, arms.parts),
+      ...drawLinks(threads, tentacles.parts),
+    ],
+  });
+}
+
+/** One profile for the equal links in each family of limbs. */
+function drawLinks(
+  { root, tip, links, radius }: IRadialLimbs<Dimension, Affordance>,
+  parts: readonly { readonly id: string }[],
+) {
+  if (parts.length === 0) return [];
+  const span = difference(tip.out, root.out);
+  const reach = difference(tip.along, root.along);
+  const half = scaled<Dimension>(0.5 / links, {
+    function: "sqrt",
+    of: sum(
+      { operator: "*", left: span, right: span },
+      { operator: "*", left: reach, right: reach },
+    ),
+  });
+  const end = sum(half, radius);
+  const form = Sketch.loft([
+    Sketch.section(scaled(-1, end), [{ point: [0, 0] }]),
+    roundSection(scaled(-1, half), radius),
+    roundSection<Dimension>(0, scaled(Math.SQRT1_2, radius)),
+    roundSection(half, radius),
+    Sketch.section(end, [{ point: [0, 0] }]),
+  ]);
+  return parts.map(({ id }) => ({ part: id, form }));
 }
 type Dimension = AutoMovieArchetypeJellyfish.Dimension;
 

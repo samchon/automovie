@@ -22,18 +22,20 @@ import { stated } from "./stated";
  */
 export function act<Props extends IAutoMovieMotionStart>(
   props: Props,
-  write: (given: Omit<Props, "id" | "location">) => IActParts,
+  write: (given: Omit<Props, "id" | "location">) => IActParts & Pick<IAutoMovieStagingGroup, "bindings">,
 ): IAutoMovieStagingGroup {
   const { id, location, ...rest } = props;
   const given: Omit<Props, "id" | "location"> = outward(rest);
-  const { moments, lasting = [], way } = write(given);
+  const { moments, lasting = [], way, bindings }: ReturnType<typeof write> = write(given);
   const inner: readonly IAutoMovieStagingStatement[] = located(location, way);
+  const scope: readonly ReadonlySet<string>[] = [idsOf(inner)];
   const { from, until } = given as Pick<IAutoMovieMotionStart, "from" | "until">;
   const called: IAutoMovieStagingGroup = {
     type: "group",
     id: "way",
     location,
-    statements: outward.statements(inner, [idsOf(inner)]),
+    statements: outward.statements(inner, scope),
+    ...(bindings === undefined ? {} : { bindings: outward(bindings, scope) }),
   };
   return stated({
     type: "group",
@@ -43,7 +45,7 @@ export function act<Props extends IAutoMovieMotionStart>(
       ...located(location, [after("begin", from, 0), ...moments, ...lasting]),
       stated({
         ...called,
-        until: until === undefined ? undefined : outward(until, [idsOf(inner)]),
+        until: until === undefined ? undefined : outward(until, scope),
       }),
     ],
   });

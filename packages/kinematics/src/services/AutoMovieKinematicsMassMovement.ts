@@ -264,6 +264,9 @@ export namespace AutoMovieKinematicsMassMovement {
 
     /** Distance from the origin of the world along it, metres. */
     readonly place: number;
+
+    /** Wanted terminal velocity along the same direction, metres per second. Absent, only the place is stated. */
+    readonly rate?: number;
   }
 
   /** The movements that were found. */

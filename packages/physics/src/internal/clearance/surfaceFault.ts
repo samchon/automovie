@@ -7,10 +7,13 @@ import { placeSurfaceCorners } from "./placeSurfaceCorners";
  * one.
  *
  * A surface that states a volume is closed when each edge is run through as often one
- * way as the other. Corners at one place count as one corner, because a surface may
- * list a corner once for each picture that it carries.
+ * way as the other. Join render copies by position unless the input has
+ * already identified each physical corner by its index.
  */
-export function surfaceFault(solid: IAutoMovieRigSolidMesh): string | null {
+export function surfaceFault(
+  solid: IAutoMovieRigSolidMesh,
+  incidence: "indices" | "positions" = "positions",
+): string | null {
   const { positions, indices, closed } = solid;
   if (positions.length % 3 !== 0)
     return `has ${positions.length} corner coordinates, which is not a multiple of three.`;
@@ -28,25 +31,26 @@ export function surfaceFault(solid: IAutoMovieRigSolidMesh): string | null {
   if (placeSurfaceCorners(solid).length === 0)
     return "has only triangles without an area.";
   if (!closed) return null;
-  const places: Map<string, number> = new Map();
-  const own: Int32Array = new Int32Array(count);
-  for (let corner: number = 0; corner < count; ++corner) {
-    // Adding 0 makes one place of 0 and -0.
-    const key: string = `${positions[3 * corner]! + 0},${positions[3 * corner + 1]! + 0},${positions[3 * corner + 2]! + 0}`;
-    const first: number | undefined = places.get(key);
-    if (first === undefined) places.set(key, corner);
-    own[corner] = first === undefined ? corner : first;
+  let own: Int32Array | undefined;
+  if (incidence === "positions") {
+    const places: Map<string, number> = new Map();
+    own = new Int32Array(count);
+    for (let corner: number = 0; corner < count; ++corner) {
+      // Adding 0 makes one place of 0 and -0.
+      const key: string = `${positions[3 * corner]! + 0},${positions[3 * corner + 1]! + 0},${positions[3 * corner + 2]! + 0}`;
+      const first: number | undefined = places.get(key);
+      if (first === undefined) places.set(key, corner);
+      own[corner] = first === undefined ? corner : first;
+    }
   }
   /** How much more often each edge is run through upward than downward. */
   const edges: Map<number, number> = new Map();
   for (let at: number = 0; at < indices.length; at += 3) {
-    const triangle: readonly number[] = [
-      own[indices[at]!]!,
-      own[indices[at + 1]!]!,
-      own[indices[at + 2]!]!,
-    ];
-    for (const [corner, from] of triangle.entries()) {
-      const to: number = triangle[(corner + 1) % 3]!;
+    for (let corner: number = 0; corner < 3; ++corner) {
+      const a: number = indices[at + corner]!;
+      const b: number = indices[at + (corner + 1) % 3]!;
+      const from: number = own ? own[a]! : a;
+      const to: number = own ? own[b]! : b;
       if (from === to) continue;
       const key: number = Math.min(from, to) * count + Math.max(from, to);
       const before: number | undefined = edges.get(key);

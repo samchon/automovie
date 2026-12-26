@@ -23,6 +23,7 @@ import { readPose } from "../frame-moving/readPose";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassGroup } from "../mass-leading/IMassGroup";
 import { isSameList } from "../piece-joining/isSameList";
+import { partAt } from "../piece-joining/partAt";
 import { struckTurnings } from "../strike-resolving/struckTurnings";
 
 /**
@@ -209,27 +210,12 @@ export function turnRoot(
       bends: parts.flatMap((part) => ("kind" in part.by
         ? [...part.by.times]
         : [])),
-      read: (second, side) => {
-        const holding: readonly IPart[] = parts.filter(
-          ({ interval: { start, end } }) => start <= second && second <= end,
-        );
-        const part: IPart = side === "left" ? holding[0]! : holding.at(-1)!;
-        if ("kind" in part.by)
-          return { success: true, value: readTurn(part.by, second, side) };
-        const own: IAutoMovieStagingResult<ITurn> = readOwn(second, side);
-        if (!own.success) return own;
+      read: (second, side, own) => {
+        const part: IPart = partAt(parts, second, side)!;
+        if ("kind" in part.by) return readTurn(part.by, second, side);
         return {
-          success: true,
-          value: {
-            rotation: AutoMovieGeometryQuaternion.multiply(
-              part.by,
-              own.value.rotation,
-            ),
-            angular: AutoMovieGeometryQuaternion.rotateVector(
-              part.by,
-              own.value.angular,
-            ),
-          },
+          rotation: AutoMovieGeometryQuaternion.multiply(part.by, own.rotation),
+          angular: AutoMovieGeometryQuaternion.rotateVector(part.by, own.angular),
         };
       },
     },
@@ -254,10 +240,12 @@ interface IPart {
 
 /** The turning of a root over the time of its group. */
 interface ITurned {
+  /** The pose used for the mass already gives the unmodified turn on this side. */
   readonly read: (
     second: number,
     side: AutoMovieCompilerSide,
-  ) => IAutoMovieStagingResult<ITurn>;
+    own: ITurn,
+  ) => ITurn;
 
   /** Seconds at which a flight bends. */
   readonly bends: readonly number[];

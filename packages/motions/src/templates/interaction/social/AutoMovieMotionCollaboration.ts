@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
@@ -13,6 +14,7 @@ import { standing } from "../../../internal/statement/standing";
 import type { IAutoMovieMotionPose } from "../../../primitives/act/IAutoMovieMotionPose";
 import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionExchange } from "../handling/AutoMovieMotionExchange";
 import { AutoMovieMotionHandling } from "../handling/AutoMovieMotionHandling";
 
@@ -108,8 +110,24 @@ export namespace AutoMovieMotionCollaboration {
         const given = (step: number): IAutoMovieInstantReference => at(`${name(item, step + 1)}/leaves`);
         const { pose: lifted, ...first } = lifts;
         const { pose: stacked, ...last } = stacks;
+        // A place bears its item from the beginning of the line, including
+        // any wait for a free holder. Only the lift ends that one contact.
+        const waiting: StatementDraft[] = [];
+        if (first.support !== null) {
+          const { clear, ...support } = first.support;
+          waiting.push(AutoMovieMotionContact.rest({
+            ...support,
+            id: `${name(item, 0)}Waiting`,
+            location,
+            from: at("begin"),
+            lasts: at(`${name(item, 0)}/lifts`),
+            end: { over: 0, clear },
+            stance: UNSTATED,
+          }));
+        }
         return [
-          ready(0), AutoMovieMotionHandling.pickUp({ ...first, ...start(0), holds: given(0), stance: standing(lifted) }),
+          ...waiting,
+          ready(0), AutoMovieMotionHandling.pickUp({ ...first, ...start(0), support: null, holds: given(0), stance: standing(lifted) }),
           ...passes.flatMap((
             { takes, ...pass }: IBucketBrigade.IPass,
             index: number,

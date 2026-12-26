@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { DRAGGED_DIMENSIONS } from "../../../internal/wheeled-carriages/DRAGGED_DIMENSIONS";
 import { DRAGGED_UNITS } from "../../../internal/wheeled-carriages/DRAGGED_UNITS";
@@ -138,7 +140,7 @@ export namespace AutoMovieArchetypeDragged {
   export const DIMENSIONS: readonly Dimension[] = DRAGGED_DIMENSIONS;
 
   /** Measure only the spans present on the selected implement. */
-  export type IParams = {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

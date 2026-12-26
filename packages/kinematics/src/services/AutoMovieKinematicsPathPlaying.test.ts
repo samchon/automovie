@@ -437,3 +437,44 @@ describe("A frame that leans and faces aside on its way", (): void => {
     assert.ok(Math.abs(axisOf(free.attitude, 0.5, 1)[0] - 1) < 1e-6);
   });
 });
+
+test("touching the crease of a way does not use its far slope", (): void => {
+  const place: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 0.5, 1),
+    coefficients: Float64Array.of(
+      0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0.5, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ),
+  };
+  const played: AutoMovieKinematicsPathPlaying.IPlayed = acceptStaged(AutoMovieKinematicsPathPlaying.play({
+    place, heading: null, attitude: null, bank: null, balance: null, begin: 3,
+    progress: { kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 2, -2, 0) },
+    tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+  }));
+  // The whole out-and-back journey stays on the unit-slope segment.
+  assert.equal(played.place.times.length, 2);
+  for (const t of [1, 0.5, 0, 0.75, 0.25]) {
+    assert.ok(Math.abs(evaluateStagedCurve(played.place, 3 + t)[0]! - 2 * t * (1 - t)) <= played.error.distance);
+    assert.equal(evaluateStagedCurve(played.place, 3 + t, 1)[0], 2 - 4 * t);
+  }
+});
+
+test("a quartic journey retains a certified curve beside a zero tolerance finding", (): void => {
+  const times: Float64Array = Float64Array.of(0, 1);
+  const played: ReturnType<typeof AutoMovieKinematicsPathPlaying.play> = AutoMovieKinematicsPathPlaying.play({
+    place: { kind: "place", width: 3, times, coefficients: Float64Array.of(0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0) },
+    heading: null, attitude: null, bank: null, balance: null, begin: 0,
+    progress: { kind: "scalar", width: 1, times, coefficients: Float64Array.of(0, 0, 1, 0) },
+    tolerance: { distance: 0, angle: 0.1, time: 0.001 },
+  });
+  assert.ok(!played.success);
+  assert.deepEqual(played.errors.map(({ kind, segments }: (typeof played.errors)[number]): unknown[] => [kind, segments]), [["range", ["tolerance", "distance"]]]);
+  const { place, error }: AutoMovieKinematicsPathPlaying.IPlayed = played.value;
+  // On [0,h] the error of the endpoint cubic for t^4 peaks at h/2.
+  const h: number = place.times[1]!;
+  assert.ok(h > 0 && h < 1);
+  const q: number = h / 2;
+  const miss: number = Math.abs(evaluateStagedCurve(place, q)[0]! - q * q * q * q);
+  assert.ok(miss > 0 && miss <= error.distance * (1 + 8 * Number.EPSILON));
+  assert.ok(error.distance < 0.0625);
+});

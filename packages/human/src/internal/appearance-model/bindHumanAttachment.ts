@@ -99,7 +99,7 @@ export function bindHumanAttachment(
   const poses: ReturnType<typeof poseHumanAttachment> = keys === undefined
     ? new Map()
     : poseHumanAttachment(
-        keys,
+        { ...keys, vertices: attachment.vertices },
         probeOf(attachment.roots, positions, bound, stride),
         lost,
       );
