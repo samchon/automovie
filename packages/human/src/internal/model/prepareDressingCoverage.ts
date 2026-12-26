@@ -32,7 +32,6 @@ export function prepareDressingCoverage(
   layers: readonly IAutoMovieGarmentStretchFit.ILayer[],
   coverage: IAutoMovieGarmentCoverage,
   selected?: ReadonlySet<number>,
-  regionPlanes: typeof garmentRegionPlanes = garmentRegionPlanes,
 ): (
   skin: ArrayLike<number>,
   buffers: readonly ArrayLike<number>[],
@@ -77,7 +76,7 @@ export function prepareDressingCoverage(
         const patches: IPatch[] = [];
         for (const { part, bounds } of work.parts) {
           const planes: ReturnType<typeof garmentRegionPlanes> =
-            regionPlanes(wearer.joints, neutral, part, bounds, grid);
+            garmentRegionPlanes(wearer.joints, neutral, part, bounds, grid);
           if (!planes) {
             const reason: string =
               "The wearer has no way between the joints " +
