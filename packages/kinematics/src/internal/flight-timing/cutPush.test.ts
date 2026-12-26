@@ -35,8 +35,13 @@ import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
 
-/** Second at which the push is called off, between the crouch at 0.4 s and the takeoff at 0.65 s. */
-const CUT = 0.5;
+/**
+ * Second at which the push is called off, before the takeoff at 0.65 s.
+ *
+ * To fly 0.2 s and land as high, a body leaves with 0.1 s of its weight, 0.98 m/s. Legs that lengthen by
+ * 0.07 m reach that from rest no slower than in 0.14 s, so the push begins about 0.51 s and not in the crouch at 0.4 s.
+ */
+const CUT = 0.6;
 
 /** Numbers of the bodies in the staging. */
 const [GROUND, JUMPER] = [0, 1];
@@ -68,11 +73,14 @@ describe("A push that is called off before it leaves the ground", (): void => {
     const { before, after, bears, facts } = play(jumping);
     const { centre, velocity } = before(CUT, "left");
     assert.ok(velocity.y > 0, `the push has begun ${facts}`);
-    for (const second of [0.51, 0.55, 0.6, 0.75, 1, 1.3])
+    // Its legs stop at once and it still rises. Its weight alone takes that speed and brings it back in this time.
+    const back: number = (-2 * velocity.y) / TRIAL_SETTING.gravity.y;
+    for (const second of [CUT + back, 0.85, 1.1, 1.3])
       assert.ok(bears(second) > 0, `the ground bears it at ${second} s ${facts}`);
-    const [stands, still] = [after(1, "right"), after(1.3, "right")];
+    // Nothing reads the body any more, so its legs take the rest of the staging to straighten.
+    const [stands, still] = [after(1.35, "right"), after(1.4, "left")];
     const { distance, time } = TRIAL_SETTING.tolerance;
-    for (const second of [CUT + time, 0.51, 0.55, 0.6, 0.65, 0.7, 0.75])
+    for (const second of [CUT + time, 0.61, 0.65, 0.7, 0.75, 0.8, 0.85])
       assert.ok(after(second, "right").velocity.y <= velocity.y, `it never rises faster than at the cut, at ${second} s ${facts}`);
     assert.ok(stands.centre.y > centre.y - distance, `it does not sink ${facts}`);
     for (const axis of ["x", "y", "z"] as const)
@@ -170,9 +178,9 @@ function play(jumping: Jumping): IPlayedCut {
   return {
     before, after, bears,
     facts: JSON.stringify({
-      legs: [legsBefore(CUT, "left"), ...[CUT, 0.501, 0.505, 0.51, 0.55].map((at) => legsAfter(at, "right"))],
-      bears: [0.5, 0.501, 0.502, 0.505, 0.51].map(bears), speeds: [0.501, 0.505, 0.51].map((at) => after(at, "right").velocity.y),
-      masses: [0.4, 0.45].map((at) => stateOf(before(at, "left"))).concat([CUT, 0.55, 0.6, 0.75, 1].map((at) => stateOf(after(at, "right")))),
+      legs: [legsBefore(CUT, "left"), ...[0, 0.001, 0.005, 0.01, 0.05].map((passed) => legsAfter(CUT + passed, "right"))],
+      bears: [0, 0.001, 0.002, 0.005, 0.01].map((passed) => bears(CUT + passed)), speeds: [0.001, 0.005, 0.01].map((passed) => after(CUT + passed, "right").velocity.y),
+      masses: [0.4, 0.5].map((at) => stateOf(before(at, "left"))).concat([CUT, 0.65, 0.7, 0.85, 1.1].map((at) => stateOf(after(at, "right")))),
       led: behind.movement.led, moved: behind.movement.masses.map(({ interval }) => interval),
       runs: behind.movement.runs.map(({ run }) => run.interval), told,
     }),
