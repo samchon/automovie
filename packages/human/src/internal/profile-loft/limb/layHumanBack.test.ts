@@ -18,8 +18,11 @@ const READ: number = 1;
 /** A calliper reads a tenth of a millimetre. */
 const CALLIPER: number = 0.1;
 
-const lay = (tape: number, waistHeight: number = WAIST[1]): ((place: number) => number | undefined) =>
-  layHumanBack(frame, WAIST, NAPE, { backNeckToWaist: tape, waistHeight });
+/** A nape straight over the waist, so that the flattest back is the straight line. */
+const OVER: AutoMovieVector3Tuple = [0, NAPE[1], WAIST[2]];
+
+const lay = (tape: number, waistHeight: number = WAIST[1], nape: AutoMovieVector3Tuple = NAPE): ((place: number) => number | undefined) =>
+  layHumanBack(frame, WAIST, nape, { backNeckToWaist: tape, waistHeight });
 
 /** The back from just over the waist to just under cervicale. */
 const course = (back: (place: number) => number | undefined): AutoMovieVector3Tuple[] => Array.from({ length: 200 }, (_, i) => {
@@ -53,15 +56,22 @@ describe("layHumanBack", (): void => {
     assert.ok(whole!.every((z, i) => Math.abs(z - half![i]!) <= CALLIPER));
   });
 
+  test("leaves the waist upright and turns once under a nape far before it", (): void => {
+    const ahead: number[] = course(lay(TAPE + 20, WAIST[1], [0, NAPE[1], WAIST[2] + 80])).map(([, , z]) => z - WAIST[2]);
+    assert.ok(Math.max(...ahead.slice(0, 100)) <= CALLIPER, `${Math.max(...ahead.slice(0, 100))} before the hollow`);
+    const far: number = ahead.indexOf(Math.min(...ahead));
+    assert.ok(ahead.every((one, i) => i === 0 || (i <= far ? one <= ahead[i - 1]! : one >= ahead[i - 1]!)));
+  });
+
   test("lies on the straight line where the tape is no longer than that", (): void => {
-    assert.ok(course(lay(300)).every(([, y, z]) => Math.abs(z - chord(y)) <= CALLIPER));
+    assert.ok(course(lay(300, WAIST[1], OVER)).every(([, , z]) => Math.abs(z - WAIST[2]) <= CALLIPER));
   });
 
   test("leaves the straight line without a jump as the tape grows", (): void => {
     // An arc of this height over its chord takes 3.04 times the square of its depth, over that height, of tape.
-    const straight: number = V.norm(V.sub(NAPE, WAIST));
+    const straight: number = V.norm(V.sub(OVER, WAIST));
     for (const more of [0.05, 0.2, 0.45, 0.55, 1]) {
-      const deep: number = Math.max(...course(lay(straight + more)).map(([, y, z]) => chord(y) - z));
+      const deep: number = Math.max(...course(lay(straight + more, WAIST[1], OVER)).map(([, , z]) => WAIST[2] - z));
       const stated: number = Math.sqrt(more * (NAPE[1] - WAIST[1]) / 3.04);
       assert.ok(Math.abs(deep - stated) <= CALLIPER, `${deep} for ${stated} at ${more}`);
     }
