@@ -3,6 +3,7 @@ import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVecto
 import type { IAutoMovieSweep } from "../../geometry/sweep/IAutoMovieSweep";
 import type { IAutoMovieMeshGeometry } from "../IAutoMovieMeshGeometry";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
+import type { IAutoMovieModelDrawingFinish } from "./IAutoMovieModelDrawingFinish";
 import type { IAutoMovieModelDrawingTruncate } from "./IAutoMovieModelDrawingTruncate";
 import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
 
@@ -24,8 +25,11 @@ export interface IAutoMovieModelDrawing {
   /** Without a selector a repeated part uses this drawing on every copy. */
   readonly copy?: "first" | "last";
 
-  /** Dimensions in metres along each piece's axes. Construction rims close in their section planes. */
-  readonly form: IAutoMovieModelDrawing.IForm;
+  /**
+   * Dimensions in metres along each piece's axes, or a finish in shares of the part.
+   * Construction rims close in their section planes.
+   */
+  readonly form: IAutoMovieModelDrawing.IForm | IAutoMovieModelDrawingFinish;
 }
 
 export namespace IAutoMovieModelDrawing {
