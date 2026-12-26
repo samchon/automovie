@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryRelativePoseStep,
@@ -22,7 +22,7 @@ export function stepRecoveryRelativePose(
       pose.translation[at]! +
       tangent[0]![at]! * step[3]! +
       tangent[1]![at]! * step[4]!;
-  const norm: number = Math.hypot(...direction);
+  const norm: number = AutoMovieGeometryMath.hypot(...direction);
   if (norm <= 0)
     throw new RecoverySolverRefusal("nonfinite", "camera-refinement: nonrepresentable pose update");
   // A finite direction can have a length past binary64, so normalize it by its

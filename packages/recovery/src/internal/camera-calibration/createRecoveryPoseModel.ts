@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 
 import type { IRecoveryInverseCameraChart } from "./IRecoveryInverseCameraChart";
 import type { IRecoveryPoseModel } from "./IRecoveryPoseModel";
@@ -17,7 +17,7 @@ export function createRecoveryPoseModel(
   const tangent: [number, number, number][] = createRecoveryMapTangent(
     pose.translation,
   );
-  const length: number = Math.hypot(...pose.translation);
+  const length: number = AutoMovieGeometryMath.hypot(...pose.translation);
   const tx: number[] = AutoMovieGeometryMatrix3.skew(
     pose.translation.map((value: number): number => value / length),
   );

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryImageDirectionSolverCreation,
 } from "@automovie/interface";
@@ -13,7 +14,7 @@ export function createRecoveryImageDirectionSolver(
   minimumRatio: number,
 ): IAutoMovieRecoveryImageDirectionSolverCreation.IResult {
   let r00: number = 0;
-  for (const row of directions) r00 = Math.hypot(r00, row[0]);
+  for (const row of directions) r00 = AutoMovieGeometryMath.hypot(r00, row[0]);
   if (r00 <= 0)
     throw new RecoverySolverRefusal(
       "singular",
@@ -40,10 +41,10 @@ export function createRecoveryImageDirectionSolver(
   let r11: number = 0;
   for (let index: number = 0; index < residual.length; index++) {
     residual[index] -= correction * q0[index];
-    r11 = Math.hypot(r11, residual[index]);
+    r11 = AutoMovieGeometryMath.hypot(r11, residual[index]);
   }
   const largest: number =
-    (Math.hypot(r00 + r11, r01) + Math.hypot(r00 - r11, r01)) / 2;
+    (AutoMovieGeometryMath.hypot(r00 + r11, r01) + AutoMovieGeometryMath.hypot(r00 - r11, r01)) / 2;
   const ratio: number = (r00 / largest) * (r11 / largest);
   if (ratio < minimumRatio)
     throw new RecoverySolverRefusal(

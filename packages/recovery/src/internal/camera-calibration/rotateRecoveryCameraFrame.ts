@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -12,7 +12,7 @@ export function rotateRecoveryCameraFrame(
   frame: readonly number[],
   step: readonly number[],
 ): number[] {
-  const radians: number = Math.hypot(step[0]!, step[1]!, step[2]!);
+  const radians: number = AutoMovieGeometryMath.hypot(step[0]!, step[1]!, step[2]!);
   // A finite angle past MAX_VALUE / 180 overflows when scaled before the
   // division, so divide first for those angles.
   const degrees: number =
