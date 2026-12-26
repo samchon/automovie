@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { IFrameScene } from "../frame-reading/IFrameScene";
+import { landingLinks } from "../frame-reading/landingLinks";
 import { massGroup } from "../frame-reading/massGroup";
 import { sweepTree } from "../tree-sweep/sweepTree";
 import type { IMeasuringGround } from "./IMeasuringGround";
@@ -70,6 +71,7 @@ export function sweepBodies(
       if (frame.rule.type === "mass")
         for (const body of massGroup(relations, frame.bodies))
           wantsMassFlag![body] = 1;
+      for (const [body, link] of landingLinks(frame, bodies)) add(body, link);
       for (let i: number = 0; i < frame.of.length; ++i) visit(frame.of[i]!);
     };
     for (let i: number = 0; i < frames.length; ++i) visit(frames[i]!);

@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { IFrameScene } from "../frame-reading/IFrameScene";
+import { holdLines } from "../frame-reading/holdLines";
 import { massGroup } from "../frame-reading/massGroup";
 import { placeFrame } from "../frame-reading/placeFrame";
 import { readTracks } from "../frame-reading/readTracks";
@@ -62,7 +63,8 @@ export function prepareGround(
     : [...readTracks(tracks, frames, second, side)];
   const masses = innerFrames(frames, "mass");
   const whole: Pick<IFrameScene, "bodies" | "relations"> = {
-    bodies: staging.bodies,
+    // The solids under a laid frame are prepared once for every pose that is tried.
+    bodies: holdLines(staging.bodies, innerFrames(frames, "projected")),
     relations: purpose === "solve" || masses.length > 0
       ? holdingRelations(staging, seconds, second, side)
       : [],

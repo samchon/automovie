@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
+import { landingLinks } from "../frame-reading/landingLinks";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IMeasuringGround } from "../statement-measuring/IMeasuringGround";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
@@ -74,15 +75,16 @@ export function prepareTieGround(
   }
 
   const staticSweepRead: Map<number, Set<number>> = new Map();
-  const visitSweepFrame = (frame: IAutoMovieResolvedFrame): void => {
-    if (frame.type === "fixed" && frame.body >= 0) {
-      let own: Set<number> | undefined = staticSweepRead.get(frame.body);
-      if (own === undefined) {
-        own = new Set();
-        staticSweepRead.set(frame.body, own);
-      }
-      own.add(frame.link);
+  const addLink = (body: number, link: number): void => {
+    let own: Set<number> | undefined = staticSweepRead.get(body);
+    if (own === undefined) {
+      own = new Set();
+      staticSweepRead.set(body, own);
     }
+    own.add(link);
+  };
+  const visitSweepFrame = (frame: IAutoMovieResolvedFrame): void => {
+    if (frame.type === "fixed" && frame.body >= 0) addLink(frame.body, frame.link);
     if (
       frame.type !== "derived" ||
       frame.rule.type === "held" ||
@@ -90,6 +92,7 @@ export function prepareTieGround(
       frame.rule.type === "base"
     )
       return;
+    for (const [body, link] of landingLinks(frame, staging.bodies)) addLink(body, link);
     for (let i: number = 0; i < frame.of.length; ++i)
       visitSweepFrame(frame.of[i]!);
   };

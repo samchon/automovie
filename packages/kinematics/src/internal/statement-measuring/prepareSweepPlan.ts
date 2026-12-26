@@ -1,5 +1,6 @@
 import type { IAutoMovieResolvedFrame } from "@automovie/interface";
 
+import { landingLinks } from "../frame-reading/landingLinks";
 import { massGroup } from "../frame-reading/massGroup";
 import type { IMeasuringGround } from "./IMeasuringGround";
 import type { StatementAsk } from "./StatementAsk";
@@ -40,6 +41,7 @@ export function prepareSweepPlan(
     if (frame.rule.type === "mass")
       for (const body of stated ? massGroup(placing.relations, frame.bodies) : frame.bodies)
         sweepMasses.add(body);
+    for (const [body, link] of landingLinks(frame, staging.bodies)) addSweepLink(body, link);
     for (let i: number = 0; i < frame.of.length; ++i)
       visitSweepFrame(frame.of[i]!, stated);
   };
