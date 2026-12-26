@@ -8,6 +8,7 @@ import type { IHumanHairTile } from "./IHumanHairTile";
 import { createHumanHairRandom } from "./createHumanHairRandom";
 import { cutHumanHair } from "./cutHumanHair";
 import { dimHumanHair } from "./dimHumanHair";
+import { halveHumanHairTurn } from "./halveHumanHairTurn";
 import { packHumanHairTiles } from "./packHumanHairTiles";
 
 /**
@@ -77,9 +78,9 @@ export function bakeHumanHairAtlas(
     const wings: Float64Array = along.map((_: number, j: number): number => {
       const left: number = 3 * columns * j;
       const right: number = left + 3 * (columns - 1);
-      return Math.max(1e-6, Math.hypot(
-        rails[right]! - rails[left]!, rails[right + 1]! - rails[left + 1]!, rails[right + 2]! - rails[left + 2]!,
-      ) / 2);
+      const [dx, dy, dz]: readonly [number, number, number] =
+        [rails[right]! - rails[left]!, rails[right + 1]! - rails[left + 1]!, rails[right + 2]! - rails[left + 2]!];
+      return Math.max(1e-6, Math.sqrt(dx * dx + dy * dy + dz * dz) / 2);
     });
     for (const m of order) {
       const member: number = members[m]!;
@@ -105,10 +106,10 @@ export function bakeHumanHairAtlas(
           const wing: number = (wings[j - 1]! + wings[j]!) / 2;
           const over: number = (paths[b]! - paths[a]!) * wing;
           const down: number = (v1 - v0) * length;
-          const norm: number = Math.hypot(over, down) || 1;
-          const slant: number = Math.min(4, norm / Math.max(1e-9, down));
-          const cosine: number = (down * down - over * over) / (norm * norm);
-          const sine: number = 2 * over * down / (norm * norm);
+          const square: number = over * over + down * down || 1;
+          const slant: number = Math.min(4, Math.sqrt(square) / Math.max(1e-9, down));
+          const cosine: number = (down * down - over * over) / square;
+          const sine: number = 2 * over * down / square;
           const from: number = points * member + j - 1;
           const last: number = Math.min(h, Math.ceil(v1 * h - 0.5));
           for (
@@ -192,13 +193,13 @@ export function bakeHumanHairAtlas(
         if (inside) ++counts[alpha]!;
         const cosine: number = cells[at + 4]!;
         const sine: number = cells[at + 5]!;
-        const agreement: number = Math.hypot(cosine, sine);
-        // Half the doubled angle, then a quarter turn to across the hair.
-        const angle: number = agreement > 1e-6
-          ? Math.atan2(sine, cosine) / 2
-          : 0;
-        flow[4 * to] = Math.round(127.5 + 127.5 * Math.cos(angle));
-        flow[4 * to + 1] = Math.round(127.5 - 127.5 * Math.sin(angle));
+        const agreement: number = Math.sqrt(cosine * cosine + sine * sine);
+        // A quarter turn leads to across the hair.
+        const [along, aside]: readonly [number, number] = agreement > 1e-6
+          ? halveHumanHairTurn(cosine, sine, agreement)
+          : [1, 0];
+        flow[4 * to] = Math.round(127.5 + 127.5 * along);
+        flow[4 * to + 1] = Math.round(127.5 - 127.5 * aside);
         flow[4 * to +
           2] =
           Math.round(255 * Math.min(1, cover > 0.02 ? agreement / cover : 1));

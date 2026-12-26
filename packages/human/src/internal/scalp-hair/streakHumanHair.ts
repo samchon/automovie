@@ -4,6 +4,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { IHumanHairAtlas } from "./IHumanHairAtlas";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import { chartHumanHairCore } from "./chartHumanHairCore";
+import { halveHumanHairTurn } from "./halveHumanHairTurn";
 
 /**
  * Draw the streaks, the edge and the direction of a cut's hairs on the chart of its core.
@@ -79,6 +80,14 @@ export function streakHumanHair(
   for (const field of [shown!, light!, plain!]) fill(field, area, SIZE);
   // The way on the chart, whose texels are not square.
   const turn: number = 2 * Math.PI * RADIUS / height;
+  const [across, down]: Float64Array[] = [new Float64Array(cells), new Float64Array(cells)];
+  for (let i: number = 0; i < cells; ++i) {
+    const [cosine, aside]: readonly [number, number] = halveHumanHairTurn(cosines![i]!, sines![i]!);
+    const along: number = turn * cosine;
+    const norm: number = Math.sqrt(aside * aside + along * along);
+    across![i] = aside / norm;
+    down![i] = along / norm;
+  }
   for (const step of [1, 2, 4, 6]) {
     const from: Float32Array = tones;
     const sample = (x: number, y: number): number => {
@@ -91,12 +100,9 @@ export function streakHumanHair(
         (from[(row! + 1) * SIZE + a]! * (1 - s!) + from[(row! + 1) * SIZE + b]! * s!) * t!;
     };
     tones = from.map((value: number, i: number): number => {
-      const angle: number = AutoMovieGeometryMath.atan2(sines![i]!, cosines![i]!) / 2;
-      const [x, y]: number[] = [i % SIZE, Math.floor(i / SIZE)];
-      const [aside, along]: number[] = [AutoMovieGeometryMath.sin(angle), turn * AutoMovieGeometryMath.cos(angle)];
-      const norm: number = Math.hypot(aside!, along!);
-      const [u, v]: number[] = [step * aside! / norm, step * along! / norm];
-      return value / 2 + (sample(x! - u!, y! - v!) + sample(x! + u!, y! + v!)) / 4;
+      const [x, y]: readonly [number, number] = [i % SIZE, Math.floor(i / SIZE)];
+      const [u, v]: readonly [number, number] = [step * across![i]!, step * down![i]!];
+      return value / 2 + (sample(x - u, y - v) + sample(x + u, y + v)) / 4;
     });
   }
   const shade: Uint8Array = new Uint8Array(4 * cells);
@@ -110,11 +116,12 @@ export function streakHumanHair(
     const cover: number = broken + (255 - broken) * Math.max(0, Math.min(1, (solid - 0.45) / 0.25));
     shade.fill(grey, 4 * i, 4 * i + 3);
     shade[4 * i + 3] = Math.round(cover * solid);
-    // Half the doubled angle, then a quarter turn to across the hair.
-    const angle: number = AutoMovieGeometryMath.atan2(sines![i]!, cosines![i]!) / 2;
-    flow[4 * i] = Math.round(127.5 + 127.5 * AutoMovieGeometryMath.cos(angle));
-    flow[4 * i + 1] = Math.round(127.5 - 127.5 * AutoMovieGeometryMath.sin(angle));
-    flow[4 * i + 2] = Math.round(255 * plain![i]! * Math.min(1, Math.hypot(cosines![i]!, sines![i]!)));
+    const length: number = Math.sqrt(cosines![i]! * cosines![i]! + sines![i]! * sines![i]!);
+    // A quarter turn leads to across the hair.
+    const [along, aside]: readonly [number, number] = halveHumanHairTurn(cosines![i]!, sines![i]!, length);
+    flow[4 * i] = Math.round(127.5 + 127.5 * along);
+    flow[4 * i + 1] = Math.round(127.5 - 127.5 * aside);
+    flow[4 * i + 2] = Math.round(255 * plain![i]! * Math.min(1, length));
     flow[4 * i + 3] = Math.round(255 * Math.min(1, light![i]!));
   });
   return { size: SIZE, shade, flow };
@@ -141,11 +148,11 @@ export function streakHumanHair(
 
 /** A step along a hair on the chart's own axes, metres around the head and down from the crown. */
 function lay(x: number, y: number, z: number, step: readonly number[]): readonly [number, number] {
-  const aside: number = Math.hypot(x, z) || 1;
+  const aside: number = Math.sqrt(x * x + z * z) || 1;
   const over: number = (x * step[2]! - z * step[0]!) / aside;
   if (y <= 0) return [over, -step[1]!];
   const outward: number = (x * step[0]! + z * step[2]!) / aside;
-  return [over, (outward * y - step[1]! * aside) / Math.hypot(aside, y)];
+  return [over, (outward * y - step[1]! * aside) / Math.sqrt(aside * aside + y * y)];
 }
 
 /**

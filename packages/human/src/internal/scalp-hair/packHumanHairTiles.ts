@@ -29,9 +29,11 @@ export function packHumanHairTiles(
     size *= 2;
     best = pack(0);
   }
-  let high: number = size /
-    Math.max(1e-6, ...strips.map(({ width }): number => width));
-  for (let step: number = 0; step < 24; ++step) {
+  const widest: number = Math.max(1e-6, ...strips.map(({ width }): number => width));
+  const longest: number = Math.max(widest, ...strips.map(({ length }): number => length / STRETCH));
+  let high: number = size / widest;
+  // A finer density that gives no picture a texel more shows nothing more.
+  while ((high - low) * longest > 1) {
     const middle: number = (low + high) / 2;
     const tried: IHumanHairTile[] | null = pack(middle);
     if (tried === null) high = middle;

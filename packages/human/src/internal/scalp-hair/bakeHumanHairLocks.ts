@@ -9,6 +9,7 @@ import type { IHumanHairLockCard } from "./IHumanHairLockCard";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import type { IHumanHairTile } from "./IHumanHairTile";
 import { dyeHumanHair } from "./dyeHumanHair";
+import { halveHumanHairTurn } from "./halveHumanHairTurn";
 
 /**
  * Draw the hairs of every lock into the picture of its own strip.
@@ -132,38 +133,63 @@ export function bakeHumanHairLocks(
         }
       }
     });
-    for (let row: number = -pad; row < h + pad; ++row) {
-      const level: number = Math.max(0, Math.min(h - 1, row));
-      const tRow: number = (level + 0.5) / h;
-      const rim: number = (0.19 - 0.1 * back(card, tRow)) * (0.65 + 0.35 * U.smoothstepBetween(0, 0.15, tRow));
-      for (let column: number = -pad; column < w + pad; ++column) {
-        const inner: number = Math.max(0, Math.min(w - 1, column));
-        const at: number = CELL * (w * level + inner);
+    const light = (grey: number, column: number): number =>
+      Math.min(1, decodeHumanSrgb(Math.min(1, grey)) * Math.max(0.28, 1 + 0.64 * grain[column]!));
+    const places: Float64Array = Float64Array.from({ length: w }, (_: unknown, column: number): number => Math.min(column + 0.5, w - column - 0.5));
+    // A texel without hair shows the mean colour under the grain of its column, and none of it.
+    const bare: Uint8Array = Uint8Array.from({ length: 3 * w }, (_: unknown, i: number): number =>
+      encodeHumanSrgb(light(BARE, Math.floor(i / 3)) * mean[i % 3]!));
+    for (let row: number = 0; row < h; ++row) {
+      const t: number = (row + 0.5) / h;
+      const rim: number = (0.19 - 0.1 * back(card, t)) * (0.65 + 0.35 * U.smoothstepBetween(0, 0.15, t));
+      const entered: number = 0.42 + 0.58 * U.smoothstepBetween(0, entry, t);
+      const left: number = 1 - U.smoothstepBetween(0.84, 1, t);
+      for (let column: number = 0; column < w; ++column) {
+        const at: number = CELL * (w * row + column);
         const to: number = 4 * (SIZE * (y + row) + x + column);
         const mass: number = cells[at]!;
-        const over = (channel: number, empty: number): number => mass > 0 ? cells[at + channel]! / mass : empty;
-        const edge: number = Math.min(1, Math.min(inner + 0.5, w - inner - 0.5) / Math.max(1.5, 0.095 * w));
+        if (mass === 0) {
+          for (let c: number = 0; c < 3; ++c) shade[to + c] = bare[3 * column + c]!;
+          flow.fill(255, to, to + 4);
+          flow[to + 1] = 128;
+          continue;
+        }
+        const edge: number = Math.min(1, places[column]! / Math.max(1.5, 0.095 * w));
         const cover: number = Math.min(254 / 255, 1 - AutoMovieGeometryMath.exp(-mass * edge * (1 + 0.22 * edge * mass / (0.65 + mass))));
-        const tone: number = Math.min(1, Math.max(0, 0.5 + (over(2, 0.5) - 0.5) * Math.sqrt(1 + Math.min(2, mass))));
-        const grey: number = (229 + 0.27 * (255 * over(1, 0.5) - 128) + 0.38 * (255 * tone - 128) +
-          0.08 * (255 * over(5, 0.5) - 128)) / 255;
-        const light: number = Math.min(1, decodeHumanSrgb(Math.min(1, grey)) * Math.max(0.28, 1 + 0.64 * grain[inner]!));
-        for (let c: number = 0; c < 3; ++c) shade[to + c] = encodeHumanSrgb(light * over(7 + c, mean[c]!));
-        const t: number = (level + 0.5) / h;
-        const opacityArg: number = (1 - AutoMovieGeometryMath.pow(1 - cover, DEPTH)) / MOST;
-        const expNeg2: number = AutoMovieGeometryMath.exp(-2 * opacityArg);
-        const opacity: number = MOST * (1 - expNeg2) / (1 + expNeg2);
-        const inside: number = U.smoothstepBetween(0, rim, Math.min(inner + 0.5, w - inner - 0.5) / w);
-        const shown: number = opacity * inside * (0.42 + 0.58 * U.smoothstepBetween(0, entry, t)) * (1 - U.smoothstepBetween(0.84, 1, t));
-        shade[to + 3] = Math.round(255 * Math.max(0, shown + 0.71 * shown * (1 - shown) * grain[inner]!));
-        const cosine: number = over(3, 1);
-        const sine: number = over(4, 0);
-        // Half the doubled angle, then a quarter turn to across the hair.
-        const angle: number = AutoMovieGeometryMath.atan2(sine, cosine) / 2;
-        flow[to] = Math.round(127.5 + 127.5 * AutoMovieGeometryMath.cos(angle));
-        flow[to + 1] = Math.round(127.5 - 127.5 * AutoMovieGeometryMath.sin(angle));
-        flow[to + 2] = Math.round(255 * Math.min(1, AutoMovieGeometryMath.hypot(cosine, sine)));
-        flow[to + 3] = Math.round(255 * over(6, 1));
+        const tone: number = Math.min(1, Math.max(0, 0.5 + (cells[at + 2]! / mass - 0.5) * Math.sqrt(1 + Math.min(2, mass))));
+        const shine: number = light(greyAt(cells[at + 1]! / mass, tone, cells[at + 5]! / mass), column);
+        for (let c: number = 0; c < 3; ++c) shade[to + c] = encodeHumanSrgb(shine * (cells[at + 7 + c]! / mass));
+        const thinned: number = AutoMovieGeometryMath.exp(-2 * ((1 - AutoMovieGeometryMath.pow(1 - cover, DEPTH)) / MOST));
+        const opacity: number = MOST * (1 - thinned) / (1 + thinned);
+        const inside: number = U.smoothstepBetween(0, rim, places[column]! / w);
+        const shown: number = opacity * inside * entered * left;
+        shade[to + 3] = Math.round(255 * Math.max(0, shown + 0.71 * shown * (1 - shown) * grain[column]!));
+        const cosine: number = cells[at + 3]! / mass;
+        const sine: number = cells[at + 4]! / mass;
+        const length: number = Math.sqrt(cosine * cosine + sine * sine);
+        // A quarter turn leads to across the hair.
+        const [along, aside]: readonly [number, number] = halveHumanHairTurn(cosine, sine, length);
+        flow[to] = Math.round(127.5 + 127.5 * along);
+        flow[to + 1] = Math.round(127.5 - 127.5 * aside);
+        flow[to + 2] = Math.round(255 * Math.min(1, length));
+        flow[to + 3] = Math.round(255 * (cells[at + 6]! / mass));
+      }
+    }
+    // The gap around a picture goes on with its outermost texels.
+    for (const picture of [shade, flow]) {
+      for (let row: number = 0; row < h; ++row) {
+        const from: number = 4 * (SIZE * (y + row) + x);
+        const to: number = from + 4 * (w - 1);
+        for (let column: number = 1; column <= pad; ++column) {
+          picture.copyWithin(from - 4 * column, from, from + 4);
+          picture.copyWithin(to + 4 * column, to, to + 4);
+        }
+      }
+      const top: number = 4 * (SIZE * y + x - pad);
+      const bottom: number = top + 4 * SIZE * (h - 1);
+      for (let row: number = 1; row <= pad; ++row) {
+        picture.copyWithin(top - 4 * SIZE * row, top, top + 4 * (w + 2 * pad));
+        picture.copyWithin(bottom + 4 * SIZE * row, bottom, bottom + 4 * (w + 2 * pad));
       }
     }
   }
@@ -268,6 +294,14 @@ function hash(value: number): number {
   v = Math.imul(v ^ (v >>> 15), 0x846ca68b);
   return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
 }
+
+/** Grey of a texel by the shade, the tone and the depth of its hairs, each from zero to one. */
+function greyAt(shade: number, tone: number, depth: number): number {
+  return (229 + 0.27 * (255 * shade - 128) + 0.38 * (255 * tone - 128) + 0.08 * (255 * depth - 128)) / 255;
+}
+
+/** Grey of a texel without hair. */
+const BARE: number = greyAt(0.5, 0.5, 0.5);
 
 /** Edge of the pictures, texels. */
 const SIZE: number = 2048;
