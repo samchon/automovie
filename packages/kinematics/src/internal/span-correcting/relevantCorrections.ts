@@ -67,8 +67,17 @@ export function relevantCorrections(
   // Expand transitively through global clearance margins, kept gaps, holders, movement-coupling
   // statements (relations, couplings, bases, paths, additions, meetings), masses, and loose runs
   // so the returned subset is closed under every dependency read by playMovement and solveSpan.
-  const hasGlobalMargin: boolean = staging.staging.clearance !== null;
-  const expandedBodies: Set<number> = new Set();
+  let isWide: boolean = staging.staging.clearance === null;
+  const meetings: Map<number, number[]> = new Map();
+  for (const [number, { statement }] of staging.statements.entries()) {
+    const read = reads.statements[number];
+    if (statement.type !== "meeting" || read === undefined) continue;
+    for (const body of new Set([...read.unknowns, ...read.ends].map((one) => one.body))) {
+      const own: number[] | undefined = meetings.get(body);
+      if (own === undefined) meetings.set(body, [number]);
+      else own.push(number);
+    }
+  }
   const isCouplingStatement = (number: number): boolean => {
     const type = staging.statements[number]?.statement.type;
     return (
@@ -80,57 +89,40 @@ export function relevantCorrections(
       type === "meeting"
     );
   };
-  let grew: boolean = true;
-  while (grew) {
-    grew = false;
-    const before: number = bodies.size;
-    if (hasGlobalMargin && [...bodies].some(hasSolids)) {
-      for (let b: number = 0; b < staging.bodies.length; ++b)
-        if (hasSolids(b)) bodies.add(b);
+  // A set is read on while it grows, so each body is expanded once and the walk ends where nothing new joins.
+  for (const body of bodies) {
+    if (!isWide && hasSolids(body)) {
+      isWide = true;
+      for (const other of staging.bodies.keys())
+        if (hasSolids(other)) bodies.add(other);
     }
-    for (const gap of gaps) {
-      if (bodies.has(gap.a.body) || bodies.has(gap.b.body)) {
-        if (gap.a.body >= 0) bodies.add(gap.a.body);
-        if (gap.b.body >= 0) bodies.add(gap.b.body);
-      }
+    for (const { a, b } of gaps) {
+      if (a.body !== body && b.body !== body) continue;
+      if (a.body >= 0) bodies.add(a.body);
+      if (b.body >= 0) bodies.add(b.body);
     }
-    for (const body of [...bodies]) {
-      if (expandedBodies.has(body)) continue;
-      expandedBodies.add(body);
-      const bodyReads = reads.bodies[body];
-      if (bodyReads !== undefined) {
-        for (const number of bodyReads.root)
+    const bodyReads = reads.bodies[body];
+    if (bodyReads !== undefined) {
+      for (const number of bodyReads.root)
+        if (isCouplingStatement(number)) addStatement(number);
+      for (const list of bodyReads.coordinates)
+        for (const number of list)
           if (isCouplingStatement(number)) addStatement(number);
-        for (const list of bodyReads.coordinates)
-          for (const number of list)
-            if (isCouplingStatement(number)) addStatement(number);
+    }
+    if (movement !== undefined) {
+      for (const mass of movement.masses) {
+        if (!mass.bodies.includes(body)) continue;
+        for (const member of mass.bodies) bodies.add(member);
       }
-      if (movement !== undefined) {
-        for (const mass of movement.masses) {
-          if (!mass.bodies.includes(body)) continue;
-          for (const member of mass.bodies) bodies.add(member);
-        }
-        for (const { run } of movement.runs) {
-          if (!run.pieces.some((piece) => piece.body === body)) continue;
-          for (const piece of run.pieces) bodies.add(piece.body);
-        }
+      for (const { run } of movement.runs) {
+        if (!run.pieces.some((piece) => piece.body === body)) continue;
+        for (const piece of run.pieces) bodies.add(piece.body);
       }
     }
-    for (const held of holders) {
-      if (!bodies.has(held.body)) continue;
-      for (const relation of held.relations) addStatement(relation);
-    }
-    for (const [number, { statement }] of staging.statements.entries()) {
-      if (statement.type !== "meeting" || seenStatements.has(number)) continue;
-      const read = reads.statements[number];
-      if (
-        read !== undefined &&
-        (read.unknowns.some((one) => bodies.has(one.body)) ||
-          read.ends.some((end) => bodies.has(end.body)))
-      )
-        addStatement(number);
-    }
-    grew = bodies.size > before;
+    for (const held of holders)
+      if (held.body === body)
+        for (const relation of held.relations) addStatement(relation);
+    for (const number of meetings.get(body) ?? []) addStatement(number);
   }
 
   let cutEnd: number = Math.max(
