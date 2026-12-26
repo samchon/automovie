@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { IFittedBefore } from "../curve-writing/IFittedBefore";
 import type { IRootCurves } from "../curve-writing/IRootCurves";
 import { fitMotion } from "../curve-writing/fitMotion";
 import { tellAt } from "../finding-placing/tellAt";
@@ -16,6 +17,8 @@ import { bendsOf } from "../frame-owners/bendsOf";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { lateBends } from "../frame-owners/lateBends";
 import type { ITimed } from "../leg-solving/ITimed";
+import { secondsWithin } from "../schedule-setting/secondsWithin";
+import type { ILaidRoot } from "./ILaidRoot";
 
 /**
  * Write a root in the axes of what bears it, where its movement there is no cubic.
@@ -29,6 +32,7 @@ import type { ITimed } from "../leg-solving/ITimed";
  * @param props.own Tells how the root moves in the world while both of these frames move.
  * @param props.bends Seconds at which what is stated bends.
  * @param props.done The finished movement of every body that both frames read.
+ * @param props.before What was written for another movement of these bodies.
  */
 export function fitRoot(props: {
   readonly timed: ITimed;
@@ -44,7 +48,8 @@ export function fitRoot(props: {
   ) => IMoving;
   readonly bends: Iterable<number>;
   readonly done: readonly IAutoMovieResolvedPieces[];
-}): IAutoMovieStagingResult<IRootCurves> {
+  readonly before?: IFittedBefore<IRootCurves>;
+}): IAutoMovieStagingResult<ILaidRoot> {
   const { timed, body, interval, holder, within, done } = props;
   const { staging } = timed;
   const { id } = staging.bodies[body]!;
@@ -71,15 +76,18 @@ export function fitRoot(props: {
     ...bodiesOfFrame(holder),
     ...bodiesOfFrame(within),
   ]);
-  return fitMotion({
+  const seconds: readonly number[] = secondsWithin(interval, [
+    ...props.bends,
+    ...lateBends(bendsOf(staging, done, named), [holder, within]),
+  ]);
+  const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval,
-    bends: [
-      ...props.bends,
-      ...lateBends(bendsOf(staging, done, named), [holder, within]),
-    ],
+    bends: seconds,
     read,
     tolerance: staging.staging.tolerance,
     name: `The root of ${id}`,
     tell: tellAt(timed.passes, ["bodies", body]),
+    ...(props.before === undefined ? {} : { before: props.before }),
   });
+  return curves.success ? { ...curves, value: { ...curves.value, seconds } } : curves;
 }
