@@ -70,8 +70,9 @@ export namespace IAutoMovieGarmentStretchFit {
     readonly outer: string;
 
     /**
-     * Least distance between the two surfaces, half of each cloth's thickness
-     * taken off, metres. Zero where they touch, negative as deep as they cross.
+     * Least signed gap in metres. Take half of each cloth's local thickness
+     * off before choosing the least gap. Zero where they touch, negative
+     * as deep as they cross. Extra requested clearance does not change it.
      */
     readonly gap: number;
 
