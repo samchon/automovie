@@ -35,6 +35,10 @@ export function stackHumanSketches(sketches: Readonly<Record<string, IHumanSkinS
     const sketch: IHumanSkinSketch | undefined = sketches[part] ?? (mirrored ? sketches.leg : undefined);
     assert.ok(sketch?.start && sketch.end, `The part ${part} is absent or open.`);
     const { rows, start, end } = sketch;
+    // One point that lies nowhere empties every cut through the whole surface.
+    const lost: number = rows.findIndex((row) => row.some((point) => !point.every(Number.isFinite)));
+    assert.equal(lost, -1, `Section ${lost} of ${rows.length} of the part ${part} has a point nowhere, at place ${sketch.places?.[lost]}.`);
+    assert.ok([...start, ...end].every(Number.isFinite), `The part ${part} ends nowhere.`);
     const add = ([x, y, z]: AutoMovieVector3Tuple): number => {
       coordinates.push(number, 0, 0);
       return positions.push(z / 1000, y / 1000, (mirrored ? x : -x) / 1000) / 3 - 1;

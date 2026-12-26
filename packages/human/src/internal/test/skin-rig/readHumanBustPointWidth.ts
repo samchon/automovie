@@ -6,9 +6,9 @@ import type { IAutoMovieHumanBodyMeasures, IAutoMovieVector3 } from "@automovie/
  * cross-section, mm, or `noMark` where the skin carries no breast mound on both
  * sides (male chests and flat female chests without bilateral radial prominence).
  *
- * The breast mound projects radially from the ribcage ellipse, so Cartesian
+ * The breast mound projects radially from the ribs, so Cartesian
  * `max(z)` shifts medially toward the sternum on curved chests. Fitting the
- * anterior ribcage ellipse from the lateral breadth (`x` axis) and midline
+ * anterior ribs, an ellipse or squarer, from the lateral breadth (`x` axis) and midline
  * sternum (`x = 0`, intersected against straddling contour edges when present)
  * and taking the parabolically refined radial excess peak on each signed side
  * independently recovers the anatomical bust-point separation directly from the
@@ -93,37 +93,16 @@ export function readHumanBustPointWidth(
       : radiusAt(90);
     const aAtZero: number = radiusAt(0);
     if (!(aAtZero > 0) || !(bFront > 0)) return null;
-    // Any positive lateral swelling near 0 degrees (such as latissimus dorsi at
-    // -17 deg) inflates `radiusAt(0)` and tilts the anterior ellipse upward
-    // toward 90 deg, shifting the radial-excess peak medially. The true ribcage
-    // semi-axis `a` is the lower envelope of implied ellipse semi-axes
-    //   a(deg) = cos(deg) / sqrt(1 / r(deg)^2 - sin(deg)^2 / bFront^2)
-    // across the lateral valley [0..40 deg] between the flank and the breast mound.
-    let aFront: number = aAtZero;
-    for (let deg: number = 2; deg <= 40; deg += 2) {
-      const rad: number = deg * Math.PI / 180;
-      const r: number = radiusAt(deg);
-      const invR2: number = 1 / (r * r);
-      const s: number = AutoMovieGeometryMath.sin(rad);
-      const c: number = AutoMovieGeometryMath.cos(rad);
-      const rem: number = invR2 - (s * s) / (bFront * bFront);
-      if (rem > 1e-12) {
-        const aImplied: number = c / Math.sqrt(rem);
-        if (aImplied < aFront) aFront = aImplied;
-      }
+    const radii: readonly number[] = Array.from({ length: 91 }, (_, deg) => radiusAt(deg));
+    // The ribs are as square as their girth, breadth and depth ask, a superellipse of an unknown power. A breast stands
+    // out alike on both sides of its point, and the ribs never come out of the skin. The power that keeps both best is theirs.
+    let [excess, least]: [readonly number[], number] = [[], Infinity];
+    for (let power: number = 1.6; power <= 4; power += 0.01) {
+      const over: readonly number[] = standOut(radii, bFront, power);
+      const off: number = missOf(over);
+      if (off < least) [excess, least] = [over, off];
     }
-    const excess: number[] = [];
-    for (let deg: number = 0; deg <= 90; ++deg) {
-      const rad: number = deg * Math.PI / 180;
-      const base: number = 1 / AutoMovieGeometryMath.hypot(
-        AutoMovieGeometryMath.cos(rad) / aFront,
-        AutoMovieGeometryMath.sin(rad) / bFront,
-      );
-      excess.push(radiusAt(deg) - base);
-    }
-    let bestDeg: number = 15;
-    for (let deg: number = 16; deg <= 78; ++deg)
-      if (excess[deg]! > excess[bestDeg]!) bestDeg = deg;
+    const bestDeg: number = crestOf(excess);
     if (excess[bestDeg]! < 2) return null;
     // Refine the symmetric breast-mound center using the half-maximum (FWHM)
     // flank crossings when both flanks cross cleanly inside [0, 90] deg, since
@@ -166,4 +145,46 @@ export function readHumanBustPointWidth(
   const rightApex: number | null = sideApexX(-1);
   if (leftApex === null || rightApex === null) return noMark;
   return leftApex - rightApex;
+}
+
+/** Radius of the skin at each degree over ribs of a power that reach the sternum. */
+function standOut(radii: readonly number[], front: number, power: number): number[] {
+  const axes: (readonly [across: number, ahead: number])[] = radii.map((_, deg) => {
+    const turn: number = deg * Math.PI / 180;
+    return [AutoMovieGeometryMath.cos(turn), AutoMovieGeometryMath.sin(turn)];
+  });
+  // A swelling at the side, such as the broad muscle of the back, makes the ribs look too broad there. Their half
+  // breadth is the least one that the skin of the valley between the side and the breast tells.
+  let half: number = radii[0]!;
+  for (let deg: number = 2; deg <= 40; deg += 2) {
+    const [across, ahead]: readonly [number, number] = axes[deg]!;
+    const rest: number = 1 - AutoMovieGeometryMath.pow(radii[deg]! * ahead / front, power);
+    if (rest > 1e-9) half = Math.min(half, radii[deg]! * across / AutoMovieGeometryMath.pow(rest, 1 / power));
+  }
+  return radii.map((radius, deg) => {
+    const [across, ahead]: readonly [number, number] = axes[deg]!;
+    return radius - AutoMovieGeometryMath.pow(
+      AutoMovieGeometryMath.pow(Math.max(0, across) / half, power) + AutoMovieGeometryMath.pow(ahead / front, power), -1 / power);
+  });
+}
+
+/** Where a breast stands out most, in degrees. */
+function crestOf(excess: readonly number[]): number {
+  let crest: number = 15;
+  for (let deg: number = 16; deg <= 78; ++deg) if (excess[deg]! > excess[crest]!) crest = deg;
+  return crest;
+}
+
+/** How far a breast is from standing out alike on both sides of its point, and the ribs from staying under the skin. */
+function missOf(excess: readonly number[]): number {
+  const half: number = excess[crestOf(excess)]! / 2;
+  const above: number[] = excess.flatMap((over, deg) => (over > half ? [deg] : []));
+  const [low, high]: [number, number] = [above[0]!, above.at(-1)!];
+  const reach: number = Math.min(low, 90 - high);
+  let miss: number = excess.reduce((sum, over) => sum + Math.min(0, over) * Math.min(0, over), 0);
+  for (let i: number = 0; i <= reach + (high - low) / 2; ++i) {
+    const off: number = excess[low - reach + i]! - excess[high + reach - i]!;
+    miss += off * off;
+  }
+  return miss;
 }
