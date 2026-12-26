@@ -9,12 +9,12 @@ import { withStageCompiler } from "./withStageCompiler";
  * `playActs`, `placePerson`, `placeModel`, `placeHorse`, and `placeSitter` reuse its store
  * without keeping any module-level cache outside the suite lifecycle.
  */
-export function useStageCompiler(): { readonly compiler: () => AutoMovieCompiler } {
+export function useStageCompiler(props: AutoMovieCompiler.IProps = {}): { readonly compiler: () => AutoMovieCompiler } {
   let session: AutoMovieCompiler | undefined;
   let leave: (() => void) | undefined;
 
   beforeAll((): void => {
-    session = new AutoMovieCompiler();
+    session = new AutoMovieCompiler(props);
     leave = withStageCompiler.enter(session);
   });
 
