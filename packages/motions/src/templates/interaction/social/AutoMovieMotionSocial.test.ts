@@ -514,6 +514,11 @@ describe("What bodies do with each other in company", (): void => {
     const faced = played.second("turns/faced");
     const roots = [0, 0.2, faced, 1.4].map((t) => ({ t, ...played.frame("walker", null, t, "left") }));
     const evidence = JSON.stringify({ support, roots, errors: errors.map(({ reason }) => reason) });
+    // Without the stand before it nothing bears the walker until the pivot begins, and that is told.
+    if (support === "after") {
+      assert.ok(errors.some(({ reason }) => reason.includes("The limit `support` of")), evidence);
+      return;
+    }
     assert.deepEqual(errors, [], evidence);
     assertNear(faced, 1, evidence);
     const { y, w } = roots[2]!.rotation;
