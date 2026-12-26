@@ -33,8 +33,9 @@ const ROOM: number = 1 / 4;
  * after them is told.
  *
  * That holds for a time in which nothing that is read bends. Where something bends more than one cubic can
- * follow, the time is divided at the bend, and this counts as none of the three. The solved
- * seconds have to leave it the same room. It ends, because each bend is taken once.
+ * follow, the time is divided at the bend, and this counts as none of the three. How near it lies to
+ * a solved second does not matter, only how far the cubic strays from there. It ends, because each
+ * bend is taken once.
  *
  * Each time gets one second at a check, whatever is missed in it. Another miss there is seen by the
  * next check, if that second has not taken it away. Only a miss that spreads over all of a time like the
@@ -156,18 +157,17 @@ interface IHalving {
   readonly ended: readonly IAutoMovieStagingReportRound[];
 }
 
-/** The bend nearest to a second that one cubic over a time cannot follow, or `null` when none lies in the room. */
+/** The bend nearest to a second that one cubic over a time cannot follow, or `null` when there is none. */
 function nearestBend(
   bends: readonly IBend[],
   { start, end }: IAutoMovieMotionInterval,
   second: number,
 ): number | null {
   const length: number = end - start;
-  const room: number = ROOM * length;
   let nearest: number | null = null;
   for (const bend of bends)
     if (
-      bend.second >= start + room && bend.second <= end - room && straysAcross(bend, length) &&
+      bend.second > start && bend.second < end && straysAcross(bend, length, (bend.second - start) / length) &&
       (nearest === null || Math.abs(bend.second - second) < Math.abs(nearest - second))
     )
       nearest = bend.second;

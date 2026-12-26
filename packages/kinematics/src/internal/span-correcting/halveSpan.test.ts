@@ -102,8 +102,8 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.deepEqual(chosen(10, 1e5, wide), every);
     assert.deepEqual(chosen(10, 1e5, narrow), [4 / 11]);
     assert.deepEqual([chosen(10, 1e5, narrow, wide), chosen(10, 1e5, wide, narrow)], [every, every]);
-    // The jump strays by 100/62 of the tolerance over the whole, and by a quarter of that over a half. One second leaves nothing.
-    assert.deepEqual(chosen(9, 100, wide), [0.5]);
+    // At 0.4 the jump strays by 1.05 tolerances over the whole, and in the middle by 0.46. Over the 0.6 that are left it is at most 0.58.
+    assert.deepEqual(chosen(9, 100, wide), [0.4]);
   });
 
   test("a miss that spreads over all of a time is divided at once into as many pieces as its size asks for", (): void => {
@@ -124,14 +124,23 @@ describe("Dividing the time between solved seconds", (): void => {
     assert.deepEqual([stuck.solves, stuck.ended.length], [7, 8]);
   });
 
-  test("a bend that a cubic can follow, that is solved or that lies beside a solved second divides nothing", (): void => {
+  test("a bend divides its time at its own place, however near that is to a solved second, unless a cubic can follow it", (): void => {
     const plain: ISpanWork = spanOf([0, 1]);
-    const chosen = (second: number, acceleration: number): readonly number[] =>
-      halveSpan({ ...plain, span: { ...plain.span, bends: [{ second, rate: 0, acceleration }] } }, [missOf(0, 1, 1)], IDS).work.between;
-    assert.deepEqual(chosen(0.3, 63), [0.3]);
-    assert.deepEqual(chosen(0.3, 61), [0.5]);
-    for (const second of [0, 0.01, 0.99, 1, 2]) assert.deepEqual(chosen(second, 1000), [0.5]);
-    // Once the time beside it is short enough, it has its room.
+    const chosen = (second: number, acceleration: number, worst: number = 0.5): ISpanWork =>
+      halveSpan({ ...plain, span: { ...plain.span, bends: [{ second, rate: 0, acceleration }] } }, [{ ...missOf(0, 1, 1), worst }], IDS).work;
+    // With 0.3 of the time before it the cubic strays by 1/66.3 of the jump.
+    assert.deepEqual(chosen(0.3, 67).between, [0.3]);
+    assert.deepEqual(chosen(0.3, 66).between, [0.5]);
+    // With 0.14 it is 1/72.4, and with 0.01 it is 1/692.
+    for (const second of [0.14, 0.86]) {
+      const { between, halved } = chosen(second, 100, 0.39);
+      assert.deepEqual([between, halved], [[second], []]);
+    }
+    for (const second of [0.01, 0.99]) {
+      assert.deepEqual(chosen(second, 100, 0.39).between, [0.39]);
+      assert.deepEqual(chosen(second, 1000, 0.39).between, [second]);
+    }
+    for (const second of [0, 1, 2]) assert.deepEqual(chosen(second, 1000).between, [0.5]);
     assert.deepEqual(halveSpan({
       ...plain, knots: [0, 0.04, 1].map((second) => knotAt(second)),
       span: { ...plain.span, bends: [{ second: 0.01, rate: 1000, acceleration: 0 }] },
