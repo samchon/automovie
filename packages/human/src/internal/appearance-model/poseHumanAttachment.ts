@@ -1,12 +1,10 @@
 import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import type {
-  IAutoMovieHumanSkinInstance,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { createHumanSkinInstance } from "../skin-rig/createHumanSkinInstance";
 import type { IHumanAttachment } from "./IHumanAttachment";
 import type { IHumanAttachmentKeys } from "./IHumanAttachmentKeys";
 import type { IHumanAttachmentPose } from "./IHumanAttachmentPose";
@@ -18,77 +16,83 @@ type IRowReader = (
 /**
  * Pose the attachment's source rows and its bare skinning at each key pose.
  *
- * @param keys Skin, its key poses and all the rows read by the attachment.
+ * @param keys Key poses of the skin and all the rows read by the attachment.
  * @param probe Points skinned like the attachment, without shapes.
- * @param lost Takes every key pose that is refused or samples no shape of its own.
  * @returns One reader per body shape a key samples, by shape name.
  */
 export function poseHumanAttachment(
-  keys: IHumanAttachmentKeys & Pick<IHumanAttachment, "vertices">,
+  { skin, sampled, vertices }:
+    & Pick<IHumanAttachmentKeys, "skin" | "sampled">
+    & Pick<IHumanAttachment, "vertices">,
   probe: IAutoMovieMesh,
-  lost: string[],
 ): ReadonlyMap<string, () => IHumanAttachmentPose> {
-  const { skin, poses }: IHumanAttachmentKeys = keys;
-  const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(skin, undefined);
+  const targets: readonly IAutoMovieMeshMorphTarget[] = skin.bodyMesh.targets ?? [];
   let draw: IRowReader | undefined;
-  const targets: readonly IAutoMovieMeshMorphTarget[] = skin.bodyMesh.targets ??
-    [];
-  const sampled: Map<string, () => IHumanAttachmentPose> = new Map();
-  for (const pose of poses) {
-    if (!instance.applyPose({ root: pose.root ?? null, values: pose.values ?? [] }).success) {
-      lost.push(JSON.stringify(pose));
-      continue;
-    }
-    const weights: readonly number[] = instance.morphWeights();
-    const last: number = targets.reduce(
-      (
-        found: number,
-        target: IAutoMovieMeshMorphTarget,
-        index: number,
-      ): number =>
-        target.weight !== undefined && weights[index] !== 0
-          ? index
-          : found,
-      -1,
-    );
-    const name: string | undefined = targets[last]?.name;
-    // Angles summed in degrees can miss a curve's knot by rounding.
-    if (
-      name === undefined ||
-      sampled.has(name) ||
-      Math.abs(weights[last]! - 1) > 1e-9
-    ) {
-      lost.push(JSON.stringify(pose));
-      continue;
-    }
-    const bones: readonly IAutoMovieResolvedBone[] = instance.resolvedBones();
-    sampled.set(name, (): IHumanAttachmentPose => ({
+  return new Map([...sampled].map(([name, { bones, weights }]): [string, () => IHumanAttachmentPose] => [
+    name,
+    (): IHumanAttachmentPose => ({
       weights: new Map(targets.map((target: IAutoMovieMeshMorphTarget, i: number): [string, number] =>
         [target.name, weights[i]!])),
       ...(draw ??= prepareRows())(bones, weights),
-    }));
-  }
-  instance.dispose();
-  return sampled;
+    }),
+  ]));
 
   function prepareRows(): IRowReader {
-    const subset: Int32Array = Int32Array.from(keys.vertices);
+    const read: ReadonlySet<number> = new Set(Array.from(vertices));
+    const rows: Int32Array = Int32Array.from(read).sort();
     const body: IAutoMovieMesh = skin.bodyMesh;
-    const { correctives, ...binding } = body.skin!;
     // A fold can only displace its published rows. If one row is needed,
     // keep the full fold and its neighbours for the original fairing.
-    const read: ReadonlySet<number> = new Set(subset);
-    const mesh: IAutoMovieMesh = correctives && !correctives.moved.some((vertex: number): boolean => read.has(vertex))
-      ? { ...body, skin: binding }
-      : body;
+    const folded: boolean = body.skin!.correctives?.moved.some((vertex: number): boolean => read.has(vertex)) ?? false;
     const poseBody: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
-      AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, skin.restBones);
+      AutoMovieGeometrySkinning.prepareSkinMeshInto(folded ? body : pickRows(body, rows), skin.restBones);
     const poseProbe: typeof poseBody = AutoMovieGeometrySkinning.prepareSkinMeshInto(probe, skin.restBones);
-    const rows: Float64Array = new Float64Array(body.positions.length);
+    const placed: Float64Array = new Float64Array(body.positions.length);
+    const picked: Float64Array = new Float64Array(folded ? 0 : 3 * rows.length);
     const frame: Float64Array = new Float64Array(probe.positions.length);
-    return (bones: readonly IAutoMovieResolvedBone[], weights: readonly number[]): Pick<IHumanAttachmentPose, "body" | "probe"> => ({
-      body: poseBody(bones, rows, weights, subset),
-      probe: poseProbe(bones, frame),
-    });
+    return (bones: readonly IAutoMovieResolvedBone[], weights: readonly number[]): ReturnType<IRowReader> => {
+      if (folded) poseBody(bones, placed, weights, rows);
+      else {
+        poseBody(bones, picked, weights);
+        for (let row: number = 0; row < rows.length; ++row)
+          for (let k: number = 0; k < 3; ++k) placed[3 * rows[row]! + k] = picked[3 * row + k]!;
+      }
+      return { body: placed, probe: poseProbe(bones, frame) };
+    };
   }
+}
+
+/** The ascending rows of a skinned body as a mesh of their own, with every shape in its place and no folds. */
+function pickRows(body: IAutoMovieMesh, rows: Int32Array): IAutoMovieMesh {
+  const { correctives: _folds, ...skin } = body.skin!;
+  const stride: number = skin.influences ?? 4;
+  const places: Int32Array = new Int32Array(body.positions.length / 3).fill(-1);
+  rows.forEach((vertex: number, row: number): void => {
+    places[vertex] = row;
+  });
+  function pick(values: ArrayLike<number>, size: number): number[] {
+    const picked: number[] = [];
+    for (const vertex of rows)
+      for (let k: number = size * vertex; k < size * (vertex + 1); ++k) picked.push(values[k]!);
+    return picked;
+  }
+  return {
+    positions: pick(body.positions, 3),
+    normals: null,
+    uvs: null,
+    indices: null,
+    skin: { ...skin, boneIndices: pick(skin.boneIndices, stride), weights: pick(skin.weights, stride) },
+    targets: (body.targets ?? []).map(({ name, indices, positions }: IAutoMovieMeshMorphTarget): IAutoMovieMeshMorphTarget => {
+      if (!indices) return { name, indices: null, positions: pick(positions, 3), normals: null };
+      const moved: number[] = [];
+      const deltas: number[] = [];
+      for (let at: number = 0; at < indices.length; ++at) {
+        const row: number = places[indices[at]!]!;
+        if (row < 0) continue;
+        moved.push(row);
+        deltas.push(positions[3 * at]!, positions[3 * at + 1]!, positions[3 * at + 2]!);
+      }
+      return { name, indices: moved, positions: deltas, normals: null };
+    }),
+  };
 }

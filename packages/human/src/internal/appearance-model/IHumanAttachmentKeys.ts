@@ -1,6 +1,6 @@
 import type {
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanSkinInstancePatch,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 /** Poses at which some driven body shapes reach their full weight. */
@@ -9,8 +9,14 @@ export interface IHumanAttachmentKeys {
   readonly skin: IAutoMovieHumanPreparedSkin;
 
   /**
-   * Key poses as changes from rest. At each one the last driven body shape with
-   * any weight has its full weight.
+   * The joints and the weights of all body shapes at each key pose, by the name of
+   * the last driven shape with any weight, which has its full weight there.
    */
-  readonly poses: readonly IAutoMovieHumanSkinInstancePatch[];
+  readonly sampled: ReadonlyMap<string, {
+    readonly bones: readonly IAutoMovieResolvedBone[];
+    readonly weights: readonly number[];
+  }>;
+
+  /** Key poses that are refused or sample no shape of their own. */
+  readonly lost: readonly string[];
 }

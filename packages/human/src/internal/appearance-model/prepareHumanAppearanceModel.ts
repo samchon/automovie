@@ -23,6 +23,7 @@ import { shadeHumanBrowHairs } from "../brow-appearance/shadeHumanBrowHairs";
 import type { IHumanLashCards } from "../eyelashes/IHumanLashCards";
 import type { IHumanLashDiagnostic } from "../eyelashes/IHumanLashDiagnostic";
 import type { IHumanLashSet } from "../eyelashes/IHumanLashSet";
+import { prepareHumanLidBoundaries } from "../eye-rig/prepareHumanLidBoundaries";
 import { coverHumanLashes } from "../eyelashes/coverHumanLashes";
 import { prepareHumanEyelashes } from "../eyelashes/prepareHumanEyelashes";
 import { prepareHumanLashCardMesh } from "../eyelashes/prepareHumanLashCardMesh";
@@ -62,6 +63,7 @@ import { bindHumanLashes } from "./bindHumanLashes";
 import { carryHumanHairPicture } from "./carryHumanHairPicture";
 import { digestHumanAppearance } from "./digestHumanAppearance";
 import { prepareHumanAttachments } from "./prepareHumanAttachments";
+import { prepareHumanLidPoses } from "./prepareHumanLidPoses";
 
 /**
  * Put one person's hair, brows and lashes into a model any consumer can draw
@@ -93,11 +95,14 @@ export function prepareHumanAppearanceModel(
 ): (appearance: IHumanAppearanceSource) => IHumanAppearanceModel {
   const revision: string = skin.revision;
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
+  // Brows and lashes of both sides stand by the same lid edges and meet the same key poses.
+  const lids: ReturnType<typeof prepareHumanLidBoundaries> = prepareHumanLidBoundaries(skin);
+  const keys: ReturnType<typeof prepareHumanLidPoses> = prepareHumanLidPoses(skin);
   const brows: ReturnType<typeof prepareHumanBrowAppearance> = prepareHumanBrowAppearance(
-    skin,
+    skin, undefined, lids,
   );
   const lashes: ReturnType<typeof prepareHumanEyelashes> = prepareHumanEyelashes(
-    skin,
+    skin, undefined, undefined, lids,
   );
   let scalp: {
     readonly key: string;
@@ -176,7 +181,7 @@ export function prepareHumanAppearanceModel(
         set.sample,
         AutoMovieGeometryCanonicalJson.canonicalize(blendHumanHair(color, humanBrowTint)),
         false,
-        (): IHumanAttachmentPart => bindHumanBrows(bodyMesh, set, skin),
+        (): IHumanAttachmentPart => bindHumanBrows(bodyMesh, set, keys(side)),
         (): IHumanHairPicture => set.cards.draw(
           shadeHumanBrowHairs({ count: set.shades.length, shades: set.shades }, color),
         ),
@@ -195,7 +200,7 @@ export function prepareHumanAppearanceModel(
         set.sample,
         AutoMovieGeometryCanonicalJson.canonicalize(blendHumanHair(color)),
         true,
-        (): IHumanAttachmentPart => bindHumanLashes(bodyMesh, cover().rails, skin, prepareHumanLashCardMesh(cover())),
+        (): IHumanAttachmentPart => bindHumanLashes(bodyMesh, cover().rails, keys(side), prepareHumanLashCardMesh(cover())),
         (): IHumanHairPicture => cover().draw(blendHumanHair(color)),
       );
     }

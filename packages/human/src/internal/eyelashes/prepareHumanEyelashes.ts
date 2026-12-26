@@ -9,7 +9,7 @@ import type {
 import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
 import { settleHumanFields } from "../appearance-model/settleHumanFields";
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
-import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
+import { prepareHumanLidBoundaries } from "../eye-rig/prepareHumanLidBoundaries";
 import { traceHumanLidRing } from "../eye-rig/traceHumanLidRing";
 import { settleHumanHairColor } from "../hair-material/settleHumanHairColor";
 import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
@@ -45,12 +45,14 @@ import { sampleHumanLashShafts } from "./sampleHumanLashShafts";
  * @param skin The rest generation.
  * @param profile Counts preparations when supplied.
  * @param law The lash law.
+ * @param edges Reader of that skin's lid edges, to share with what else reads them.
  * @returns A reader of authored pairs, which takes the person's seed, or the one of the skin.
  */
 export function prepareHumanEyelashes(
   skin: IHumanLashSkin,
   profile?: IHumanLashProfile,
   law: IHumanLashLaw = HUMAN_LASH_LAW,
+  edges: () => IHumanLidBoundaries =prepareHumanLidBoundaries(skin),
 ): (pair?: Partial<IAutoMovieHumanAppearance["lashPair"]>, seed?: number) => IHumanLashOutcome {
   const revision: string = skin.revision;
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
@@ -167,7 +169,7 @@ export function prepareHumanEyelashes(
     if (margins === undefined) {
       // Drawn lids know their edges. The rim of the hollow runs behind the caruncle.
       margins =
-        new Map([...deriveHumanLidMargins(skinned).margins, ...traceHumanLidRing(skinned)]);
+        new Map([...edges().margins,...traceHumanLidRing(skinned)]);
       if (profile) ++profile.margins;
     }
     const lids: readonly [readonly number[], readonly number[]] | undefined =

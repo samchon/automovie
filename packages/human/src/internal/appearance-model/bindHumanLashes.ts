@@ -1,15 +1,12 @@
-import type {
-  IAutoMovieHumanPreparedSkin,
-  IAutoMovieMesh,
-} from "@automovie/interface";
+import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { listHumanLidKeys } from "../eye-rig/listHumanLidKeys";
 import type { IHumanLashMesh } from "../eyelashes/IHumanLashMesh";
 import type { IHumanLashRoot } from "../eyelashes/IHumanLashRoot";
 import type { IHumanLashRow } from "../eyelashes/IHumanLashRow";
 import type { IHumanLashSet } from "../eyelashes/IHumanLashSet";
 import { prepareHumanLashMesh } from "../eyelashes/prepareHumanLashMesh";
 import type { IHumanAttachment } from "./IHumanAttachment";
+import type { IHumanAttachmentKeys } from "./IHumanAttachmentKeys";
 import type { IHumanAttachmentPart } from "./IHumanAttachmentPart";
 import { bindHumanAttachment } from "./bindHumanAttachment";
 
@@ -21,15 +18,15 @@ import { bindHumanAttachment } from "./bindHumanAttachment";
  *
  * @param body Prepared skinned body the set is bound to.
  * @param set Lashes of one side.
- * @param skin Skin the body belongs to. With it, the lashes also meet the lids
- *   at the key poses their shapes were sampled at.
+ * @param keys Key poses that the shapes of the lids were sampled at. With them, the
+ *   lashes also meet the lids there.
  * @param draw Buffers that show the set. Tubes by default.
  * @throws {Error} If the body has no skin.
  */
 export function bindHumanLashes(
   body: IAutoMovieMesh,
   set: IHumanLashSet,
-  skin?: IAutoMovieHumanPreparedSkin,
+  keys?: IHumanAttachmentKeys,
   draw: IHumanLashMesh = prepareHumanLashMesh(set, "tube"),
 ): IHumanAttachmentPart {
   const count: number = draw.positions.length / 3 / set.count;
@@ -57,6 +54,6 @@ export function bindHumanLashes(
         draw.write(set.sample(positions));
       },
     },
-    skin === undefined ? undefined : { skin, poses: listHumanLidKeys(set.side, skin) },
+    keys,
   );
 }

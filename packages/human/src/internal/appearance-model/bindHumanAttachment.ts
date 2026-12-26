@@ -95,13 +95,12 @@ export function bindHumanAttachment(
     weights,
     ...(skin.method === undefined ? {} : { method: skin.method }),
   };
-  const lost: string[] = [];
+  const lost: string[] = [...keys?.lost ?? []];
   const poses: ReturnType<typeof poseHumanAttachment> = keys === undefined
     ? new Map()
     : poseHumanAttachment(
         { ...keys, vertices: attachment.vertices },
         probeOf(attachment.roots, positions, bound, stride),
-        lost,
       );
   const shapes: Map<string, IShape> = new Map();
   const owned: Set<number> = new Set(Array.from(attachment.vertices));

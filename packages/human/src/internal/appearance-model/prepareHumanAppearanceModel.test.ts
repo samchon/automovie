@@ -11,6 +11,10 @@ import { test } from "vitest";
 
 import { AutoMovieHumanParameters, AutoMovieHumanPreparedSkin } from "../../index";
 import type { IAutoMovieHumanPartFactories } from "../../model";
+import type { IHumanBrowSet } from "../brow-appearance/IHumanBrowSet";
+import type { IHumanLashRow } from "../eyelashes/IHumanLashRow";
+import type { IHumanLashSet } from "../eyelashes/IHumanLashSet";
+import { sampleHumanLashShafts } from "../eyelashes/sampleHumanLashShafts";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { HUMAN_TEST_APPEARANCE as APPEARANCE } from "../test/appearance/HUMAN_TEST_APPEARANCE";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
@@ -65,6 +69,74 @@ test("each appearance reader fits the scalp once across changed cuts and stale r
   assert.deepEqual(independent({ hair: short }), changed);
   work.push(equators);
   assert.deepEqual(work, [0, 1, 1, 1, 1, 2]);
+});
+
+test("brows and lashes of both sides are bound by one posing of each eye", (): void => {
+  const source: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(
+    createHumanTubeConstruction(1, { contact: false }),
+  );
+  // An instance of the skin reads its rig once, and so does the list of one eye's key poses.
+  let rigs: number = 0;
+  const skin: IAutoMovieHumanPreparedSkin = {
+    ...source,
+    get model(): IAutoMovieHumanPreparedSkin["model"] {
+      ++rigs;
+      return source.model;
+    },
+  };
+  const { positions, indices } = source.bodyMesh;
+  const [a, b, c]: number[] = Array.from(indices!.slice(0, 3));
+  const vertices: Uint32Array = Uint32Array.of(a!, b!, c!).sort();
+  const seat = [0, 1, 2].map((k: number): number =>
+    (positions[3 * a! + k]! + positions[3 * b! + k]! + positions[3 * c! + k]!) / 3) as [number, number, number];
+  function brow(side: "left" | "right"): IHumanBrowSet {
+    const sample: IHumanBrowSet["sample"] = (from, out = { positions: new Float32Array(9), normals: new Float32Array(9) }) => {
+      vertices.forEach((vertex: number, i: number): void => {
+        for (let k: number = 0; k < 3; ++k) out.positions[3 * i + k] = from[3 * vertex + k]!;
+        out.normals[3 * i] = 1;
+      });
+      return out;
+    };
+    const cards: IHumanBrowSet["cards"] = {
+      count: 3, vertices, sources: vertices, uvs: new Float32Array(6), indices: Uint32Array.of(0, 1, 2), sample,
+      draw: () => ({ width: 1, height: 1, shade: new Uint8Array(4) }),
+    };
+    return {
+      cards, count: 3, vertices, corners: new Uint32Array(9), weights: new Float64Array(9), missing: 0,
+      shades: Float32Array.of(0.5), uvs: cards.uvs, indices: cards.indices, sample, side, color: "black",
+    };
+  }
+  function lash(side: "left" | "right"): IHumanLashSet {
+    const row: IHumanLashRow = {
+      side, row: "upper", eye: [seat[0] - 0.012, seat[1], seat[2]], span: 0.01,
+      roots: [{
+        side, row: "upper", order: 0, corners: [a!, b!, c!], weights: [1 / 3, 1 / 3, 1 / 3], seat,
+        path: Float64Array.of(0, 0, 0, 0.004, 0.001, 0, 0.007, 0.005, 0.001), length: 0.01, radius: 0.00005,
+      }],
+    };
+    const rows: IHumanLashSet["rows"] = [row, { ...row, row: "lower", roots: [] }];
+    return {
+      side, color: "black", length: 10, rows, count: 1, segments: 2, vertices,
+      sample: (from, out = { points: new Float64Array(9) }) => {
+        sampleHumanLashShafts(rows, from, out);
+        return out;
+      },
+    };
+  }
+  const draw: ReturnType<typeof prepareHumanAppearanceModel> = prepareHumanAppearanceModel(skin, source, { attachments: {
+    arch: { region: "brow", revision: "one", prepare: ({ side }) => ({ part: brow(side) }) },
+    curve: { region: "lash", revision: "one", prepare: ({ side }) => ({ part: lash(side) }) },
+  } });
+  const { model }: IHumanAppearanceModel = draw({
+    browPair: APPEARANCE.browPair, lashPair: APPEARANCE.lashPair,
+    attachments: (["left", "right"] as const).flatMap((side) => [
+      { region: "brow", side, factory: "arch", revision: "one" } as const,
+      { region: "lash", side, factory: "curve", revision: "one" } as const,
+    ]),
+  });
+  assert.deepEqual(model.parts.slice(source.model.parts.length).map(({ id }) => id),
+    ["brow.left", "brow.right", "lash.left", "lash.right"]);
+  assert.equal(rigs, 3);
 });
 
 test("attachment builders keep equal revisions on distinct heads separate", (): void => {
