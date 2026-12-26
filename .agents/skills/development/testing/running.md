@@ -12,7 +12,7 @@ Check separately what the [test program](../../../../test/tsconfig.json) does no
 
 Select the affected Vitest cases by file path and `-t` together. Pass `--maxWorkers=1` and stop the local run within 45 seconds. Leave long cases and full suites to CI.
 
-Allow at most two simultaneous Vitest runs on the host, each in a different package. Check live processes before each start. On a team, the coordinator alone grants a run. Return the grant immediately when the process exits, including on timeout.
+Allow at most two simultaneous Vitest runs on the host, each in a different package. Check live processes before each start. On a team, take the shared run lock and release it as soon as the process exits, including on timeout.
 
 Record the selected cases, the behavior they exercise and the results in the change's pull request or commit message, never as checklists or proof notes in code, tests or documentation. Claim preserved behavior only for those cases.
 
