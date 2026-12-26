@@ -78,7 +78,8 @@ test("a thing that states the speed of its touch comes with it and stands behind
   lead([placeGround(), padAt(0)], meetAt("rests", spanOf(atMoment("lands")), onBody("ground", "floor"), onBody("pad", "bottom"), {
     begin: { ...APPROACH, speed: 1 },
   }), (at) => {
-    for (const [second, y] of [[0, 1], [1, 0.5], [1.25, 0.5], [1.5, 0.5]] as const)
+    // A free fall of half a metre in one second ends with 1 m/s, and a quarter of it is done in half the time.
+    for (const [second, y] of [[0, 1], [0.5, 0.875], [1, 0.5], [1.25, 0.5], [1.5, 0.5]] as const)
       near(at(second, "left").root.position.y, y, distance, `the height at ${second} s`);
     near(at(1, "left").velocity!.linear.y, -1, distance, "the speed of the touch");
     near(at(1, "right").velocity!.linear.y, 0, distance, "the speed behind it");

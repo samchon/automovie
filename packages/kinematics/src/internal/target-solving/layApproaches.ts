@@ -16,6 +16,7 @@ import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMov
 import { rollingEnds } from "../contact-resting/rollingEnds";
 import { cutCurve } from "../curve-writing/cutCurve";
 import { overwriteCurve } from "../curve-writing/overwriteCurve";
+import { runInto } from "../curve-writing/runInto";
 import { standCurve } from "../curve-writing/standCurve";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { placeFinding } from "../finding-placing/placeFinding";
@@ -48,6 +49,7 @@ import { nameSecond } from "../staging-opening/nameSecond";
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IPassedPose } from "./IPassedPose";
 import type { IPosedTarget } from "./IPosedTarget";
+import { PLAIN_APPROACH } from "./PLAIN_APPROACH";
 
 /** The movement with the ways between its targets. */
 interface ILaid {
@@ -69,7 +71,8 @@ const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * call, or by the pace of the keys that lead them there. The curves are written into what
  * the bases state, so nobody later has to know which of both a curve is from. A freedom
  * without a further target stays where its last one has left it. One that runs at a rate behind
- * its way does so from where that has led it.
+ * its way does so from where that has led it. A way that a contact stops with a stated speed does not slow down
+ * for a rest of its own, so it goes there by one cubic where nobody states how it goes.
  *
  * A way goes to its pose without what is added there, so both together meet it. An addition that
  * trails or measures the movement below is another one when its leader has got a way. Then the ways
@@ -559,7 +562,11 @@ function layOnce(
       ): IAutoMovieStagedCurve => overwriteCurve({
         kind,
         before,
-        curve: curve === null || touch === null ? curve : cutCurve(curve, time.start, touch),
+        curve: curve === null || touch === null
+          ? curve
+          : kind === "attitude" || !isPlain(plan)
+            ? cutCurve(curve, time.start, touch)
+            : runInto(curve, Math.max(plan.meets.at(-1)!.time.begin, targets[plan.meets.at(-2)?.target ?? -1]?.second ?? time.start), touch),
         values,
         time,
         life,
@@ -712,8 +719,16 @@ function layOnce(
   function touchOf({ meets }: IApproachPlan): number | null {
     const last: IApproachPlan.IMeet | undefined = meets.at(-1);
     if (last === undefined) return null;
-    const { second } = targets[last.target]!;
-    return (borderSpeed(staging.statements[last.statement]!, schedule.seconds, second, "left") ?? 0) === 0 ? null : second;
+    const { second, knot } = targets[last.target]!;
+    // Only a touch gives a target two rates.
+    return knot.before === undefined || (borderSpeed(staging.statements[last.statement]!, schedule.seconds, second, "left") ?? 0) === 0 ? null : second;
+  }
+
+  /** Whether the author leaves open how the last way of a freedom goes, so that nothing but its ends shapes it. */
+  function isPlain({ paced, meets }: IApproachPlan): boolean {
+    const { target, statement, time: { peak, share }, beside }: IApproachPlan.IMeet = meets.at(-1)!;
+    return paced === null && share === PLAIN_APPROACH.pace.passes && peak === PLAIN_APPROACH.pace.peak && beside.length === 0 &&
+      !passed.some((one) => one.target === target && one.statement === statement);
   }
 
   /** The state from which a list sets off. */
