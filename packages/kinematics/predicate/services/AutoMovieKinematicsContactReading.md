@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the relations of a phase (declaration), the site surfaces of the rigs and the movement. The call path has 1221 declarations in 714 files of kinematics, physics and geometry.
+The result is decided by the relations of a phase, the site surfaces of the rigs and the movement. `holdFrame.ts` reads the original site in its link by number. `placeRelationSites.ts` first places the requested frame from the relation, then applies the transform from that frame to the site. A shift or turn of the request therefore leaves the surface in its declared place on the link. A frame without a site supplies its own place.
 
-A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk); `isOneLimb` in `packages/kinematics/src/internal/contact-placing/listTaken.ts` was renamed to `isOnOwnChain`.
+The earlier scan of the call path for action, body-part and object names found mechanism and geometry terms such as joint kinds, lever arm and wheel axle. The site lookup uses only body and site indices and the kind of site owner.
 
 - satisfied: true
 
@@ -24,6 +24,8 @@ Code inspection (`packages/kinematics/src/internal/mass-movement/{readMassContac
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/internal/mass-movement/preparePhaseContacts.test.ts` (2 cases), `packages/kinematics/src/internal/mass-movement/prepareReserveReader.test.ts` (14 cases), `packages/kinematics/src/services/AutoMovieKinematicsContactReading.test.ts` (25 cases). Since CI commit d7d2963f66, 3 files of the call path, such as `packages/kinematics/src/internal/solve-order/wholeLeaders.ts` changed (compared to 89e1166bbc), and no finished CI run has reported on this source, so the promise is unverified. Repair: run unit (engine) on the head and judge again.
+`packages/kinematics/src/services/AutoMovieKinematicsContactReading.test.ts` checks the tracks of an excavator, the tread of a rolling wheel and contacts between slabs. For one point against a bare frame it checks the push on level and inclined supports with the site on either body and the frames in either order. For overlapping patches it checks both clipping edges after a translation folded into the first frame and a further offset from it.
+
+`packages/kinematics/src/internal/mass-movement/preparePhaseContacts.test.ts` checks open directions, sliding contacts, a rotating footprint, moving holders and missing movement. The public cases alone do not verify the full call path. Check the engine run for this revision, including `prepareReserveReader.test.ts`, before judging the promise again.
 
 - satisfied: false

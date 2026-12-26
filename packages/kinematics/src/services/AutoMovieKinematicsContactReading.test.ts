@@ -141,6 +141,46 @@ describe("Contacts of a phase", (): void => {
     assert.equal(contact!.moves, null);
   });
 
+  test("a folded frame keeps the original site normal on either side of a contact", (): void => {
+    for (const plane of [ORIGIN, LEANING]) {
+      const up: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.prepareDirection(plane)({ x: 0, y: 1, z: 0 });
+      for (const side of [0, 1]) for (const reverse of [false, true]) {
+        const ends: IAutoMovieResolvedFrame[] = [0, 1].map((body): IAutoMovieResolvedFrame => ({
+          type: "fixed", body, link: 0, site: body === side ? 0 : -1,
+          transform: body === side ? { position: ORIGIN.position, rotation: { x: 0, y: 0, z: 1, w: 0 } } : ORIGIN,
+        }));
+        if (reverse) ends.reverse();
+        const related = relateBodies({
+          bodies: [{ rig: slab("base", { type: "point" }) }, { rig: slab("load", { type: "point" }) }],
+          relations: [{ id: "rests", a: ends[0]!, b: ends[1]! }], end: 2,
+        });
+        const [contact] = acceptStaged(AutoMovieKinematicsContactReading.read({
+          ...related, pieces: [curves(0, plane)], bodies: Int32Array.of(1), phase: 0,
+        }));
+        assert.ok(AutoMovieGeometryVector3.distance(contact!.at.normal!, up) < 1e-12);
+        same(contact!.at.corners, [[0, 0]], 1, plane);
+      }
+    }
+  });
+
+  test("a translated frame clips the contact against the unshifted patch", (): void => {
+    const asked = lay(slab("base", square(0.5)), slab("load", square(0.2)), {});
+    const first = asked.staging.statements[0]!;
+    const beside: IAutoMovieResolvedFrame = {
+      type: "fixed", body: 0, link: 0, site: 0, transform: { position: { x: 0.4, y: 0, z: 0 }, rotation: ORIGIN.rotation },
+    };
+    const across: IAutoMovieResolvedFrame = {
+      type: "derived", of: [beside], bodies: new Int32Array(), statements: new Int32Array(), moment: -1,
+      rule: { type: "offset", from: { type: "world" }, by: { position: { x: -0.8, y: 0, z: 0 }, rotation: ORIGIN.rotation } },
+    };
+    const read = (frame: IAutoMovieResolvedFrame): readonly IAutoMovieVector3[] =>
+      acceptStaged(AutoMovieKinematicsContactReading.read({
+        ...asked, staging: { ...asked.staging, statements: [{ ...first, frames: [frame, FACE(1)] }] },
+      }))[0]!.at.corners;
+    same(read(beside), [[0.2, -0.2], [0.5, -0.2], [0.5, 0.2], [0.2, 0.2]], 1);
+    same(read(across), [[-0.5, -0.2], [-0.2, -0.2], [-0.2, 0.2], [-0.5, 0.2]], 1);
+  });
+
   test("which of two bodies is called the first one changes nothing", (): void => {
     const asked = lay(slab("table", square(0.5)), slab("box", square(0.2)), { x: { type: "held", value: 0.4 } });
     const [first] = asked.staging.statements;
