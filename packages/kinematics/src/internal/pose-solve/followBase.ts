@@ -122,7 +122,7 @@ export function followBase(
     const tried = tryDirect(problem, last, limit - rounds);
     rounds += tried.rounds;
     if (tried.state !== null)
-      return { state: tried.state, rounds, settled: true, eased: true };
+      return { state: tried.state, rounds, stopped: "settled", eased: true };
   }
   const stepped: ISolvedSteps = solveSteps(problem, last, limit - rounds);
   return { ...stepped, rounds: rounds + stepped.rounds };

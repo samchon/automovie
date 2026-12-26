@@ -12,6 +12,8 @@ The result is decided by the statements and their ranks, the rigs, the near pose
 
 `pose-solve/stepRanks.ts` takes ranked Gauss-Newton steps. Coupled free turns request Levenberg-Marquardt damping in `ranked-program/serveRank.ts` when the connected component has only angular unknowns. The mean inverse angular cost then has common units. Each component measures its own squared residual after the stronger ranks move. The positive bias is the existing dimensionless pivot softness. The step preserves the stronger rows and leaves the null space of the achieved preference to subsequent ranks. The original pose measurements and tolerances decide acceptance.
 
+`pose-solve/bringBack.ts` corrects the curve of the rows that a step has left with the shortest Gauss-Newton steps back to them, as a second-order correction. `pose-solve/solveSteps.test.ts` turns the last link of an arm and of a crane while the tip keeps its place.
+
 `rateOfPose` checks dependent rows with a free direction before accepting the Cholesky solution. When the rates conflict it projects them by weighted least squares in rank order. `pose-solve/rateOfPose.test.ts` checks radial and tangential velocities at three link lengths and directions. `schedule-setting/boundApproaches.test.ts` checks the played arc near an axis-aligned tangent in both directions.
 
 `rateRows` projects an active path's Cartesian velocity as a vector even when one or more position components are outside reach. Dropping only those axes would change the tangent with the choice of frame. The exclusion of missed scalar wishes and the priority of explicit speeds remain in force. `pose-solve/rateRows.test.ts` checks a missed row with almost no freedom left by the stronger rank.
@@ -22,7 +24,7 @@ The result is decided by the statements and their ranks, the rigs, the near pose
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Code inspection (`packages/kinematics/src/internal/pose-solve/solvePose.ts:18-62`): solves only the active part's unknowns at one moment (no output-frame-rate sampling), skips load extraction only when wishes are missed (still computing exact box-bound flags), re-measures every statement on the returned pose, reports round exhaustion via `stopped: "settled" | "rounds"`, and returns all `[...problem.findings, ...state.findings]` via `answerWith`. Covered by `AutoMovieKinematicsPoseSolve.test.ts` (43 cases) and `AutoMovieKinematicsClipFitting.test.ts` (31 cases).
+Code inspection (`packages/kinematics/src/internal/pose-solve/solvePose.ts:18-62`): solves only the active part's unknowns at one moment (no output-frame-rate sampling), skips load extraction only when wishes are missed (still computing exact box-bound flags), re-measures every statement on the returned pose, tells in `stopped` whether the search settled, stalled although the slopes still promise a gain, or used up its rounds (a miss counts as the nearest only after the first), and returns all `[...problem.findings, ...state.findings]` via `answerWith`. Covered by `AutoMovieKinematicsPoseSolve.test.ts` (43 cases) and `AutoMovieKinematicsClipFitting.test.ts` (31 cases).
 
 - satisfied: true
 

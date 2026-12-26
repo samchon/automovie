@@ -24,7 +24,7 @@ export function solvePose(
 ): IAutoMovieStagingResult<AutoMovieKinematicsPoseSolve.ISolved, AutoMovieKinematicsPoseSolve.ISolved> {
   const problem: IPoseProblem = stateProblem(props);
   const searched: ISolvedSteps = searchPose(problem);
-  const { eased, state, rounds, settled } = searched;
+  const { eased, state, rounds } = searched;
 
   const meets: boolean = state.misses.every(({ most }) => most <= 1);
   const rests: boolean = meets && eased;
@@ -40,10 +40,10 @@ export function solvePose(
   const wishes: boolean = state.misses.every(
     ({ most }, rank: number): boolean => most <= 1 || problem.ranks[rank]!.phase > 2,
   );
-  const stopped: AutoMovieKinematicsPoseSolve.ISolved["stopped"] = wishes || settled
+  const stopped: AutoMovieKinematicsPoseSolve.ISolved["stopped"] = wishes
     ? "settled"
-    : "rounds";
-  const answers = answerPose(problem, state, settled);
+    : searched.stopped;
+  const answers = answerPose(problem, state, searched.stopped);
   const rated = rateOfPose(problem, state, hold, rests);
   return answerWith(
     {

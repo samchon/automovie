@@ -237,10 +237,11 @@ export namespace AutoMovieKinematicsPoseSolve {
     readonly rounds: number;
 
     /**
-     * Why it stopped. `settled`: no further step improves any wish. `rounds`: the
-     * rounds were used up, so no miss in it is proven and none is a success.
+     * Why it stopped. `settled`: no further step improves any wish. `stalled`: the slopes
+     * still promise to improve a wish, but no step did it. `rounds`: the rounds were used
+     * up. After the last two no miss in it is proven and none is a success.
      */
-    readonly stopped: "settled" | "rounds";
+    readonly stopped: "settled" | "stalled" | "rounds";
 
     /**
      * Whether it is also the easiest near where the solve started, among those that serve

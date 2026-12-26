@@ -62,7 +62,7 @@ describe("tryDirect early exit on conflicting or stagnant unmet poses", (): void
     );
 
     const searched = searchPose(problem);
-    assert.equal(searched.settled, true, "ranked solver must settle cleanly with the preserved round budget");
+    assert.equal(searched.stopped, "settled", "ranked solver must settle cleanly with the preserved round budget");
     // Higher-rank tip wish (rank 1) must be met within tolerance.
     assert.ok(searched.state.misses[1]!.most <= 1, `tip wish miss=${searched.state.misses[1]!.most}`);
   });

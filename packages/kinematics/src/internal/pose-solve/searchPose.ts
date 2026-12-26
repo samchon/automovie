@@ -32,7 +32,7 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   const { rounds: limit, solids } = props;
   let begun: IPoseState = readState(problem, beginPose(problem), undefined, true);
   if (freedoms.length === 0 || limit <= 0)
-    return { state: begun, rounds: 0, settled: true, eased: true };
+    return { state: begun, rounds: 0, stopped: "settled", eased: true };
 
   // A guess can itself be fully extended. Only a missed wish justifies a new start.
   let restored: number = 0;
@@ -56,7 +56,7 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
         );
         if (held < 0 || held >= open) break;
         ++restored;
-        const back = takeStaged(stepRanks(problem, warmed, 1, open), problem.findings);
+        const back = takeStaged(stepRanks(problem, warmed, 1, (_, rank) => rank >= open), problem.findings);
         if (back === null) break;
         const next: IPoseState = readState(
           problem, movePose(problem, warmed.pose, back.step), undefined, true,
@@ -73,7 +73,7 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   const { rounds, state } = tryDirect(problem, begun, limit - restored);
   const spent: number = restored + rounds;
   if (state !== null)
-    return { state, rounds: spent, settled: true, eased: true };
+    return { state, rounds: spent, stopped: "settled", eased: true };
 
   const stated: boolean = freedoms.some(({ habit }) => !habit);
   const solved: ISolvedSteps = stated
@@ -140,7 +140,7 @@ function projectContacts(
   begun: IPoseState,
   first: ISolvedSteps,
 ): ISolvedSteps {
-  const { props, freedoms, bodyIndex, ranks } = problem;
+  const { props, freedoms, bodyIndex } = problem;
   const contacts = first.state.rows.flat().filter(({ directUpper }) => directUpper !== undefined);
   if (contacts.length < 2 || !contacts.some(({ upper }) => upper < -1)) return first;
   const uses = new Int32Array(freedoms.length);
@@ -183,13 +183,13 @@ function projectContacts(
   let rounds = first.rounds;
   while (rounds < props.rounds) {
     ++rounds;
-    const correction = takeStaged(stepRanks(problem, state, 1, ranks.length), problem.findings);
+    const correction = takeStaged(stepRanks(problem, state, 1, () => false), problem.findings);
     if (correction === null) break;
     const next = readState(problem, movePose(problem, state.pose, correction.step), undefined, true);
     if (next.misses.every(({ most }) => most <= MET)) {
       const from = movePose(problem, begun.pose, departPose(problem, opening, begun.pose));
       if (comparePoses(next, first.state, 0) && clearSweep(problem, from, next.pose))
-        return { state: next, rounds, settled: true, eased: false };
+        return { state: next, rounds, stopped: "settled", eased: false };
       break;
     }
     // Restoring a stronger separation can temporarily increase a lower wish's miss.

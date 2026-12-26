@@ -21,14 +21,14 @@ import { linesToward } from "./linesToward";
  * is least.
  *
  * @param radius Greatest change, as a part of the longest step of each unknown.
- * @param keep Place of the first rank that only keeps what the pose has. Then the shortest
- *   step is taken, which brings the ranks before it back.
+ * @param keep Tells the rows that only keep what the pose has. Then the shortest step is
+ *   taken, which brings the other rows back.
  */
 export function stepRanks(
   { freedoms, ranks }: IPoseProblem,
   { rows, ease, box }: IPoseState,
   radius: number,
-  keep: number | null,
+  keep: ((row: IPoseRow, rank: number) => boolean) | null,
 ): IAutoMovieStagingResult<IRankedStep> {
   const size: number = freedoms.length;
   const weights: Float64Array =
@@ -91,9 +91,9 @@ export function stepRanks(
         const lower: Float64Array = new Float64Array(count);
         const upper: Float64Array = new Float64Array(count);
         const rowWeights: Float64Array = new Float64Array(count);
-        const kept: boolean = keep !== null && rank >= keep;
         for (let index: number = 0; index < count; ++index) {
           const row: IPoseRow = own[index]!;
+          const kept: boolean = keep !== null && keep(row, rank);
           const change: Float64Array =
             (sense === null ? null : row.along?.(sense)) ?? row.change;
           changes[index] = change;
@@ -135,8 +135,10 @@ export function stepRanks(
         size,
         weights,
         rounds: Math.max(200, 10 * (size + totalRows)),
-        // Dimensionless scaled-row tolerance (1e-4 of row unit) for one Gauss-Newton linearization step; outer pose loop tightens to declared tolerance.
+        // Relative to the unknowns, for one Gauss-Newton linearization step. The outer pose loop goes on from there.
         tolerance: 1e-4,
+        // The solver may take a tenth of what a row may miss and still count as met.
+        miss: MET / 10,
         ranks: structuredRanks,
       }),
     };

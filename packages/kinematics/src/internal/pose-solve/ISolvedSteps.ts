@@ -1,3 +1,4 @@
+import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { IPoseState } from "./IPoseState";
 
 /** What a search has found. */
@@ -8,8 +9,8 @@ export interface ISolvedSteps {
   /** Rounds that were done. */
   readonly rounds: number;
 
-  /** Whether no further step improves any wish. */
-  readonly settled: boolean;
+  /** Why it ended, as the solved pose tells it. */
+  readonly stopped: AutoMovieKinematicsPoseSolve.ISolved["stopped"];
 
   /** Whether the steps also came to rest, so that nothing near is easier. */
   readonly eased: boolean;

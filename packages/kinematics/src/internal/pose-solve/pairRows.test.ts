@@ -306,7 +306,7 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
     assert.ok(Math.abs(rows[1]!.row.value - 4.8) < 1e-6);
 
     const state = readState(problem, problem.props.near);
-    const answers = answerPose(problem, state, true);
+    const answers = answerPose(problem, state, "settled");
     const gapAnswers = answers.filter(({ statement }) => statement === 2);
     assert.equal(gapAnswers.length, 2);
     assert.equal(gapAnswers[0]!.outcome.type, "nearest");
@@ -481,8 +481,8 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
     assert.equal(pruned.length, 1);
     assert.deepEqual(pruned[0], { rank: 1000, statement: 2, pair: 1 });
 
-    const exactAnswers = answerPose(problem, readState(problem, problem.props.near, undefined, false), true);
-    const prunedAnswers = answerPose(problem, readState(problem, problem.props.near, undefined, true), true);
+    const exactAnswers = answerPose(problem, readState(problem, problem.props.near, undefined, false), "settled");
+    const prunedAnswers = answerPose(problem, readState(problem, problem.props.near, undefined, true), "settled");
     assert.deepEqual(prunedAnswers, exactAnswers);
   });
 
@@ -603,8 +603,8 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
     // pair 2 (14.8 m) is strictly beyond the kinematic step bound and safely pruned.
     assert.deepEqual(queried, [0, 1]);
     assert.deepEqual(pruned, [{ rank: 1000, statement: 2, pair: 2 }]);
-    const exactAnswers = answerPose(problem, readState(problem, near, undefined, false), true);
-    const prunedAnswers = answerPose(problem, readState(problem, near, undefined, true), true);
+    const exactAnswers = answerPose(problem, readState(problem, near, undefined, false), "settled");
+    const prunedAnswers = answerPose(problem, readState(problem, near, undefined, true), "settled");
     assert.deepEqual(prunedAnswers, exactAnswers);
   });
 
@@ -626,8 +626,8 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
     assert.deepEqual(queriedUpper, [0]);
     assert.deepEqual(prunedUpper, [{ rank: 1000, statement: 2, pair: 1 }]);
     assert.deepEqual(
-      answerPose(upperOnly.problem, readState(upperOnly.problem, upperOnly.problem.props.near, undefined, true), true),
-      answerPose(upperOnly.problem, readState(upperOnly.problem, upperOnly.problem.props.near, undefined, false), true),
+      answerPose(upperOnly.problem, readState(upperOnly.problem, upperOnly.problem.props.near, undefined, true), "settled"),
+      answerPose(upperOnly.problem, readState(upperOnly.problem, upperOnly.problem.props.near, undefined, false), "settled"),
     );
 
     // 2. One-sided lower bound (least = 0.1, most = Infinity) with fixed bodies: ALL pairs pruned, answerPose still emits both in order.
@@ -647,8 +647,8 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
     assert.deepEqual(queriedLower, []);
     assert.equal(prunedLower.length, 2);
     assert.deepEqual(
-      answerPose(lowerOnly.problem, readState(lowerOnly.problem, lowerOnly.problem.props.near, undefined, true), true),
-      answerPose(lowerOnly.problem, readState(lowerOnly.problem, lowerOnly.problem.props.near, undefined, false), true),
+      answerPose(lowerOnly.problem, readState(lowerOnly.problem, lowerOnly.problem.props.near, undefined, true), "settled"),
+      answerPose(lowerOnly.problem, readState(lowerOnly.problem, lowerOnly.problem.props.near, undefined, false), "settled"),
     );
 
     // 3. Adversarial retentions even under search-time pruning.

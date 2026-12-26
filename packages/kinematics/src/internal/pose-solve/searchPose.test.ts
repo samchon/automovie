@@ -68,8 +68,8 @@ describe("searchPose at a stationary miss", (): void => {
           ],
         },
       }));
-      const { state, settled } = searchPose(problem);
-      const answer = answerPose(problem, state, settled).find(({ pair }) => pair === 0)!;
+      const { state, stopped } = searchPose(problem);
+      const answer = answerPose(problem, state, stopped).find(({ pair }) => pair === 0)!;
       assert.equal(answer.outcome.type, "nearest");
       return { angle: state.pose.bodies[0]!.values[0]!, outcome: answer.outcome };
     };

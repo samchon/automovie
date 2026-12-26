@@ -21,12 +21,12 @@ import { rowError } from "./rowError";
  * which a chain bends and the way of a mass inside its support are no wishes and get no
  * answer.
  *
- * @param settled Whether no further step improves any wish.
+ * @param stopped Why the search ended. Only where it settled is a miss the nearest that there is.
  */
 export function answerPose(
   problem: IPoseProblem,
   state: IPoseState,
-  settled: boolean,
+  stopped: AutoMovieKinematicsPoseSolve.ISolved["stopped"],
 ): readonly AutoMovieKinematicsPoseSolve.IAnswer[] {
   const { ranks, findings } = problem;
   const wishes = state.rows.flatMap(
@@ -126,12 +126,18 @@ export function answerPose(
         });
         continue;
       }
-      if (!settled) {
-        add({
-          type: "undecided",
-          reason: "The rounds were used up while a further step could still improve a wish.",
-          termination: "exhausted",
-        });
+      if (stopped !== "settled") {
+        add(stopped === "rounds"
+          ? {
+              type: "undecided",
+              reason: "The rounds were used up while a further step could still improve a wish.",
+              termination: "exhausted",
+            }
+          : {
+              type: "undecided",
+              reason: "By the slopes of this pose a wish could still be improved, but no step did it.",
+              termination: "stalled",
+            });
         continue;
       }
       const name: string = `${rank}/${nameOf(row)}`;

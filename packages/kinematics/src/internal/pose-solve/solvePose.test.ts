@@ -179,7 +179,7 @@ describe("The search of a pose", (): void => {
           assert.ok(state !== null || away > 0.01, `${rig.id} needs the full solver ${away} m away`);
           if (state === null) continue;
           const full = solveSteps(problem, begun, 200);
-          assert.ok(full.settled && full.eased);
+          assert.ok(full.stopped === "settled" && full.eased);
           problem.freedoms.forEach(({ width }, unknown) => assert.ok(Math.abs(state.departure[unknown]! - full.state.departure[unknown]!) <= 1e-3 * width, `${rig.id}, ${away} m, unknown ${unknown}`));
         }
     }
