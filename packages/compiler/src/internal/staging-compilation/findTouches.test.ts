@@ -1,4 +1,4 @@
-import type { IAutoMovieStagedMotion, IAutoMovieStagingMeetingLaw } from "@automovie/interface";
+import type { IAutoMovieRig, IAutoMovieStagedMotion, IAutoMovieStagingMeetingLaw } from "@automovie/interface";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
@@ -77,5 +77,51 @@ describe("Bodies that meet without a statement of when", (): void => {
     const { motion, at } = blow({ type: "pass" });
     assert.equal(motion.events.filter(({ kind }) => kind === "impact").length, 0);
     near(at(1)[0], SPEED - 1, TRIAL_SETTING.tolerance.distance, "the hand goes on");
+  });
+
+  test("a driven one stops at a solid one and leaves it again", (): void => {
+    // The keys lead the head at 1 m/s to the panel, which its face meets at 1 s, and by 2 s back
+    // to that place. Between both they would lead it 0.25 m into the panel, past the middle of it.
+    const head: IAutoMovieRig = createBlockRig({ id: "head", half: { x: HALF, y: HALF, z: HALF }, mass: 2, sites: [] });
+    const base: IAutoMovieRig = createBlockRig({ id: "carriage", half: { x: HALF, y: HALF, z: HALF }, mass: 2, sites: [] });
+    const slider: IAutoMovieRig = {
+      ...head, links: [...base.links, ...head.links],
+      joints: [{
+        id: "rail", parent: base.links[0]!.id, child: head.links[0]!.id,
+        frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 2, z: 0 } },
+        motion: { type: "axes", axes: [{ id: "travel", motion: "slide", direction: { x: 0, y: 1, z: 0 }, range: { least: -2, most: 2 }, rest: 0 }] },
+      }],
+    };
+    const panel: IAutoMovieRig = createBlockRig({ id: "panel", half: { x: 5 * HALF, y: HALF, z: 5 * HALF }, mass: null, sites: [] });
+    const { motion } = playFirstLeg({
+      ...TRIAL_SETTING, id: "stopped", gravity: { x: 0, y: 0, z: 0 }, end: { ...atMoment("begin"), offset: 3 },
+      bodies: [
+        placeBody("ram", slider, { place: { ...TRIAL_ORIGIN, position: { x: 0, y: -2 - 2 * HALF, z: 0 } } }, true),
+        placeBody("panel", panel, {}, true),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("inside", 1), momentAt("back", 2), momentAt("done", 3),
+        {
+          type: "base", id: "drives", body: "ram", during: spanOf(atMoment("begin"), atMoment("done")), pace: { type: "keyed" },
+          keys: [["begin", -1, 1], ["inside", 0, 1], ["back", 0, -1], ["done", -1, -1]].map(([at, value, rate]) => ({
+            at: atMoment(at as string), values: [{ of: "rail", axis: "travel", value: value as number, rate: rate as number }],
+          })),
+        },
+        {
+          type: "meeting", id: "stops", during: spanOf(atMoment("begin")), a: { bodies: ["ram"], only: [{ body: "ram", part: head.links[0]!.id }] }, b: { bodies: ["panel"] },
+          law: { type: "solid", rebound: 0, friction: 0 },
+        },
+      ],
+    });
+    const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+    assert.ok(reader.success);
+    const course = Array.from({ length: 25 }, (_, step) => step / 8).map((second) => {
+      const [ram] = reader.value.read({ second }).bodies;
+      assert.ok(ram!.type === "present");
+      return { second, travel: ram!.frames[8]! + 2 * HALF };
+    });
+    const told: string = JSON.stringify({ course: course.map(({ second, travel }) => [second, Number(travel.toFixed(4))]), events: motion.events });
+    for (const { second, travel } of course)
+      near(travel, second < 1 ? second - 1 : second > 2 ? 2 - second : 0, TRIAL_SETTING.tolerance.distance, `the travel at ${second} s of ${told}`);
   });
 });
