@@ -28,16 +28,10 @@ const RAD_PER_DEG: number = Math.PI / 180;
 const PARALLEL_DOT: number = 0.99;
 
 /**
- * Compute an analytical warm-start pose for unconstrained chains and movable roots:
- * 1. Smooth multi-limb reach-ceiling root shift via C-infinity `softmin` when targeted chains
- *    exceed their comfortable reach.
- * 2. Closed-form 2-segment analytical IK for independent 2-link chains classified purely from
- *    joint axes and offsets (zero joint-name assumptions), supporting both planar 1-DOF roots
- *    and spherical ball roots with single- or multi-axis bend hinges, including stationary
- *    same-body anchor targets.
+ * Start the search by placing a free root and folding the chains that reach from it.
  *
- * Stated freedoms (`habit === false`) are never modified. Returns `null` when no targeted
- * chain can be analytically warmed.
+ * Translate toward the requested root position before measuring reach. A pin can already
+ * be met but need a bend once the root moves. Only unstated freedoms may move.
  *
  * @reference [ajian-motion](https://github.com/Ajian-Motion/ajian-motion): smooth reach-ceiling clamping.
  */
@@ -49,6 +43,7 @@ export function warmPose(
   if (bodies.length === 0 || statements.length === 0) return null;
 
   const scene = sweepScene(ground, pose, []);
+  const rootShifts: Map<number, Vector> = new Map();
   const targetsByBody: Map<number, IChainTarget[]> = new Map();
   const bodyByStaging: Map<number, number> = new Map(
     bodies.map((one, index) => [one.body, index]),
@@ -77,8 +72,8 @@ export function warmPose(
     const asks = ground.asks.get(statement);
     if (!asks) continue;
     for (const ask of asks) {
-      let frame: IAutoMovieResolvedFrameFixed | null = null;
-      let targetWorld: Vector | null = null;
+      let frame: IAutoMovieResolvedFrameFixed;
+      let targetWorld: Vector;
       if (ask.type === "place" && ask.shift && ask.frame.type === "fixed") {
         if (!frameMoves(ask.frame)) continue;
         if (ask.in.type === "fixed" && frameMoves(ask.in)) continue;
@@ -92,71 +87,59 @@ export function warmPose(
       } else if (
         ask.type === "hold" &&
         ask.surfaces === null &&
-        ask.directions.length >= 3
+        ask.directions.slice(0, 3).some((one) => one?.type === "range")
       ) {
-        const d0 = ask.directions[0];
-        const d1 = ask.directions[1];
-        const d2 = ask.directions[2];
-        if (
-          d0 === null ||
-          d1 === null ||
-          d2 === null ||
-          d0 === undefined ||
-          d1 === undefined ||
-          d2 === undefined ||
-          d0.type !== "range" ||
-          d1.type !== "range" ||
-          d2.type !== "range" ||
-          d0.least !== d0.most ||
-          d1.least !== d1.most ||
-          d2.least !== d2.most
-        )
-          continue;
-        const aMoves: boolean =
-          ask.a.type === "fixed" && frameMoves(ask.a);
-        const bMoves: boolean =
-          ask.b.type === "fixed" && frameMoves(ask.b);
+        const aMoves: boolean = ask.a.type === "fixed" && frameMoves(ask.a);
+        const bMoves: boolean = ask.b.type === "fixed" && frameMoves(ask.b);
         if (aMoves === bMoves) continue;
-        const offset: Vector = {
-          x: d0.least,
-          y: d1.least,
-          z: d2.least,
+        const moving = bMoves ? ask.b : ask.a;
+        if (moving.type !== "fixed") continue;
+        const first = placeFrame(scene.placing, ask.a);
+        const second = placeFrame(scene.placing, ask.b);
+        if (!first.success || !second.success) continue;
+        const a = first.value.at;
+        const b = second.value.at;
+        // Leave open directions where they are, in the frame that measures the hold.
+        const relative: Vector = Q.rotateVector(
+          Q.inverse(a.rotation),
+          V.subtract(b.position, a.position),
+        );
+        const delta = (axis: number, value: number): number => {
+          const direction = ask.directions[axis];
+          return direction?.type === "range"
+            ? Math.min(direction.most, Math.max(direction.least, value)) - value
+            : 0;
         };
-        if (bMoves && ask.b.type === "fixed") {
-          const placedA = placeFrame(scene.placing, ask.a);
-          if (!placedA.success) continue;
-          frame = ask.b;
-          targetWorld = V.add(
-            placedA.value.at.position,
-            Q.rotateVector(placedA.value.at.rotation, offset),
-          );
-        } else if (aMoves && ask.a.type === "fixed") {
-          const placedB = placeFrame(scene.placing, ask.b);
-          if (!placedB.success) continue;
-          frame = ask.a;
-          targetWorld = V.subtract(
-            placedB.value.at.position,
-            Q.rotateVector(placedB.value.at.rotation, offset),
-          );
-        }
-      }
-      if (frame === null || targetWorld === null) continue;
+        const shift: Vector = Q.rotateVector(a.rotation, {
+          x: delta(0, relative.x),
+          y: delta(1, relative.y),
+          z: delta(2, relative.z),
+        });
+        frame = moving;
+        targetWorld = bMoves ? V.add(b.position, shift) : V.subtract(a.position, shift);
+      } else continue;
       const bodyPlace: number = bodyByStaging.get(frame.body)!;
       const own: IPoseProblem.IBody = bodies[bodyPlace]!;
+      if (frame.link === 0 && own.root) {
+        const placed = placeFrame(scene.placing, frame);
+        if (placed.success && !rootShifts.has(bodyPlace))
+          rootShifts.set(bodyPlace, V.subtract(targetWorld, placed.value.at.position));
+        continue;
+      }
       const exactSiteIndex: number =
         frame.site >= 0
-          ? own.rig.ends.findIndex(({ site }) => frame!.site === site)
+          ? own.rig.ends.findIndex(({ site }) => frame.site === site)
           : -1;
       const endIndex: number =
         exactSiteIndex >= 0
           ? exactSiteIndex
           : own.rig.ends.findIndex(
-              ({ site }) => own.rig.sites[site]!.link === frame!.link,
+              ({ site }) => own.rig.sites[site]!.link === frame.link,
             );
       if (endIndex < 0) continue;
       const list: IChainTarget[] = targetsByBody.get(bodyPlace) ?? [];
       if (!list.some((one) => one.end === endIndex)) {
-        list.push({ end: endIndex, frame, world: targetWorld });
+        list.push({ end: endIndex, frame, world: targetWorld, tolerance: ask.tolerance.distance });
         targetsByBody.set(bodyPlace, list);
       }
     }
@@ -178,6 +161,7 @@ export function warmPose(
     const swept = scene.placing.links[own.body];
     const bodyPose = pose.bodies.find((one) => one.body === own.body);
     if (!swept || !bodyPose) continue;
+    const requested: Vector = rootShifts.get(bodyPlace) ?? ORIGIN;
     let shiftX: number = 0;
     let shiftY: number = 0;
     let shiftZ: number = 0;
@@ -199,9 +183,9 @@ export function warmPose(
       const maxReach: number = bound.most;
       // Ignore degenerate chains shorter than 1e-6 m (numerical floor well below any physical rig segment).
       if (!(maxReach > 1e-6 && maxReach < Infinity)) continue;
-      const diff: Vector = V.subtract(world, baseFrame.position);
+      const diff: Vector = V.subtract(world, V.add(baseFrame.position, requested));
       const dist: number = V.length(diff);
-      if (!(dist < Infinity)) continue;
+      if (dist <= maxReach || dist === Infinity) continue;
       const allowed: number = softminReach(dist, maxReach);
       // Warm-start root pull activates only when reach excess exceeds 1e-4 m (scaled well below meter-scale reach) and dist > 1e-9 m avoids 0/0 normalization.
       if (dist > allowed + 1e-4 && dist > 1e-9) {
@@ -212,12 +196,11 @@ export function warmPose(
         ++excessCount;
       }
     }
-    if (excessCount > 0) {
-      step[own.first] = shiftX / excessCount;
-      step[own.first + 1] = shiftY / excessCount;
-      step[own.first + 2] = shiftZ / excessCount;
-      changed = true;
-    }
+    const divisor: number = Math.max(1, excessCount);
+    step[own.first] = requested.x + shiftX / divisor;
+    step[own.first + 1] = requested.y + shiftY / divisor;
+    step[own.first + 2] = requested.z + shiftZ / divisor;
+    if (excessCount > 0 || V.length(requested) > 0) changed = true;
   }
 
   const currentPose: IAutoMovieResolvedPose = changed
@@ -233,7 +216,7 @@ export function warmPose(
     const swept = afterRootScene.placing.links[own.body];
     const bodyPose = currentPose.bodies.find((one) => one.body === own.body);
     if (!swept || !bodyPose) continue;
-    for (const { end, frame, world } of targets) {
+    for (const { end, frame, world, tolerance } of targets) {
       if (
         solveTwoLinkChain(
           own,
@@ -241,6 +224,7 @@ export function warmPose(
           end,
           frame,
           world,
+          tolerance,
           swept.frames,
           bodyPose.values,
           ikStep,
@@ -253,10 +237,17 @@ export function warmPose(
   return ikChanged ? movePose(problem, currentPose, ikStep) : currentPose;
 }
 
+interface ITurn {
+  readonly coord: number;
+  readonly unknown: number;
+  readonly direction: Vector;
+}
+
 interface IChainTarget {
   readonly end: number;
   readonly frame: IAutoMovieResolvedFrameFixed;
   readonly world: Vector;
+  readonly tolerance: number;
 }
 
 /**
@@ -269,6 +260,7 @@ function solveTwoLinkChain(
   endIndex: number,
   frame: IAutoMovieResolvedFrameFixed,
   targetWorld: Vector,
+  tolerance: number,
   frames: Float64Array,
   values: Float64Array,
   outStep: Float64Array,
@@ -283,9 +275,6 @@ function solveTwoLinkChain(
     hingeInfo.parent >= 0 ? hingeInfo.parent : end.links[0]!;
   if (hingeLink <= upperLink || upperLink < 0) return false;
 
-  const hingeJoint: IAutoMovieRigJoint = rig.rig.joints![hingeInfo.joint]!;
-  if (hingeJoint.motion.type !== "axes") return false;
-
   const upperInfo = rig.links[upperLink]!;
   const upperJoint: IAutoMovieRigJoint | undefined =
     upperInfo.joint >= 0 ? rig.rig.joints![upperInfo.joint] : undefined;
@@ -294,119 +283,89 @@ function solveTwoLinkChain(
     upperJoint.motion.type === "ball" &&
     upperInfo.parent >= 0;
 
-  if (isBallUpper) {
-    // For multi-link chains rooted at a spherical ball joint (e.g., girdle/spine ancestors
-    // and a distal wrist/ankle end-effector), require an explicit bend hinge whose parent
-    // lies in `end.links` so the 2-segment ball+hinge pair is unambiguous while holding
-    // distal joints fixed during analytical warm-start.
-    if (end.links.length > 2 && (end.bend < 0 || !end.links.includes(upperLink)))
-      return false;
-  } else {
-    // Restrict planar non-ball closed-form 2-link analytical IK strictly to 2-link chains
-    // with no unmodelled intermediate or distal movable joints (e.g., distal bucket/pastern hinge).
-    if (end.links.length !== 2) return false;
-    for (
-      let link: number = frame.link;
-      link > hingeLink;
-      link = rig.links[link]!.parent
-    ) {
-      const info = rig.links[link]!;
-      for (let offset: number = 0; offset < info.count; ++offset)
-        if (columns[info.first + offset]! >= 0) return false;
-    }
+  if (end.links.length > 2 && (end.bend < 0 || !end.links.includes(upperLink)))
+    return false;
+
+  // With a parallel turn beyond the bend, solve to its pivot and undo the net
+  // rotation there. Every point carried farther down then translates together.
+  let distal: number = -1;
+  if (!isBallUpper) {
+    for (let link: number = frame.link; link > hingeLink; link = rig.links[link]!.parent)
+      distal = link;
+    if (distal >= 0 && rig.links[distal]!.parent !== hingeLink) return false;
   }
 
   const upperWorld = frameOfLink(frames, upperLink);
   const hingeWorld = frameOfLink(frames, hingeLink);
   const siteWorld = frameOfLink(frames, frame.link);
-  const sitePos: Vector = V.add(
+  const at: Vector = V.add(
     siteWorld.position,
     Q.rotateVector(siteWorld.rotation, frame.transform.position),
   );
+  if (V.distance(at, targetWorld) <= tolerance) return false;
+  const sitePos: Vector = distal < 0 ? at : frameOfLink(frames, distal).position;
+  const wanted: Vector = distal < 0 ? targetWorld : V.add(sitePos, V.subtract(targetWorld, at));
   const upperVec: Vector = V.subtract(hingeWorld.position, upperWorld.position);
   const lowerVec: Vector = V.subtract(sitePos, hingeWorld.position);
   const l1: number = V.length(upperVec);
   const l2: number = V.length(lowerVec);
-  // Skip degenerate zero-length links (< 1e-5 m) where law-of-cosines division 2*l1*l2 loses significance.
-  if (!(l1 > 1e-5) || !(l2 > 1e-5)) return false;
+  if (l1 === 0 || l2 === 0) return false;
 
-  // Select the unknown, unstated turn axis on `hingeLink` with greatest bending leverage on `lowerVec` (dimensionless 1e-4 * l2 minimum cross-product arm).
-  let hingeCoord: number = -1;
-  let hingeUnknown: number = -1;
-  let hingeAxisWorld: Vector = ORIGIN;
-  let bestLeverage: number = 1e-4 * l2;
-  let axisRot: IAutoMovieQuaternion = Q.multiply(
-    frameOfLink(frames, hingeInfo.parent).rotation,
-    hingeJoint.frame.rotation,
-  );
-  for (let axisIndex: number = 0; axisIndex < hingeJoint.motion.axes.length; ++axisIndex) {
-    const axisSpec = hingeJoint.motion.axes[axisIndex]!;
-    const coord: number = hingeInfo.first + axisIndex;
-    const unknown: number = columns[coord]!;
-    if (axisSpec.motion === "turn") {
-      const worldAxis: Vector = Q.rotateVector(axisRot, axisSpec.direction);
+  // A joint can have several intrinsic axes. Each earlier turn carries the next axis.
+  const turnOf = (link: number, parallel: Vector | null): ITurn | null => {
+    const info = rig.links[link]!;
+    if (info.joint < 0) return null;
+    const joint: IAutoMovieRigJoint = rig.rig.joints![info.joint]!;
+    if (joint.motion.type !== "axes") return null;
+    let rotation: IAutoMovieQuaternion = Q.multiply(
+      frameOfLink(frames, info.parent).rotation,
+      joint.frame.rotation,
+    );
+    let best: ITurn | null = null;
+    let leverage: number = 0;
+    for (const [index, axis] of joint.motion.axes.entries()) {
+      if (axis.motion !== "turn") continue;
+      const coord: number = info.first + index;
+      const unknown: number = columns[coord]!;
       if (unknown >= 0 && freedoms[unknown]!.habit) {
-        const leverage: number = V.length(V.cross(worldAxis, lowerVec));
-        if (leverage > bestLeverage) {
-          bestLeverage = leverage;
-          hingeCoord = coord;
-          hingeUnknown = unknown;
-          hingeAxisWorld = worldAxis;
+        const direction: Vector = Q.rotateVector(rotation, axis.direction);
+        const arm: number = parallel === null
+          ? V.length(V.cross(direction, lowerVec))
+          : Math.abs(V.dot(direction, parallel));
+        if (arm > leverage && (parallel === null || arm >= PARALLEL_DOT)) {
+          best = { coord, unknown, direction };
+          leverage = arm;
         }
       }
-      axisRot = Q.multiply(
-        axisRot,
-        Q.fromAxisAngleVector(
-          V.scale(axisSpec.direction, values[coord]! * RAD_PER_DEG),
-        ),
-      );
+      rotation = Q.multiply(rotation, Q.fromAxisAngleVector(
+        V.scale(axis.direction, values[coord]! * RAD_PER_DEG),
+      ));
     }
-  }
-  if (hingeCoord < 0 || hingeUnknown < 0) return false;
-
-  const toTarget: Vector = V.subtract(targetWorld, upperWorld.position);
+    return best;
+  };
+  const hinge: ITurn | null = turnOf(hingeLink, null);
+  if (hinge === null) return false;
+  const { coord: hingeCoord, unknown: hingeUnknown, direction: hingeAxisWorld } = hinge;
+  const upper: ITurn | null = isBallUpper ? null : turnOf(upperLink, hingeAxisWorld);
+  const counter: ITurn | null = distal < 0 ? null : turnOf(distal, hingeAxisWorld);
+  if (!isBallUpper && (upper === null || (distal >= 0 && counter === null)))
+    return false;
+  const toTarget: Vector = V.subtract(wanted, upperWorld.position);
   const rawDist: number = V.length(toTarget);
   const maxReach: number = l1 + l2;
-  // For a 1-DOF planar upper hinge, skip analytical 2-link IK when an unknown ancestor joint moves the plane
-  // or when the target lies significantly out of the hinge plane (otherwise law-of-cosines inflates targetDist).
-  if (
-    upperJoint !== undefined &&
-    upperJoint.motion.type === "axes" &&
-    upperJoint.motion.axes.length === 1 &&
-    upperJoint.motion.axes[0]!.motion === "turn"
-  ) {
-    for (
-      let anc: number = upperInfo.parent;
-      anc > 0;
-      anc = rig.links[anc]!.parent
-    ) {
-      const ancInfo = rig.links[anc]!;
-      for (let offset: number = 0; offset < ancInfo.count; ++offset)
-        if (columns[ancInfo.first + offset]! >= 0) return false;
-    }
-    const planeAxis: Vector = Q.rotateVector(
-      upperWorld.rotation,
-      upperJoint.motion.axes[0]!.direction,
-    );
-    const curPlaneOffset: number = V.dot(V.add(upperVec, lowerVec), planeAxis);
-    const targetPlaneOffset: number = V.dot(toTarget, planeAxis);
-    // Dimensionless 0.1 * maxReach out-of-plane cutoff guards planar projection against 3D targets.
-    if (Math.abs(targetPlaneOffset - curPlaneOffset) > 0.1 * maxReach)
+  const curDist: number = V.distance(sitePos, upperWorld.position);
+  if (upper !== null) {
+    const outOfPlane: number = V.dot(V.subtract(wanted, sitePos), upper.direction);
+    if (Math.abs(outOfPlane) > tolerance) return false;
+    // Away from extension the bend already has leverage. Let the ranked solve
+    // choose the distal attitude instead of imposing a translation on the chain.
+    if (counter !== null && (maxReach - curDist > tolerance || rawDist >= curDist))
       return false;
   }
-  // Dimensionless 1e-4 * maxReach inner singularity buffer keeps law-of-cosines argument strictly inside (-1, 1).
-  const minReach: number = Math.abs(l1 - l2) + 1e-4 * maxReach;
-  const targetDist: number = Math.max(
-    minReach,
-    softminReach(rawDist, maxReach),
-  );
-  const curDist: number = V.length(V.subtract(sitePos, upperWorld.position));
-  // Skip warm-start when site is already within 1e-3 m of target and radial distance within 1e-4 m (final Newton solver closes residual to declared tolerance).
-  if (
-    Math.abs(targetDist - curDist) < 1e-4 &&
-    V.distance(sitePos, targetWorld) < 1e-3
-  )
-    return false;
+  // Keep an interior request exact, especially when another rank already pins the end.
+  const targetDist: number = rawDist < curDist
+    ? Math.max(Math.abs(l1 - l2), rawDist)
+    : softminReach(rawDist, maxReach);
 
   // Compute current interior hinge angle and target interior hinge angle by law of cosines.
   const cosTarget: number = Math.min(
@@ -456,52 +415,27 @@ function solveTwoLinkChain(
     Q.rotateVector(hingeTurn, lowerVec),
   );
 
-  // Align the upper segment toward the target for either a planar 1-DOF hinge or a spherical ball joint.
-  if (
-    upperInfo.count === 1 &&
-    upperJoint !== undefined &&
-    upperJoint.motion.type === "axes" &&
-    upperJoint.motion.axes.length === 1 &&
-    upperJoint.motion.axes[0]!.motion === "turn"
-  ) {
-    const rootCoord: number = upperInfo.first;
-    const rootUnknown: number = columns[rootCoord]!;
-    if (rootUnknown >= 0 && freedoms[rootUnknown]!.habit) {
-      const rootAxisWorld: Vector = Q.rotateVector(
-        upperWorld.rotation,
-        upperJoint.motion.axes[0]!.direction,
+  if (upper !== null) {
+    const turn = (axis: ITurn, angle: number): number => {
+      const bounds = Room.roomOf(rig, axis.coord, values);
+      const current: number = values[axis.coord]!;
+      const desired: number = Math.min(
+        bounds.most, Math.max(bounds.least, current + angle * DEG_PER_RAD),
       );
-      if (Math.abs(V.dot(rootAxisWorld, hingeAxisWorld)) >= PARALLEL_DOT) {
-        const projA: Vector = V.subtract(
-          newEndVec,
-          V.scale(rootAxisWorld, V.dot(newEndVec, rootAxisWorld)),
-        );
-        const projB: Vector = V.subtract(
-          toTarget,
-          V.scale(rootAxisWorld, V.dot(toTarget, rootAxisWorld)),
-        );
-        const lenA: number = V.length(projA);
-        const lenB: number = V.length(projB);
-        // Require projected vectors > 1e-6 m before dividing for atan2 alignment.
-        if (lenA > 1e-6 && lenB > 1e-6) {
-          const aUnit: Vector = V.scale(projA, 1 / lenA);
-          const bUnit: Vector = V.scale(projB, 1 / lenB);
-          const rootAngleRad: number = M.atan2(
-            V.dot(rootAxisWorld, V.cross(aUnit, bUnit)),
-            V.dot(aUnit, bUnit),
-          );
-          const rootRoom = Room.roomOf(rig, rootCoord, values);
-          const rootCurDeg: number = values[rootCoord]!;
-          const rootDesiredDeg: number = Math.min(
-            rootRoom.most,
-            Math.max(rootRoom.least, rootCurDeg + rootAngleRad * DEG_PER_RAD),
-          );
-          const rootStep: number = (rootDesiredDeg - rootCurDeg) / DEG_PER_RAD;
-          // 1e-5 rad (~0.0006 deg) minimum warm-start movement threshold to report a change.
-          outStep[rootUnknown] = rootStep;
-          movedRoot = Math.abs(rootStep) > 1e-5;
-        }
-      }
+      const step: number = (desired - current) * RAD_PER_DEG;
+      outStep[axis.unknown] = step;
+      return step;
+    };
+    const normal: Vector = upper.direction;
+    const inPlane = (v: Vector): Vector => V.subtract(v, V.scale(normal, V.dot(v, normal)));
+    const a: Vector = inPlane(newEndVec);
+    const b: Vector = inPlane(toTarget);
+    const angle: number = M.atan2(V.dot(normal, V.cross(a, b)), V.dot(a, b));
+    const applied: number = turn(upper, angle);
+    movedRoot = applied !== 0;
+    if (counter !== null) {
+      const rotation: Vector = V.add(V.scale(normal, applied), V.scale(hingeAxisWorld, appliedHingeRad));
+      turn(counter, -V.dot(rotation, counter.direction));
     }
   } else if (
     upperJoint !== undefined &&
