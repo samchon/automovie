@@ -27,10 +27,15 @@ export async function keepCompilation(props: {
 
   /** The request, with a staging that is used only here laid over it. */
   readonly request: Pick<IAutoMovieCompilerRequest, "run">;
-  readonly input: ICompilationInput;
 
-  /** What is wrong with the request itself. It is told with either answer and is not stored. */
-  readonly told: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
+  /** The selected staging. */
+  readonly staging: Pick<ICompilationInput, "id" | "scope">;
+
+  /** Read what is compiled and what is wrong with the request itself, which is told with either answer and is not stored. */
+  readonly open: (context: IAutoMovieCompilerQueryContext) => {
+    readonly input: ICompilationInput;
+    readonly told: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
+  };
 
   /** The compile as `recordCompilation` made it. */
   readonly compile: (
@@ -42,8 +47,8 @@ export async function keepCompilation(props: {
   IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | IAutoMovieCompilerKeepRequest.FindingKind>,
   IAutoMovieCompilerStaging.IKept | null
 >> {
-  const { database, identity, request, input, told, compile, storage }: typeof props = props;
-  const { id, scope }: ICompilationInput = input;
+  const { database, identity, request, staging, open, compile, storage }: typeof props = props;
+  const { id, scope }: typeof staging = staging;
   const site: IAutoMovieCompilerRequest.ISite = {
     selection: { target: "staging", id, scope },
   };
@@ -65,11 +70,13 @@ export async function keepCompilation(props: {
       run: () =>
         request.run<IAutoMovieStagingCompilation, AutoMovieStagingFindingKind, IAutoMovieStagingCompilation | null>(
           site,
-          (context) =>
-            tellBeside(
+          (context) => {
+            const { input, told }: ReturnType<typeof open> = open(context);
+            return tellBeside(
               locateCompilation(database.seen(context), input, compile(context, input)),
               told,
-            ),
+            );
+          },
         ),
     },
     storage,

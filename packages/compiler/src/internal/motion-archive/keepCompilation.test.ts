@@ -117,7 +117,8 @@ function open(declarations: readonly IAutoMovieDeclaration[], props: {
       return keepCompilation({
         database: db, identity: props.anonymous ? undefined : identity, compile, storage,
         request: { run: db.bind("", local ? [local] : []) },
-        input: { id, scope: [], continues: state }, told: findings,
+        staging: { id, scope: [] },
+        open: () => ({ input: { id, scope: [], continues: state }, told: findings }),
       });
     },
     ask(id): IAutoMovieStagingCompilation {
@@ -402,8 +403,8 @@ describe("Stored compilation robustness: demand alternation, nested causes, miss
           compile,
           storage,
           request: { run: db.bind("", []) },
-          input: { id, scope: [], continues: null, ...(demand === undefined ? {} : { demand }) },
-          told: [],
+          staging: { id, scope: [] },
+          open: () => ({ input: { id, scope: [], continues: null, ...(demand === undefined ? {} : { demand }) }, told: [] }),
         });
       },
     };

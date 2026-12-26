@@ -136,6 +136,43 @@ describe("Stagings of a session", (): void => {
     assert.ok(Math.abs(read.velocities[1]! + 9.81 / 2) <= 0.001 * (9.81 / 2), `${read.velocities[1]} m/s`);
   });
 
+  test("every question that goes on from one second of a motion reads its join once, and tells the same of it", async (): Promise<void> => {
+    let joins: number = 0;
+    const compiler = new AutoMovieCompiler({
+      identity: () => ({ productionDigest: "p", compilerDigest: "c", runtime: "r", platform: "p", architecture: "a" }),
+      observe: ({ type, name }) => { if (type === "execute" && name === "stagingCompilation.join") ++joins; },
+    });
+    try {
+      assert.ok(compiler.replace([ball, falls("falls")]).success);
+      const motion = compiler.staging.motion({ staging: "falls" }).value!;
+      const { start: _start, ...continued } = falls("on").bodies[0]!;
+      const staging: IAutoMovieStaging = { ...falls("on"), bodies: [continued] };
+      const ask = (second: number, from = motion) => {
+        const props = { staging, continues: { motion: from, second } };
+        return [
+          compiler.staging.motion(props), compiler.staging.compile(props), compiler.staging.report(props),
+          compiler.staging.prepareLoads(props), compiler.staging.loads({ ...props, second: 0.5, side: "left" }),
+        ].map((answer) => [...(answer.success ? [] : answer.errors), ...(answer.warnings ?? [])]
+          .filter(({ segments }) => segments[0] === "continues").map(({ kind }) => kind));
+      };
+      assert.deepEqual([ask(0.5), joins], [[[], [], [], [], []], 1]);
+      assert.deepEqual([ask(0.5, structuredClone(motion)), joins], [[[], [], [], [], []], 1]);
+      // The motion ends after one second. What is wrong with the join is told by every answer, kept or not.
+      for (let round: number = 0; round < 2; ++round)
+        assert.deepEqual([ask(5), joins], [Array.from({ length: 5 }, () => ["range"]), 2]);
+
+      // A motion that is another one, but alike at the join, leaves the stored result right.
+      const storage = createStorage();
+      for (const [digest, type] of [[motion.digest, "rebuilt"], ["another behind the join", "restored"]] as const) {
+        const kept = await compiler.staging.keep({ staging, continues: { motion: { ...motion, digest }, second: 0.5 } }, storage);
+        assert.deepEqual([kept.success, kept.value?.type], [true, type]);
+      }
+      assert.equal(joins, 3);
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("a name that is not declared is refused with those that are", (): void => {
     const staging = new AutoMovieCompilerStaging();
     assert.ok(staging.replace([ball, falls("falls")]).success);
