@@ -20,7 +20,7 @@ test("only the joints above the links that are asked, or that bear something ask
     bodies: ["bearer", "load"].map((id) => placeBody(id, createRowRig(id, ["a", "b", "c", "d"]))),
     statements: [
       momentAt("begin", 0), momentAt("end", 1),
-      { type: "relation", id: "carries", during: spanOf(atMoment("begin"), atMoment("end")), a: onBody("bearer", "bLink"), b: onBody("load"), hold: {} },
+      { type: "relation", id: "carries", during: spanOf(atMoment("begin"), atMoment("end")), a: onBody("bearer", "bLink"), b: onBody("load"), meet: "frames", hold: {} },
     ],
   });
   const life: IAutoMovieMotionInterval = { start: 0, end: 1 };

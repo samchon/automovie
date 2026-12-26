@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { isStill } from "../staged-motion/isStill";
 import { borneBodies } from "./borneBodies";
 
 /**
@@ -32,16 +33,9 @@ export function standsOver(
   /** Whether the pieces of a curve that reach into the interval all have one value. */
   function isLevel({ times, coefficients, repeats, width }: IAutoMovieStagedCurve): boolean {
     if (repeats !== undefined) return false;
-    let first: number = -1;
-    for (let piece: number = 0; piece + 1 < times.length; ++piece) {
-      if (times[piece + 1]! <= start || end <= times[piece]!) continue;
-      if (first === -1) first = piece;
-      for (let axis: number = 0; axis < width; ++axis) {
-        const at: number = 4 * (width * piece + axis);
-        if (coefficients[at]! !== coefficients[4 * (width * first + axis)]! ||
-          coefficients[at + 1]! !== 0 || coefficients[at + 2]! !== 0 || coefficients[at + 3]! !== 0) return false;
-      }
-    }
-    return true;
+    let [first, last]: [number, number] = [0, times.length - 1];
+    while (first < last && times[first + 1]! <= start) ++first;
+    while (first < last && end <= times[last - 1]!) --last;
+    return isStill(coefficients.subarray(4 * width * first, 4 * width * last), width);
   }
 }

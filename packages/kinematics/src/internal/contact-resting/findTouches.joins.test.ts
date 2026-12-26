@@ -27,7 +27,7 @@ test("a relation is read once for all pairs that meet, and a pair that it holds 
         type: "meeting" as const, id: `lane${i}`, during: spanOf(atMoment("begin")), law: { type: "stick" as const },
         a: { bodies: [`piece${i}`] }, b: { bodies: [`piece${i + 1}`] },
       })),
-      { type: "relation", id: "held", during: spanOf(atMoment("begin"), atMoment("end")), a: onBody("piece4"), b: onBody("piece5"), hold: {} },
+      { type: "relation", id: "held", during: spanOf(atMoment("begin"), atMoment("end")), a: onBody("piece4"), b: onBody("piece5"), meet: "frames", hold: {} },
     ],
   });
   const { statements } = timed.staging;

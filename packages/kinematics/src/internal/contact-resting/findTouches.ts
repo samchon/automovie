@@ -687,7 +687,8 @@ export function findTouches(timed: ITimed, props: {
   }
 
   function momentNames(): readonly string[] {
-    return names ??= momentKeys(staging);
+    names ??= momentKeys(staging);
+    return names;
   }
 
   /** The number of the meeting that has an address. */

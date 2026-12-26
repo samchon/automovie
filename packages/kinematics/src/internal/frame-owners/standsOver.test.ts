@@ -12,7 +12,7 @@ import { standsOver } from "./standsOver";
 
 test("a body stands while neither it nor what bears it moves", (): void => {
   const { staging } = timeStaging(createDrive([
-    { type: "relation", id: "carries", during: spanOf(atMoment("begin"), atMoment("end")), a: onBody("cart", "top"), b: onBody("crate", "under"), hold: {} },
+    { type: "relation", id: "carries", during: spanOf(atMoment("begin"), atMoment("end")), a: onBody("cart", "top"), b: onBody("crate", "under"), meet: "frames", hold: {} },
   ]));
   const carries: number = staging.statements.findIndex(({ statement }) => statement.type === "relation");
   const life: IAutoMovieMotionInterval = { start: 0, end: 4 };
