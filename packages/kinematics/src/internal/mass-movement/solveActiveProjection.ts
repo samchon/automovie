@@ -98,58 +98,243 @@ function tryInterior(
   for (let r: number = 0; r < m; ++r)
     if (system.lower[r] === system.upper[r]) eqRows.push(r);
 
+  if (nf <= 0 || eqRows.length === 0) {
+    const x: Float64Array = new Float64Array(n);
+    x[0] = targetX;
+    x[1] = targetZ;
+    for (let j: number = 2; j < n; ++j) x[j] = prevX[j]!;
+    const certified: IBoundedProjection | null = verifyFiveChecks(
+      question,
+      line,
+      about,
+      length,
+      targetX,
+      targetZ,
+      system,
+      matrix,
+      x,
+      [],
+      [],
+      [],
+      [],
+      [],
+    );
+    if (certified === null) return null;
+    return {
+      result: certified,
+      nextState: {
+        interior: true,
+        prevX: x,
+        activeRows: [],
+        activeSides: [],
+      },
+    };
+  }
+
+  const denseEq: Float64Array[] = extractDenseRows(matrix, eqRows);
+  const forceRows: Float64Array[] = new Array<Float64Array>(denseEq.length);
+  for (let i: number = 0; i < denseEq.length; ++i)
+    forceRows[i] = denseEq[i]!.subarray(2);
+
+  // Stage 1: Project only strictly-loaded corners while freezing unloaded zero-eligible corners
+  // at exact 0. If a projection step pushes a lightly-loaded zero-eligible corner below its
+  // cone/normal bound, drop those violated zero-eligible corners to exact 0 and re-project
+  // (up to 3 active-corner drop passes) before falling through to Clarabel.
+  const { contacts } = question;
+  const cornerCount: number = system.corners.length;
+  const cornerAllowsZero: Uint8Array = new Uint8Array(cornerCount);
+  const cornerActive: Uint8Array = new Uint8Array(cornerCount);
+  const colCovered: Uint8Array = new Uint8Array(nf);
+  const colToCorner: Int32Array = new Int32Array(nf).fill(-1);
+  let activeCorners: number = 0;
+
+  for (let ci: number = 0; ci < cornerCount; ++ci) {
+    const meta = system.corners[ci]!;
+    const contact = contacts[meta.contact]!;
+    const startCol: number = meta.first - 2;
+    const dim: number = meta.normal !== null ? 1 : 3;
+    const allowsZero: boolean =
+      contact.force === null &&
+      contact.share === null &&
+      (contact.pull ?? 0) === 0 &&
+      (!contact.passes || (contact.passes.least <= 0 && contact.passes.most >= 0));
+    if (allowsZero) cornerAllowsZero[ci] = 1;
+    let magSq: number = 0;
+    for (let d: number = 0; d < dim; ++d) {
+      colCovered[startCol + d] = 1;
+      colToCorner[startCol + d] = ci;
+      const v: number = prevX[meta.first + d]!;
+      magSq += v * v;
+    }
+    // Dimensionless unloaded-corner noise threshold (1e-6 in unit-scaled force variables) separates
+    // strictly loaded interior corners from unloaded corners carrying interior-point rounding noise.
+    if (!allowsZero || magSq > 1e-12) {
+      cornerActive[ci] = 1;
+      ++activeCorners;
+    }
+  }
+
+  let curForce: Float64Array = prevX.subarray(2);
+  for (let dropPass: number = 0; dropPass < 6 && activeCorners > 0; ++dropPass) {
+    const loadedBase: Float64Array = new Float64Array(nf);
+    const loadedCols: number[] = [];
+    for (let ci: number = 0; ci < cornerCount; ++ci) {
+      if (cornerActive[ci] === 0) continue;
+      const meta = system.corners[ci]!;
+      const startCol: number = meta.first - 2;
+      const dim: number = meta.normal !== null ? 1 : 3;
+      for (let d: number = 0; d < dim; ++d) {
+        const col: number = startCol + d;
+        loadedBase[col] = curForce[col]!;
+        loadedCols.push(col);
+      }
+    }
+    for (let c: number = 0; c < nf; ++c) {
+      if (colCovered[c] === 0) {
+        loadedBase[c] = curForce[c]!;
+        loadedCols.push(c);
+      }
+    }
+    if (loadedCols.length === 0) break;
+    const attempt = projectInteriorColumns(
+      question,
+      line,
+      about,
+      length,
+      targetX,
+      targetZ,
+      system,
+      matrix,
+      eqRows,
+      denseEq,
+      forceRows,
+      loadedBase,
+      loadedCols,
+    );
+    if (attempt === null) break;
+    if (attempt.certified !== null) {
+      return {
+        result: attempt.certified,
+        nextState: {
+          interior: true,
+          prevX: attempt.x,
+          activeRows: [],
+          activeSides: [],
+        },
+      };
+    }
+    // Identify zero-eligible active corners that genuinely violated an inequality row on
+    // `attempt.x` (ignoring sub-1e-12 binary64 rounding) and drop them to exact 0.
+    const candX: Float64Array = attempt.x;
+    const { start, index, value } = matrix;
+    const axCand: Float64Array = new Float64Array(m);
+    for (let col: number = 0; col < n; ++col) {
+      const xVal: number = candX[col]!;
+      if (xVal === 0) continue;
+      for (let at: number = start[col]!; at < start[col + 1]!; ++at)
+        axCand[index[at]!] = axCand[index[at]!]! + value[at]! * xVal;
+    }
+    const rowViol: Uint8Array = new Uint8Array(m);
+    let anyRowViol: boolean = false;
+    for (let r: number = 0; r < m; ++r) {
+      const lo: number = system.lower[r]!;
+      const hi: number = system.upper[r]!;
+      if (lo === hi) continue;
+      const v: number = axCand[r]!;
+      // Dimensionless binary64 noise floor (1e-12) so 1-ULP rounding never drops a loaded corner.
+      if (lo > -Infinity && v < lo - 1e-12 * Math.max(1, Math.abs(lo))) {
+        rowViol[r] = 1;
+        anyRowViol = true;
+      } else if (hi < Infinity && v > hi + 1e-12 * Math.max(1, Math.abs(hi))) {
+        rowViol[r] = 1;
+        anyRowViol = true;
+      }
+    }
+    if (!anyRowViol) break;
+    let dropped: number = 0;
+    for (let col: number = 2; col < n; ++col) {
+      const ci: number = colToCorner[col - 2]!;
+      if (ci < 0 || cornerActive[ci] === 0 || cornerAllowsZero[ci] === 0) continue;
+      for (let at: number = start[col]!; at < start[col + 1]!; ++at) {
+        if (rowViol[index[at]!] === 1) {
+          cornerActive[ci] = 0;
+          --activeCorners;
+          ++dropped;
+          break;
+        }
+      }
+    }
+    if (dropped === 0) break;
+    curForce = candX.subarray(2);
+  }
+
+  // Stage 2: Full-column equality projection onto `E f = r` across all `nf` force columns.
+  const fullBase: Float64Array = prevX.subarray(2);
+  const fullRes = selectIndependentRows(forceRows, nf, MAX_ACTIVE_BASIS);
+  if (fullRes === null) return null;
+  const { kept } = fullRes;
+  const k: number = kept.length;
   const x: Float64Array = new Float64Array(n);
   x[0] = targetX;
   x[1] = targetZ;
-
-  if (nf > 0) {
-    if (eqRows.length === 0) {
-      for (let j: number = 2; j < n; ++j) x[j] = prevX[j]!;
-    } else {
-      const denseEq: Float64Array[] = extractDenseRows(matrix, eqRows);
-      const forceRows: Float64Array[] = denseEq.map((row) => row.subarray(2));
-      const { kept } = selectIndependentRows(forceRows, nf);
-      const k: number = kept.length;
-      if (k === 0) {
-        for (let j: number = 2; j < n; ++j) x[j] = prevX[j]!;
-      } else if (k > MAX_ACTIVE_BASIS) {
-        return null;
-      } else {
-        // Minimum-norm projection onto `E f = r`: solve `(E E^T) lambda = r - E prevForce`.
-        const gram: number[][] = Array.from({ length: k }, () =>
-          new Array<number>(k).fill(0),
-        );
-        const rhs: number[] = new Array<number>(k);
-        for (let i: number = 0; i < k; ++i) {
-          const idx: number = kept[i]!;
-          const fullRow: Float64Array = denseEq[idx]!;
-          const rowIdx: number = eqRows[idx]!;
-          const ei: Float64Array = forceRows[idx]!;
-          let dotPrev: number = 0;
-          for (let c: number = 0; c < nf; ++c)
-            dotPrev += ei[c]! * prevX[2 + c]!;
-          rhs[i] =
-            system.lower[rowIdx]! -
-            fullRow[0]! * targetX -
-            fullRow[1]! * targetZ -
-            dotPrev;
-          for (let j: number = i; j < k; ++j) {
-            const ej: Float64Array = forceRows[kept[j]!]!;
-            let sum: number = 0;
-            for (let c: number = 0; c < nf; ++c) sum += ei[c]! * ej[c]!;
-            gram[i]![j] = sum;
-            gram[j]![i] = sum;
-          }
-        }
-        const lambda: number[] | null = Dense.solveDenseSystem(gram, rhs);
-        if (lambda === null) return null;
-        for (let c: number = 0; c < nf; ++c) {
-          let delta: number = 0;
-          for (let i: number = 0; i < k; ++i)
-            delta += forceRows[kept[i]!]![c]! * lambda[i]!;
-          x[2 + c] = prevX[2 + c]! + delta;
-        }
+  if (k === 0) {
+    for (let j: number = 2; j < n; ++j) x[j] = prevX[j]!;
+  } else {
+    const gram: number[][] = Array.from({ length: k }, () =>
+      new Array<number>(k).fill(0),
+    );
+    const rhs: number[] = new Array<number>(k);
+    for (let i: number = 0; i < k; ++i) {
+      const idx: number = kept[i]!;
+      const fullRow: Float64Array = denseEq[idx]!;
+      const rowIdx: number = eqRows[idx]!;
+      const ei: Float64Array = forceRows[idx]!;
+      let dotPrev: number = 0;
+      for (let c: number = 0; c < nf; ++c) dotPrev += ei[c]! * fullBase[c]!;
+      rhs[i] =
+        system.lower[rowIdx]! -
+        fullRow[0]! * targetX -
+        fullRow[1]! * targetZ -
+        dotPrev;
+      for (let j: number = i; j < k; ++j) {
+        const ej: Float64Array = forceRows[kept[j]!]!;
+        let sum: number = 0;
+        for (let c: number = 0; c < nf; ++c) sum += ei[c]! * ej[c]!;
+        gram[i]![j] = sum;
+        gram[j]![i] = sum;
       }
+    }
+    const solveGram = Dense.prepareDenseSolver(gram);
+    if (solveGram === null) return null;
+    const lambda: number[] = solveGram(rhs);
+    for (let c: number = 0; c < nf; ++c) {
+      let delta: number = 0;
+      for (let i: number = 0; i < k; ++i)
+        delta += forceRows[kept[i]!]![c]! * lambda[i]!;
+      x[2 + c] = fullBase[c]! + delta;
+    }
+    // One iterative refinement pass reusing the factored Gram solver drops normal-equations
+    // residual from ~1e-13 to machine precision (~1e-16 << near) on large sliding bases.
+    const rhs2: number[] = new Array<number>(k);
+    for (let i: number = 0; i < k; ++i) {
+      const idx: number = kept[i]!;
+      const fullRow: Float64Array = denseEq[idx]!;
+      const rowIdx: number = eqRows[idx]!;
+      const ei: Float64Array = forceRows[idx]!;
+      let dotCur: number = 0;
+      for (let c: number = 0; c < nf; ++c) dotCur += ei[c]! * x[2 + c]!;
+      rhs2[i] =
+        system.lower[rowIdx]! -
+        fullRow[0]! * targetX -
+        fullRow[1]! * targetZ -
+        dotCur;
+    }
+    const lambda2: number[] = solveGram(rhs2);
+    for (let c: number = 0; c < nf; ++c) {
+      let delta: number = 0;
+      for (let i: number = 0; i < k; ++i)
+        delta += forceRows[kept[i]!]![c]! * lambda2[i]!;
+      x[2 + c] = x[2 + c]! + delta;
     }
   }
 
@@ -181,113 +366,246 @@ function tryInterior(
     };
   }
 
-  // If Clarabel left tiny numerical inequality violations (e.g. `1e-11` on unloaded corners)
-  // that caused `posErr > near` under the strict 5-check bound, polish once by clamping those
-  // slightly violated inequality rows to their exact bounds alongside `eqRows` and re-verifying.
-  if (nf > 0) {
-    const polishRows: number[] = eqRows.slice();
-    const polishBounds: number[] = eqRows.map((r) => system.lower[r]!);
-    const { start, index, value } = matrix;
-    const ax: Float64Array = new Float64Array(m);
-    for (let col: number = 0; col < n; ++col) {
-      const xVal: number = x[col]!;
-      if (xVal === 0) continue;
-      for (let at: number = start[col]!; at < start[col + 1]!; ++at)
-        ax[index[at]!] = ax[index[at]!]! + value[at]! * xVal;
-    }
-    let addedViol: boolean = false;
-    for (let r: number = 0; r < m; ++r) {
-      const lo: number = system.lower[r]!;
-      const hi: number = system.upper[r]!;
-      if (lo === hi) continue;
-      const v: number = ax[r]!;
-      if (lo > -Infinity && v < lo) {
-        const scale: number = Math.max(1, Math.abs(lo));
-        // Only clamp interior-point rounding noise (`<= 1e-6 * scale`), never genuine large violations.
-        if (lo - v <= 1e-6 * scale) {
-          polishRows.push(r);
-          polishBounds.push(lo);
-          addedViol = true;
-        }
-      } else if (hi < Infinity && v > hi) {
-        const scale: number = Math.max(1, Math.abs(hi));
-        if (v - hi <= 1e-6 * scale) {
-          polishRows.push(r);
-          polishBounds.push(hi);
-          addedViol = true;
-        }
+  // Stage 3: Bounded single-step polish for small inequality rounding noise (e.g. `1e-11` on
+  // constrained/shared-pull rows that Stage 1 did not zero). Cap candidate rows so dense MGS
+  // never runs on hundreds of redundant unloaded-corner pyramid edges.
+  const maxPolishCand: number = 2 * MAX_ACTIVE_BASIS;
+  const polishRows: number[] = eqRows.slice();
+  const polishBounds: number[] = new Array<number>(eqRows.length);
+  for (let i: number = 0; i < eqRows.length; ++i)
+    polishBounds[i] = system.lower[eqRows[i]!]!;
+  const { start, index, value } = matrix;
+  const ax: Float64Array = new Float64Array(m);
+  for (let col: number = 0; col < n; ++col) {
+    const xVal: number = x[col]!;
+    if (xVal === 0) continue;
+    for (let at: number = start[col]!; at < start[col + 1]!; ++at)
+      ax[index[at]!] = ax[index[at]!]! + value[at]! * xVal;
+  }
+  let addedViol: boolean = false;
+  for (let r: number = 0; r < m; ++r) {
+    const lo: number = system.lower[r]!;
+    const hi: number = system.upper[r]!;
+    if (lo === hi) continue;
+    const v: number = ax[r]!;
+    if (lo > -Infinity && v < lo) {
+      const scale: number = Math.max(1, Math.abs(lo));
+      // Only clamp interior-point rounding noise (`<= 1e-6 * scale`), never genuine large violations.
+      if (lo - v <= 1e-6 * scale) {
+        if (polishRows.length >= maxPolishCand) return null;
+        polishRows.push(r);
+        polishBounds.push(lo);
+        addedViol = true;
+      }
+    } else if (hi < Infinity && v > hi) {
+      const scale: number = Math.max(1, Math.abs(hi));
+      if (v - hi <= 1e-6 * scale) {
+        if (polishRows.length >= maxPolishCand) return null;
+        polishRows.push(r);
+        polishBounds.push(hi);
+        addedViol = true;
       }
     }
-    if (addedViol) {
-      const densePol: Float64Array[] = extractDenseRows(matrix, polishRows);
-      const forcePol: Float64Array[] = densePol.map((row) => row.subarray(2));
-      const { kept } = selectIndependentRows(forcePol, nf);
-      const k: number = kept.length;
-      if (k > 0 && k <= MAX_ACTIVE_BASIS) {
-        const gram: number[][] = Array.from({ length: k }, () =>
-          new Array<number>(k).fill(0),
-        );
-        const rhs: number[] = new Array<number>(k);
-        for (let i: number = 0; i < k; ++i) {
-          const idx: number = kept[i]!;
-          const fullRow: Float64Array = densePol[idx]!;
-          const ei: Float64Array = forcePol[idx]!;
-          let dotCur: number = 0;
-          for (let c: number = 0; c < nf; ++c) dotCur += ei[c]! * x[2 + c]!;
-          rhs[i] =
-            polishBounds[idx]! -
-            fullRow[0]! * targetX -
-            fullRow[1]! * targetZ -
-            dotCur;
-          for (let j: number = i; j < k; ++j) {
-            const ej: Float64Array = forcePol[kept[j]!]!;
-            let sum: number = 0;
-            for (let c: number = 0; c < nf; ++c) sum += ei[c]! * ej[c]!;
-            gram[i]![j] = sum;
-            gram[j]![i] = sum;
-          }
+  }
+  if (addedViol) {
+    const densePol: Float64Array[] = extractDenseRows(matrix, polishRows);
+    const forcePol: Float64Array[] = new Array<Float64Array>(densePol.length);
+    for (let i: number = 0; i < densePol.length; ++i)
+      forcePol[i] = densePol[i]!.subarray(2);
+    const polRes = selectIndependentRows(forcePol, nf, MAX_ACTIVE_BASIS);
+    if (polRes !== null && polRes.kept.length > 0) {
+      const pKept: number[] = polRes.kept;
+      const pk: number = pKept.length;
+      const gram: number[][] = Array.from({ length: pk }, () =>
+        new Array<number>(pk).fill(0),
+      );
+      const rhs: number[] = new Array<number>(pk);
+      for (let i: number = 0; i < pk; ++i) {
+        const idx: number = pKept[i]!;
+        const fullRow: Float64Array = densePol[idx]!;
+        const ei: Float64Array = forcePol[idx]!;
+        let dotCur: number = 0;
+        for (let c: number = 0; c < nf; ++c) dotCur += ei[c]! * x[2 + c]!;
+        rhs[i] =
+          polishBounds[idx]! -
+          fullRow[0]! * targetX -
+          fullRow[1]! * targetZ -
+          dotCur;
+        for (let j: number = i; j < pk; ++j) {
+          const ej: Float64Array = forcePol[pKept[j]!]!;
+          let sum: number = 0;
+          for (let c: number = 0; c < nf; ++c) sum += ei[c]! * ej[c]!;
+          gram[i]![j] = sum;
+          gram[j]![i] = sum;
         }
-        const lambda: number[] | null = Dense.solveDenseSystem(gram, rhs);
-        if (lambda !== null) {
-          const polished: Float64Array = x.slice();
-          for (let c: number = 0; c < nf; ++c) {
-            let delta: number = 0;
-            for (let i: number = 0; i < k; ++i)
-              delta += forcePol[kept[i]!]![c]! * lambda[i]!;
-            polished[2 + c] = polished[2 + c]! + delta;
-          }
-          const polCertified: IBoundedProjection | null = verifyFiveChecks(
-            question,
-            line,
-            about,
-            length,
-            targetX,
-            targetZ,
-            system,
-            matrix,
-            polished,
-            [],
-            [],
-            [],
-            [],
-            [],
-          );
-          if (polCertified !== null) {
-            return {
-              result: polCertified,
-              nextState: {
-                interior: true,
-                prevX: polished,
-                activeRows: [],
-                activeSides: [],
-              },
-            };
-          }
+      }
+      const lambda: number[] | null = Dense.solveDenseSystem(gram, rhs);
+      if (lambda !== null) {
+        const polished: Float64Array = x.slice();
+        for (let c: number = 0; c < nf; ++c) {
+          let delta: number = 0;
+          for (let i: number = 0; i < pk; ++i)
+            delta += forcePol[pKept[i]!]![c]! * lambda[i]!;
+          polished[2 + c] = polished[2 + c]! + delta;
+        }
+        const polCertified: IBoundedProjection | null = verifyFiveChecks(
+          question,
+          line,
+          about,
+          length,
+          targetX,
+          targetZ,
+          system,
+          matrix,
+          polished,
+          [],
+          [],
+          [],
+          [],
+          [],
+        );
+        if (polCertified !== null) {
+          return {
+            result: polCertified,
+            nextState: {
+              interior: true,
+              prevX: polished,
+              activeRows: [],
+              activeSides: [],
+            },
+          };
         }
       }
     }
   }
   return null;
+}
+
+/**
+ * Project `baseForce` onto `eqRows` varying only the selected `freeCols` subset (leaving all
+ * excluded columns fixed at `baseForce`, e.g. exact 0 for unloaded corners) and certify with
+ * all five KKT checks.
+ */
+function projectInteriorColumns(
+  question: IBearingQuestion,
+  line: ILevelPoint,
+  about: Vector,
+  length: number,
+  targetX: number,
+  targetZ: number,
+  system: IBoundedSystem,
+  matrix: Quadratic.IMatrix,
+  eqRows: readonly number[],
+  denseEq: readonly Float64Array[],
+  forceRows: readonly Float64Array[],
+  baseForce: Float64Array,
+  freeCols: readonly number[],
+): {
+  readonly certified: IBoundedProjection | null;
+  readonly x: Float64Array;
+} | null {
+  const n: number = matrix.columns;
+  const nf: number = n - 2;
+  const subW: number = freeCols.length;
+  const rowCount: number = eqRows.length;
+  const subRows: Float64Array[] = new Array<Float64Array>(rowCount);
+  for (let i: number = 0; i < rowCount; ++i) {
+    const src: Float64Array = forceRows[i]!;
+    const sub: Float64Array = new Float64Array(subW);
+    for (let u: number = 0; u < subW; ++u) sub[u] = src[freeCols[u]!]!;
+    subRows[i] = sub;
+  }
+  const indep = selectIndependentRows(subRows, subW, MAX_ACTIVE_BASIS);
+  if (indep === null) return null;
+  const { kept } = indep;
+  const k: number = kept.length;
+  const x: Float64Array = new Float64Array(n);
+  x[0] = targetX;
+  x[1] = targetZ;
+  for (let c: number = 0; c < nf; ++c) x[2 + c] = baseForce[c]!;
+  if (k > 0) {
+    const gram: number[][] = Array.from({ length: k }, () =>
+      new Array<number>(k).fill(0),
+    );
+    const rhs: number[] = new Array<number>(k);
+    for (let i: number = 0; i < k; ++i) {
+      const idx: number = kept[i]!;
+      const fullRow: Float64Array = denseEq[idx]!;
+      const rowIdx: number = eqRows[idx]!;
+      const ei: Float64Array = subRows[idx]!;
+      const fFull: Float64Array = forceRows[idx]!;
+      let dotPrev: number = 0;
+      for (let u: number = 0; u < subW; ++u) {
+        const col: number = freeCols[u]!;
+        dotPrev += fFull[col]! * baseForce[col]!;
+      }
+      rhs[i] =
+        system.lower[rowIdx]! -
+        fullRow[0]! * targetX -
+        fullRow[1]! * targetZ -
+        dotPrev;
+      for (let j: number = i; j < k; ++j) {
+        const ej: Float64Array = subRows[kept[j]!]!;
+        let sum: number = 0;
+        for (let u: number = 0; u < subW; ++u) sum += ei[u]! * ej[u]!;
+        gram[i]![j] = sum;
+        gram[j]![i] = sum;
+      }
+    }
+    const solveGram = Dense.prepareDenseSolver(gram);
+    if (solveGram === null) return null;
+    const lambda: number[] = solveGram(rhs);
+    for (let u: number = 0; u < subW; ++u) {
+      let delta: number = 0;
+      for (let i: number = 0; i < k; ++i)
+        delta += subRows[kept[i]!]![u]! * lambda[i]!;
+      const col: number = freeCols[u]!;
+      x[2 + col] = baseForce[col]! + delta;
+    }
+    // One iterative refinement pass reusing the factored Gram solver.
+    const rhs2: number[] = new Array<number>(k);
+    for (let i: number = 0; i < k; ++i) {
+      const idx: number = kept[i]!;
+      const fullRow: Float64Array = denseEq[idx]!;
+      const rowIdx: number = eqRows[idx]!;
+      const fFull: Float64Array = forceRows[idx]!;
+      let dotCur: number = 0;
+      for (let u: number = 0; u < subW; ++u) {
+        const col: number = freeCols[u]!;
+        dotCur += fFull[col]! * x[2 + col]!;
+      }
+      rhs2[i] =
+        system.lower[rowIdx]! -
+        fullRow[0]! * targetX -
+        fullRow[1]! * targetZ -
+        dotCur;
+    }
+    const lambda2: number[] = solveGram(rhs2);
+    for (let u: number = 0; u < subW; ++u) {
+      let delta: number = 0;
+      for (let i: number = 0; i < k; ++i)
+        delta += subRows[kept[i]!]![u]! * lambda2[i]!;
+      const col: number = freeCols[u]!;
+      x[2 + col] = x[2 + col]! + delta;
+    }
+  }
+  const certified: IBoundedProjection | null = verifyFiveChecks(
+    question,
+    line,
+    about,
+    length,
+    targetX,
+    targetZ,
+    system,
+    matrix,
+    x,
+    [],
+    [],
+    [],
+    [],
+    [],
+  );
+  return { certified, x };
 }
 
 function tryExterior(
@@ -338,9 +656,11 @@ function tryExterior(
   if (candRows.length === 0) return null;
 
   const denseCand: Float64Array[] = extractDenseRows(matrix, candRows);
-  const { kept, ortho } = selectIndependentRows(denseCand, n);
+  const indep = selectIndependentRows(denseCand, n, MAX_ACTIVE_BASIS);
+  if (indep === null) return null;
+  const { kept, ortho } = indep;
   const k: number = kept.length;
-  if (k === 0 || k > MAX_ACTIVE_BASIS) return null;
+  if (k === 0) return null;
 
   const basisRows: number[] = new Array<number>(k);
   const basisSides: (-1 | 0 | 1)[] = new Array<-1 | 0 | 1>(k);
@@ -387,6 +707,19 @@ function tryExterior(
     let delta: number = 0;
     for (let i: number = 0; i < k; ++i) delta += basisDense[i]![col]! * mu[i]!;
     x[col] = prevX[col]! + delta;
+  }
+  const residual2: number[] = new Array<number>(k);
+  for (let i: number = 0; i < k; ++i) {
+    const ai: Float64Array = basisDense[i]!;
+    let dot: number = 0;
+    for (let col: number = 0; col < n; ++col) dot += ai[col]! * x[col]!;
+    residual2[i] = basisBounds[i]! - dot;
+  }
+  const mu2: number[] = solveGram(residual2);
+  for (let col: number = 0; col < n; ++col) {
+    let delta: number = 0;
+    for (let i: number = 0; i < k; ++i) delta += basisDense[i]![col]! * mu2[i]!;
+    x[col] = x[col]! + delta;
   }
 
   // Project standard basis vectors `e_0, e_1` into `ker(A_B)` using orthonormal `ortho`:
@@ -791,27 +1124,42 @@ function extractDenseRows(
 /**
  * Deterministic 2-pass Modified Gram-Schmidt row-rank filter selecting linearly
  * independent rows in declared order and returning their orthonormal basis.
+ *
+ * Tracks each row's non-zero column span `[first, last]` to skip disjoint support
+ * inner products without changing any floating-point sum, and aborts early if the
+ * independent rank exceeds `maxKeep`.
  */
 function selectIndependentRows(
   rows: readonly Float64Array[],
   width: number,
+  maxKeep: number,
 ): {
   readonly kept: number[];
   readonly ortho: Float64Array[];
-} {
+} | null {
   const kept: number[] = [];
   const ortho: Float64Array[] = [];
+  const orthoFirst: number[] = [];
+  const orthoLast: number[] = [];
   const work: Float64Array = new Float64Array(width);
   for (let r: number = 0; r < rows.length; ++r) {
     const src: Float64Array = rows[r]!;
     let maxAbs: number = 0;
+    let wFirst: number = width;
+    let wLast: number = -1;
     for (let j: number = 0; j < width; ++j) {
       const a: number = Math.abs(src[j]!);
-      if (a > maxAbs) maxAbs = a;
+      if (a > 0) {
+        if (j < wFirst) wFirst = j;
+        wLast = j;
+        if (a > maxAbs) maxAbs = a;
+      }
     }
     if (!(maxAbs > 0)) continue;
+    work.fill(0, 0, wFirst);
+    work.fill(0, wLast + 1, width);
     let origSq: number = 0;
-    for (let j: number = 0; j < width; ++j) {
+    for (let j: number = wFirst; j <= wLast; ++j) {
       const scaled: number = src[j]! / maxAbs;
       work[j] = scaled;
       origSq += scaled * scaled;
@@ -820,25 +1168,46 @@ function selectIndependentRows(
     if (!(origNorm > 0)) continue;
     const invOrig: number = 1 / origNorm;
     if (!(invOrig < Infinity)) continue;
-    for (let j: number = 0; j < width; ++j) work[j] = work[j]! * invOrig;
+    for (let j: number = wFirst; j <= wLast; ++j) work[j] = work[j]! * invOrig;
+    const oLen: number = ortho.length;
     for (let pass: number = 0; pass < 2; ++pass) {
-      for (let b: number = 0; b < ortho.length; ++b) {
+      for (let b: number = 0; b < oLen; ++b) {
+        const qFirst: number = orthoFirst[b]!;
+        const qLast: number = orthoLast[b]!;
+        const ovLo: number = wFirst > qFirst ? wFirst : qFirst;
+        const ovHi: number = wLast < qLast ? wLast : qLast;
+        if (ovLo > ovHi) continue;
         const q: Float64Array = ortho[b]!;
         let dot: number = 0;
-        for (let j: number = 0; j < width; ++j) dot += work[j]! * q[j]!;
+        for (let j: number = ovLo; j <= ovHi; ++j) dot += work[j]! * q[j]!;
         if (dot === 0) continue;
-        for (let j: number = 0; j < width; ++j) work[j] = work[j]! - dot * q[j]!;
+        for (let j: number = qFirst; j <= qLast; ++j)
+          work[j] = work[j]! - dot * q[j]!;
+        if (qFirst < wFirst) wFirst = qFirst;
+        if (qLast > wLast) wLast = qLast;
       }
     }
     let remSq: number = 0;
-    for (let j: number = 0; j < width; ++j) remSq += work[j]! * work[j]!;
+    let uFirst: number = width;
+    let uLast: number = -1;
+    for (let j: number = wFirst; j <= wLast; ++j) {
+      const v: number = work[j]!;
+      if (v !== 0) {
+        remSq += v * v;
+        if (j < uFirst) uFirst = j;
+        uLast = j;
+      }
+    }
     const remNorm: number = Math.sqrt(remSq);
     // Dimensionless Modified Gram-Schmidt unit-row independence floor (1e-9 on unit-normalized rows).
     if (remNorm > 1e-9) {
+      if (kept.length >= maxKeep) return null;
       const unit: Float64Array = new Float64Array(width);
       const inv: number = 1 / remNorm;
-      for (let j: number = 0; j < width; ++j) unit[j] = work[j]! * inv;
+      for (let j: number = uFirst; j <= uLast; ++j) unit[j] = work[j]! * inv;
       ortho.push(unit);
+      orthoFirst.push(uFirst);
+      orthoLast.push(uLast);
       kept.push(r);
       if (kept.length === width) break;
     }

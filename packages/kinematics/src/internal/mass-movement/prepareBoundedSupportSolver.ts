@@ -592,7 +592,7 @@ function tryWarmFeasible(
   length: number,
   prevF: Float64Array,
 ): Float64Array | null {
-  const { contacts, force, twist, near } = question;
+  const { contacts, force, twist } = question;
   const size: number = V.length(force);
   const fyAbs: number = Math.abs(force.y);
   if (!(size > 0) || !(fyAbs > 0) || !(length > 0)) return null;
@@ -609,8 +609,72 @@ function tryWarmFeasible(
   const targetM: Vector = V.scale(along, twist);
   const invLen: number = 1 / length;
 
+  // Stage 1: Project only strictly-loaded corners while keeping unloaded zero-eligible corners
+  // at exact 0 so minimum-norm updates never push unloaded corners below 0.
+  const loadedMask: Uint8Array = new Uint8Array(totalCorners);
+  let loadedCount: number = 0;
+  const zeroThreshSq: number = (1e-6 * size) * (1e-6 * size);
+  {
+    let ci: number = 0;
+    for (let c: number = 0; c < contacts.length; ++c) {
+      const contact = contacts[c]!;
+      const allowsZero: boolean = (contact.pull ?? 0) === 0;
+      for (let k: number = 0; k < contact.corners.length; ++k) {
+        const fx: number = prevF[3 * ci]!;
+        const fy: number = prevF[3 * ci + 1]!;
+        const fz: number = prevF[3 * ci + 2]!;
+        if (!allowsZero || fx * fx + fy * fy + fz * fz > zeroThreshSq) {
+          loadedMask[ci] = 1;
+          ++loadedCount;
+        }
+        ++ci;
+      }
+    }
+  }
+  if (loadedCount > 0 && loadedCount < totalCorners) {
+    const loadedHit: Float64Array | null = projectWarmFeasible(
+      question,
+      about,
+      length,
+      invLen,
+      size,
+      fyAbs,
+      targetM,
+      prevF,
+      totalCorners,
+      loadedMask,
+    );
+    if (loadedHit !== null) return loadedHit;
+  }
+  return projectWarmFeasible(
+    question,
+    about,
+    length,
+    invLen,
+    size,
+    fyAbs,
+    targetM,
+    prevF,
+    totalCorners,
+    null,
+  );
+}
+
+function projectWarmFeasible(
+  question: IBearingQuestion,
+  about: Vector,
+  length: number,
+  invLen: number,
+  size: number,
+  fyAbs: number,
+  targetM: Vector,
+  prevF: Float64Array,
+  totalCorners: number,
+  activeMask: Uint8Array | null,
+): Float64Array | null {
+  const { contacts, force, near } = question;
   // Build 6x6 Gram matrix `G = E E^T` and residual `r = w_target - E prevF`
-  // where `E` maps 3D corner forces (scaled by 1) to `[F; M / length]`.
+  // over active corners where `E` maps 3D corner forces to `[F; M / length]`.
   let r0: number = force.x;
   let r1: number = force.y;
   let r2: number = force.z;
@@ -629,6 +693,10 @@ function tryWarmFeasible(
   for (let c: number = 0; c < contacts.length; ++c) {
     const contact = contacts[c]!;
     for (let k: number = 0; k < contact.corners.length; ++k) {
+      if (activeMask !== null && activeMask[idx] === 0) {
+        ++idx;
+        continue;
+      }
       const corner: Vector = contact.corners[k]!;
       const ax: number = (corner.x - about.x) * invLen;
       const ay: number = (corner.y - about.y) * invLen;
@@ -648,18 +716,15 @@ function tryWarmFeasible(
       r5 -= ax * fy - ay * fx;
 
       // Contribution of corner `idx` (`[I_3; [a]_x]`) to `G = E E^T`:
-      // Top-left 3x3: `I_3`
       gram[0]![0] = gram[0]![0]! + 1;
       gram[1]![1] = gram[1]![1]! + 1;
       gram[2]![2] = gram[2]![2]! + 1;
-      // Top-right 3x3: `[a]_x^T = -[a]_x`: rows (0,1,2) x cols (3,4,5)
       gram[0]![4] = gram[0]![4]! + az;
       gram[0]![5] = gram[0]![5]! - ay;
       gram[1]![3] = gram[1]![3]! - az;
       gram[1]![5] = gram[1]![5]! + ax;
       gram[2]![3] = gram[2]![3]! + ay;
       gram[2]![4] = gram[2]![4]! - ax;
-      // Bottom-right 3x3: `[a]_x [a]_x^T = (|a|^2) I_3 - a a^T`
       const aSq: number = ax * ax + ay * ay + az * az;
       gram[3]![3] = gram[3]![3]! + (aSq - ax * ax);
       gram[3]![4] = gram[3]![4]! - ax * ay;
@@ -703,6 +768,10 @@ function tryWarmFeasible(
     const { normal, friction, pull } = contact;
     const held: number = pull ?? 0;
     for (let k: number = 0; k < contact.corners.length; ++k) {
+      if (activeMask !== null && activeMask[idx] === 0) {
+        ++idx;
+        continue;
+      }
       const ax: number = armX[idx]!;
       const ay: number = armY[idx]!;
       const az: number = armZ[idx]!;

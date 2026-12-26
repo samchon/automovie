@@ -1658,6 +1658,58 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
         1,
         `16-corner limited interior must reuse 5-check active-set after 1 Clarabel solve, got ${projectionSolves}`,
       );
+
+      // 24 frictional corners (n = 74) with a sliding foot contact and 16 unloaded corners:
+      // loaded-corner interior projection freezes unloaded corners at exact 0 -> 1 Clarabel solve, 0 outlines!
+      projectionSolves = 0;
+      directionSolves = 0;
+      const farCorners = Array.from({ length: 16 }, (_, idx) => ({
+        x: -0.4 + 0.05 * (idx % 8),
+        y: 0,
+        z: 0.9 + 0.05 * Math.floor(idx / 8),
+      }));
+      const slidingContacts: readonly AutoMovieKinematicsMassSupport.IContact[] = [
+        {
+          relation: 0,
+          corners: cornersFloor,
+          habit: null,
+          normal: { x: 0, y: 1, z: 0 },
+          friction: 0.62,
+          most: null,
+          pull: 0,
+          share: null,
+          force: null,
+        },
+        {
+          relation: 1,
+          corners: farCorners,
+          habit: null,
+          normal: { x: 0, y: 1, z: 0 },
+          friction: 0.62,
+          most: null,
+          pull: 0,
+          share: null,
+          force: null,
+          slides: { against: { x: -1, y: 0, z: 0 }, friction: 0.5 },
+        },
+      ];
+      const slideSolver = prepareBoundedSupportSolver();
+      const slideReader = prepareBearingReader(slidingContacts, gravity, 1e-3, slideSolver);
+      for (let i: number = 0; i < 6; ++i) {
+        const res = slideReader.read(
+          { force: { x: 5 + 0.5 * i, y: 700, z: -2 }, moment: { x: 0, y: 0, z: 0 } },
+          { x: -0.05 + 0.004 * i, y: 0.8, z: 0.5 + 0.003 * i },
+          false,
+        );
+        assert.equal(res.success, true);
+        assert.equal(res.value, 0, `24-corner sliding step ${i} must certify 0`);
+      }
+      assert.equal(directionSolves, 0, "24-corner sliding interior must never fall back to directional outline");
+      assert.equal(
+        projectionSolves,
+        1,
+        `24-corner sliding interior must reuse loaded-corner active-set after 1 Clarabel solve, got ${projectionSolves}`,
+      );
     } finally {
       spy.mockRestore();
     }
