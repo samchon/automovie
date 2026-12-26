@@ -8,6 +8,7 @@ import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKi
 import { pushedBodies } from "../least-work/pushedBodies";
 import { listUnknowns } from "../staging-reading/listUnknowns";
 import { numberUnknowns } from "../staging-reading/numberUnknowns";
+import { prepareWays } from "../staging-reading/prepareWays";
 import type { IActiveSet } from "./IActiveSet";
 import type { IAdditionSides } from "./IAdditionSides";
 import type { IBodyReading } from "./IBodyReading";
@@ -37,6 +38,7 @@ export function findBodyReadings(
   const { bodies, statements } = staging;
   const { seconds } = schedule;
   const roots: Int32Array = numberUnknowns(staging);
+  const ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []);
   const fixed: ReadonlySet<number> = new Set<number>(
     bodies.flatMap((body, number: number): readonly number[] => (body.fixed
       ? [roots[number]!]
@@ -235,7 +237,7 @@ export function findBodyReadings(
       if (second > start) continue;
       for (
         const { body } of
-        listUnknowns(roots, keptUnknowns(staging, roots, reads, statement, value))
+        listUnknowns(roots, keptUnknowns(staging, roots, ways, reads, statement, value))
       )
         for (const reader of movers.get(statement) ?? [])
           if (labels[reader] !== labels[body])

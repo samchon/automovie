@@ -7,10 +7,10 @@ import type {
 import type { AutoMovieKinematicsSolveOrder } from "../../services/AutoMovieKinematicsSolveOrder";
 import type { IReadWays } from "../staging-reading/IReadWays";
 import type { ResolvedAtom } from "../staging-reading/ResolvedAtom";
-import { findWays } from "../staging-reading/findWays";
 import { limitUnknowns } from "../staging-reading/limitUnknowns";
 import { listAtoms } from "../staging-reading/listAtoms";
 import { numberUnknowns } from "../staging-reading/numberUnknowns";
+import { prepareWays } from "../staging-reading/prepareWays";
 import { readSources } from "../staging-reading/readSources";
 import type { IRigTie } from "./IRigTie";
 import type { IStatementRow } from "./IStatementRow";
@@ -76,13 +76,14 @@ export function prepareOrder(
       rows: kept,
       based,
     });
+    const walks: ReturnType<typeof prepareWays> = prepareWays(staging, roots, holders);
     const carriers: ReadonlySet<number> = new Set<number>(
       carried.map(({ statement }): number => statement),
     );
     const read: readonly IStatementRow[] = statements.filter((
       one: number,
     ): boolean => carriers.has(one) === false).map(
-      (one: number): IStatementRow => readRow(one, open, holders, led.leaders),
+      (one: number): IStatementRow => readRow(one, open, holders, walks, led.leaders),
     );
     const moving: readonly IStatementRow[] = read.filter(
       ({ own }): boolean => own.length > 0,
@@ -147,6 +148,7 @@ export function prepareOrder(
     statement: number,
     open: ReadonlySet<number>,
     holders: ReturnType<typeof findCarried>["holders"],
+    walks: ReturnType<typeof prepareWays>,
     leading: Int32Array,
   ): IStatementRow {
     const { unknowns, masses } = reads.statements[statement]!;
@@ -156,12 +158,7 @@ export function prepareOrder(
     ) {
       const resolved: IAutoMovieResolvedStaging["statements"][number] = staging.statements[statement]!;
       const atoms: readonly ResolvedAtom[] = listAtoms(resolved);
-      const walked: IReadWays = findWays(
-        staging,
-        roots,
-        holders,
-        readSources(staging, roots, resolved, atoms),
-      );
+      const walked: IReadWays = walks(readSources(staging, roots, resolved, atoms));
       found =
         { reads: walked.reads, may: limitUnknowns(staging, roots, resolved, atoms, walked.may) };
     }

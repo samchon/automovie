@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { numberUnknowns } from "./numberUnknowns";
+import { prepareWays } from "./prepareWays";
 import { readStatementUnknowns } from "./readStatementUnknowns";
 
 /** List what every statement of a staging reads, and turn the lists around. */
@@ -11,9 +12,10 @@ export function findReads(
   staging: IAutoMovieResolvedStaging,
 ): IAutoMovieResolvedReads {
   const roots: Int32Array = numberUnknowns(staging);
+  const ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []);
   const statements: readonly IAutoMovieResolvedReads.IStatement[] = Array.from(
     staging.statements.keys(),
-    (one: number) => readStatementUnknowns(staging, roots, one),
+    (one: number) => readStatementUnknowns(staging, roots, ways, one),
   );
   const rows = staging.bodies.map(
     (

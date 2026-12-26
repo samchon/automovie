@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { numberUnknowns } from "./numberUnknowns";
+import { prepareWays } from "./prepareWays";
 import { readStatementUnknowns } from "./readStatementUnknowns";
 
 /**
@@ -21,9 +22,10 @@ export function appendReads(
   known: IAutoMovieResolvedReads,
 ): IAutoMovieResolvedReads {
   const roots: Int32Array = numberUnknowns(staging);
+  const ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []);
   const first: number = known.statements.length;
   const added: readonly IAutoMovieResolvedReads.IStatement[] = staging.statements.slice(first).map(
-    (_, index) => readStatementUnknowns(staging, roots, first + index),
+    (_, index) => readStatementUnknowns(staging, roots, ways, first + index),
   );
   /** The added statements that read something of a body, by number. */
   const reading = (

@@ -13,6 +13,7 @@ import type { PlainStatement } from "./PlainStatement";
 import { approachKeys } from "./approachKeys";
 import { listAtoms } from "./listAtoms";
 import { numberUnknowns } from "./numberUnknowns";
+import { prepareWays } from "./prepareWays";
 import { readStatementUnknowns } from "./readStatementUnknowns";
 
 /** The directions of a place, without those of an attitude. */
@@ -44,7 +45,8 @@ export function checkWishes(
     if (rank !== null)
       together.set(from, [...together.get(from) ?? [], statement]);
   });
-  const roots: Int32Array = numberUnknowns(staging);
+  /** What a wish lets move. Only two that state an approach for one moment are asked. */
+  let read: ((wish: number) => IAutoMovieResolvedReads.IStatement) | undefined;
   for (const all of together.values()) {
     const wishes: readonly number[] = all.sort(
       (a: number, b: number): number => staging.statements[a]!.rank! - staging.statements[b]!.rank! || a - b,
@@ -60,6 +62,11 @@ export function checkWishes(
       (wish: number): boolean => approachOf(staging.statements[wish]!.statement) !== undefined,
     );
     if (stated.length < 2) return;
+    if (read === undefined) {
+      const roots: Int32Array = numberUnknowns(staging);
+      const ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []);
+      read = (wish) => readStatementUnknowns(staging, roots, ways, wish);
+    }
     /** The first wish that states an approach for each coordinate, and what it states. */
     const first: Map<string, { readonly wish: number; readonly key: string }> = new Map<string, { readonly wish: number; readonly key: string }>();
     const told: Set<string> = new Set<string>();
@@ -73,11 +80,7 @@ export function checkWishes(
         field,
         listAtoms(resolved),
       );
-      const { may }: IAutoMovieResolvedReads.IStatement = readStatementUnknowns(
-        staging,
-        roots,
-        wish,
-      );
+      const { may }: IAutoMovieResolvedReads.IStatement = read(wish);
       for (const { body, coordinates } of may) for (
         const coordinate of
         coordinates

@@ -5,7 +5,7 @@ import type {
 
 import type { IReadSource } from "../staging-reading/IReadSource";
 import { addFrameEnds } from "../staging-reading/addFrameEnds";
-import { findWays } from "../staging-reading/findWays";
+import type { prepareWays } from "../staging-reading/prepareWays";
 import { heldFrames } from "./heldFrames";
 import { unknownNumbers } from "./unknownNumbers";
 
@@ -16,10 +16,12 @@ import { unknownNumbers } from "./unknownNumbers";
  * place in the world.
  *
  * @param roots The numbering of the unknowns, by `numberUnknowns`.
+ * @param ways The ways of the staging with each body at its own place, by `prepareWays`.
  */
 export function keptUnknowns(
   staging: IAutoMovieResolvedStaging,
   roots: Int32Array,
+  ways: ReturnType<typeof prepareWays>,
   reads: IAutoMovieResolvedReads,
   statement: number,
   { moment, of }: IAutoMovieResolvedReads.IValue,
@@ -35,7 +37,7 @@ export function keptUnknowns(
     heldFrames(staging.statements[statement]!.frames[of.frame]!, moment)
   )
     addFrameEnds(staging, named, source, frame);
-  return findWays(staging, roots, [], {
+  return ways({
     compared: [source],
     moved: null,
     lets: "none",

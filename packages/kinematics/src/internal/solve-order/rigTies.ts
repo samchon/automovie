@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { coordinateUnknowns } from "../staging-reading/coordinateUnknowns";
-import { findWays } from "../staging-reading/findWays";
+import { prepareWays } from "../staging-reading/prepareWays";
 import type { IRigTie } from "./IRigTie";
 
 /**
@@ -24,6 +24,7 @@ export function rigTies(
   body: number,
 ): readonly IRigTie[] {
   const { rig }: { readonly rig: IAutoMovieResolvedRig } = staging.bodies[body]!;
+  const ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []);
   const ties: IRigTie[] = [];
   for (const coupling of rig.couplings) {
     if (coupling.type === "sum") add(Room.coordinatesOf(coupling), true);
@@ -63,7 +64,7 @@ export function rigTies(
   function wayBetween(links: readonly number[]): readonly number[] {
     const ends = links.map((link: number) => ({ body, link, target: false }));
     return Array.from(
-      findWays(staging, roots, [], { compared: [{ ends, unknowns: [], world: false }], moved: null, lets: "none" }).reads,
+      ways({ compared: [{ ends, unknowns: [], world: false }], moved: null, lets: "none" }).reads,
     );
   }
 }
