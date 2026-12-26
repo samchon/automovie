@@ -6,7 +6,7 @@ const config = {
       name: "public evidence declarations",
       type: "typescript",
       root: "src",
-      files: ["**/*.ts", "!internal/**", "!**/*.test.ts", "!**/index.ts"],
+      files: ["**/*.ts", "!internal/**", "!**/*.test.ts"],
       symbol: ["type", "function"],
       evidenceFiles: ["predicate/**/*.md"],
       reference: {

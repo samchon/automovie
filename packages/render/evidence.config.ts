@@ -10,12 +10,7 @@ const reference = {
 } satisfies IEvidenceConfig["claims"][number]["reference"];
 
 /** Every public source module; internals are answered through their callers. */
-const files = [
-  "**/*.ts",
-  "!**/internal/**",
-  "!**/*.test.ts",
-  "!**/index.ts",
-];
+const files = ["**/*.ts", "!**/internal/**", "!**/*.test.ts"];
 
 const config = {
   claims: [

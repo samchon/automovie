@@ -6,7 +6,7 @@ const config = {
       name: "public host operations",
       type: "typescript",
       root: "src",
-      files: ["**/*.ts", "!internal/**", "!**/*.test.ts", "!**/index.ts"],
+      files: ["**/*.ts", "!internal/**", "!**/*.test.ts"],
       symbol: "function",
       evidenceFiles: ["predicate/**/*.md"],
       reference: {

@@ -16,7 +16,6 @@ const files = [
   "!internal/**",
   "!**/*.test.ts",
   "!**/*.test.tsx",
-  "!**/index.ts",
 ];
 
 const config = {

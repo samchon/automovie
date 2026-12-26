@@ -3,14 +3,10 @@ import type { IEvidenceConfig } from "@wrtnlabs/evidence";
 const config = {
   claims: [
     {
-      name: "engine services",
+      name: "public kinematics functions",
       type: "typescript",
       root: "src",
-      files: [
-        "services/**/*.ts",
-        "!**/*.test.ts",
-        "!services/index.ts",
-      ],
+      files: ["**/*.ts", "!internal/**", "!**/*.test.ts"],
       symbol: "function",
       evidenceFiles: ["predicate/**/*.md"],
       reference: {

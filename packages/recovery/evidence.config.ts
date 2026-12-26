@@ -9,7 +9,7 @@ const reference = {
   noEvidenceExclude: true,
 } satisfies IEvidenceConfig["claims"][number]["reference"];
 
-const files = ["**/*.ts", "!internal/**", "!**/*.test.ts", "!**/index.ts"];
+const files = ["**/*.ts", "!internal/**", "!**/*.test.ts"];
 
 const config = {
   claims: [
