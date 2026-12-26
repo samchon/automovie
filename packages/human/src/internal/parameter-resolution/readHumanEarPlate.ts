@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanEarPlate, IAutoMovieHumanError } from "@automovie/interface";
 
 import { copyHumanParameterForm } from "./copyHumanParameterForm";
+import { humanParameterDomain } from "./humanParameterDomain";
 import { humanParameterError } from "./humanParameterError";
 
 /** Admit one complete drawing and report every malformed or out-of-range field. */
@@ -27,8 +28,9 @@ export function readHumanEarPlate(
       errors.push(humanParameterError("measurement", path + "." + key, expected,
         "The plate must keep positive breadth and reach behind the concha.", value));
   };
-  check("length", plate.length > 0 && plate.length < Infinity, "a positive length in millimetres");
-  check("rootWidth", plate.rootWidth > 0 && plate.rootWidth < Infinity, "a positive width in millimetres");
+  const { admits } = humanParameterDomain({ type: "measure", sign: "positive" });
+  check("length", admits(plate.length), "a positive length in millimetres");
+  check("rootWidth", admits(plate.rootWidth), "a positive width in millimetres");
   check("taper", plate.taper > 0 && plate.taper <= 1, "a scale in (0, 1]");
   check("tipCurvature", plate.tipCurvature >= 0 && plate.tipCurvature <= 1, "a share in [0, 1]");
   check("sweep", plate.sweep > -90 && plate.sweep < 90, "an angle in (-90, 90) degrees");

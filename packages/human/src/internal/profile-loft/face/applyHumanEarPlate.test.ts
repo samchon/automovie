@@ -66,8 +66,13 @@ test.each(["smallWoman", "largeMan"] as const)("ear plate keeps the tragion and 
       const selected = result.sketches[id + ".right"];
       assert.ok(selected);
       assert.notDeepEqual(selected, neutral.sketches[id]);
+      // The right drawing is still in the mirrored frame. Both the hollow
+      // and the shell stay on their own side and within one head of the ear.
       for (const row of selected.rows)
-        for (const point of row) assert.ok(point.every(Number.isFinite));
+        for (const point of row) {
+          assert.ok(point[0] > 0);
+          assert.ok(V.norm(V.sub(point, head.tragion)) < identity.height);
+        }
     }
   }
 });
