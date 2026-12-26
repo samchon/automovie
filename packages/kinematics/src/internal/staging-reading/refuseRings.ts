@@ -14,12 +14,12 @@ import type { IReading } from "./IReading";
 import type { IReadingChoice } from "./IReadingChoice";
 import type { IReadingEntry } from "./IReadingEntry";
 import { findMoment } from "./findMoment";
-import { findSources } from "./findSources";
 import { framePlacers } from "./framePlacers";
 import { isLateChoice } from "./isLateChoice";
 import { leastDistances } from "./leastDistances";
 import { listAtoms } from "./listAtoms";
 import { listHeldUses } from "./listHeldUses";
+import { prepareSources } from "./prepareSources";
 
 /**
  * Refuse a moment or a choice that needs itself.
@@ -79,6 +79,7 @@ export function refuseRings(
     ),
   );
   const distances: Map<IReading, Map<number, Float64Array>> = new Map();
+  const sources: Map<IReading, ReturnType<typeof prepareSources>> = new Map();
 
   for (const part of parts) needMoments(part);
   for (const { entry, when } of choices) {
@@ -210,7 +211,7 @@ export function refuseRings(
             moment === from ||
             isLater(reader, use.moment, part, moment) === false
           )
-            for (const source of findSources(part.reading, moment))
+            for (const source of sourcesOf(part.reading, moment))
               needs.add(nodeOf(part, source));
         collectChosen(address, (node: number): void => {
           needs.add(node);
@@ -293,6 +294,15 @@ export function refuseRings(
       return false;
     return distanceOf(reading, moment, findMoment(reading, part.choice, part.choice.node.at, [...part.choice.segments, "at"])) >=
       0;
+  }
+
+  function sourcesOf(own: IReading, moment: number): ReadonlySet<number> {
+    let known: ReturnType<typeof prepareSources> | undefined = sources.get(own);
+    if (known === undefined) {
+      known = prepareSources(own);
+      sources.set(own, known);
+    }
+    return known(moment);
   }
 
   function distanceOf(own: IReading, from: number, to: number): number {

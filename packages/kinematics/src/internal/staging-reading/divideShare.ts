@@ -5,8 +5,8 @@ import type {
   IAutoMovieResolvedRig,
 } from "@automovie/interface";
 
+import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
 import type { IDivided } from "./IDivided";
-import { findFreedom } from "./findFreedom";
 
 /**
  * Divide a stated value among the joints that share it.
@@ -19,14 +19,14 @@ import { findFreedom } from "./findFreedom";
 export function divideShare(
   report: Reading.IReadingReport,
   segments: Reading.ReadingPath,
-  { rig, coordinates }: IAutoMovieResolvedRig,
+  rig: IAutoMovieResolvedRig,
   { coordinates: numbers, shares }: IAutoMovieResolvedCoordinateUse,
   value: number,
   rate: number,
 ): IDivided | null {
   const parts: readonly IAutoMovieResolvedCoordinate[] = Array.from(
     numbers,
-    (one: number) => coordinates[one]!,
+    (one: number) => rig.coordinates[one]!,
   );
   const [first] = parts;
   if (parts.length === 1) {
@@ -38,7 +38,7 @@ export function divideShare(
   }
   if (
     shares === null &&
-    parts.some((part): boolean => findFreedom(rig, part)?.comfort !== undefined)
+    numbers.some((one): boolean => coordinateFreedomOf(rig, one)?.comfort !== undefined)
   ) {
     Reading.addFinding(report, {
       kind: "unsupported",

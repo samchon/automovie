@@ -28,6 +28,7 @@ export function findWays(
   { compared, moved, lets }: Pick<IStatementSources, "compared" | "moved" | "lets">,
 ): IReadWays {
   const reads: Set<number> = new Set<number>();
+  const walked: Map<string, ILinkWalk> = new Map();
   for (const source of compared)
     for (const unknown of between(source)) reads.add(unknown);
   if (lets !== "moved" || moved === null)
@@ -91,6 +92,12 @@ export function findWays(
   function walk(
     { body, link }: { readonly body: number; readonly link: number },
   ): ILinkWalk {
-    return walkUp(staging, roots, holders, { body, link });
+    const key: string = `${body}.${link}`;
+    let found: ILinkWalk | undefined = walked.get(key);
+    if (found === undefined) {
+      found = walkUp(staging, roots, holders, { body, link });
+      walked.set(key, found);
+    }
+    return found;
   }
 }

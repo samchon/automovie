@@ -3,6 +3,7 @@ import type {
   IAutoMovieStagingMeasure,
 } from "@automovie/interface";
 
+import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
 import type { IReadSource } from "./IReadSource";
 import type { IStatementSources } from "./IStatementSources";
 import { MEASURE_FIELDS } from "./MEASURE_FIELDS";
@@ -11,7 +12,6 @@ import { addFrameEnds } from "./addFrameEnds";
 import { addMassEnds } from "./addMassEnds";
 import { addSetEnds } from "./addSetEnds";
 import { coordinateUnknowns } from "./coordinateUnknowns";
-import { findFreedom } from "./findFreedom";
 import { openSource } from "./openSource";
 
 /**
@@ -62,10 +62,9 @@ export function addMeasures(
   }
 
   function comfortable(body: number): readonly number[] {
-    const { rig, coordinates } = staging.bodies[body]!.rig;
-    const stated: readonly number[] = coordinates.flatMap(
-      (one, number: number): readonly number[] =>
-        findFreedom(rig, one)?.comfort === undefined ? [] : [number],
+    const { rig } = staging.bodies[body]!;
+    const stated: readonly number[] = [...rig.coordinates.keys()].filter(
+      (number) => coordinateFreedomOf(rig, number)?.comfort !== undefined,
     );
     return coordinateUnknowns(staging, roots, {
       body,
