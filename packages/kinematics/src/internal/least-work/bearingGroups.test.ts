@@ -40,9 +40,9 @@ test("support groups keep a carried rigid body with its bearer when a light chan
   assert.deepEqual(groups(light, false), groups(rigid, false));
   // What a joint of a standing machine moves is carried by it, as by a body that is free. Its foot only stands under it.
   for (const payload of [rigid, light]) {
-    assert.deepEqual(groups(payload, true, "tip"), []);
-    assert.deepEqual(groups(payload, false, "tip"), [[0, 1]]);
+    assert.deepEqual(groups(payload, true, "link-2"), []);
+    assert.deepEqual(groups(payload, false, "link-2"), [[0, 1]]);
   }
   assert.deepEqual(groups(rigid, true), [[1]]);
-  assert.deepEqual(groups(arm, true, "tip"), [[1]]);
+  assert.deepEqual(groups(arm, true, "link-2"), [[1]]);
 });
