@@ -3,6 +3,7 @@ import { AutoMovieMotionHandling } from "@automovie/motions";
 
 import { FREE, type ISceneRecipe, START, frame, mark, place, stand } from "../../catalog/stage";
 import { grip, level, offset, rest, withdraw } from "./handling";
+import { satin } from "./satin";
 
 export function recipe(seed: number): ISceneRecipe {
   const belt = frame("counter", "belt");
@@ -12,7 +13,7 @@ export function recipe(seed: number): ISceneRecipe {
   const tote = AutoMovieArchetypeBag.REFERENCE.tote;
   return {
     actors: [{ id: "cashier", x: 0, z: 0, facing: 0 }],
-    props: [
+    props: satin([
       {
         model: AutoMovieArchetypeRetailCheckout.create({ id: "counter", kind: "checkoutCounter", ...counter }, seed),
         fixed: true, start: place(0, 0, counter.depth / 2 + 0.12),
@@ -27,7 +28,7 @@ export function recipe(seed: number): ISceneRecipe {
         }, seed),
         start: { in: belt, place: place(0, 0, 0).place },
       },
-    ],
+    ]),
     statements: [
       stand("cashier"),
       AutoMovieMotionHandling.pickUp({

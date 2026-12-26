@@ -3,19 +3,20 @@ import { AutoMovieMotionContact } from "@automovie/motions";
 
 import { FREE, type ISceneRecipe, START, frame, mark, place, stand } from "../../catalog/stage";
 import { bench, grip } from "./handling";
+import { satin } from "./satin";
 import { look } from "./social";
 
 export function recipe(seed: number): ISceneRecipe {
   const build = AutoMovieArchetypeLiddedCase.BUILD;
   return {
     actors: [{ id: "stagehand", x: 0, z: 0, facing: 0 }],
-    props: [
+    props: satin([
       bench(seed),
       {
         model: AutoMovieArchetypeLiddedCase.create({ id: "case", model: "thon60" }, seed),
         start: { in: frame("bench", "top"), place: place(0, 0, 0, 180).place }, fixed: true,
       },
-    ],
+    ]),
     statements: [
       stand("stagehand"),
       ...(["left", "right"] as const).map((side) => {

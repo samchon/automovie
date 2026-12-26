@@ -3,15 +3,16 @@ import { AutoMovieMotionContact } from "@automovie/motions";
 
 import { FREE, type ISceneRecipe, START, frame, mark, stand } from "../../catalog/stage";
 import { grip, point } from "./handling";
+import { satin } from "./satin";
 import { hold, stroke } from "./tools";
 
 export function recipe(_seed: number): ISceneRecipe {
   const pinPull = 0.04;
   return {
     actors: [{ id: "performer", x: 0, z: 0, facing: 0 }],
-    props: [{
+    props: satin([{
       model: AutoMovieArchetypeFireExtinguisher.create({ id: "unit", kind: "lb5", head: { pinPull } }),
-    }],
+    }]),
     statements: [
       stand("performer"), hold("performer", "left", frame("unit", "grip")),
       AutoMovieMotionContact.drive({

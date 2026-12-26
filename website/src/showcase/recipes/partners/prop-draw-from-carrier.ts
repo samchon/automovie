@@ -4,13 +4,14 @@ import { AutoMovieMotionHandling } from "@automovie/motions";
 import { grasp } from "../../catalog/grasp";
 import { FREE, type ISceneRecipe, START, frame, mark, place, stand } from "../../catalog/stage";
 import { bench, grip, level, offset, point, rest } from "./handling";
+import { satin } from "./satin";
 
 export function recipe(seed: number): ISceneRecipe {
   const inside = frame("bag", "inside");
   const radius = 0.014;
   return {
     actors: [{ id: "coach", x: 0, z: 0, facing: 0 }],
-    props: [
+    props: satin([
       bench(seed),
       {
         model: AutoMovieArchetypeBag.create({
@@ -24,7 +25,7 @@ export function recipe(seed: number): ISceneRecipe {
         }, seed),
         start: { in: inside, place: place(0, 0, 0).place },
       },
-    ],
+    ]),
     statements: [
       stand("coach"),
       AutoMovieMotionHandling.pickUp({

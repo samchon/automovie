@@ -3,6 +3,7 @@ import { AutoMovieMotionContact, AutoMovieMotionFloor, AutoMovieMotionKneel } fr
 
 import { FREE, type ISceneRecipe, START, frame, mark, place } from "../../catalog/stage";
 import { reverse } from "./handling";
+import { satin } from "./satin";
 
 export function recipe(seed: number): ISceneRecipe {
   const pad = 0.025;
@@ -12,12 +13,12 @@ export function recipe(seed: number): ISceneRecipe {
       { id: "partner", x: 0.55, z: 0, y: pad, facing: 90 },
       { id: "performer", x: -0.36, z: -0.82, facing: 0 },
     ],
-    props: [{
+    props: satin([{
       model: AutoMovieArchetypeExerciseMat.create({
-        id: "mat", kind: "gym", length: 2.3, width: 0.85, thickness: pad, mass: 4,
+        id: "mat", length: 2.3, width: 0.85, thickness: pad, mass: 4,
       }, seed),
       fixed: true, start: place(0, 0, 0, 90),
-    }],
+    }]),
     statements: [
       AutoMovieMotionFloor.down({
         id: "lie", from: START, body: "partner", onto: "back", ground: frame("mat", "top"),

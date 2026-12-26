@@ -2,13 +2,14 @@ import { AutoMovieArchetypeGardenTool, AutoMovieArchetypeRake } from "@automovie
 
 import { type ISceneRecipe, frame, mark, place, stand } from "../../catalog/stage";
 import { offset, point } from "./handling";
+import { satin } from "./satin";
 import { hold, stroke } from "./tools";
 
 export function recipe(seed: number): ISceneRecipe {
   const grip = frame("hoe", "grip");
   return {
     actors: [{ id: "gardener", x: 0, z: 0, facing: 0 }],
-    props: [
+    props: satin([
       { model: AutoMovieArchetypeRake.create({ id: "hoe", kind: "hoe", ...AutoMovieArchetypeRake.REFERENCE.hoe }, seed) },
       ...[0.65, 1.05, 1.45].map((z, index) => ({
         model: AutoMovieArchetypeGardenTool.create({
@@ -16,7 +17,7 @@ export function recipe(seed: number): ISceneRecipe {
         }, seed),
         start: place(0.31, 0, z), fixed: true,
       })),
-    ],
+    ]),
     statements: [
       stand("gardener"),
       hold("gardener", "right", grip), hold("gardener", "left", offset(grip, 0, 0, 0.32)),

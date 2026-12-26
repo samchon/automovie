@@ -4,6 +4,7 @@ import { AutoMovieMotionFingerActs, AutoMovieMotionHandling } from "@automovie/m
 import { grasp } from "../../catalog/grasp";
 import { FLOOR, FREE, type ISceneRecipe, START, frame, mark, place, stand } from "../../catalog/stage";
 import { grip, level, offset, point, rest } from "./handling";
+import { satin } from "./satin";
 
 export function recipe(seed: number): ISceneRecipe {
   const start = offset(FLOOR, -0.23, 0, 0.3);
@@ -11,10 +12,10 @@ export function recipe(seed: number): ISceneRecipe {
   const left = grip("batter", "left", frame("bat", "supportGrip"), 0.012);
   return {
     actors: [{ id: "batter", x: 0, z: 0, facing: 0 }],
-    props: [{
+    props: satin([{
       model: AutoMovieArchetypeBaseballBat.create({ ...AutoMovieArchetypeBaseballBat.REFERENCE, id: "bat" }, seed),
       start: { in: start, place: place(0, 0, 0).place },
-    }],
+    }]),
     statements: [
       stand("batter"),
       AutoMovieMotionHandling.pickUp({

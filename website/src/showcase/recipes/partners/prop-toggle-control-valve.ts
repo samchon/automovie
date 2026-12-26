@@ -3,6 +3,7 @@ import { AutoMovieMotionContact } from "@automovie/motions";
 
 import { FREE, type ISceneRecipe, START, frame, mark, place, stand } from "../../catalog/stage";
 import { grip } from "./handling";
+import { satin } from "./satin";
 import { look } from "./social";
 
 export function recipe(seed: number): ISceneRecipe {
@@ -10,7 +11,7 @@ export function recipe(seed: number): ISceneRecipe {
   const dial = frame("selector", "dial");
   return {
     actors: [{ id: "operator", x: 0, z: 0, facing: 0 }],
-    props: [
+    props: satin([
       {
         model: AutoMovieArchetypeWall.create({ id: "panel", kind: "full", ...panel }, seed),
         start: place(0, 0, 0.56 + panel.thickness / 2, 180), fixed: true,
@@ -19,7 +20,7 @@ export function recipe(seed: number): ISceneRecipe {
         model: AutoMovieArchetypeControl.create({ id: "selector", kind: "dial", height: 1.18 }, seed),
         start: place(-0.18, 0, 0.56, 180), fixed: true,
       },
-    ],
+    ]),
     statements: [
       stand("operator"), look("operator", dial),
       AutoMovieMotionContact.drive({

@@ -4,18 +4,19 @@ import { AutoMovieMotionHandling } from "@automovie/motions";
 import { grasp } from "../../catalog/grasp";
 import { FLOOR, FREE, type ISceneRecipe, START, frame, mark, place, stand } from "../../catalog/stage";
 import { grip, offset, reach, rest, walkWith } from "./handling";
+import { satin } from "./satin";
 
 export function recipe(seed: number): ISceneRecipe {
   const start = offset(FLOOR, -0.42, 0, 0.08, 90);
   const radius = 0.014;
   return {
     actors: [{ id: "commuter", x: 0, z: 0, facing: 0 }],
-    props: [{
+    props: satin([{
       model: AutoMovieArchetypeBag.create({
         ...AutoMovieArchetypeBag.REFERENCE.briefcase, id: "bag", kind: "briefcase", handleDiameter: 2 * radius,
       }, seed),
       start: { in: start, place: place(0, 0, 0).place },
-    }],
+    }]),
     statements: [
       stand("commuter", mark("lift/end")),
       AutoMovieMotionHandling.pickUp({

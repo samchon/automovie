@@ -3,10 +3,10 @@ import { AutoMovieMotionHandling } from "@automovie/motions";
 
 import { grasp } from "../../catalog/grasp";
 import { FREE, type ISceneRecipe, START, frame, mark, place, stand } from "../../catalog/stage";
-import { bench, grip, level, offset, point, rest } from "./handling";
+import { bench, glassOnWood, grip, level, offset, point } from "./handling";
 
 export function recipe(seed: number): ISceneRecipe {
-  const station = offset(frame("bench", "top"), -0.22, 0, -0.13);
+  const station = offset(frame("bench", "stack"), -0.22, 0, -0.13);
   const diameter = 0.075;
   return {
     actors: [{ id: "server", x: 0, z: 0, facing: 0 }],
@@ -20,7 +20,7 @@ export function recipe(seed: number): ISceneRecipe {
     statements: [
       stand("server"),
       AutoMovieMotionHandling.pickUp({
-        id: "lift", from: START, support: rest("glass", station),
+        id: "lift", from: START, support: glassOnWood("glass", station),
         grip: grip("server", "right", frame("glass", "body"), diameter / 2),
         closes: grasp("server", "glass"), arrives: 0.75, loads: 0.28, holds: null,
         carry: level("glass", point(-0.2, 1.16, 0.34), 0.6), stays: null, stance: FREE,

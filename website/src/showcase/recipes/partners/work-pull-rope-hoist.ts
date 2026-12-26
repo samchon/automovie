@@ -3,6 +3,7 @@ import { AutoMovieMotionContact, AutoMovieMotionReach } from "@automovie/motions
 
 import { FREE, type ISceneRecipe, START, frame, mark, place, stand } from "../../catalog/stage";
 import { grip, offset, point, reach } from "./handling";
+import { satin } from "./satin";
 
 export function recipe(seed: number): ISceneRecipe {
   const line = AutoMovieArchetypeCord.REFERENCE.rope;
@@ -16,7 +17,7 @@ export function recipe(seed: number): ISceneRecipe {
     });
   return {
     actors: [{ id: "worker", x: 0, z: 0, facing: 0 }],
-    props: [
+    props: satin([
       {
         model: AutoMovieArchetypeCord.create({ ...line, model: "rope", length }, seed),
         start: { in: { type: "world" }, place: { position: { x: 0, y: 1.42, z: 0.39 }, rotation: upright } },
@@ -29,7 +30,7 @@ export function recipe(seed: number): ISceneRecipe {
         model: AutoMovieArchetypeCord.create({ ...line, id: "sling", model: "rope", length }, seed),
         start: { in: { type: "world" }, place: { position: { x: 0.68, y: 0.28 + length / 2, z: 0.56 }, rotation: upright } },
       },
-    ],
+    ]),
     statements: [
       stand("worker"), pull("right", 0.12, START), pull("left", 0.12 + raise, mark("right/end")),
       AutoMovieMotionContact.hold({

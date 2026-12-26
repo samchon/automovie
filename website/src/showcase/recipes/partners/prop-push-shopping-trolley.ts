@@ -2,15 +2,16 @@ import { AutoMovieArchetypeShoppingTrolley } from "@automovie/archetypes";
 
 import { type ISceneRecipe, mark, place, stand } from "../../catalog/stage";
 import { pushCart } from "./cart";
+import { satin } from "./satin";
 
 export function recipe(seed: number): ISceneRecipe {
   const trolley = AutoMovieArchetypeShoppingTrolley.REFERENCE;
   return {
     actors: [{ id: "porter", x: 0, z: 0, facing: 0 }],
-    props: [{
+    props: satin([{
       model: AutoMovieArchetypeShoppingTrolley.create({ ...trolley, id: "cart" }, seed),
       start: place(0, 0, 0.85),
-    }],
+    }]),
     statements: [
       stand("porter", mark("walk/begin")),
       ...pushCart(["frontLeftSpin", "frontRightSpin", "rearLeftSpin", "rearRightSpin"], trolley.gripDiameter, 0),

@@ -3,6 +3,7 @@ import { AutoMovieMotionContact, AutoMovieMotionReach } from "@automovie/motions
 
 import { FREE, type ISceneRecipe, START, frame, mark, stand } from "../../catalog/stage";
 import { offset } from "./handling";
+import { satin } from "./satin";
 import { look } from "./social";
 import { hold } from "./tools";
 
@@ -10,7 +11,7 @@ export function recipe(seed: number): ISceneRecipe {
   const finder = frame("camera", "viewfinder");
   return {
     actors: [{ id: "photographer", x: 0, z: 0, facing: 0 }],
-    props: [{ model: AutoMovieArchetypeCamera.create({ id: "camera", model: "x100vi" }, seed) }],
+    props: satin([{ model: AutoMovieArchetypeCamera.create({ id: "camera", model: "x100vi" }, seed) }]),
     statements: [
       stand("photographer"),
       hold("photographer", "right", frame("camera", "grip")),

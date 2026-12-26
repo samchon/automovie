@@ -3,13 +3,14 @@ import { AutoMovieMotionFloor, AutoMovieMotionReach } from "@automovie/motions";
 
 import { FREE, type ISceneRecipe, START, frame, mark, place } from "../../catalog/stage";
 import { offset, point } from "./handling";
+import { satin } from "./satin";
 
 export function recipe(seed: number): ISceneRecipe {
   const height = 0.48;
   const pad = 0.045;
   return {
     actors: [{ id: "mechanic", x: -2.42, y: pad, z: 0, facing: -90 }],
-    props: [
+    props: satin([
       {
         model: AutoMovieArchetypeCar.create({
           ...AutoMovieArchetypeCar.REFERENCE.sedan, model: "corolla", kind: "sedan", id: "car",
@@ -18,11 +19,11 @@ export function recipe(seed: number): ISceneRecipe {
       },
       {
         model: AutoMovieArchetypeExerciseMat.create({
-          id: "sled", kind: "gym", length: 2.2, width: 0.66, thickness: pad, mass: 3,
+          id: "sled", length: 2.2, width: 0.66, thickness: pad, mass: 3,
         }, seed),
         start: place(-1.96, 0, 0, 90),
       },
-    ],
+    ]),
     statements: [
       AutoMovieMotionFloor.down({
         id: "lie", from: START, body: "mechanic", onto: "back", ground: frame("sled", "top"),

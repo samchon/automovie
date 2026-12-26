@@ -2,13 +2,14 @@ import { AutoMovieArchetypeMop } from "@automovie/archetypes";
 
 import { type ISceneRecipe, frame, mark } from "../../catalog/stage";
 import { point, walkWith } from "./handling";
+import { satin } from "./satin";
 import { hold, stroke } from "./tools";
 
 export function recipe(seed: number): ISceneRecipe {
   const mop = AutoMovieArchetypeMop.REFERENCE;
   return {
     actors: [{ id: "cleaner", x: 0, z: 0, facing: 0 }],
-    props: [{ model: AutoMovieArchetypeMop.create({ id: "mop", ...mop }, seed) }],
+    props: satin([{ model: AutoMovieArchetypeMop.create({ id: "mop", ...mop }, seed) }]),
     statements: [
       hold("cleaner", "left", frame("mop", "upperGrip"), mop.shaftDiameter / 2),
       hold("cleaner", "right", frame("mop", "lowerGrip"), mop.shaftDiameter / 2),

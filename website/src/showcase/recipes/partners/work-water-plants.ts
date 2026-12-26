@@ -3,6 +3,7 @@ import { AutoMovieMotionHandling } from "@automovie/motions";
 
 import { FREE, type ISceneRecipe, START, frame, mark, place } from "../../catalog/stage";
 import { walkWith } from "./handling";
+import { satin } from "./satin";
 import { hold } from "./tools";
 
 export function recipe(seed: number): ISceneRecipe {
@@ -14,13 +15,13 @@ export function recipe(seed: number): ISceneRecipe {
   });
   return {
     actors: [{ id: "gardener", x: 0, z: 0, facing: 0 }],
-    props: [
+    props: satin([
       { model: AutoMovieArchetypeWateringCan.create({ ...AutoMovieArchetypeWateringCan.REFERENCE, id: "can" }, seed) },
       ...["near", "far"].map((id, index) => ({
         model: AutoMovieArchetypeFlower.create({ id, ...AutoMovieArchetypeFlower.REFERENCE }, seed),
         start: place(-0.52, 0, 0.56 + index * 0.7), fixed: true,
       })),
-    ],
+    ]),
     statements: [
       hold("gardener", "right", frame("can", "rearGrip")), hold("gardener", "left", frame("can", "topGrip")),
       pour("first", "near", START), walkWith("gardener", ["can"], mark("first/end"), 0.7),

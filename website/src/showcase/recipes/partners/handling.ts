@@ -46,6 +46,14 @@ export function rest(id: string, on: IAutoMovieFrameReference): AutoMovieMotionH
   return { a: on, b: reverse(frame(id)), clear: 0.04 };
 }
 
+/**
+ * Dry glass standing on a wooden surface. The horizontal-plane experiment
+ * reports mean static friction for this pair in doi:10.1088/1742-6596/1950/1/012033.
+ */
+export function glassOnWood(id: string, on: IAutoMovieFrameReference): AutoMovieMotionHandling.IRest {
+  return { ...rest(id, on), friction: 0.49 };
+}
+
 export function reach(
   end: IAutoMovieFrameReference, target: IAutoMovieFrameReference, arrives: number,
 ): AutoMovieMotionReach.IThrough.IPlace {
@@ -64,10 +72,14 @@ export function withdraw(body: string, side: AutoMovieBodySide): AutoMovieMotion
 }
 
 export function bench(seed: number): IProp {
+  const model = AutoMovieArchetypeTable.create({
+    id: "bench", kind: "workbench", length: 1.2, height: 0.86, depth: 0.55, mass: 42,
+  }, seed);
   return {
-    model: AutoMovieArchetypeTable.create({
-      id: "bench", kind: "workbench", length: 1.2, height: 0.86, depth: 0.55, mass: 42,
-    }, seed),
+    model: {
+      ...model,
+      parts: model.parts.map((part) => part.id === "top" ? { ...part, surface: "wood" } : part),
+    },
     fixed: true, start: place(0, 0, 0.6),
   };
 }

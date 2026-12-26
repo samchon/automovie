@@ -3,13 +3,14 @@ import { AutoMovieMotionContact } from "@automovie/motions";
 
 import { FREE, type ISceneRecipe, START, frame, mark, stand } from "../../catalog/stage";
 import { grip, point } from "./handling";
+import { satin } from "./satin";
 import { stroke } from "./tools";
 
 export function recipe(seed: number): ISceneRecipe {
   const fan = AutoMovieArchetypeHandFan.REFERENCE.folding;
   return {
     actors: [{ id: "guest", x: 0, z: 0, facing: 0 }],
-    props: [{ model: AutoMovieArchetypeHandFan.create({ ...fan, id: "fan", kind: "folding" }, seed) }],
+    props: satin([{ model: AutoMovieArchetypeHandFan.create({ ...fan, id: "fan", kind: "folding" }, seed) }]),
     statements: [
       stand("guest"),
       AutoMovieMotionContact.drive({

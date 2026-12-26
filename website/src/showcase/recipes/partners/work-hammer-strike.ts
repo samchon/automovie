@@ -2,13 +2,14 @@ import { AutoMovieArchetypeChoppingBlock, AutoMovieArchetypeSledgehammer } from 
 
 import { type ISceneRecipe, frame, mark, place, stand } from "../../catalog/stage";
 import { offset, point } from "./handling";
+import { satin } from "./satin";
 import { hold, stroke } from "./tools";
 
 export function recipe(seed: number): ISceneRecipe {
   const handle = frame("hammer", "grip");
   return {
     actors: [{ id: "smith", x: 0, z: 0, facing: 0 }],
-    props: [
+    props: satin([
       {
         model: AutoMovieArchetypeChoppingBlock.create({ ...AutoMovieArchetypeChoppingBlock.REFERENCE, id: "block" }, seed),
         fixed: true, start: place(-0.1, 0, 0.92),
@@ -16,7 +17,7 @@ export function recipe(seed: number): ISceneRecipe {
       { model: AutoMovieArchetypeSledgehammer.create({
         id: "hammer", kind: "sledgehammer", ...AutoMovieArchetypeSledgehammer.REFERENCE.sledgehammer,
       }, seed) },
-    ],
+    ]),
     statements: [
       stand("smith"),
       hold("smith", "right", handle), hold("smith", "left", offset(handle, 0, 0, 0.17)),

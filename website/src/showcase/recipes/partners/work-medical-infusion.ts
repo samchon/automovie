@@ -3,6 +3,7 @@ import { AutoMovieMotionContact, AutoMovieMotionHandling } from "@automovie/moti
 
 import { FREE, type ISceneRecipe, START, frame, mark, place, stand } from "../../catalog/stage";
 import { bench, grip, offset, reach, rest } from "./handling";
+import { satin } from "./satin";
 import { look } from "./social";
 
 export function recipe(seed: number): ISceneRecipe {
@@ -11,7 +12,7 @@ export function recipe(seed: number): ISceneRecipe {
   const hook = frame("stand", "bagHook0");
   return {
     actors: [{ id: "attendant", x: 0, z: 0, facing: 0 }],
-    props: [
+    props: satin([
       bench(seed),
       {
         model: AutoMovieArchetypeInfusionStand.create({ id: "stand", height: 1.74 }, seed),
@@ -19,7 +20,7 @@ export function recipe(seed: number): ISceneRecipe {
       },
       {
         model: AutoMovieArchetypeZipperPouch.create({
-          id: "pouch", fixed: { height: 0.19, width: 0.13, depth: 0.052 },
+          id: "pouch", fixed: { height: 0.19, depth: 0.052 }, colors: { cloth: "#a7d8de" },
         }),
         start: { in: station, place: place(0, 0, 0).place },
       },
@@ -28,7 +29,7 @@ export function recipe(seed: number): ISceneRecipe {
           ...AutoMovieArchetypeCord.REFERENCE.lace, model: "lace", id: "line", length: 0.62,
         }, seed),
       },
-    ],
+    ]),
     statements: [
       stand("attendant"),
       AutoMovieMotionHandling.pickUp({

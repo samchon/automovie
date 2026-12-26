@@ -4,6 +4,7 @@ import { AutoMovieMotionHandling } from "@automovie/motions";
 import { grasp } from "../../catalog/grasp";
 import { FREE, type ISceneRecipe, START, frame, mark, place, stand } from "../../catalog/stage";
 import { bench, grip, level, offset, rest, withdraw } from "./handling";
+import { satin } from "./satin";
 
 export function recipe(seed: number): ISceneRecipe {
   const station = offset(frame("bench", "top"), -0.28, 0, -0.1);
@@ -11,7 +12,7 @@ export function recipe(seed: number): ISceneRecipe {
   const diameter = 0.065;
   return {
     actors: [{ id: "packer", x: 0, z: 0, facing: 0 }],
-    props: [
+    props: satin([
       bench(seed),
       {
         model: AutoMovieArchetypeCarryBasket.create({
@@ -25,7 +26,7 @@ export function recipe(seed: number): ISceneRecipe {
         }, seed),
         start: { in: station, place: place(0, 0, 0).place },
       },
-    ],
+    ]),
     statements: [
       stand("packer"),
       AutoMovieMotionHandling.pickUp({

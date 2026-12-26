@@ -2,6 +2,7 @@ import { AutoMovieArchetypeGroomingBrush, AutoMovieArchetypeHorse } from "@autom
 
 import { type ISceneRecipe, frame, mark, place, stand } from "../../catalog/stage";
 import { offset } from "./handling";
+import { satin } from "./satin";
 import { look } from "./social";
 import { hold, stroke } from "./tools";
 
@@ -9,13 +10,13 @@ export function recipe(seed: number): ISceneRecipe {
   const flank = frame("horse", "rightGroom");
   return {
     actors: [{ id: "groom", x: -0.79, z: 0, facing: 90 }],
-    props: [
+    props: satin([
       {
         model: AutoMovieArchetypeHorse.create({ ...AutoMovieArchetypeHorse.REFERENCE, id: "horse" }, seed),
         fixed: true, start: place(0, 0, 0),
       },
       { model: AutoMovieArchetypeGroomingBrush.create({ ...AutoMovieArchetypeGroomingBrush.REFERENCE, id: "brush" }, seed) },
-    ],
+    ]),
     statements: [
       stand("groom"), look("groom", flank), hold("groom", "right", frame("brush", "grip")),
       stroke(frame("brush", "face"), offset(flank, -0.13, 0, 0.07), [

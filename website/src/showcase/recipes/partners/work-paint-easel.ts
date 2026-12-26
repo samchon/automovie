@@ -2,6 +2,7 @@ import { AutoMovieArchetypeCraftTool, AutoMovieArchetypeEasel, AutoMovieArchetyp
 
 import { type ISceneRecipe, frame, mark, place, stand } from "../../catalog/stage";
 import { offset } from "./handling";
+import { satin } from "./satin";
 import { look } from "./social";
 import { hold, stroke } from "./tools";
 
@@ -9,14 +10,14 @@ export function recipe(_seed: number): ISceneRecipe {
   const canvas = frame("easel", "canvas");
   return {
     actors: [{ id: "painter", x: 0, z: 0, facing: 0 }],
-    props: [
+    props: satin([
       {
         model: AutoMovieArchetypeEasel.create({ ...AutoMovieArchetypeEasel.REFERENCE, id: "easel" }),
         start: place(-0.1, 0, 0.68, 180), fixed: true,
       },
       { model: AutoMovieArchetypePalette.create({ id: "palette", kind: "palette" }) },
       { model: AutoMovieArchetypeCraftTool.create({ id: "brush", kind: "paintbrush" }) },
-    ],
+    ]),
     statements: [
       stand("painter"), look("painter", canvas),
       hold("painter", "left", frame("palette", "grip")),

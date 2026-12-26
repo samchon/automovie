@@ -3,6 +3,7 @@ import { AutoMovieMotionPassage } from "@automovie/motions";
 
 import { type ISceneRecipe, START, frame, mark, place } from "../../catalog/stage";
 import { offset } from "./handling";
+import { satin } from "./satin";
 
 export function recipe(seed: number): ISceneRecipe {
   const spacing = 0.28;
@@ -17,10 +18,10 @@ export function recipe(seed: number): ISceneRecipe {
   });
   return {
     actors: [{ id: "climber", x: 0, z: 0.31, facing: 180 }],
-    props: [{
+    props: satin([{
       model: AutoMovieArchetypeLadder.create({ id: "ladder", kind: "fixed", ...ladder, spacing }, seed),
       start: place(0, 0, 0), fixed: true,
-    }],
+    }]),
     statements: [
       AutoMovieMotionPassage.steps({
         id: "climb", from: START, count: 2, period: { least: 2.2, most: 2.2 },

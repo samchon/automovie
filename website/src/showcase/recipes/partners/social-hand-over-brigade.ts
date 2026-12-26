@@ -10,7 +10,7 @@ export function recipe(seed: number): ISceneRecipe {
     actors: pair(1.05),
     props: [{
       model: AutoMovieArchetypeBox.create({
-        id: "parcel", width: 0.29, height: 0.2, depth: 0.18, mass: 0.52, sideHandles: true,
+        id: "parcel", width: 0.29, height: 0.2, depth: AutoMovieArchetypeBox.REFERENCE.depth, mass: 0.52, sideHandles: true,
       }, seed),
       start: place(-0.04, 0.89, -0.23),
     }],
