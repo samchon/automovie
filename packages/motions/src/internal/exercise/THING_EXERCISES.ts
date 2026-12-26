@@ -6,12 +6,12 @@ import { ZERO } from "../statement/ZERO";
 import { at } from "../statement/at";
 import { bounded } from "../statement/bounded";
 import { shifted } from "../statement/shifted";
+import { sum } from "../statement/sum";
 import { FINGERS } from "../whole-body/FINGERS";
 import { HANGING } from "../whole-body/HANGING";
 import { SIDES } from "../whole-body/SIDES";
 import { limbsBent } from "../whole-body/limbsBent";
 import { otherOf } from "../whole-body/otherOf";
-import { outOf } from "../whole-body/outOf";
 import { tilted } from "../whole-body/tilted";
 import type { IExerciseCourse } from "./IExerciseCourse";
 import { STANDS } from "./STANDS";
@@ -37,7 +37,7 @@ export const THING_EXERCISES = {
   }),
   // The feet are on it, and come straight down onto it.
   declinePushUp: (p) => pushUp(p, {
-    lift: null, toes: (side, span) => ({ a: shifted(p.on.site, p.legs({ x: 0.096 * outOf(side) })), b: p.part(`${side}ToePads`), hold: PLACED, begin: CLEARED, ...span }),
+    lift: null, toes: (side, span) => ({ a: shifted(p.on.site, p.legs({ x: p.aside(side, 0.096) })), b: p.part(`${side}ToePads`), hold: PLACED, begin: CLEARED, ...span }),
   }),
   benchDip: (p) => benchDip(p, 90),
   shallowBenchDip: (p) => benchDip(p, 40),
@@ -64,7 +64,7 @@ function bulgarianSplitSquat(p: IBody): IExerciseCourse {
   /** Most of the weight stays on the front foot. */
   const bears = { [`${p.side}Sole`]: 0.7, [`${p.other}FootTop`]: 0.3 } as const;
   const high: IPose = { hips: null, bears, bends: limbsBent({ knee: 10 }, [p.side]), arms: HANGING };
-  const low: IPose = { hips: p.sunk(0.409), bears, leans: 20, arms: [25, 5] };
+  const low: IPose = { hips: p.risen(-0.409), bears, leans: 20, arms: [25, 5] };
   const times: readonly number[] = p.times(2);
   const last: string = `rest${times.length}`;
   return {
@@ -83,7 +83,7 @@ function stepUp(p: IBody): IExerciseCourse {
   const { site } = p.on;
   const sides: readonly AutoMovieBodySide[] = p.turns(2);
   const over = (bears: NonNullable<IPose["bears"]>): IPose => ({ hips: null, bears, arms: HANGING });
-  const onBox = (foot: AutoMovieBodySide, from: string, to: string): IContact => ({ a: shifted(site, p.legs({ x: 0.096 * outOf(foot) })), b: p.part(`${foot}Sole`), begin: CLEARED, end: CLEARED, from, to, sets: null });
+  const onBox = (foot: AutoMovieBodySide, from: string, to: string): IContact => ({ a: shifted(site, p.legs({ x: p.aside(foot, 0.096) })), b: p.part(`${foot}Sole`), begin: CLEARED, end: CLEARED, from, to, sets: null });
   /** One foot where it stood at the begin, whose heel and toes come and go at moments of their own. A heel that comes later than its toes goes down over them. */
   const stood = (foot: AutoMovieBodySide, heel: string, toes: string, heelTo: string | null, toesTo: string | null): readonly IContact[] =>
     [p.footing(`${foot}Heel`, {}, { from: heel, to: heelTo, sets: heel === toes ? null : toes }), p.footing(`${foot}ToePads`, {}, { from: toes, to: toesTo, sets: null })];
@@ -126,7 +126,7 @@ function benchDip(p: IBody, elbow: number): IExerciseCourse {
   /** Close before the bench, as high as the arms have the hips. */
   const dips = (bent: number): IPose => ({ hips: { ...p.legs({ z: -0.1 }), y: null }, leans: -10, bends: limbsBent({ elbow: bent }), arms: HANGING, hands: { left: flat, right: flat } });
   const [top, bottom] = [dips(5), dips(elbow)];
-  const step = (side: AutoMovieBodySide): IPose => ({ ...top, feet: [p.footRaised(side, p.legs({ y: 0.065, z: HEELS / 2 }))] });
+  const step = (side: AutoMovieBodySide): IPose => ({ ...top, feet: [p.footRaised(side, p.legs({ y: 0.065, z: sum({ value: HEELS, factor: 0.5 }) }))] });
   return {
     positions: [
       { ...top, name: "props", arrives: 0.9 }, { ...step(p.side), name: "firstOut", arrives: 0.3 }, { ...top, name: "firstAhead", arrives: 0.3 }, { ...step(p.other), name: "secondOut", arrives: 0.3 }, { ...top, name: "ready", arrives: 0.4 },

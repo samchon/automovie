@@ -1,4 +1,4 @@
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieNumberSum } from "@automovie/interface";
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
@@ -31,7 +31,7 @@ export namespace IExerciseCourse {
     readonly before: readonly IPosition[];
     readonly beforeContacts: readonly AutoMovieMotionPassage.ICourse.IContact[];
     readonly balanced: readonly AutoMovieMotionPassage.ICourse.ISpan[];
-    readonly period: number;
+    readonly period: IAutoMovieNumberSum;
     readonly count: number;
     readonly pass: readonly IPassPosition[];
     readonly passContacts: readonly AutoMovieMotionReach.IRepeat.ITouch[];
@@ -39,12 +39,12 @@ export namespace IExerciseCourse {
     readonly afterContacts: readonly AutoMovieMotionPassage.ICourse.IContact[];
   }
 
-  /** One position inside a repeating pass, at a share in `(0, 1]`. */
-  export interface IPassPosition extends IPose {
+  /** One position inside a repeating pass, at a share in `(0, 1]` of it, or in `(0, of]`. */
+  export interface IPassPosition extends IPose, Pick<AutoMovieMotionPassage.IRepeat.IPosition, "share" | "of"> {
     readonly name: string;
     readonly at: (n: number) => string;
-    readonly share: number;
   }
+
   /** How the body is at a moment. */
   export interface IPosition extends Omit<floorWays.IPosition, "hands"> {
     /** Hands that go elsewhere than `arms` says. */

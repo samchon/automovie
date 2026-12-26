@@ -16,7 +16,6 @@ import { SIDES } from "../whole-body/SIDES";
 import type { floorWays } from "../whole-body/floorWays";
 import { limbsBent } from "../whole-body/limbsBent";
 import { otherOf } from "../whole-body/otherOf";
-import { outOf } from "../whole-body/outOf";
 import type { IExerciseCourse } from "./IExerciseCourse";
 import { STANDS } from "./STANDS";
 import type { exerciseBody } from "./exerciseBody";
@@ -124,7 +123,7 @@ function bicycleCrunch(p: IBody): IExerciseCourse {
     positions: [
       ...down.positions,
       ...turnsOf(p).map(({ side, name }, index) => ({
-        ...p.floor.lying(), leans: -65, hands, name, arrives: index === 0 ? 0.8 : 0.6, bends: { ...twisted(side), ...limbsBent({ hip: 80, knee: 100 }, [side]), ...limbsBent({ hip: 15, knee: 5 }, [otherOf(side)]) },
+        ...p.floor.lying(), leans: -65, hands, name, arrives: index === 0 ? 0.8 : 0.6, bends: { ...TWISTED[side], ...limbsBent({ hip: 80, knee: 100 }, [side]), ...limbsBent({ hip: 15, knee: 5 }, [otherOf(side)]) },
       })),
     ],
     contacts: [...down.contacts, ...["seat", "lowerBack"].map((part) => down.on(part, null)), ...["upperBack", "headBack", ...FEET].map((part) => down.on(part, "supine"))],
@@ -148,7 +147,7 @@ function lyingLegRaise(p: IBody): IExerciseCourse {
 /** The trunk leans back on the seat and turns to one side and the other over still hips. */
 function russianTwist(p: IBody): IExerciseCourse {
   const hands = p.both({ ...p.reach(0.069, 0, 0.603), fingers: HEADINGS.ahead, palm: HEADINGS.inward });
-  return onFloor(p.floor.seated(), ["seat", ...FEET], turnsOf(p).map(({ side, name }) => ({ ...p.floor.sitting(), leans: -30, bends: twisted(side), hands, name, arrives: 0.7 })));
+  return onFloor(p.floor.seated(), ["seat", ...FEET], turnsOf(p).map(({ side, name }) => ({ ...p.floor.sitting(), leans: -30, bends: TWISTED[side], hands, name, arrives: 0.7 })));
 }
 
 /** On hands and knees one hand reaches ahead while the foot of the other side reaches back: `<hand>Out<n>`, `<hand>Held<n>` and `<hand>Back<n>`. */
@@ -191,7 +190,7 @@ function forearmPlank(p: IBody): IExerciseCourse {
         return [
           // The palm is as far ahead of the elbow as the forearm is long.
           down.on(`${side}ToePads`, null), { ...palm, hold: { ...palm.hold, z: OPEN } },
-          { a: shifted(p.ground, p.legs({ x: 0.214 * outOf(side), z: 0.599 })), b: p.part(`${side}Elbow`), hold: { x: ZERO, y: ZERO, z: ZERO, ...OPEN_TURNS }, ...span },
+          { a: shifted(p.ground, p.legs({ x: p.aside(side, 0.214), z: 0.599 })), b: p.part(`${side}Elbow`), hold: { x: ZERO, y: ZERO, z: ZERO, ...OPEN_TURNS }, ...span },
           // The whole forearm lies there.
           { a: p.ground, b: p.part(`${side}Forearm`), hold: { ...OPEN_TURNS, x: OPEN, y: ZERO, z: OPEN }, ...span },
         ];
@@ -278,9 +277,7 @@ function leaving<Way extends { readonly back: string }>(down: floorWays.IWay, pa
 }
 
 /** The chest turned to a side over the hips, by degrees that the spine shares. */
-function twisted(side: AutoMovieBodySide): IShown {
-  return { "spine.twist": 20 * outOf(side), "chest.twist": 15 * outOf(side) };
-}
+const TWISTED: Readonly<Record<AutoMovieBodySide, IShown>> = { left: { "spine.twist": 20, "chest.twist": 15 }, right: { "spine.twist": -20, "chest.twist": -15 } };
 
 const FREE: NonNullable<IExerciseCourse.IPosition["hands"]> = { left: {}, right: {} };
 const FLAT: IExerciseCourse.IHand = { fingers: FINGERS.flat };

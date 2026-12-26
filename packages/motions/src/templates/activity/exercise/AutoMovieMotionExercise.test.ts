@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeDumbbell, AutoMovieArchetypeWall } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { AutoMovieBodySide, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieNumberSum, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
@@ -36,6 +36,14 @@ function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]
   return current;
 }
 
+/** What a declared sum without any scale comes to. */
+function totalOf(sum: IAutoMovieNumberSum): number {
+  return sum.terms.reduce((total, { value }) => {
+    assert.ok(typeof value === "number");
+    return total + value;
+  }, 0);
+}
+
 describe("Exercises by their names", (): void => {
   let compiler: AutoMovieCompiler | undefined;
 
@@ -65,6 +73,15 @@ describe("Exercises by their names", (): void => {
     const cycle = findStatement(curl, "way", "reps", "way", "pass");
     assert.ok(cycle.type === "cycle");
     assert.deepEqual(cycle.until, { type: "passes", count: 3 });
+    // A curl rises for 1 s, stays for 0.2 s, goes back in 1.2 s and rests for 0.3 s. Its pass lies at those seconds out of 2.7 s.
+    const places = new Set<number>();
+    JSON.stringify(cycle, (_, part) => {
+      if (part?.type === "between" && part.of !== undefined) places.add(totalOf(part.share) / totalOf(part.of));
+      return part;
+    });
+    const expected = [1 / 2.7, 1.2 / 2.7, 2.4 / 2.7];
+    assert.equal(places.size, expected.length);
+    [...places].sort((a, b) => a - b).forEach((place, index) => assertNear(place, expected[index]!, `place ${index} of the pass`, 1e-12));
     for (const name of ["still", "ready", "effort1", "held1", "back1", "rest1", "effort3", "back3", "stood", "end"] as const) {
       assert.ok(curl.statements.some((statement) => statement.type === "instant" && statement.id === name), `missing ${name}`);
     }

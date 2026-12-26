@@ -130,12 +130,13 @@ export namespace AutoMovieMotionExercise {
         const who = { body, stood };
         const { hipsAt, massOver, chestAt, trunkAt } = standsOn(who);
         const { before, beforeContacts, balanced: beforeBalanced, period, count: passes, pass, passContacts, after: tail, afterContacts } = repeat;
-        const passPositions: readonly AutoMovieMotionPassage.IRepeat.IPosition[] = pass.map(({ name, share, over, bears, hips, leans, chest = bears === undefined && leans === undefined ? hips : null, feet = [], bends }) => {
+        const passPositions: readonly AutoMovieMotionPassage.IRepeat.IPosition[] = pass.map(({ name, share, of, over, bears, hips, leans, chest = bears === undefined && leans === undefined ? hips : null, feet = [], bends }) => {
           const lean: number | null = leans !== undefined ? leans : bears === undefined || chest !== null ? null : 0;
           const placed = hips ?? (bears === undefined ? null : OPEN_HIPS);
           return {
             name,
             share,
+            ...(of === undefined ? {} : { of }),
             root: placed === null ? null : hipsAt(placed, over),
             named: [...(bears === undefined ? [] : [massOver(bears, weights)]), ...(chest === null ? [] : [chestAt(chest, over)]), ...(lean === null ? [] : [trunkAt(lean)]), ...feet],
             bends: bends === undefined ? [] : bendsOf(body, bends),

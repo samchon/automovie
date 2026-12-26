@@ -1,6 +1,5 @@
 import { facing } from "../statement/facing";
 import { shifted } from "../statement/shifted";
-import { sized } from "../whole-body/sized";
 import { FINGERS } from "../whole-body/FINGERS";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
 import { HANGING } from "../whole-body/HANGING";
@@ -28,8 +27,8 @@ export const STANDING_EXERCISES = {
   }),
   // Up in front, over the head, and down behind.
   armCircles: (p) => ({
-    tempo: [1, 0, 1], pause: 0, start: { ...STANDS, hands: p.armed([0, 3]) }, passes: [{ ...STANDS, hands: p.armed([90, 3]) }],
-    effort: { ...STANDS, hands: p.armed([172, 5]) }, returns: [{ ...STANDS, hands: p.both({ ...p.reach(1.207, 0.345, -0.414), fingers: { x: 0.9, y: 0, z: -0.45 }, palm: HEADINGS.ahead }) }],
+    tempo: [0.5, 0, 0.5], pause: 0, start: { ...STANDS, hands: p.armed([0, 3]) }, passes: [{ ...STANDS, arrives: 0.5, hands: p.armed([90, 3]) }],
+    effort: { ...STANDS, hands: p.armed([172, 5]) }, returns: [{ ...STANDS, arrives: 0.5, hands: p.both({ ...p.reach(1.207, 0.345, -0.414), fingers: { x: 0.9, y: 0, z: -0.45 }, palm: HEADINGS.ahead }) }],
   }),
   backSquat: (p) => ({
     tempo: [1.5, 0.2, 1.2], start: { ...STANDS, hands: p.both(yoke(p)) }, effort: { ...squat(p), arms: HANGING, hands: p.both(yoke(p)) },
@@ -112,8 +111,8 @@ export const STANDING_EXERCISES = {
   }),
   // The hips sink with the weight on one foot as the chest turns to it, and then on the other one.
   streetRock: (p) => ({
-    tempo: [0.4, 0, 0.4], pause: 0, start: { hips: p.legs({ x: 0.054 * p.out, y: -0.032 }), arms: [10, 70], feet: [p.twisted(18 * p.out)] }, passes: [{ hips: p.legs({ y: -0.011 }), arms: [0, 70], feet: [p.twisted(0)] }],
-    effort: { hips: p.legs({ x: -0.054 * p.out, y: -0.032 }), arms: [10, 70], feet: [p.twisted(-18 * p.out)] },
+    tempo: [0.2, 0, 0.4], pause: 0, start: { hips: p.legs({ x: p.aside(p.side, 0.054), y: -0.032 }), arms: [10, 70], feet: [p.twisted(p.aside(p.side, 18))] }, passes: [{ arrives: 0.2, hips: p.legs({ y: -0.011 }), arms: [0, 70], feet: [p.twisted(0)] }],
+    effort: { hips: p.legs({ x: p.aside(p.other, 0.054), y: -0.032 }), arms: [10, 70], feet: [p.twisted(p.aside(p.other, 18))] },
   }),
   thighTrap: (p) => ({
     tempo: [0.4, 0.2, 0.5], start: { ...overOther(p), arms: HANGING }, effort: { ...overOther(p), arms: [15, 20], feet: [p.floor.raised(`${p.side}Foot`, p.legs({ y: 0.559, z: 0.409 }))] },
@@ -127,7 +126,7 @@ export const STANDING_EXERCISES = {
     tempo: [1, 1.5, 1], start: STANDS,
     effort: {
       ...STANDS, hands: { [p.side]: { fingers: FINGERS.flat }, [p.other]: { fingers: FINGERS.cupped } }, feet: [p.onChest(`${p.side}LowerArm`, p.side, 0.276, 0.776, -0.034)],
-      meets: [[`${p.side}Palm`, facing(shifted(p.part("upperBack"), { x: sized.times(p.leg(0.043), p.out) })), tilted(35)], [`${p.other}Palm`, facing(p.part(`${p.side}Elbow`)), tilted(60)]],
+      meets: [[`${p.side}Palm`, facing(shifted(p.part("upperBack"), { x: p.leg(p.aside(p.side, 0.043)) })), tilted(35)], [`${p.other}Palm`, facing(p.part(`${p.side}Elbow`)), tilted(60)]],
     },
   }),
 } as const satisfies Record<string, (p: IBody) => repeatedExercise.IRow>;

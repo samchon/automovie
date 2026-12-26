@@ -1,9 +1,10 @@
-import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieNumberLength } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieNumberLength, IAutoMovieNumberSum } from "@automovie/interface";
 
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { held } from "../statement/held";
 import { onPart } from "../statement/onPart";
+import { sum } from "../statement/sum";
 import { FINGERS } from "../whole-body/FINGERS";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
 import type { IArm } from "../whole-body/IArm";
@@ -30,6 +31,9 @@ export function exerciseBody({ side, count, alternates, on, ...who }: exerciseBo
   const part = (name: string): IAutoMovieFrameReference => onPart(body, name);
   const times = (usual: number): readonly number[] => Array.from({ length: count ?? usual }, (_, index) => index + 1);
 
+  /** A share of a length, or degrees, to a side of the body, as counted to the left. */
+  const aside = (own: AutoMovieBodySide, value: number): IAutoMovieNumberSum => sum({ value, factor: outOf(own) });
+
   /** So many arms to the own side of a hand, up and ahead of the chest. */
   const reach = (out: number, up: number, ahead: number): Readonly<Record<"out" | "up" | "ahead", IAutoMovieNumberLength>> => ({ out: arm(out), up: arm(up), ahead: arm(ahead) });
 
@@ -40,9 +44,9 @@ export function exerciseBody({ side, count, alternates, on, ...who }: exerciseBo
   const armed = (own: IArm, fingers: IExerciseCourse.IHand["fingers"] = FINGERS.eased): NonNullable<IExerciseCourse.IPosition["hands"]> => ({ left: { arm: own, fingers }, right: { arm: own, fingers } });
 
   return {
-    /** The side that works or begins, the other one, and the sign of the first one along `+X`. */
-    side, other, out: outOf(side), on, ground,
-    leg, arm, legs, reach, both, armed, part, times, footing, footRaised, spreads,
+    /** The side that works or begins, and the other one. */
+    side, other, on, ground,
+    leg, arm, legs, aside, reach, both, armed, part, times, footing, footRaised, spreads,
 
     /** The side that works in each repetition. */
     turns: (usual: number): readonly AutoMovieBodySide[] => times(usual).map((n) => (alternates && n % 2 === 0 ? other : side)),
@@ -54,8 +58,8 @@ export function exerciseBody({ side, count, alternates, on, ...who }: exerciseBo
     /** From one shoulder to the other. */
     shoulders: sized.of({ body, from: "leftUpperArm", to: "rightUpperArm" }, 1),
 
-    /** Hips that have sunk by so many legs, wherever the feet let them be. */
-    sunk: (legs: number): sized.IOpenShift => ({ x: null, y: leg(-legs), z: null }),
+    /** Hips that have risen by so many legs, or sunk where it is negative, wherever the feet let them be. */
+    risen: (legs: number): sized.IOpenShift => ({ x: null, y: leg(legs), z: null }),
 
     /** A part so far from where it was as the body stood. An axis that is not stated is open. */
     gone: (name: string, place: sized.IShift): IAutoMovieMotionPlacing => ({ frame: part(name), in: held(part(name), stood), place, spread: spreads.chest }),
@@ -67,10 +71,10 @@ export function exerciseBody({ side, count, alternates, on, ...who }: exerciseBo
     planted: (): readonly IContact[] => SIDES.flatMap((foot) => FOOT_PARTS.map((end) => footing(`${foot}${end}`, {}, { from: "begin", to: null, sets: null }))),
 
     /** A part at a place that the chest carries, in arms to its own side, up and ahead. */
-    onChest: (name: string, own: AutoMovieBodySide, x: number, y: number, z: number): IAutoMovieMotionPlacing => ({ frame: part(name), in: part("chest"), place: arms({ x: x * outOf(own), y, z }), spread: spreads.chest }),
+    onChest: (name: string, own: AutoMovieBodySide, x: number, y: number, z: number): IAutoMovieMotionPlacing => ({ frame: part(name), in: part("chest"), place: arms({ x: aside(own, x), y, z }), spread: spreads.chest }),
 
     /** The chest turned to the left by degrees while the hips face ahead. */
-    twisted: (degrees: number, angle: number = 6): IAutoMovieMotionPlacing => ({ frame: part("chest"), in: held(part("chest"), stood), facing: degrees, spread: { ...spreads.chest, angle } }),
+    twisted: (degrees: sized.IShare, angle: number = 6): IAutoMovieMotionPlacing => ({ frame: part("chest"), in: held(part("chest"), stood), facing: degrees, spread: { ...spreads.chest, angle } }),
   };
 }
 export namespace exerciseBody {
