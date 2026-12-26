@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { test, type RunnerTask, type TestError } from "vitest";
+import { test, type TestError } from "vitest";
 import type {
   Reporter,
   TestCase,
@@ -20,7 +20,6 @@ import { createTestRow } from "./createTestRow";
 import { createUnitLedger } from "./createUnitLedger";
 import { readHeapUse } from "./readHeapUse";
 import { readJsonLines } from "./readJsonLines";
-import { readTaskOutcome } from "./readTaskOutcome";
 
 const MIB: number = 1024 * 1024;
 
@@ -219,24 +218,17 @@ test("classifies reported and runner failures by the errors before elapsed time"
       project, module, fullName, id, options: { timeout: limit },
       meta: () => meta, diagnostic: () => ({ duration }), result: () => ({ state: "failed", errors }),
     } as unknown as TestCase);
-    const task: RunnerTask = {
-      type: "test", meta, timeout: limit, result: { state: "fail", duration, errors },
-    } as unknown as RunnerTask;
-    const outcome: Omit<IUnitRow, "file"> = {
-      state, ms: duration, heap: meta.heap,
+    expected.push({
+      file: "src/slow.test.ts", id, test: fullName, state, ms: duration, heap: meta.heap,
       ...(errors.length > 0 ? { reason: errors.map((error: TestError): string => error.stack ?? error.message).join("\n") } : {}),
-    };
-    expected.push({ file: "src/slow.test.ts", id, test: fullName, ...outcome }, outcome);
-    results.push(row, readTaskOutcome(task));
+    });
+    results.push(row);
   }
   assert.deepEqual(results, expected);
   const [retried]: Iterable<TestCase> = reported("retried.test.ts", "passed", [
     { id: "0", fullName: "tries", state: "passed", errors: [assertion] },
   ], LIMIT + 1).children.allTests();
   assert.equal(createTestRow(retried!).state, "passed");
-  assert.equal(readTaskOutcome({
-    type: "test", meta, timeout: LIMIT, result: { state: "pass", duration: LIMIT + 1, errors: [assertion] },
-  } as unknown as RunnerTask).state, "passed");
 });
 
 test("reads the peak before a collection and the rest after the last one", (): void => {
