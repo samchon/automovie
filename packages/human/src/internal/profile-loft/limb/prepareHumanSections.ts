@@ -106,7 +106,10 @@ function belongs(region: IAutoMovieHumanParts.Region, { girth }: IHumanLimbForm.
     case "leg":
       return region === (girth.calfCircumference !== undefined || girth.ankleCircumference !== undefined
         ? "lowerLeg" : "upperLeg");
-    default:
+    case "palm":
+    case "foot":
+    case "fingers":
+    case "toes":
       return true;
   }
 }
