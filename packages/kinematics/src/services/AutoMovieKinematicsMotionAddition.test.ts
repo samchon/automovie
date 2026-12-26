@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRandom as Random, AutoMovieGeometryUnitStepOperations as Step } from "@automovie/geometry";
 import type {
   IAutoMovieInstantReference,
   IAutoMovieResolvedFrameFixed,
@@ -23,8 +23,15 @@ import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { layAdditions } from "../internal/test/layAdditions";
 import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
+import { TRIAL_ORIGIN } from "../internal/test/trial/TRIAL_ORIGIN";
+import { atMoment } from "../internal/test/trial/atMoment";
+import { near } from "../internal/test/trial/near";
+import { nearAll } from "../internal/test/trial/nearAll";
+import { spanOf } from "../internal/test/trial/spanOf";
 import { AutoMovieKinematicsMotionAddition } from "./AutoMovieKinematicsMotionAddition";
 import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
+import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
+import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
 const evaluate = (curve: IAutoMovieStagedCurve | null | undefined, second: number): number => {
   if (!curve) return Number.NaN;
@@ -472,6 +479,184 @@ describe("Laws over a chain of hinges", (): void => {
       }
     }
   });
+});
+
+test("the measured shift follows the line between the feet and turns about the moving support", (): void => {
+  const lateral = { x: 1, y: 0, z: 0 };
+  const front = { x: 0, y: 0, z: 1 };
+  const rig: IAutoMovieRig = {
+    type: "rig", id: "frame",
+    links: ["base", "pivot", "hips", "spine", "left", "right", "leftFoot", "rightFoot"].map((id) => ({ id, mass: null, solids: [] })),
+    joints: [
+      {
+        id: "slide", parent: "base", child: "pivot",
+        frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.9, z: 0.05 } },
+        motion: { type: "axes", axes: [
+          { id: "across", motion: "slide", direction: lateral, range: null, rest: 0 },
+          { id: "ahead", motion: "slide", direction: front, range: null, rest: 0 },
+          { id: "offset", motion: "slide", direction: lateral, range: null, rest: 0 },
+        ] },
+      },
+      {
+        id: "list", parent: "pivot", child: "hips", frame: TRIAL_ORIGIN,
+        motion: { type: "axes", axes: [
+          { id: "roll", motion: "turn", direction: front, range: null, rest: 0 },
+          { id: "back", motion: "slide", direction: lateral, range: null, rest: 0 },
+        ] },
+      },
+      {
+        id: "straighten", parent: "hips", child: "spine", frame: TRIAL_ORIGIN,
+        motion: { type: "axes", axes: [{ id: "upright", motion: "turn", direction: front, range: null, rest: 0 }] },
+      },
+      ...([["left", "hips", 0.09, 0, 0], ["right", "hips", -0.09, 0, 0],
+        ["leftFoot", "base", 0.15, 0.08, 0.1], ["rightFoot", "base", -0.15, 0.08, 0]] as const)
+        .map(([child, parent, x, y, z]) => ({
+          id: `at-${child}`, parent, child, frame: { ...TRIAL_ORIGIN, position: { x, y, z } },
+          motion: { type: "axes" as const, axes: [] },
+        })),
+    ],
+  };
+  const admitted = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig }));
+  const link = (id: string): number => 7 * admitted.links.findIndex((one) => one.id === id);
+  const axis = (id: string): number => admitted.coordinates.findIndex((one) => one.axis === id);
+  const [across, ahead, offset, roll, back, upright] = [axis("across"), axis("ahead"), axis("offset"), axis("roll"), axis("back"), axis("upright")];
+  const [pivot, hips, spine, left, right, leftFoot, rightFoot] = [link("pivot"), link("hips"), link("spine"), link("left"), link("right"), link("leftFoot"), link("rightFoot")];
+
+  // Alternate sides at six shifts per minute on average. Each transfer takes one to two seconds.
+  const draws = Random.createRandom(Random.deriveSeed("11", "a", "idle", "0"));
+  const clock = draws.stream("weight", "clock");
+  const goals = draws.stream("weight", "goal");
+  const direction: number = draws.stream("weight", "side").float(0) < 0.5 ? -1 : 1;
+  const knots = [{ second: 0, value: 0 }];
+  for (let index = 0, second = 0; second < 60; ++index) {
+    second += 10 * (0.5 + clock.float(2 * index));
+    knots.push({ second: second - 1 - clock.float(2 * index + 1), value: knots.at(-1)!.value });
+    knots.push({ second, value: (index % 2 === 0 ? direction : -direction) * (0.5 + 0.5 * goals.float(index)) });
+  }
+  const instants = Object.fromEntries(knots.map(({ second }, i) => [`key${i}`, second]));
+  const keys = knots.map(({ value }, i) => ({ at: atMoment(`key${i}`), value, rate: 0 }));
+  const target = (of: string, name: string, factor: number): IAutoMovieStagingAddition["on"][number] =>
+    ({ type: "coordinate", coordinate: { body: rig.id, of, axis: name }, factor });
+  const shift: IAutoMovieStagingAddition = {
+    type: "addition", id: "shift", during: always, ramp: 0, law: { type: "keys", curve: { keys } },
+    on: [target("slide", "across", 0.2 * 0.3), target("slide", "ahead", 0.2 * 0.1),
+      target("list", "roll", 3), target("straighten", "upright", -3)],
+  };
+  // An explicit interval stands for support on both feet. Neither shift is active
+  // on the way from 20 to 30 s, and only independent sway remains after 45 s.
+  const instantsOf = { ...instants, off: 20, on: 30, single: 45 };
+  const active: IAutoMovieStagingAddition[] = [
+    { ...shift, id: "first", during: spanOf(atMoment("start"), atMoment("off")), ramp: 0.5 },
+    { ...shift, id: "second", during: spanOf(atMoment("on"), atMoment("single")), ramp: 0.5 },
+  ];
+  const lay = (additions: readonly IAutoMovieStagingAddition[]) => {
+    const result = layAdditions({ rig, end: 60, instants: instantsOf, additions });
+    assert.ok(result.answer.success);
+    assert.deepEqual(result.answer.warnings ?? [], []);
+    return result.curveOf;
+  };
+  const free = lay([shift]);
+  const walking = lay(active);
+  const swaying = lay([...active, {
+    type: "addition", id: "sway", during: spanOf(atMoment("on")), ramp: 0.5,
+    law: { type: "wave", period: 60 / 8, sines: [{ amplitude: 0.02, phase: 0 }] },
+    on: [target("slide", "ahead", 1)],
+  }]);
+  const read = (curve: IAutoMovieStagedCurve, second: number): number => evaluateStagedCurve(curve, second)[0]!;
+  const project = (values: Float64Array): Float64Array => acceptStaged(AutoMovieKinematicsTreeSweep.sweep({
+    rig: admitted, pose: { body: 0, root: TRIAL_ORIGIN, values, velocity: null, rates: null }, want: {},
+  })).frames;
+  const sample = (curve: typeof free, second: number) => {
+    const values = new Float64Array(admitted.coordinates.length);
+    const part: number = read(free(roll), second) / 3;
+    const end: number = knots.findIndex((key) => key.second > second);
+    if (end < 0) near(part, knots.at(-1)!.value, 1e-12, "final load");
+    else {
+      const first = knots[end - 1]!;
+      const last = knots[end]!;
+      const u: number = (second - first.second) / (last.second - first.second);
+      near(part, first.value + (last.value - first.value) * u * u * (3 - 2 * u), 1e-12, "load between rest keys");
+    }
+    // The two slides carry the same pivot on opposite sides of the roll.
+    // The unattenuated load selects it even as the turn fades out.
+    values[offset] = 0.18 * Step.smootherstepClamped(0.5 + part) - 0.09;
+    values[back] = -values[offset]!;
+    for (const index of [across, ahead, roll, upright]) values[index] = read(curve(index), second);
+    const frames = project(values);
+    const x: number = frames[hips]!;
+    const y: number = frames[hips + 1]! - 0.9;
+    const z: number = frames[hips + 2]! - 0.05;
+    const degrees: number = values[roll]!;
+    const angle: number = degrees * Math.PI / 180;
+    // The minimum-jerk quintic in signed coordinates, saturated at either hip.
+    const p: number = Math.max(-0.5, Math.min(0.5, part));
+    const r: number = 0.09 * p * (3.75 + p * p * (12 * p * p - 10));
+    const extra: number = r * (1 - AutoMovieGeometryMath.cos(angle));
+    near(frames[pivot]!, 3 * z + r, 1e-12, "pivot");
+    near(x, 3 * z + extra, 1e-12, "across");
+    near(z, (x - extra) / 3, 1e-12, "ahead");
+    near(y, -r * AutoMovieGeometryMath.sin(angle), 1e-12, "height");
+    near(z, 0.2 * 0.1 * degrees / 3, 1e-12, "translation per degree");
+    near(frames[hips + 5]!, AutoMovieGeometryMath.sin(angle / 2), 1e-12, "turn");
+    near(frames[spine + 5]!, 0, 1e-12, "the back stays upright");
+    assert.equal(values[upright]! + degrees, 0);
+    if (Math.abs(degrees) >= 1.5) {
+      near(Math.max(frames[left + 1]!, frames[right + 1]!), 0.9, 1e-12, "the loaded hip stays level");
+      assert.ok(Math.min(frames[left + 1]!, frames[right + 1]!) < 0.9 && x * degrees > 0);
+    }
+    return { x, y, z, degrees, extra, r, frames, values };
+  };
+  let peak: number = 0;
+  let sway: number = 0;
+  for (let index = 0; index <= 200; ++index) {
+    peak = Math.max(peak, Math.abs(sample(walking, 19 * index / 200).x));
+    const { x, extra } = sample(walking, 45 * index / 200);
+    assert.ok(Math.abs(x - extra) <= 0.2 * 0.3 + 1e-12);
+    assert.ok(Math.abs(x) <= 0.2 * 0.3 + Math.abs(extra) + 1e-12);
+    const moving: number = 20 + 10 * index / 200;
+    const single: number = 45 + 15 * index / 200;
+    for (const second of [moving, single]) {
+      const idle = sample(walking, second);
+      assert.equal(idle.x, 0);
+      assert.equal(idle.y, 0);
+      assert.equal(idle.z, 0);
+      assert.equal(idle.degrees, 0);
+    }
+    assert.equal(read(swaying(ahead), moving), 0);
+    sway = Math.max(sway, Math.abs(read(swaying(ahead), single)));
+  }
+  assert.ok(peak > 0.09 * 0.3);
+  assert.ok(sway > 0.005);
+  for (const second of [3, 9, 14, 40, 19.75, 30.25, 44.75]) {
+    const { frames, values, x, y, z, extra } = sample(walking, second);
+    if (second === 3 || second === 9 || second === 14 || second === 40)
+      near(values[roll]!, read(free(roll), second), 1e-12, "ungated turn");
+    const onlyMove = project(values.map((value, i) => i === across || i === ahead ? value : 0));
+    near(onlyMove[hips]!, 3 * z, 1e-12, "translation alone");
+    assert.equal(onlyMove[hips + 1], 0.9);
+    const onlyTurn = project(values.map((value, i) => i === across || i === ahead ? 0 : value));
+    near(onlyTurn[hips]!, extra, 1e-12, "turn alone");
+    near(onlyTurn[hips + 1]! - 0.9, y, 1e-12, "turn height");
+    near(onlyMove[hips]! + onlyTurn[hips]!, x, 1e-12, "combined position");
+    nearAll([...frames.subarray(leftFoot, leftFoot + 3)], [0.15, 0.08, 0.1], 1e-12, "left foot");
+    nearAll([...frames.subarray(rightFoot, rightFoot + 3)], [-0.15, 0.08, 0], 1e-12, "right foot");
+  }
+  let height: number = sample(free, 0).y;
+  let speed: number = 0;
+  let steepest: number = 0;
+  const sides = new Set<number>();
+  for (let i = 1; i <= 60_000; ++i) {
+    const { degrees, r, y } = sample(free, i / 1000);
+    if (Math.abs(degrees) >= 1.5) sides.add(Math.sign(r));
+    else if (Math.abs(r) > 0 && Math.abs(r) < 0.09) sides.add(0);
+    const next: number = (y - height) * 1000;
+    assert.ok(Math.abs(next - speed) < 0.001, `${i}: ${next} after ${speed}`);
+    height = y;
+    speed = next;
+    steepest = Math.max(steepest, Math.abs(degrees));
+  }
+  assert.ok(steepest > 1.5 && steepest <= 3 + 1e-12);
+  assert.deepEqual(sides, new Set([-1, 0, 1]));
 });
 
 describe("Draws of a manner", (): void => {
