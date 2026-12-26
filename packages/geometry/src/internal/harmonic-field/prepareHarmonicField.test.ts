@@ -1,9 +1,15 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { IHarmonicField } from "./IHarmonicField";
 import { prepareHarmonicField } from "./prepareHarmonicField";
+
+const PREPARED = vi.hoisted(() => vi.fn());
+vi.mock(import("../sparse-linear-algebra/prepareSparseLdl"), async (load) => {
+  PREPARED.mockImplementation((await load()).prepareSparseLdl);
+  return { prepareSparseLdl: PREPARED };
+});
 
 /** A grid of `across` by `along` squares, each cut into two triangles. Places that meet are one vertex. */
 interface IGrid {
@@ -65,16 +71,16 @@ const MESHES: Readonly<Record<string, IGrid>> = {
   }),
 };
 
-/** The solver ends at a millionth of the load, which these few rows amplify. */
-const ERROR: number = 1e-4;
+/** The rounding of some hundred rows of values up to 3. */
+const ERROR: number = 1e-12;
 
 /** The rows of the vertices between the first and the last ring of a grid. */
-function between(mesh: IGrid, repeatedChannels?: number): IHarmonicField {
+function between(mesh: IGrid): IHarmonicField {
   const free: Uint8Array = Uint8Array.from(
     mesh.at,
     ([, v]: [number, number]): number => (v > 0.01 && v < 0.99 ? 1 : 0),
   );
-  return prepareHarmonicField({ ...mesh, free }, repeatedChannels);
+  return prepareHarmonicField({ ...mesh, free });
 }
 
 function extend(
@@ -90,51 +96,25 @@ function extend(
 }
 
 describe("prepareHarmonicField", (): void => {
-  test("solves each distinct load once per field and returns independent answers", (): void => {
-    // CG copies the load through its iterator before the first matrix product.
-    let solves: number = 0;
-    class Load extends Float64Array {
-      public override [Symbol.iterator](): ArrayIterator<number> {
-        ++solves;
-        return super[Symbol.iterator]();
-      }
-    }
-    const mesh: IGrid = MESHES.sheet!;
-    for (const channels of [1, 3, 4, 7]) {
-      const field: IHarmonicField = between(mesh, channels);
-      const load: Load = new Load(field.vertices.length * channels);
+  test("one factor serves every load, and each answer stands for itself", (): void => {
+    const field: IHarmonicField = between(MESHES.sheet!);
+    PREPARED.mockClear();
+    const answers: Float64Array[] = [1, 3, 4, 7].map((channels: number): Float64Array => {
+      const load: Float64Array = new Float64Array(field.vertices.length * channels);
       field.boundary.row.forEach((row: number, e: number): void => {
-        load[channels * row]! += field.boundary.weight[e]!;
+        load[channels * row + channels - 1]! += field.boundary.weight[e]!;
       });
-      solves = 0;
+      const before: Float64Array = load.slice();
       const first: Float64Array = field.solve(load, channels);
-      assert.equal(solves, 1);
-      const expected: Float64Array = first.slice();
+      assert.deepEqual(load, before);
+      const kept: Float64Array = first.slice();
       first.fill(-2);
-      const saved: number = load[0]!;
-      load[0] = saved + 1;
-      const changed: Float64Array = field.solve(load, channels);
-      assert.notDeepEqual(changed, expected);
-      load[0] = saved;
-      for (let i: number = 0; i < 3; ++i)
-        assert.deepEqual(field.solve(load, channels), expected);
-      assert.equal(solves, 2);
-      const zero: number = load.indexOf(0);
-      assert.ok(zero >= 0);
-      load[zero] = -0;
-      field.solve(load, channels);
-      assert.equal(solves, 3);
-      load[zero] = 0;
-      const direct: IHarmonicField = between(mesh);
-      assert.deepEqual(direct.solve(load, channels), expected);
-      assert.equal(solves, 4);
-      assert.deepEqual(direct.solve(load, channels), expected);
-      assert.equal(solves, 5);
-      const other: IHarmonicField = between(mesh, channels + 1);
-      assert.deepEqual(other.solve(load, channels), expected);
-      assert.deepEqual(other.solve(load, channels), expected);
-      assert.equal(solves, 7);
-    }
+      assert.deepEqual(field.solve(load, channels), kept);
+      return kept.filter((_: number, k: number): boolean => k % channels === channels - 1);
+    });
+    // The last channel holds the same field in each batch, whatever stands beside it.
+    for (const answer of answers) assert.deepEqual(answer, answers[0]);
+    assert.equal(PREPARED.mock.calls.length, 1);
   });
 
   describe.each(Object.entries(MESHES))("%s", (_: string, mesh: IGrid): void => {

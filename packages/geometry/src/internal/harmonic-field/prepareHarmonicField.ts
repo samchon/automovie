@@ -1,6 +1,9 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/createMeshEdgeKey";
-import { solveConjugateGradients } from "../sparse-linear-algebra/solveConjugateGradients";
+import type { IQuadraticEdge } from "../quadratic-program/IQuadraticEdge";
+import type { ISparseLdl } from "../sparse-linear-algebra/ISparseLdl";
+import { prepareSparseLdl } from "../sparse-linear-algebra/prepareSparseLdl";
+import { solveSparseLdl } from "../sparse-linear-algebra/solveSparseLdl";
 import type { IHarmonicField } from "./IHarmonicField";
 import type { IHarmonicFieldInput } from "./IHarmonicFieldInput";
 
@@ -12,17 +15,11 @@ import type { IHarmonicFieldInput } from "./IHarmonicFieldInput";
  * so a free value never leaves the range of the fixed ones. A triangle without area
  * adds nothing. A free vertex without an edge has no row.
  *
- * The system is built once and serves any number of values. It is solved by
- * conjugate gradients to a millionth of the load.
+ * The system is factored once and serves any number of values by substitution.
  *
- * @param repeatedChannels Width of a batch whose loads can recur during this
- *   preparation. Only that batch keeps one answer per distinct load.
  * @returns The rows, their fixed neighbours and the solver.
  */
-export function prepareHarmonicField(
-  input: IHarmonicFieldInput,
-  repeatedChannels?: number,
-): IHarmonicField {
+export function prepareHarmonicField(input: IHarmonicFieldInput): IHarmonicField {
   const { positions, indices, free }: IHarmonicFieldInput = input;
   const count: number = positions.length / 3;
   const edgeKey: (from: number, to: number) => number | string =
@@ -93,17 +90,9 @@ export function prepareHarmonicField(
         0,
       ),
   );
-  const start: Int32Array = new Int32Array(rows + 1);
-  for (let i: number = 0; i < rows; ++i)
-    start[i + 1] = start[i]! + inner[i]!.length;
-  const neighbour: Int32Array = Int32Array.from(
-    inner.flat(),
-    ([vertex]: [number, number]): number => row[vertex]!,
-  );
-  const coupling: Float64Array = Float64Array.from(
-    inner.flat(),
-    ([, weight]: [number, number]): number => weight,
-  );
+  const couplings: IQuadraticEdge[] = inner.flatMap((list: [number, number][], i: number) =>
+    list.map(([vertex, weight]: [number, number]): IQuadraticEdge => ({ row: i, column: row[vertex]!, value: -weight }))
+      .filter(({ column }: IQuadraticEdge): boolean => i < column));
 
   // A part whose rows have no fixed neighbour among them all stands free.
   const seen: Uint8Array = new Uint8Array(rows);
@@ -115,8 +104,8 @@ export function prepareHarmonicField(
     let anchored: boolean = false;
     for (const i of part) {
       anchored ||= outer[i]!.length > 0;
-      for (let e: number = start[i]!; e < start[i + 1]!; ++e) {
-        const j: number = neighbour[e]!;
+      for (const [vertex] of inner[i]!) {
+        const j: number = row[vertex]!;
         if (seen[j]) continue;
         seen[j] = 1;
         part.push(j);
@@ -125,54 +114,12 @@ export function prepareHarmonicField(
     if (!anchored) unanchored.push(first);
   }
 
-  const csr = { start, neighbour, coupling } as const;
-
-  // Only boundary rows carry loads. The shortest round-trip decimal of each
-  // nonzero entry identifies it exactly, with a separate spelling for -0.
-  // Keep both the key and the answer independent of the caller's buffers.
-  const solutions: Map<string, Float64Array> | undefined =
-    repeatedChannels === undefined ? undefined : new Map();
+  // Every row passes something on, so its diagonal is positive and the factor exists. A part that
+  // stands free takes no load, and its answer is zero whatever its last pivot is.
+  let factor: ISparseLdl | undefined;
   function solve(load: Float64Array, channels: number): Float64Array {
-    if (solutions === undefined || channels !== repeatedChannels)
-      return extend(load, channels);
-    const entries: string[] = [];
-    for (let i: number = 0; i < load.length; ++i) {
-      const value: number = load[i]!;
-      if (!Object.is(value, 0))
-        entries.push(String(i), value === 0 ? "-0" : String(value));
-    }
-    if (entries.length === 0) return new Float64Array(rows * channels);
-    const key: string = entries.join(",");
-    const found: Float64Array | undefined = solutions.get(key);
-    if (found !== undefined) return found.slice();
-    const answer: Float64Array = extend(load, channels);
-    solutions.set(key, answer);
-    return answer.slice();
-  }
-  function extend(load: Float64Array, channels: number): Float64Array {
-    return solveConjugateGradients({
-      diagonal,
-      load,
-      channels,
-      tolerance: 1e-12,
-      limit: rows,
-      csr,
-      apply(from: Float64Array, to: Float64Array): void {
-        for (let i: number = 0; i < rows; ++i) {
-          const at: number = channels * i;
-          const d: number = diagonal[i]!;
-          for (let c: number = 0; c < channels; ++c)
-            to[at + c] = d * from[at + c]!;
-          const end: number = start[i + 1]!;
-          for (let e: number = start[i]!; e < end; ++e) {
-            const other: number = channels * neighbour[e]!;
-            const w: number = coupling[e]!;
-            for (let c: number = 0; c < channels; ++c)
-              to[at + c] = to[at + c]! - w * from[other + c]!;
-          }
-        }
-      },
-    });
+    factor ??= prepareSparseLdl(diagonal, couplings)!;
+    return solveSparseLdl(factor, load, channels);
   }
   return {
     vertices,
