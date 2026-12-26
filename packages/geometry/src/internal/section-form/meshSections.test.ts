@@ -109,6 +109,26 @@ describe("meshSections", () => {
       assert.ok(points.some((point) => point.every((value, k) => Math.abs(value - place[k]!) <= 1e-12)), `${place}`);
   });
 
+  test("a drawn wall keeps between its neighbouring sections and stays level between equal ones", () => {
+    const square = (half: number): Outline => ([[1, 1, "a"], [-1, 1, "b"], [-1, -1, "c"], [1, -1, "d"]] as const)
+      .map(([x, y, mark]) => ({ point: [x * half, y * half], corner: true, mark }));
+    const sections: [station: number, outline: Outline][] = [[0, square(0.1)], [0.1, square(0.2)], [0.9, square(0.2)], [1, square(0.1)]];
+    // The second one is led outwards at one corner, halfway between the equal sections.
+    for (const guided of [false, true]) {
+      const { points } = draw(prepareLoftForm(
+        loft(sections, guided ? { guides: [{ mark: "a", points: [{ station: 0.5, point: [0.3, 0.25] }] }] } : {}), DEVIATION));
+      for (const [x, y, z] of points as [number, number, number][]) {
+        const [least, most] = y < 0.1 || y > 0.9 ? [0.1, 0.2] : [0.2, 0.2];
+        // The sides away from the guide, whose corner is the one where both are positive.
+        for (const side of guided ? [-x, -z] : [Math.abs(x), Math.abs(z)])
+          assert.ok(side <= most + 1e-12, `${side} at ${y}`);
+        assert.ok(Math.max(Math.abs(x), Math.abs(z)) >= least - 1e-12 || y === 0 || y === 1, `${x} ${y} ${z}`);
+        assert.ok(x <= 0.3 + 1e-12 && z <= 0.25 + 1e-12);
+      }
+      assert.equal(points.some((point) => [0.3, 0.5, 0.25].every((value, k) => Math.abs(value - point[k]!) <= 1e-12)), guided);
+    }
+  });
+
   test("a view fills the ellipse of its outlines between flat ends and between tips", () => {
     const outline = (...values: [station: number, value: number][]) =>
       ({ knots: values.map(([station, value]) => ({ site: `at ${station}`, station, value })) });

@@ -1,9 +1,9 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IPreparedLoftLoop } from "../construction-profile/IPreparedLoftLoop";
 import { measureChordMiss } from "../sweep-form/measureChordMiss";
 import { subtract } from "../vectors/vector3";
 import { angleBetween } from "../vectors/vector3/angleBetween";
+import type { IDrawnLoop } from "./IDrawnLoop";
 
 /** Halvings of the way between two knots. */
 const HALVINGS: number = 6;
@@ -22,20 +22,17 @@ const PROBES: readonly number[] = [0.25, 0.5, 0.75];
  * Every knot of a section stands on a line. Between two of them the arc is halved until
  * its chords lie within the deviation at each of the stations and it looks smooth there.
  *
- * @param stations Stations at which the loop is an outline, in millimetres.
- * @param deviation Most distance of a chord from its arc, in millimetres.
+ * @param marks The marks of the loop at which it is an outline, by their order in it.
+ * @param deviation Most distance of a chord from its arc, in metres.
  */
 export function divideLoftColumns(
-  loop: IPreparedLoftLoop,
-  stations: readonly number[],
+  loop: Pick<IDrawnLoop, "knots" | "passes">,
+  marks: readonly number[],
   deviation: number,
 ): number[] {
   const read = (phase: number): IAutoMovieVector3[] => {
-    const within: number = phase >= 1 ? phase - 1 : phase;
-    return stations.map((station) => {
-      const [x, y] = loop.at(station, within, within).p;
-      return { x, y, z: 0 };
-    });
+    const passes: readonly IAutoMovieVector2[] = loop.passes(phase >= 1 ? phase - 1 : phase);
+    return marks.map((mark) => ({ ...passes[mark]!, z: 0 }));
   };
   const columns: number[] = [];
   const divide = (from: number, to: number, start: IAutoMovieVector3[], end: IAutoMovieVector3[], depth: number): void => {

@@ -9,8 +9,10 @@ import type { IAutoMovieConstructionAxis } from "../chart/IAutoMovieConstruction
  * Every loop runs through its own sections. A section is a closed outline of
  * any number of knots, given in the plane's `u` and `v`; between two corners
  * the outline is one smooth cubic, and two corners in a row are joined by a
- * straight line. Along the stations the outline follows the natural cubic
- * through its sections, a straight line where there are two.
+ * straight line. Along the stations the outline runs smoothly through its
+ * sections, a straight line where there are two. A drawing keeps between two
+ * neighbouring sections what both state, so equal sections stay level. A
+ * construction follows the natural cubic through all, which swings out beside a slope.
  */
 export interface IAutoMovieConstructionLoft {
   /** Discriminator. */
