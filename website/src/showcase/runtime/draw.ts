@@ -9,6 +9,7 @@ import {
   AutoMovieRenderBody,
   AutoMovieRenderHumanPolygon,
   AutoMovieRenderPreparedModel,
+  AutoMovieRenderSceneResource,
   type IAutoMovieRenderBodyBinding,
   type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
@@ -73,9 +74,11 @@ export function draw(
     measured: () => measured?.(),
   };
   function dispose(): void {
-    scene.clear();
-    while (release.length) release.pop()!();
+    if (!release.length) return;
+    const detach = scene.children.map((child) => () => { scene.remove(child); });
+    AutoMovieRenderSceneResource.reportRetirement([...detach, ...release.splice(0).reverse()]);
   }
+  let subject: IAutoMovieRenderDrawScene | undefined;
   try {
     if (motion === null) throw new Error("No motion was returned. Inspect the staging findings.");
     const reader = collect(findings, AutoMovieKinematicsMotionPlaying.prepare({ motion }));
@@ -112,8 +115,7 @@ export function draw(
     camera.updateMatrixWorld();
     const marks = prepareMarks({ motion, scene, camera, objects, source, sample: () => current });
     measured = marks.measured;
-    review(inspection);
-    return {
+    subject = {
       scene, camera, durationSeconds: motion.interval.end, fps: 30, width: 1280, height: 720,
       events, instants: events, place, dispose,
       async seek(second) {
@@ -130,9 +132,13 @@ export function draw(
         { id: "drawing.notes", read: () => notes },
       ],
     };
-  } catch (error) {
     review(inspection);
-    dispose();
+    return subject;
+  } catch (error) {
+    AutoMovieRenderSceneResource.reportRetirement(
+      subject === undefined ? [() => review(inspection), dispose] : [dispose],
+      { error },
+    );
     throw error;
   }
 }

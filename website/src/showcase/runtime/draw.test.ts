@@ -6,7 +6,8 @@ import { test } from "vitest";
 import { FLOOR, FREE, type ISceneRecipe, START, frame, mark, place } from "../catalog/stage";
 import { recipe } from "../recipes/everyday-pour-drink";
 import { draw, type IInspection } from "./draw";
-import { prepare } from "./prepare";
+import { prepare, type IPreparedScene } from "./prepare";
+import type { IPerformance } from "./types";
 
 function fillCup() {
   return AutoMovieMotionPosture.play({
@@ -18,7 +19,7 @@ function fillCup() {
   });
 }
 
-test("plays the cup filling channel through mesh deformation and repeats an earlier seek", async (): Promise<void> => {
+function prepareCup(): IPreparedScene {
   const cup = recipe(1).props?.find(({ model }) => model.id === "cup");
   assert.ok(cup);
   const study: ISceneRecipe = {
@@ -29,7 +30,64 @@ test("plays the cup filling channel through mesh deformation and repeats an earl
     events: [{ id: "level/end", label: "End of filling" }],
     checks: ["Check the change of level."],
   };
-  const session = prepare("levelStudy", structuredClone(study));
+  return prepare("levelStudy", structuredClone(study));
+}
+
+function cupSnapshot(): IPerformance {
+  const session = prepareCup();
+  try {
+    return structuredClone(session.data);
+  } finally {
+    session.close();
+  }
+}
+
+test("releases the study after removal and geometry disposal both fail", (): void => {
+  const removed = new Error("Removal failed");
+  const retired = new Error("Geometry disposal failed");
+  const calls: string[] = [];
+  const study = draw(cupSnapshot(), () => {}, () => calls.push("close"));
+  const mesh = study.scene.getObjectByProperty("isMesh", true);
+  assert.ok(mesh instanceof THREE.Mesh);
+  study.scene.children[0]!.addEventListener("removed", () => {
+    calls.push("remove");
+    throw removed;
+  });
+  mesh.geometry.addEventListener("dispose", () => {
+    calls.push("dispose");
+    throw retired;
+  });
+  assert.throws(study.dispose, (error: unknown) =>
+    error instanceof AggregateError && error.errors.length === 2 &&
+    error.errors[0] === removed && error.errors[1] === retired);
+  assert.equal(study.scene.children.length, 0);
+  study.dispose();
+  assert.deepEqual(calls, ["remove", "dispose", "close"]);
+});
+
+test("releases the study without retrying a failed review", (): void => {
+  const failure = new Error("Review failed");
+  const calls: string[] = [];
+  const data = cupSnapshot();
+  assert.throws(() => draw(data, () => {
+    calls.push("review");
+    throw failure;
+  }, () => calls.push("close")), (error: unknown) => error === failure);
+  assert.deepEqual(calls, ["review", "close"]);
+});
+
+test("releases the study and reports setup before review and close failures", (): void => {
+  const data = { ...cupSnapshot(), motion: null };
+  const review = new Error("Review failed");
+  const close = new Error("Close failed");
+  assert.throws(() => draw(data, () => { throw review; }, () => { throw close; }), (error: unknown) =>
+    error instanceof AggregateError && error.errors.length === 3 &&
+    error.errors[0] instanceof Error && error.errors[0].message === "No motion was returned. Inspect the staging findings." &&
+    error.errors[1] === review && error.errors[2] === close);
+});
+
+test("plays the cup filling channel through mesh deformation and repeats an earlier seek", async (): Promise<void> => {
+  const session = prepareCup();
   let inspection: IInspection | undefined;
   const scene = draw(structuredClone(session.data), (review) => { inspection = review; }, session.close);
   try {
