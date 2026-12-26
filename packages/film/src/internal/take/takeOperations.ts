@@ -11,7 +11,7 @@ import type {
 
 import { refuse } from "../diagnostics/refuse";
 import { ProductionReader } from "../reader/ProductionReader";
-import { playedFrame } from "./playedFrame";
+import { comparePlayed } from "./comparePlayed";
 import { readTake } from "./readTake";
 import { resolveAnchor } from "./resolveAnchor";
 import { takePrefix } from "./takePrefix";
@@ -125,24 +125,8 @@ export function takeOperations(
       child instanceof ProductionReader) ||
       !same(anchor, saved.value.anchor) || !same(takePrefix(parent, anchor), takePrefix(child, anchor)))
       return fail("take-provenance: changed staging or event before the join");
-    for (let i: number = 0; i < parent.bound.edit.count; ++i) {
-      const prior: ReturnType<typeof parent.frame> = parent.frame(i);
-      if (!prior.success)
-        return fail("take-provenance: unavailable parent frame");
-      const t: number = prior.value.productionSecond;
-      if (
-        t > anchor.outputSeconds ||
-        (t === anchor.outputSeconds &&
-        anchor.side === "before")
-      )
-        break;
-      const current: ReturnType<typeof child.frame> = child.frame(i);
-      if (
-        !current.success ||
-        !same(playedFrame(prior.value), playedFrame(current.value))
-      )
-        return fail("take-provenance: changed played frame before the join");
-    }
+    const differs: string | null = comparePlayed(parent, child, anchor, same);
+    if (differs !== null) return fail(`take-provenance: ${differs}`);
     const value: IAutoMovieMotionTake = {
       ...saved.value,
       parent: { ...input.parent.file },
