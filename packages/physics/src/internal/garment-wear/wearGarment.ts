@@ -99,10 +99,7 @@ export function wearGarment(
     else tell(`moves.${key}`, stated, `a cloth moves for a time above 0, so ${MOVES[key]} seconds are taken`);
   }
 
-  const rings: ReadonlyMap<string, IGarmentRing> = new Map(Object.entries(wearer.rings ?? {}).flatMap(([name, ring]) => {
-    const prepared: IGarmentRing | null = prepareGarmentRing(ring);
-    return prepared ? [[name, prepared]] : [];
-  }));
+  let rings: Map<string, IGarmentRing> | undefined;
   const placements: IAutoMovieGarmentCut["placements"] = placeAll();
   const placed: Float64Array = placeGarment(topology, placements, at, left);
   for (
@@ -137,7 +134,7 @@ export function wearGarment(
   const gap: number = readGarmentGap(obstacles, fabric.thickness);
   const levels: readonly IGarmentLevel[] = levelGarment(cut, topology, at.y);
   const measured = AutoMovieGeometryGarment.measureThickness(topology, pattern, fabric.thickness);
-  const wrapped: boolean = wrapGarment({
+  const wrapped: boolean = rings !== undefined && wrapGarment({
     topology,
     placements,
     rings,
@@ -200,8 +197,18 @@ export function wearGarment(
       tell(`pieces[${id}].placement`, null, "a worn piece states where it stands. This one begins at the middle of its wearer");
       all[id] = { pivot: { x: 0, y: 0 }, translation: { x: 0, y: 0, z: 0 }, turn: { y: 0, z: 0 } };
     }
-    for (const [id, { around, ...flat }] of Object.entries(all))
-      if (around !== undefined && !rings.has(around)) {
+    for (const [id, placement] of Object.entries(all)) {
+      if (placement.around === undefined) continue;
+      // Even unnamed rings determine which surface belongs to a named one.
+      if (!rings) {
+        rings = new Map();
+        for (const [name, ring] of Object.entries(wearer.rings ?? {})) {
+          const prepared: IGarmentRing | null = prepareGarmentRing(ring);
+          if (prepared) rings.set(name, prepared);
+        }
+      }
+      if (!rings.has(placement.around)) {
+        const { around, ...flat } = placement;
         tell(
           `pieces[${id}].placement.around`,
           around,
@@ -212,6 +219,7 @@ export function wearGarment(
         );
         all[id] = flat;
       }
+    }
     return all;
   }
 

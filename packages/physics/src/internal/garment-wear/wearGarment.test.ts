@@ -429,12 +429,17 @@ test("keeps the same assembly holds for flat pieces lying across a named axis", 
     },
   };
   // Both panels are perpendicular to this axis. Neither one can form a strip.
+  const line = [{ x: 0, y: -0.4, z: 0 }, { x: 0, y: 0, z: 0 }];
+  let reads: number = 0;
   const axis = {
     points: [
       { x: 0.2, y: -0.2, z: 0.2 }, { x: 0.2, y: -0.2, z: -0.2 },
       { x: -0.2, y: -0.2, z: -0.2 }, { x: -0.2, y: -0.2, z: 0.2 },
     ],
-    line: [{ x: 0, y: -0.4, z: 0 }, { x: 0, y: 0, z: 0 }],
+    get line(): typeof line {
+      ++reads;
+      return line;
+    },
     front: { x: 0, y: 0, z: 1 },
   };
   const given: IAutoMovieGarmentSupport = {
@@ -444,14 +449,50 @@ test("keeps the same assembly holds for flat pieces lying across a named axis", 
     ...cut, placements: { ...cut.placements, patch: { ...placed, around } },
   });
   const plain = wearGarment(cut, given, left);
+  const flatReads: number = reads;
+  reads = 0;
   const transverse = wearGarment(named("axis"), given, left);
+  assert.equal(reads, 1);
+  reads = 0;
   const missing = wearGarment(named("missing"), given, left);
+  assert.equal(reads, 1);
   assert.ok(plain.value && transverse.value && missing.value);
   assert.ok(!missing.success);
   assert.ok(missing.errors.some(({ axis }) => axis === "pieces[patch].placement.around"));
   assert.deepEqual(missing.value, plain.value);
   assert.deepEqual(wearGarment(cut, given, left), plain);
   assert.deepEqual(transverse, plain);
+
+  const broken = { points: axis.points, front: axis.front, line: [line[0]!, line[0]!] };
+  const wearer = { ...block, rings: { axis, broken, spare: axis } };
+  reads = 0;
+  const wrapped = AutoMoviePhysicsGarment.wear({
+    ...patch,
+    placements: { patch: { pivot: point, turn: { y: 0, z: 0 }, translation: { x: 0, y: -0.2, z: 0.3 }, around: "axis" } },
+  }, { ...given, wearer }, left, []);
+  assert.equal(reads, 2);
+  assert.ok(wrapped.success);
+  // The centre moves from its flat start towards the front of the block.
+  const front: number = wrapped.value.positions[3 * 4 + 2]!;
+  assert.ok(front > 0.2 && front < 0.3);
+  reads = 0;
+  const invalid = AutoMoviePhysicsGarment.wear({
+    ...cut,
+    placements: {
+      patch: { ...placed, around: "missing" },
+      other: { ...cut.placements.other!, around: "broken" },
+    },
+  }, { ...given, wearer }, left, []);
+  assert.equal(reads, 2);
+  assert.ok(!invalid.success);
+  assert.deepEqual(invalid.errors.map(({ axis, reason }) => [axis, reason]), [
+    ["pieces[patch].placement.around", 'the wearer states no ring "missing", only axis, spare. The piece begins flat'],
+    ["pieces[other].placement.around", 'the wearer\'s ring "broken" goes round no line. The piece begins flat'],
+    ...(!plain.success ? plain.errors.map(({ axis, reason }) => [axis, reason]) : []),
+  ]);
+  assert.deepEqual(invalid.value, plain.value);
+  assert.deepEqual(invalid.warnings, plain.warnings);
+  assert.equal(flatReads, 0);
 });
 
 test("a remote stack and a second fabric cannot conceal an open seam between thin pieces", (): void => {
