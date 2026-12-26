@@ -12,7 +12,6 @@ import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKin
 import { quaternionAt } from "../frame-reading/quaternionAt";
 import { vectorAt } from "../frame-reading/vectorAt";
 import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
-import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 import { CLIP_DEGENERATE } from "./CLIP_DEGENERATE";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipJoint } from "./IClipJoint";
@@ -24,6 +23,7 @@ import { chooseAngleBranches } from "./chooseAngleBranches";
 import { clampJointAngles } from "./clampJointAngles";
 import { findClipLink } from "./findClipLink";
 import { followClipLeaders } from "./followClipLeaders";
+import { orderClipLeaders } from "./orderClipLeaders";
 import { readClipMotion } from "./readClipMotion";
 import { readClipRange } from "./readClipRange";
 import { solveJointAngles } from "./solveJointAngles";
@@ -87,7 +87,7 @@ export function transferAttitudes(
       0))
       cut.set(coordinate, { most, at });
   };
-  const all: readonly ILedCoordinate[] = listLedCoordinates(rig);
+  const all: readonly ILedCoordinate[] = orderClipLeaders(rig);
   const followers: ReadonlySet<number> = new Set(
     all.map(({ follower }) => follower),
   );
@@ -105,7 +105,9 @@ export function transferAttitudes(
     const held: readonly boolean[] = motion.turns.map(({ coordinate }) =>
       led(coordinate),
     );
-    for (const { values: at } of poses) followClipLeaders(rig, at, link);
+    const known: readonly ILedCoordinate[] = all.filter(({ follower, leaders }) =>
+      rig.coordinates[follower]!.link <= link && leaders.every((leader) => rig.coordinates[leader]!.link < link));
+    for (const { values: at } of poses) followClipLeaders(rig, known, at);
     const read = (second: number): readonly number[] => motion.turns.map(
       ({ coordinate }) => poses[second]!.values[coordinate]!,
     );
@@ -211,7 +213,7 @@ export function transferAttitudes(
     }
   }
   // A follower whose leader stands behind it takes its value last.
-  for (const { values: at } of poses) followClipLeaders(rig, at);
+  for (const { values: at } of poses) followClipLeaders(rig, all, at);
   return {
     poses,
     wanted,

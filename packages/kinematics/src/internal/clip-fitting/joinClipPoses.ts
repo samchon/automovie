@@ -5,15 +5,21 @@ import type {
 
 import { quaternionAt } from "../frame-reading/quaternionAt";
 import { vectorAt } from "../frame-reading/vectorAt";
+import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
 import type { IClipPose } from "./IClipPose";
 import type { IClipPoseRate } from "./IClipPoseRate";
 import { followClipLeaders } from "./followClipLeaders";
 import { joinClipNumbers } from "./joinClipNumbers";
 import { joinClipTurns } from "./joinClipTurns";
 
-/** The rig at `at` seconds behind one key on the cubics to the next one. */
+/**
+ * The rig at `at` seconds behind one key on the cubics to the next one.
+ *
+ * @param led The followers of the rig, as `orderClipLeaders` lists them.
+ */
 export function joinClipPoses(
   rig: IAutoMovieResolvedRig,
+  led: readonly ILedCoordinate[],
   from: IClipPose,
   fromRate: IClipPoseRate,
   to: IClipPose,
@@ -45,7 +51,7 @@ export function joinClipPoses(
     seconds,
     at,
   );
-  followClipLeaders(rig, values);
+  followClipLeaders(rig, led, values);
   return {
     root: Float64Array.of(...place, turn.x, turn.y, turn.z, turn.w),
     values,

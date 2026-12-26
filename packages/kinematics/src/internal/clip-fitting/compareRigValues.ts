@@ -5,6 +5,7 @@ import type {
 
 import { findRigCoordinates } from "./findRigCoordinates";
 import { followClipLeaders } from "./followClipLeaders";
+import { orderClipLeaders } from "./orderClipLeaders";
 
 /**
  * The value of each coordinate of the rig in the compared pose: that of the map, else that
@@ -27,6 +28,6 @@ export function compareRigValues(
     )!;
     values[coordinates[0]!] = value as number;
   }
-  followClipLeaders(rig, values);
+  followClipLeaders(rig, orderClipLeaders(rig), values);
   return values;
 }

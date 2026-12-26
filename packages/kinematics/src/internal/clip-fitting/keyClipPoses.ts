@@ -8,6 +8,8 @@ import type { IAutoMovieResolvedRig } from "@automovie/interface";
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
 import { quaternionAt } from "../frame-reading/quaternionAt";
 import { vectorAt } from "../frame-reading/vectorAt";
+import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
+import type { IClipBody } from "./IClipBody";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipKeys } from "./IClipKeys";
 import type { IClipPose } from "./IClipPose";
@@ -16,6 +18,8 @@ import { compareClipPoses } from "./compareClipPoses";
 import { findRigCoordinates } from "./findRigCoordinates";
 import { joinClipPoses } from "./joinClipPoses";
 import { measurePoseRate } from "./measurePoseRate";
+import { orderClipLeaders } from "./orderClipLeaders";
+import { prepareClipBody } from "./prepareClipBody";
 import { reduceClipKeys } from "./reduceClipKeys";
 
 const RAD_PER_DEG: number = Math.PI / 180;
@@ -74,6 +78,15 @@ export function keyClipPoses(
       }
     }
   }
+  const led: readonly ILedCoordinate[] = orderClipLeaders(rig);
+  const place: ReturnType<typeof prepareClipBody> = prepareClipBody(rig);
+  /** The samples that were compared with joined poses, each with its sites. */
+  const placed: Map<number, IClipBody> = new Map();
+  const sampled = (at: number): IClipBody => {
+    const known: IClipBody = placed.get(at) ?? place(bodies[at]!);
+    placed.set(at, known);
+    return known;
+  };
   const halfDistTol: number = 0.5 * tolerance.distance;
   const halfAngleTol: number = 0.5 * tolerance.angle;
 
@@ -85,6 +98,7 @@ export function keyClipPoses(
     const start: number = frames[from]!.time;
     const pose: IClipPose = joinClipPoses(
       rig,
+      led,
       poses[from]!,
       rates[from]!,
       poses[to]!,
@@ -124,7 +138,7 @@ export function keyClipPoses(
       }
     }
     return {
-      ...compareClipPoses(rig, sweep(pose), bodies[at]!),
+      ...compareClipPoses(place(sweep(pose)), sampled(at)),
       channel,
     };
   };

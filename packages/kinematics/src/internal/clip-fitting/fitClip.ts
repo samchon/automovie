@@ -41,9 +41,11 @@ import { keyClipPoses } from "./keyClipPoses";
 import { listClipOmissions } from "./listClipOmissions";
 import { listClipSeconds } from "./listClipSeconds";
 import { listRigChain } from "./listRigChain";
+import { listTouchLinks } from "./listTouchLinks";
 import { measureClipArrival } from "./measureClipArrival";
 import { measureClipScale } from "./measureClipScale";
 import { nameRigCoordinate } from "./nameRigCoordinate";
+import { prepareClipBody } from "./prepareClipBody";
 import { prepareClipFrames } from "./prepareClipFrames";
 import { prepareClipJoints } from "./prepareClipJoints";
 import { prepareClipLinks } from "./prepareClipLinks";
@@ -201,7 +203,10 @@ export function fitClip(
     second;
   const spans: readonly IClipSpan[] = touches.flatMap((touch, contact) => {
     const { when } = touch.entry;
-    const read = rated ? (second: number): Float64Array => seeAt(touch, readFrame(second, false)) : null;
+    const readTouch: ClipFrameReader | null = rated && when.type === "found"
+      ? prepareClipFrames(clip, listTouchLinks(links, touch), [])
+      : null;
+    const read = readTouch && ((second: number): Float64Array => seeAt(touch, readTouch(second, false)));
     const intervals: readonly IAutoMovieMotionInterval[] = when.type === "found"
       ? findContactSpans(when, first, see(touch, first), tolerance.time, read, (before: number, after: number): void => {
           tell([clipFinding("warning", {
@@ -434,9 +439,9 @@ function compareSeam(
   sweep: (pose: IClipPose) => Float64Array,
 ): { readonly distance: number; readonly angle: number } {
   const root: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
+  const place: ReturnType<typeof prepareClipBody> = prepareClipBody(rig);
   return compareClipPoses(
-    rig,
-    sweep({ root, values: poses[0]!.values }),
-    sweep({ root, values: poses.at(-1)!.values }),
+    place(sweep({ root, values: poses[0]!.values })),
+    place(sweep({ root, values: poses.at(-1)!.values })),
   );
 }

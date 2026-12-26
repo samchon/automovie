@@ -9,6 +9,7 @@ import type { IClipHold } from "./IClipHold";
 import type { IClipSpan } from "./IClipSpan";
 import { clipFinding } from "./clipFinding";
 import { compareClipPoses } from "./compareClipPoses";
+import { prepareClipBody } from "./prepareClipBody";
 
 /**
  * What an author has to see although the fit was written: a jump of the recording that no
@@ -24,10 +25,11 @@ export function warnClipFit(
   holds: readonly IClipHold[],
 ): readonly Finding[] {
   const findings: Finding[] = [];
+  const place: ReturnType<typeof prepareClipBody> = prepareClipBody(rig);
   let jump: { readonly distance: number; readonly angle: number; readonly time: number } | null = null;
   frames.forEach(({ jumps }, index) => {
     if (!jumps) return;
-    const { distance, angle } = compareClipPoses(rig, bodies[index]!, bodies[index + 1]!);
+    const { distance, angle } = compareClipPoses(place(bodies[index]!), place(bodies[index + 1]!));
     if (
       !jump || distance / tolerance.distance + angle / tolerance.angle > jump.distance / tolerance.distance + jump.angle / tolerance.angle
     )
