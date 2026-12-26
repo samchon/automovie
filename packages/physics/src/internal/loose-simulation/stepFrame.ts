@@ -159,6 +159,8 @@ export function stepFrame(
 ): ILooseFrame | null {
   const { distance, meshes } = whole;
   const count: number = chooseStepCount(whole, given, from, start, end, settles);
+  /** Length of the step in which a joint or a hold parts. */
+  const finest: number = Math.max(whole.time, (end - start) / (count * (1 << MAX_UNSETTLED_SPLITS)));
   /** Steps from one stored state to the next. */
   const stride: number = meshes ? Math.max(1, Math.floor(count / KEPT)) : 1;
   const steps: ILooseStep[] = [];
@@ -324,6 +326,12 @@ export function stepFrame(
           if (!part || part.hits.some((hit) => hit.strikes)) break;
           read = part;
           ++splitInTurn;
+        }
+        // The load that parts a joint or a hold is known at the end of a step alone, so the step in which it parts is as short as a second is told.
+        while (!strikes && !crosses && read && read.parted.length + read.dropped.length > 0 && read.length > finest) {
+          const part: ILooseStep | null = stepLoose(one, span, state, begin, (begin + read.second) / 2, false, budget);
+          if (!part || part.left > distance || part.way > 1 || part.hits.some((hit) => hit.strikes)) break;
+          read = part;
         }
       }
       // Split a substep where thin or fast cords would cross between two instants so writeLaps catches the touch.

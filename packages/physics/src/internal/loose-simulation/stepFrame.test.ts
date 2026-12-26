@@ -532,4 +532,32 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     assert.equal(rbFrame.steps.length, 2, "2 nominal steps with no startup split");
     assert.ok(rbFrame.steps[0]!.state.step > 0, "step 1 hands nonzero prior step to BDF2 on step 2");
   });
+
+  test("a hold under a load that grows parts within the tolerance of a second", (): void => {
+    // The box stands, so the hold bears all of the load, and it bears 100 N.
+    const [breaks, parts, time, end]: readonly number[] = [100, 1.3 / 240, 0.001, 1 / 60];
+    const one = prepareLoose(createFindingReport("growing-load"), {
+      bodies: [{ body: 0, rig: makeBoxRig("box", 2), loose: [], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0), inner: zero }], pieces: null }],
+      led: [{ body: 9, link: 0, solid: null, material: null, move: { place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]) } }],
+      holds: [{
+        statement: 1, during: always, directions: Float64Array.of(0, 1, 0), turns: false, breaks: breaks!,
+        a: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+        b: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } },
+      }],
+      contacts: [], changes: [], gravity: zero, start: [], most: 1e9,
+      laws: [{
+        type: "force", statement: 2, during: always, force: { x: 0, y: 1, z: 0 }, moment: null,
+        size: { kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, breaks! / parts!, 0, 0) },
+        at: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+        in: { type: "moves", move: { place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]) } },
+      }],
+      tolerance: { distance: 0.001, angle: 0.1, time: time! },
+      interval: { start: 0, end: end! },
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const frame = stepFrame(one, prepareSpan(one, 0, end!, state), state, 0, end!, false, { left: 1e9 });
+    const parted = frame!.steps.filter((step) => step.parted.length > 0).map(({ second }) => second - parts!);
+    assert.equal(parted.length, 1);
+    assert.ok(parted[0]! >= 0 && parted[0]! <= time!, `${parted[0]} s behind`);
+  });
 });
