@@ -14,7 +14,7 @@ Points, times, turns and the lift are the author's; the tip is kept on the surfa
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHeldTool.test.ts` plays `write` with stated `lifts` and `lifts: null`, and with open and held turns through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionHeldTool.test.ts` plays `write` with stated `lifts` and `lifts: null`, and with open and held turns through the SDK.
 
 - satisfied: true
 
@@ -34,6 +34,6 @@ Values, pace and every duration are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHeldTool.test.ts` plays `workHeld` with stated `position`, `position: null`, and stated `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionHeldTool.test.ts` plays `workHeld` with stated `position`, `position: null`, and stated `stance` through the SDK.
 
 - satisfied: true

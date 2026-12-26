@@ -14,7 +14,7 @@ Surface, way, duration and stance are inputs; turning the load's site to face th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCarrying.test.ts` plays `slideOnSurface` with two holders and with `load`, `friction`, stated `stance`, and empty `grips` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionCarrying.test.ts` plays `slideOnSurface` with two holders and with `load`, `friction`, stated `stance`, and empty `grips` through the SDK.
 
 - satisfied: true
 
@@ -34,7 +34,7 @@ Facing, pivots, time and grips are inputs and the function computes nothing from
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCarrying.test.ts` plays `turn` observing mid-turn motion, target facing, single holder, empty `grips`, and a second holder through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionCarrying.test.ts` plays `turn` observing mid-turn motion, target facing, single holder, empty `grips`, and a second holder through the SDK.
 
 - satisfied: true
 
@@ -54,7 +54,7 @@ Steps, grips, `keeps` and `arrival` are the author's; `null` omits the statement
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCarrying.test.ts` plays `carry` with `arrival: null` and stated `arrival`, `keeps` and `keeps: null`, and one or several holders through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionCarrying.test.ts` plays `carry` with `arrival: null` and stated `arrival`, `keeps` and `keeps: null`, and one or several holders through the SDK.
 
 - satisfied: true
 
@@ -74,6 +74,6 @@ Every grip, place, limb and movement is an input; a `null` omits its statement.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCarrying.test.ts` plays `carryHang` with both `moves` variants, places, limbs, and `grip: null` (externally held load) through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionCarrying.test.ts` plays `carryHang` with both `moves` variants, places, limbs, and `grip: null` (externally held load) through the SDK.
 
 - satisfied: true

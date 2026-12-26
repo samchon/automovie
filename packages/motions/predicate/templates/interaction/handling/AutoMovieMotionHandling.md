@@ -14,7 +14,7 @@ Grip, support, times and carry are inputs; keeping the carried place while the t
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `pickUp` with closing members (`closes`), `support: null`, `carry: null`, `stays: 0` and kept `stays`, and stated `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionHandling.test.ts` plays `pickUp` with closing members (`closes`), `support: null`, `carry: null`, `stays: 0` and kept `stays`, and stated `stance` through the SDK.
 
 - satisfied: true
 
@@ -34,7 +34,7 @@ It states `pickUp` without support or way and adds no value.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `takeFromCarrier` with `closes: null` and closing members as well as `holds: null` and finite `holds` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionHandling.test.ts` plays `takeFromCarrier` with `closes: null` and closing members as well as `holds: null` and finite `holds` through the SDK.
 
 - satisfied: true
 
@@ -54,7 +54,7 @@ The approach over the authored `clear` and the other values are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `putDown` with `opens: null` and opening members as well as `stays: null` and finite `stays` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionHandling.test.ts` plays `putDown` with `opens: null` and opening members as well as `stays: null` and finite `stays` through the SDK.
 
 - satisfied: true
 
@@ -74,7 +74,7 @@ The places on the way and the times are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `putDownAperture` with single and multiple `through` places, `opens`, and `returns` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionHandling.test.ts` plays `putDownAperture` with single and multiple `through` places, `opens`, and `returns` through the SDK.
 
 - satisfied: true
 
@@ -94,7 +94,7 @@ Guide, places and times are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `drawFromCarrier` with both stated `carry` and `carry: null` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionHandling.test.ts` plays `drawFromCarrier` with both stated `carry` and `carry: null` through the SDK.
 
 - satisfied: true
 
@@ -114,7 +114,7 @@ The table that keeps the thing with the tool is built from the two authored dept
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `ram` with `pushes` (`holds: null` and finite `holds`) and `pushes: null` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionHandling.test.ts` plays `ram` with `pushes` (`holds: null` and finite `holds`) and `pushes: null` through the SDK.
 
 - satisfied: true
 
@@ -134,7 +134,7 @@ The rows, the member and the times are inputs; the statements follow them withou
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `feed` with `rest` and `rest: null`, and with finite `lasts`, `lasts: null`, and `lasts: 0` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionHandling.test.ts` plays `feed` with `rest` and `rest: null`, and with finite `lasts`, `lasts: null`, and `lasts: 0` through the SDK.
 
 - satisfied: true
 
@@ -174,7 +174,7 @@ Gap, attitudes and times are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `pour` with `stance: UNSTATED` and with a stated bearing `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionHandling.test.ts` plays `pour` with `stance: UNSTATED` and with a stated bearing `stance` through the SDK.
 
 - satisfied: true
 
@@ -194,6 +194,6 @@ The score and the supports are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `play` with empty and non-empty `supports` (borne instrument) and with a stated `stance` through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionHandling.test.ts` plays `play` with empty and non-empty `supports` (borne instrument) and with a stated `stance` through the SDK.
 
 - satisfied: true
