@@ -15,6 +15,8 @@ import { encodePqCode } from "./encodePqCode";
  * `premultiplied` is true, colour is unpremultiplied by alpha so the output
  * carries straight alpha.
  *
+ * @param codes The PQ code of each half, -1 for one that no picture has held yet. A
+ *   caller of several pictures keeps it for them.
  * @reference Rec. ITU-R BT.2100-2, tables 4 and 5; Report ITU-R BT.2408-7,
  *   section 2.1.
  */
@@ -27,6 +29,7 @@ export function packHalfFloatPixels(
   flipY: boolean = true,
   out?: Uint8Array,
   premultiplied: boolean = false,
+  codes: Int32Array = new Int32Array(encoding === "pq" ? 65_536 : 0).fill(-1),
 ): Uint8Array {
   const expected: number = width * height * 4;
   if (halves.length !== expected)
@@ -47,7 +50,7 @@ export function packHalfFloatPixels(
   if (factor === 1 && !flipY && !premultiplied) {
     const pixelCount: number = outWidth * outHeight;
     if (encoding === "pq") {
-      packPqHalves(halves, target);
+      packPqHalves(halves, target, codes);
       return target;
     }
     for (let i: number = 0; i < pixelCount; ++i) {
@@ -118,10 +121,14 @@ export function packHalfFloatPixels(
 /**
  * Encode texels that nothing averages. The quantizer takes each channel alone,
  * and a half has 65,536 values, so each value met is encoded once.
+ *
+ * @param codes The code of each half, -1 for a value not met yet.
  */
-function packPqHalves(halves: Uint16Array, target: Uint8Array): void {
-  // -1 is a value not met yet.
-  const codes: Int32Array = new Int32Array(65_536).fill(-1);
+function packPqHalves(
+  halves: Uint16Array,
+  target: Uint8Array,
+  codes: Int32Array,
+): void {
   for (let at: number = 0; at < halves.length; ++at) {
     const half: number = halves[at]!;
     let code: number;

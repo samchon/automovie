@@ -56,14 +56,23 @@ describe("packHalfFloatPixels and encodeDeepPng", (): void => {
     const encode = vi.spyOn(PQ, "encode");
     try {
       const pixel: readonly number[] = [0.25, 1, 5, 0.5];
-      const packed: Uint8Array = packHalfFloatPixels(
-        halvesOf([...pixel, ...pixel, ...pixel]),
-        3,
-        1,
-        1,
-        "pq",
-        false,
-      );
+      const codes: Int32Array = new Int32Array(65_536).fill(-1);
+      const pack = (): Uint8Array =>
+        packHalfFloatPixels(
+          halvesOf([...pixel, ...pixel, ...pixel]),
+          3,
+          1,
+          1,
+          "pq",
+          false,
+          undefined,
+          false,
+          codes,
+        );
+      const packed: Uint8Array = pack();
+      assert.equal(encode.mock.calls.length, 3);
+      // A second picture of the same light asks for no code again.
+      assert.deepEqual(pack(), packed);
       assert.equal(encode.mock.calls.length, 3);
       const code = (light: number): number =>
         Math.round(PQ.encode(light * SCREEN_VIEW.white) * 65_535);

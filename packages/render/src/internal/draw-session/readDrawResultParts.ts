@@ -86,6 +86,7 @@ export async function readDrawResultParts(
               false,
               props.packedBuffer,
               false,
+              (downsampler.pqCodes ??= new Int32Array(65_536).fill(-1)),
             ),
           )
           .finally((): void => {
