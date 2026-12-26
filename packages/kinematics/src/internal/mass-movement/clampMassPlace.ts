@@ -24,10 +24,11 @@ export function clampMassPlace(
 ): ILevelPoint {
   if (!regions.length) return place;
   const habit: boolean = rule !== "wished" && regions.some(({ habit }) => habit);
-  const sides: readonly ILevelSide[] = regions.flatMap(
-    ({ whole, habit: own }) => (habit && own ? own : whole).sides,
+  const [first, ...more]: readonly ILevelRegion[] = regions.map(
+    ({ whole, habit: own }) => (habit && own ? own : whole),
   );
-  const corners: readonly ILevelPoint[] = listRegionCorners(sides, near);
+  const sides: readonly ILevelSide[] = [...first!.sides, ...more.flatMap((one) => one.sides)];
+  const corners: readonly ILevelPoint[] = more.length === 0 ? first!.corners : listRegionCorners(sides, near);
   if (!corners.length && regions.length > 1) {
     const each: readonly ILevelPoint[] = regions.map((region) =>
       clampMassPlace(place, [region], rule, near),
