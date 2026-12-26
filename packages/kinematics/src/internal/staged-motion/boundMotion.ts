@@ -77,9 +77,10 @@ export function boundMotion(
       });
   });
 
+  const spansOf = heldSpans(motion, interval);
   const bounds: readonly IAutoMovieStagedBound[] = asked.flatMap((body) => {
     const { id, rig, loose } = motion.bodies[body]!;
-    const spans = heldSpans(motion, body, interval);
+    const spans = spansOf(body);
     if (!spans.length) return [];
     const { sizes, grounds } = measureLinks(rig);
     const boxes: readonly MotionBox[] = rig.links.map(() => new MotionBox());
