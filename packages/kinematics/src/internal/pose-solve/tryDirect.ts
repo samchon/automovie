@@ -78,7 +78,7 @@ export function tryDirect(
             row,
             key: keys[index]!,
             side: row.lower === row.upper ? 0 : side!,
-            target: side === 1 ? row.upper : row.lower,
+            target: side === 1 ? row.directUpper ?? row.upper : row.lower,
           },
         ];
       },

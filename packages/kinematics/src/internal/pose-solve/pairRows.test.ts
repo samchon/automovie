@@ -160,6 +160,45 @@ function buildScenario(props: {
 }
 
 describe("pairRows bounded-statement ordering and soundness", (): void => {
+  test("a bounded contact and its kept pair share only an exact directed reading", (): void => {
+    for (const example of ["same", "reversed", "missing", "inexact", "far"] as const) {
+      const { problem, scene } = buildScenario({
+        xsA: [0], xsB: [example === "far" ? 5 : 0.2], least: -Infinity, most: 0,
+        dropBodyB: example === "missing",
+      });
+      const base = problem.props.solids!;
+      const { pair } = base.pairs[0]!;
+      const other = example === "reversed" ? { ...pair, a: pair.b, b: pair.a } : pair;
+      const solids = { ...base, pairs: [...base.pairs, { pair: other, statement: null, rank: 200 }] };
+      const query = { ...problem, props: { ...problem.props, solids } };
+      const findings: StagedFinding[] = [];
+      const reads: number[] = [];
+      const rows = pairRows(query, scene, findings, (place, groups, numbers, near, issues) => {
+        reads.push(...numbers);
+        const result = readSolids(place, groups, numbers, near, issues);
+        return example === "inexact" && near === null
+          ? result.map((entry) => ({ ...entry, exact: false }))
+          : result;
+      });
+      assert.deepEqual(reads, example === "same" ? [0] : [0, 1], example);
+      if (example === "missing") {
+        assert.deepEqual(findings.map(({ segments }) => segments.at(-1)), [0, 1]);
+        assert.deepEqual(rows, []);
+      } else {
+        assert.deepEqual(findings, []);
+        if (example === "far") continue;
+        assert.deepEqual(rows.map(({ rank, row }) => [rank, row.pair]), [[1000, 0], [200, 1]]);
+        assert.equal(rows[0]!.row.value, rows[1]!.row.value);
+        assert.equal(rows[0]!.row.upper, (0 - rows[0]!.row.value) / rows[0]!.row.tolerance);
+        assert.equal(rows[1]!.row.upper, Infinity);
+        const goal = rows[0]!.row;
+        const kept = rows[1]!.row;
+        assert.ok(goal.directUpper !== undefined && goal.directUpper > goal.upper);
+        assert.equal(goal.value + goal.directUpper * goal.tolerance, kept.value + kept.lower * kept.tolerance);
+      }
+    }
+  });
+
   test("preserves all bounded pairs and ordered public answers without dropping far pairs", (): void => {
     // Link A0 at x=0, Link B0 at x=0.5 (distance=0.3 m), Link B1 at x=5.0 (distance=4.8 m).
     const { problem, scene } = buildScenario({ xsA: [0], xsB: [0.5, 5.0], least: 0.1, most: 0.2 });

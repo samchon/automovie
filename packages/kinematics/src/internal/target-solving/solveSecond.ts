@@ -40,6 +40,7 @@ import type { IBodyHolder } from "../staging-reading/IBodyHolder";
 import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import { waysAt } from "../way-playing/waysAt";
 import type { IPoseSolids } from "./IPoseSolids";
+import { approachOf } from "./approachOf";
 import { openOwnMoment } from "./openOwnMoment";
 import { solidsAt } from "./solidsAt";
 import { solveMoment } from "./solveMoment";
@@ -163,6 +164,24 @@ export function solveSecond(
     if (!pose.success) return pose;
     kept.push({ moment, pose: pose.value });
   }
+  // A clearance restart must approach from the posture the motion actually
+  // shows. Keep a solved opening when available, without solving it again.
+  if (props.solved.length > 0)
+    for (const number of active) {
+      const resolved = staging.statements[number]!;
+      const { statement } = resolved;
+      if (
+        statement.type !== "goal" ||
+        statement.aim.type !== "measure" ||
+        statement.aim.measure.type !== "clearance" ||
+        statement.approach?.from === undefined
+      ) continue;
+      const moment = approachOf(resolved)?.from;
+      if (moment === null || moment === undefined || seconds[moment]! >= second || kept.some((one) => one.moment === moment))
+        continue;
+      const opening = props.solved.find((one) => one.second === seconds[moment]);
+      if (opening !== undefined) kept.push({ moment, pose: opening.pose });
+    }
 
   const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> =
     props.near === undefined

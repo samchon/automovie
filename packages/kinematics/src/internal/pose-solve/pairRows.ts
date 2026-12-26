@@ -253,7 +253,7 @@ export function pairRows(
       : `apart:${pair.a <= pair.b ? `${pair.a}:${pair.b}` : `${pair.b}:${pair.a}`}`;
   const boundedMost: Map<
     string,
-    { readonly most: number; readonly tolerance: number }
+    { readonly most: number; readonly tolerance: number; row?: number }
   > = new Map();
   const boundedEntries: {
     readonly own: readonly number[];
@@ -361,7 +361,9 @@ export function pairRows(
     for (let i: number = 0; i < own.length; ++i) allBounded.push(own[i]!);
     boundedEntries.push({ own, asked, tolerance });
   }
+  let shared: readonly ISolidGap[] | null = null;
   if (allBounded.length > 0) {
+    const before: number = findings.length;
     const gaps: readonly ISolidGap[] = read(
       scene,
       solids,
@@ -369,6 +371,15 @@ export function pairRows(
       null,
       findings,
     );
+    // An upper-only request for several pairs can omit the Jacobian of all
+    // but its nearest one. A kept distance always needs the full derivative.
+    if (
+      kept.length > 0 &&
+      findings.length === before &&
+      gaps.length === allBounded.length &&
+      boundedEntries.every(({ own, asked }) => own.length === 1 || asked.least > -Infinity)
+    )
+      shared = gaps;
     let cursor: number = 0;
     for (let e: number = 0; e < boundedEntries.length; ++e) {
       const { own, asked, tolerance } = boundedEntries[e]!;
@@ -383,7 +394,14 @@ export function pairRows(
           ++ownIdx;
         }
       }
-      boundSolids(stmtGaps, gapOf, asked, slack, tolerance).forEach(add);
+      for (const row of boundSolids(stmtGaps, gapOf, asked, slack, tolerance)) {
+        if (kept.length > 0 && row.asked.most < Infinity && row.asked.least === -Infinity) {
+          const cap = boundedMost.get(pairKey(pairs[row.pair]!.pair));
+          if (cap?.most === row.asked.most && cap.tolerance === tolerance)
+            cap.row = found.length;
+        }
+        add(row);
+      }
     }
   }
 
@@ -417,9 +435,23 @@ export function pairRows(
       keptQuery = filtered;
     }
     if (keptQuery.length > 0) {
-      const close = read(scene, solids, keptQuery, near, findings).filter(
-        ({ pair, distance, exact }): boolean => exact || distance <= gapOf(pair) + near,
-      );
+      // A contact often asks for the very same directed distances twice.
+      // Reuse a complete, exact batch strictly inside the near cutoff. Keep
+      // the original query intact on any mismatch so finding indices survive.
+      const close: readonly ISolidGap[] =
+        shared !== null &&
+        shared.length === keptQuery.length &&
+        near >= 0 &&
+        shared.every(({ pair, distance, exact }, index) => {
+          const a = pairs[pair]!.pair;
+          const b = pairs[keptQuery[index]!]!.pair;
+          return exact && distance < b.gap + near &&
+            a.type === b.type && a.a === b.a && a.b === b.b;
+        })
+          ? shared.map((one, index) => ({ ...one, pair: keptQuery[index]! }))
+          : read(scene, solids, keptQuery, near, findings).filter(
+              ({ pair, distance, exact }): boolean => exact || distance <= gapOf(pair) + near,
+            );
       const distanceTolerance: number = staging.staging.tolerance.distance;
       if (boundedMost.size === 0) {
         boundSolids(close, gapOf, null, slack, distanceTolerance).forEach(
@@ -443,6 +475,16 @@ export function pairRows(
               Math.max(0, cap.most - own.gap) + 0.5 * MET * cap.tolerance,
             );
             const least: number = own.gap + room;
+            // A direct solve would aim at the bare surface, where rounding can
+            // put the result just inside. Aim the joined equation at the same
+            // interior point as the kept row. Score both original rows as usual.
+            if (cap.row !== undefined && cap.most === own.gap) {
+              const { rank, row } = found[cap.row]!;
+              found[cap.row] = {
+                rank,
+                row: { ...row, directUpper: (least - row.value) / row.tolerance },
+              };
+            }
             boundSolids([one], () => least, null, 0, distanceTolerance).forEach(
               add,
             );
