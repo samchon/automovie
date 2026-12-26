@@ -1,3 +1,5 @@
+import type { IAutoMovieGarmentTopology } from "@automovie/interface";
+
 /** A cloth mesh whose drawn vertices share the physical points they are sewn at. */
 export interface IGarmentSurface {
   /** Physical point per drawn vertex. */
@@ -8,6 +10,8 @@ export interface IGarmentSurface {
   readonly indices: readonly number[];
   /** Number of physical points. */
   readonly count: number;
+  /** Attachments expressed on this level's triangles and rims. */
+  readonly sites?: readonly IAutoMovieGarmentTopology.ISite[];
   /** Pairs of points along which the cloth is folded sharply. */
   readonly creases: ReadonlySet<string>;
 

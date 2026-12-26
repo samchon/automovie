@@ -75,7 +75,9 @@ export namespace AutoMovieGeometryGarment {
    * @returns The faces and flat coordinates in metres of each surface, and a function that
    *   takes the solved particles of each cloth, three coordinates each, and returns the
    *   positions of the vertices of each surface. `shade` returns the unit normals at those
-   *   positions, one for all copies of a sewn point.
+   *   positions, one for all copies of a sewn point. Each surface can replace the cut's
+   *   topology in `placeSolids`. Its sites follow the divided faces and rims. Its point
+   *   numbers start with the solved particles and add only drawing points after them.
    */
   export function prepareFinish(
     layers: readonly { readonly topology: IAutoMovieGarmentTopology; readonly thickness: number }[],
@@ -139,7 +141,9 @@ export namespace AutoMovieGeometryGarment {
    */
   export function placeSolids(
     layer: string,
-    cut: Pick<IAutoMovieGarmentCut, "solids" | "topology">,
+    cut: Pick<IAutoMovieGarmentCut, "solids"> & {
+      readonly topology: Pick<IAutoMovieGarmentTopology, "particles" | "sites"> | null;
+    },
     positions: ArrayLike<number>,
     fastened?: readonly string[],
   ): ReturnType<typeof placeGarmentSolids> {

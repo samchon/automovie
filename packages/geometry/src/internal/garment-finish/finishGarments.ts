@@ -26,7 +26,10 @@ export function finishGarments(
   levels: number,
   tolerance: number,
 ): {
-  surfaces: { indices: number[]; uvs: number[] }[];
+  surfaces: (Pick<IAutoMovieGarmentTopology, "particles" | "sites"> & {
+    indices: number[];
+    uvs: number[];
+  })[];
   place: (solved: readonly ArrayLike<number>[]) => Float64Array[];
   shade: (placed: readonly ArrayLike<number>[]) => number[][];
 } {
@@ -36,14 +39,14 @@ export function finishGarments(
   const lips: ReturnType<typeof prepareGarmentLips>[] = layers.map(
     ({ thickness }, i) => prepareGarmentLips(drawings[i]!, thickness, tolerance),
   );
-  const part: ReturnType<typeof partGarmentDrawings> =
-    partGarmentDrawings(
+  const part: ReturnType<typeof partGarmentDrawings> | undefined =
+    drawings.some(({ surface, solved }) => surface.count > solved) ? partGarmentDrawings(
       layers.map(({ thickness }, i) => ({ ...drawings[i]!, thickness })),
       tolerance,
-    );
-  const seams: number[][][] = drawings.map(({ surface: { points } }) => {
+    ) : undefined;
+  const seams: number[][][] = lips.map(({ particles }) => {
     const copies: Map<number, number[]> = new Map();
-    for (const [vertex, point] of points.entries()) {
+    for (const [vertex, point] of particles.entries()) {
       const list: number[] | undefined = copies.get(point);
       if (list) list.push(vertex);
       else copies.set(point, [vertex]);
@@ -52,12 +55,15 @@ export function finishGarments(
   });
 
   return {
-    surfaces: lips.map(({ indices, uvs }) => ({ indices, uvs })),
+    surfaces: lips.map(({ indices, uvs, particles }, i) => {
+      const { sites } = drawings[i]!.surface;
+      return { indices, uvs, particles, ...(sites && { sites }) };
+    }),
     place: (solved) => {
       const placed: { flat: Float64Array; bent: Float64Array }[] = drawings.map(
         ({ place }, i) => place(solved[i]!),
       );
-      part(placed);
+      part?.(placed);
       return lips.map(({ place }, i) => place(placed[i]!.bent));
     },
     shade: (placed) =>

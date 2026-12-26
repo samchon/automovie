@@ -8,7 +8,7 @@ import { refineGarmentSurface } from "./refineGarmentSurface";
 
 /** Divide every face of a sewn cloth `levels` times along the curve of the cloth. */
 export function prepareGarmentDrawing(
-  { flat, particles, indices, masses, rims, corners = [], plies, folds = [] }: IAutoMovieGarmentTopology,
+  { flat, particles, indices, masses, rims, corners = [], plies, folds = [], sites }: IAutoMovieGarmentTopology,
   levels: number,
 ): IGarmentDrawing {
   let surface: IGarmentSurface = {
@@ -16,6 +16,7 @@ export function prepareGarmentDrawing(
     flat: flat.flatMap(({ x, y }) => [x, y]),
     indices,
     count: masses.length,
+    ...(sites && { sites }),
     creases: new Set(
       folds.flatMap(({ degrees, edges }) =>
         degrees

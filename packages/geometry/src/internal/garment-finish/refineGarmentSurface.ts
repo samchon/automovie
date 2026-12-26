@@ -1,6 +1,7 @@
 import type { IGarmentStencil } from "./IGarmentStencil";
 import type { IGarmentSurface } from "./IGarmentSurface";
 import { garmentLineKey } from "./garmentLineKey";
+import { refineGarmentSites } from "./refineGarmentSites";
 import { cosBinary64 } from "../binary64/binary64Operations";
 
 /**
@@ -167,6 +168,9 @@ export function refineGarmentSurface(surface: IGarmentSurface): {
       flat: nextFlat,
       indices: nextIndices,
       count: count + added.length,
+      ...(surface.sites && {
+        sites: refineGarmentSites(surface.sites, middles, across),
+      }),
       creases: nextCreases,
       corners,
     },
