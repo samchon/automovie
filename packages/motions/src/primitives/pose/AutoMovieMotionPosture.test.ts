@@ -3,6 +3,7 @@ import type {
   IAutoMovieInstantEdge,
   IAutoMovieInstantNamed,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingKeys,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -36,6 +37,63 @@ test("a zero hold asks for a moment and an open hold starts an interval there", 
   assert.ok(pulse.type === "goal" && held.type === "goal");
   assert.deepEqual(pulse.when, { type: "moment", at: { type: "instant", id: "../arrival" } });
   assert.deepEqual(held.when, { type: "interval", from: { type: "instant", id: "../arrival" }, to: null });
+});
+
+test("a shown bend keeps its spread and its approach, and its wish ends with the act", (): void => {
+  const held: IAutoMovieStagingStatement = limited(AutoMovieMotionPosture.show({
+    id: "bow", from, until, arrives: 0.5, lasts: 2, approach: { pace: { type: "eased" } },
+    bends: [{ coordinate: { body: "gate", of: "slide" }, value: 1, spread: 0.25 }],
+  })).statements[0]!;
+  assert.ok(held.type === "goal" && held.aim.type === "measure");
+  assert.deepEqual(held.when, { type: "interval", from: { type: "instant", id: "../arrival" }, to: { type: "instant", id: "../end" } });
+  assert.deepEqual(held.approach, { from: { type: "instant", id: "../begin" }, pace: { type: "eased" } });
+  assert.deepEqual([held.aim.within, held.aim.tolerance], [{ least: 1, most: 1 }, 0.25]);
+});
+
+test("a run of postures passes its symmetry, tolerance and rank on, and leaves out what is not stated", (): void => {
+  function played(given: Pick<AutoMovieMotionPosture.IPlay, "symmetry" | "tolerance" | "rank">): IAutoMovieStagingStatement {
+    return limited(AutoMovieMotionPosture.play({
+      id: "turn", from, until, body: "panel", pace: { type: "keyed" }, ...given,
+      keys: [{ when: 1, values: [{ of: "x", value: 1 }] }],
+    })).statements[0]!;
+  }
+  const given = { symmetry: "mirror", tolerance: { angle: 1 }, rank: 1200 } as const;
+  const { symmetry, tolerance, rank } = played(given) as IAutoMovieStagingKeys;
+  assert.deepEqual({ symmetry, tolerance, rank }, given);
+  assert.deepEqual(Object.keys(given).filter((member: string): boolean => member in played({})), []);
+});
+
+test("voices of one rhythm keep their own share of the pass, mirror and ramp", (): void => {
+  const symmetries: AutoMovieMotionPosture.IGroove.IVoice["symmetries"] = [{ body: "panel", symmetry: "mirror" }];
+  const keys: AutoMovieMotionPosture.IGroove.IVoice["keys"] = [
+    { share: 0, values: [{ of: "x", value: 1 }] }, { share: 1, values: [{ of: "x", value: 1 }] },
+  ];
+  const cycle: IAutoMovieStagingStatement = limited(AutoMovieMotionPosture.groove({
+    id: "wave", from, until, period: { least: 1, most: 1 }, count: 2,
+    voices: [
+      { phase: 0, body: "panel", pace: { type: "keyed" }, keys },
+      { phase: 0.5, symmetries, body: "panel", pace: { type: "keyed" }, ramp: 0.25, keys },
+    ],
+  })).statements[0]!;
+  assert.ok(cycle.type === "cycle");
+  assert.deepEqual(cycle.members.map((member: typeof cycle.members[number]): unknown[] => {
+    const voice: IAutoMovieStagingStatement = member.statements[0]!;
+    assert.ok(voice.type === "base");
+    return [voice.id, member.phase, member.symmetries, voice.ramp];
+  }), [["voice0", 0, undefined, undefined], ["voice1", 0.5, symmetries, 0.25]]);
+});
+
+test("a wave over a frame keeps its ramp and the measure that scales it, and ends with the act", (): void => {
+  const given: Pick<AutoMovieMotionPosture.ILayOver, "on" | "law" | "ramp" | "follows"> = {
+    on: [{ type: "frame", frame: { type: "body", body: "panel", frame: "tip" }, in: { type: "world" }, move: { x: 0, y: 0.5, z: 0 } }],
+    law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0 }] },
+    ramp: 0.5,
+    follows: { measure: { type: "coordinate", coordinate: { body: "panel", of: "x" } }, factors: [{ at: 0, factor: 0 }, { at: 2, factor: 1 }] },
+  };
+  const layer: IAutoMovieStagingStatement = limited(AutoMovieMotionPosture.layOver({ id: "shake", from, until, lasts: 2, ...given })).statements[0]!;
+  assert.ok(layer.type === "addition");
+  assert.deepEqual({ on: layer.on, law: layer.law, ramp: layer.ramp, follows: layer.follows }, given);
+  assert.deepEqual(layer.during, { type: "interval", from: { type: "instant", id: "../begin" }, to: { type: "instant", id: "../end" } });
 });
 
 test("an external cue named like the previous key does not replace the local ordering constraint", (): void => {
