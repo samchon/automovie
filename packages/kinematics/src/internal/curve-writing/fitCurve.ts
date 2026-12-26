@@ -26,6 +26,9 @@ const UNMET: number = 16;
 /** The midpoint and both half-piece midpoints, so a rate error on either side is visible. */
 const LOOKS: readonly number[] = [1 / 2, 1 / 4, 3 / 4];
 
+/** Share of the tolerance below which two ends disagree with their rates by rounding alone. */
+const ROUNDING: number = Math.sqrt(Number.EPSILON);
+
 /** Share of parent miss above which a split counts as non-improving. */
 const STALL: number = 0.95;
 
@@ -118,11 +121,16 @@ export function fitCurve(props: {
       looks.push(nearSide(kind, one.value, from.values));
       lookOffsets.push(sampleTime - start);
     }
-    // Bound the rounding of a difference of two frames in their common axes.
+    // Bound the rounding of a difference of two frames in their common axes. The frames may come
+    // through longer links than their own size shows, so a vanishing share of the tolerance counts
+    // as rounding too.
     let scale: number = 0;
     for (let c: number = 0; c < width; ++c)
       scale = Math.max(scale, Math.abs(from.values[c]!) + Math.abs(to.values[c]!));
-    const precision: number = Math.min(tolerance, Number.EPSILON * scale);
+    const precision: number = Math.min(
+      tolerance,
+      Math.max(Number.EPSILON * scale, ROUNDING * tolerance),
+    );
     for (let c: number = 0; c < width; ++c)
       writeMotionPiece(
         piece, 4 * c, length, from.values[c]!, from.rates[c]!, to.values[c]!, to.rates[c]!,

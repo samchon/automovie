@@ -1,12 +1,17 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 
-/** Subtracting endpoints this close can lose at least half the significant bits. */
+/**
+ * Subtracting endpoints this close can lose at least half the significant bits. A cubic divides
+ * the lost ones by its squared seconds, so half of them are gone in a piece this short as well,
+ * whatever the size of its endpoints.
+ */
 const CANCELLATION: number = Math.sqrt(Number.EPSILON);
 
 /**
  * Write a cubic from two positions and rates, using the interior rate when the
  * rounded positions no longer determine a reliable secant. Integrating the
- * velocity recovers the same cubic if the samples are exact.
+ * velocity recovers the same cubic if the samples are exact. Positions that
+ * differ from this path by more than `precision` are a jump and are kept.
  *
  * @param middle Seconds from the start to the rounded sample instant.
  * @param rate Its rate, read lazily when the endpoints may cancel.
@@ -27,7 +32,8 @@ export function writeMotionPiece(
   const distance: number = to - from;
   if (
     (fromRate !== 0 || toRate !== 0 || distance !== 0) &&
-    Math.abs(distance) <= CANCELLATION * Math.max(Math.abs(from), Math.abs(to))
+    (seconds * seconds <= CANCELLATION ||
+      Math.abs(distance) <= CANCELLATION * Math.max(Math.abs(from), Math.abs(to)))
   ) {
     // On 0 ≤ u ≤ 1 the velocity is fromRate + change u + bend u (1 - u).
     // Without an interior instant only the two endpoint rates are available.

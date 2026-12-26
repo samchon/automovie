@@ -9,6 +9,12 @@ import { describe, test } from "vitest";
 import { fitCurve } from "./fitCurve";
 import { fitTurning } from "./fitTurning";
 
+/** The components of a movement at one second with their change per second. */
+interface INumbers {
+  readonly values: readonly number[];
+  readonly rates: readonly number[];
+}
+
 /** A tremor of 1 mm at 40 rad/s, whose speed is up to 0.04 m/s. */
 const [WIDTH, FREQUENCY]: readonly [number, number] = [0.001, 40];
 
@@ -62,6 +68,59 @@ describe("A curve of a movement that is known at every second", (): void => {
         assert.equal(rate[0], speed(u));
       }
     }
+  });
+
+  describe("between two knots that differ by rounding", (): void => {
+    // Two limbs of a body have a knot there, each found for itself.
+    const [first, second]: readonly [number, number] = [0.4, 0.4 + 5e-14];
+    // Numbers that come through a chain of links are rounded as its frames are, also beside zero.
+    const chained = (value: number): number => value + 8 - 8;
+    const SPEED = 0.3;
+    const { cos, sin } = AutoMovieGeometryMath;
+    const places = (x: number, z: number) => (time: number): INumbers => ({
+      values: [x + SPEED * time, 0.5, z - SPEED * time], rates: [SPEED, 0, -SPEED],
+    });
+    const lay = (kind: IAutoMovieStagedCurve["kind"], movement: (time: number) => INumbers): IAutoMovieStagedCurve => {
+      const fitted = fitCurve({
+        kind, seconds: [0, first, second, 1], tolerance: 1e-3, shortest: 1e-3, name: "A chain", tell: ({ reason }) => assert.fail(reason),
+        read: (time) => {
+          const { values, rates } = movement(time - first);
+          return { success: true, value: { values: Float64Array.from(values, chained), rates: Float64Array.from(rates) } };
+        },
+      });
+      assert.ok(fitted.success);
+      return fitted.value;
+    };
+
+    test.each<[string, IAutoMovieStagedCurve["kind"], (time: number) => INumbers]>([
+      ["a scalar beside zero", "scalar", (time) => ({ values: [SPEED * time], rates: [SPEED] })],
+      ["a scalar far from zero", "scalar", (time) => ({ values: [0.7 + SPEED * time], rates: [SPEED] })],
+      ["a place that passes zero", "place", places(0, 0.7)],
+      ["an attitude that passes zero", "attitude", (time) => ({
+        values: [0, sin(SPEED * time), 0, cos(SPEED * time)], rates: [0, SPEED * cos(SPEED * time), 0, -SPEED * sin(SPEED * time)],
+      })],
+    ])("%s keeps its even speed", (_, kind, movement): void => {
+      const curve: IAutoMovieStagedCurve = lay(kind, movement);
+      const [value, rate]: readonly [Float64Array, Float64Array] = [new Float64Array(curve.width), new Float64Array(curve.width)];
+      for (const share of [0, 0.25, 0.5, 0.75, 1]) {
+        const time: number = first + share * (second - first);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, time, share === 1 ? "left" : "right", value, rate, 0);
+        for (const [axis, wanted] of movement(time - first).rates.entries())
+          assert.ok(Math.abs(rate[axis]! - wanted) <= 1e-9, `${share} of the way, component ${axis}: ${rate[axis]} instead of ${wanted}`);
+      }
+    });
+
+    test("a jump stays a jump", (): void => {
+      const JUMP = 0.005;
+      const curve: IAutoMovieStagedCurve = lay("scalar", (time) => ({
+        values: [JUMP * Math.min(1, Math.max(0, time / (second - first)))], rates: [0],
+      }));
+      const value: Float64Array = new Float64Array(1);
+      for (const [time, side, wanted] of [[first, "right", 0], [second, "left", JUMP], [second, "right", JUMP]] as const) {
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, time, side, value);
+        assert.ok(Math.abs(value[0]! - wanted) <= 1e-12, `${value[0]} instead of ${wanted} on the ${side}`);
+      }
+    });
   });
 
   test("a tremor below the error of a place is followed where its speed is asked for", (): void => {
