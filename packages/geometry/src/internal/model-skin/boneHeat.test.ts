@@ -28,6 +28,76 @@ function tetrahedron(shiftX: number = 0): {
 }
 
 describe("boneHeat", () => {
+  test("rechecks the blocker for each ray and keeps visible ties and blind pieces", (): void => {
+    // A free point below a triangle sees past its two sides at equal distances.
+    const mesh = {
+      positions: [-1, -1, 1, 1, -1, 1, 0, 1, 1, 0, 0, 0],
+      indices: [0, 1, 2],
+    };
+    const held = new Map([0, 1, 2].map((i: number) => [i, new Map([[0, 1]])] as const));
+    const caster = createMeshRayCaster({ ...mesh, normals: null, uvs: null, skin: null });
+    const hidden: number[] = Array.from({ length: 16 }, (_, i: number): number => i / 16);
+    for (const visible of [[], [3, -3]]) {
+      const bones = [...hidden, ...visible].map((x: number) => {
+        const point: IAutoMovieVector3 = { x, y: 0, z: 2 };
+        return [[point, point]] as const;
+      });
+      const reference = AutoMovieGeometrySkinning.weighBones(mesh, bones, held, undefined, {
+        blocked: (o, d, max, min): boolean => caster.blocked(o, d, max, min),
+      });
+      let rays: number = 0;
+      const actual = AutoMovieGeometrySkinning.weighBones(mesh, bones, held, undefined, {
+        blocked: (...args): boolean => {
+          ++rays;
+          return caster.blocked(...args);
+        },
+      });
+      assert.deepEqual(actual, reference);
+      assert.deepEqual(actual.blind, visible.length === 0 ? [3] : []);
+      assert.equal(rays, 1 + visible.length);
+    }
+
+    // Switch from the first face to the second, repeat the second, then
+    // look clear of both at two equally distant bars.
+    const pair = {
+      positions: [
+        -3, -1, 1, -1, -1, 1, -2, 1, 1,
+        1, -1, 1, 3, -1, 1, 2, 1, 1,
+        0, 0, 0,
+      ],
+      indices: [0, 1, 2, 3, 4, 5],
+    };
+    const pinned = new Map(
+      pair.indices.map((i: number) => [i, new Map([[0, 1]])] as const),
+    );
+    const both = createMeshRayCaster({ ...pair, normals: null, uvs: null, skin: null });
+    const bars = [-4, 4, 4.1, 6, -6].map((x: number) => {
+      const point: IAutoMovieVector3 = { x, y: 0, z: 2 };
+      return [[point, point]] as const;
+    });
+    const direct = AutoMovieGeometrySkinning.weighBones(pair, bars, pinned, undefined, {
+      blocked: (o, d, max, min): boolean => both.blocked(o, d, max, min),
+    });
+    let full: number = 0;
+    let corners: number = 0;
+    const indices: number[] = new Proxy(pair.indices, {
+      get(target: number[], key: string | symbol): unknown {
+        if (full > 0 && typeof key === "string" && /^\d+$/u.test(key)) ++corners;
+        return Reflect.get(target, key);
+      },
+    });
+    const reused = AutoMovieGeometrySkinning.weighBones({ ...pair, indices }, bars, pinned, undefined, {
+      blocked: (...args): boolean => {
+        ++full;
+        return both.blocked(...args);
+      },
+    });
+    assert.deepEqual(reused, direct);
+    assert.deepEqual(reused.blind, []);
+    assert.equal(full, 4);
+    assert.equal(corners, 6);
+  });
+
   test("computes partition of unity, symmetric splits, multi-bar ties, held shares, cold islands, and rejects empty bones", () => {
     const { vertices, triangles } = tetrahedron(0);
     // Reject empty bones.

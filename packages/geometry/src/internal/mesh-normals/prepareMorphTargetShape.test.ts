@@ -74,6 +74,52 @@ function same(
 }
 
 describe("prepareMorphTargetShape", (): void => {
+  test("prepares the fan once and keeps poses independent across nested and failed reads", (): void => {
+    const mesh: IMesh = sheet(7);
+    let reads: number = 0;
+    let preparations: number = 0;
+    const positions: number[] = new Proxy(mesh.positions, {
+      get(target: number[], key: string | symbol): unknown {
+        if (key === "length") ++preparations;
+        return Reflect.get(target, key);
+      },
+    });
+    const indices: number[] = new Proxy(mesh.indices, {
+      get(target: number[], key: string | symbol): unknown {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    const shape = prepareMorphTargetShape({ ...mesh, indices, positions });
+    const shift: Float64Array = new Float64Array(mesh.positions.length);
+    shift[3 * 8 + 1] = 0.375;
+    const moved: number[] = [17, 8, 17];
+    const first: IMorphTargetShape = shape(shift, moved);
+    assert.deepEqual(first, prepareMorphTargetShape(mesh)(shift, moved));
+    const initial: number = reads;
+    const pose: IMorphTargetPose = quarter(mesh, shift);
+    const expected: IMorphTargetShape = prepareMorphTargetShape(mesh)(shift, moved, pose);
+    let nested: boolean = false;
+    const actual: IMorphTargetShape = shape(shift, moved, {
+      ...pose,
+      at(v: number, out: number[]): void {
+        if (!nested) {
+          nested = true;
+          assert.deepEqual(shape(shift, [8, 17, 24]), prepareMorphTargetShape(mesh)(shift, [8, 17, 24]));
+        }
+        pose.at(v, out);
+      },
+    });
+    assert.deepEqual(actual, expected);
+    assert.throws(() => shape(shift, [8], {
+      ...pose,
+      at(): never { throw new Error("pose failed"); },
+    }), /pose failed/);
+    assert.deepEqual(shape(shift, moved), first);
+    assert.equal(reads, initial);
+    assert.equal(preparations, 1);
+  });
+
   test("lists every corner of a moved triangle with its shift and the change of its normal", (): void => {
     const shape: ReturnType<typeof prepareMorphTargetShape> =
       prepareMorphTargetShape(sheet(2));

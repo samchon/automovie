@@ -119,12 +119,13 @@ export function prepareHumanLidSurface(
     if (i < 0) continue;
     point.turn = [turns[3 * i]!, turns[3 * i + 1]!, turns[3 * i + 2]!];
   }
+  // Lid keys revisit the same three turn components and radial displacement.
+  // The scalar coordinate of the rest patch is solved only once.
   const cheek: AutoMovieGeometryHarmonicFieldOperations.IHarmonicField =
-    AutoMovieGeometryHarmonicFieldOperations.prepareHarmonicField({
-      positions,
-      indices: exterior,
-      free: skin,
-    });
+    AutoMovieGeometryHarmonicFieldOperations.prepareHarmonicField(
+      { positions, indices: exterior, free: skin },
+      4,
+    );
   for (const v of face)
     if (cheek.row[v]! < 0) face.delete(v);
   const outer: ReturnType<typeof prepareHumanLidExterior> | null = cheek.vertices.length === 0
