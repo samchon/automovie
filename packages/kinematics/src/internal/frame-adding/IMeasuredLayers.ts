@@ -7,6 +7,8 @@ import type { IAddedLayer } from "./IAddedLayer";
 export interface IMeasuredLayers {
   readonly pieces: readonly IAutoMovieResolvedPieces[];
   readonly added: Pick<IAddedLayer, "parts">;
+  /** Bases and the approaches drawn between their declared targets. */
+  readonly stated?: readonly IAutoMovieResolvedPieces[];
   readonly corrections?: readonly IAutoMovieResolvedPieces[];
   readonly raised?: readonly IAutoMovieResolvedPieces[];
   readonly locks?: readonly ILocked[];

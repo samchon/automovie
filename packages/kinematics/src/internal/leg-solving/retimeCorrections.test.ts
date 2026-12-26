@@ -15,6 +15,7 @@ import { createRowRig } from "../test/trial/createRowRig";
 import { goalOnValue } from "../test/trial/goalOnValue";
 import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
@@ -106,6 +107,94 @@ for (const mark of ["whole", "split", "other", "asked", "fast", "unrelated grip"
       );
     });
   });
+
+// Two constant accelerations of magnitude 4 reach 1/32 at 1/8 s, then
+// finish at rest at 1 s. The interval [1/32, 14/256] permits this motion.
+// A pin at 11/256 does not, irrespective of the way the drawing was split.
+for (const split of ["one correction", "two corrections", "an approach"] as const)
+  for (const target of ["none", "range", "pin"] as const)
+    test(`a timing bound needs a forced value across ${split} (${target})`, (): void => {
+      const row = createRowRig("axle", ["hinge"], { speed: 2, acceleration: 5 });
+      const goal = (at: string, value: number, spread: number) => goalOnValue({
+        id: `goal-${at}`, at: atMoment(at), body: "axle", of: "hinge", axis: "turn", value, spread,
+      });
+      withTimed({
+        ...TRIAL_SETTING, id: "closing", end: atMoment("end"),
+        bodies: [placeBody("axle", row, {}, true)],
+        statements: [
+          momentAt("start", 0), momentAt("edge", 1 / 8), momentAt("end", 1),
+          ...(target === "none" ? [] : [goal("edge", 11 / 256, target === "pin" ? 0 : 3 / 256)]),
+          goal("end", 1, 0),
+        ],
+      }, (timed) => {
+        const base = acceptStaged(layBase(timed));
+        const times = Float64Array.of(0, 1 / 8, 1);
+        const coefficients = Float64Array.of(0, 0, 3, -2, 11 / 256, 21 / 32, 9 / 4, -2);
+        const section = (from: number, to: number) => ({
+          ...base.pieces[0]!, interval: { start: times[from]!, end: times[to]! },
+          place: null, attitude: null,
+          coordinates: [{
+            kind: "scalar" as const, width: 1 as const, times: times.slice(from, to + 1), coefficients: coefficients.slice(4 * from, 4 * to),
+          }],
+        });
+        const whole = section(0, 2);
+        const movement: IMovement = {
+          ...base, led: [], masses: [],
+          pieces: [{ ...base.pieces[0]!, coordinates: whole.coordinates }],
+          ...(split === "an approach" ? { stated: [{ ...base.stated[0]!, coordinates: whole.coordinates }] } : {}),
+          corrections: split === "an approach" ? [] : split === "one correction" ? [whole] : [section(0, 1), section(1, 2)],
+        };
+        const { checked, timing } = acceptStaged(checkMovement(timed, movement, null, null));
+        const limits = timing.violations.filter(({ of }) => of.type === "limit" && of.field === "acceleration");
+        assert.deepEqual(checked.violations.filter(({ of }) => of.type === "limit").map(({ remains }) => remains.value), [1, -1]);
+        assert.deepEqual(stretchPhases(timed, limits, TRIAL_SETTING.tolerance.time).map(({ bound }) => bound.least),
+          target === "pin" ? [Math.sqrt(5.5 / 5) / 8] : [], JSON.stringify(limits));
+      });
+    });
+
+// The cubic travels 64 degrees from rest to rest, peaking at 96 deg/s.
+// A trapezoid reaching 80 deg/s in 0.2 s and braking for the final 0.2 s
+// reaches 12 and 52 degrees at the quarter marks. Fixing 10 and 54
+// instead forces 44 degrees of travel in the middle half-second.
+for (const direction of [-1, 1])
+  for (const mark of ["free", "range", "pin"] as const)
+    test(`a speed bound follows the required travel between quarter marks (${direction}, ${mark})`, (): void => {
+      const rig = createRowRig("table", ["swivel"], { speed: 80 });
+      const goal = (at: string, value: number, spread: number) => goalOnValue({
+        id: `goal-${at}`, at: atMoment(at), body: "table", of: "swivel", axis: "turn", value: value * direction, spread,
+      });
+      const spread = mark === "range" ? 2 : 0;
+      withTimed({
+        ...TRIAL_SETTING, id: "sweep", end: atMoment("end"), bodies: [placeBody("table", rig, {}, true)],
+        statements: [
+          momentAt("begin", 0), momentAt("early", 0.25), momentAt("late", 0.75), momentAt("end", 1),
+          ...(mark === "free" ? [] : [goal("early", 10, spread), goal("late", 54, spread)]),
+          goal("end", 64, 0),
+        ],
+      }, (timed) => {
+        const base = acceptStaged(layBase(timed));
+        const curve: IAutoMovieStagedCurve = {
+          kind: "scalar", width: 1, times: Float64Array.of(0, 0.25, 0.75, 1),
+          coefficients: Float64Array.from([0, 0, 192, -128, 10, 72, 96, -128, 54, 72, -96, -128], (v) => direction * v),
+        };
+        const piece = { ...base.pieces[0]!, coordinates: [curve] };
+        const movement: IMovement = {
+          ...base, led: [], masses: [], pieces: [piece], corrections: [{ ...piece, place: null, attitude: null }],
+        };
+        const { checked, timing } = acceptStaged(checkMovement(timed, movement, null, null));
+        const measured = checked.violations.filter(({ of }) => of.type === "limit" && of.field === "speed");
+        assert.equal(measured.length, 1);
+        near(measured[0]!.remains.value, direction * 16, 0, "signed excess at the peak");
+        const asked = stretchPhases(timed, timing.violations, TRIAL_SETTING.tolerance.time);
+        assert.equal(asked.length, mark === "pin" ? 1 : 0);
+        if (mark === "pin") {
+          const { from, to, least } = asked[0]!.bound;
+          assert.equal(timed.schedule.seconds[from], 0.25);
+          assert.equal(timed.schedule.seconds[to], 0.75);
+          near(least, 0.55, TRIAL_SETTING.tolerance.time, "44 degrees at 80 degrees per second");
+        }
+      });
+    });
 
 // At the far end the same cubic is 11/256 short of its rest value.
 // A held position through 7/8, in contrast, leaves just 1/8 for that distance.

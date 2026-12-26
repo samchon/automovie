@@ -50,22 +50,33 @@ function prepareBound(
 ): Bound | null {
   const inner: Set<number> = new Set();
   const borders: Set<number> = new Set();
+  const ranges = new Map<number, readonly [number, number]>();
   const collect = ({ times }: IAutoMovieStagedCurve): void => {
-    borders.add(times[0]!);
-    borders.add(times.at(-1)!);
     for (let i: number = 1; i < times.length - 1; ++i) inner.add(times[i]!);
   };
-  for (const layer of [movement.corrections, movement.raised])
+  for (const layer of [movement.stated, movement.corrections, movement.raised]) {
+    // A split of one layer is not a required pose. Keep both outer
+    // boundaries of each run as well as any independent constraints below.
+    const starts = new Set<number>();
+    const ends = new Set<number>();
     for (const piece of layer ?? []) {
       if (piece.body !== body) continue;
       const curve: IAutoMovieStagedCurve | null = piece.coordinates[coordinate] ?? null;
-      if (curve !== null) collect(curve);
+      if (curve === null) continue;
+      collect(curve);
+      starts.add(curve.times[0]!);
+      ends.add(curve.times.at(-1)!);
     }
+    for (const at of starts) (ends.has(at) ? inner : borders).add(at);
+    for (const at of ends) if (!starts.has(at)) borders.add(at);
+  }
   const added: IAutoMovieStagedCurve[] = [];
   for (const part of movement.added.parts)
     if (part.body === body && part.coordinate === coordinate) {
       added.push(part.curve);
       collect(part.curve);
+      borders.add(part.curve.times[0]!);
+      borders.add(part.curve.times.at(-1)!);
     }
   if (inner.size === 0 && added.length === 0) return null;
 
@@ -95,13 +106,38 @@ function prepareBound(
       }
     }
     if (statement.type === "addition" || statement.type === "lock") continue;
+    // A coordinate interval leaves the solver a choice of values. Keep
+    // the intersection when several such goals meet at the same second.
+    const use = coordinates[0];
+    if (statement.type === "goal" && statement.aim.type === "measure" &&
+        statement.aim.measure.type === "coordinate" && use?.body === body &&
+        use.coordinates.length === 1 && use.coordinates[0] === coordinate) {
+      const { least, most } = statement.aim.within;
+      const low = least ?? -Infinity;
+      const high = most ?? Infinity;
+      if (typeof low === "number" && typeof high === "number" && low < high) {
+        for (const second of [seconds[from]!, seconds[to]!]) {
+          const prior = ranges.get(second);
+          ranges.set(second, prior === undefined ? [low, high]
+            : [Math.max(low, prior[0]), Math.min(high, prior[1])]);
+        }
+        continue;
+      }
+    }
     borders.add(seconds[from]!);
     borders.add(seconds[to]!);
     if (statement.type === "path")
       for (const moment of moments) borders.add(seconds[moment]!);
   }
-  for (const time of borders) inner.delete(time);
-  return inner.size === 0 && added.length === 0
+  for (const time of borders) {
+    inner.delete(time);
+    ranges.delete(time);
+  }
+  for (const [second, [least, most]] of ranges) {
+    borders.add(second);
+    if (least >= most) ranges.delete(second);
+  }
+  return inner.size === 0 && added.length === 0 && ranges.size === 0
     ? null
-    : certainBetweenPoses(movement.pieces, body, coordinate, added, inner, [...borders]);
+    : certainBetweenPoses(movement.pieces, body, coordinate, added, inner, [...borders], ranges);
 }

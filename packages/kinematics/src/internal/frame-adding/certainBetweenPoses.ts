@@ -20,6 +20,7 @@ export function certainBetweenPoses(
   added: readonly IAutoMovieStagedCurve[],
   inner: ReadonlySet<number>,
   borders: readonly number[],
+  ranges: ReadonlyMap<number, readonly [number, number]>,
 ): (interval: IAutoMovieMotionInterval, order: 1 | 2) => number {
   const spans: ISpan[] = [];
   for (const own of pieces) {
@@ -52,12 +53,22 @@ export function certainBetweenPoses(
       const h: number = to - from;
       const [q0, v0]: Float64Array = cubicBelowAdded(played, added, from, "right");
       const [q1, v1]: Float64Array = cubicBelowAdded(played, added, to, "left");
-      const way: number = q1! - q0!;
-      // The mean speed and the two linearly weighted means of acceleration
-      // depend only on the values and rates at the ends.
-      greatest = order === 1
-        ? Math.max(greatest, Math.abs(way / h))
-        : Math.max(greatest, Math.abs(2 * (way - v0! * h) / (h * h)), Math.abs(2 * (v1! * h - way) / (h * h)));
+      const startRange = ranges.get(from);
+      const endRange = ranges.get(to);
+      // The goal bounds the played value. Subtract the addition on the
+      // same side as the pose before taking the interval of displacements.
+      const atStart = startRange && added.length ? cubicBelowAdded(null, added, from, "right")[0]! : 0;
+      const atEnd = endRange && added.length ? cubicBelowAdded(null, added, to, "left")[0]! : 0;
+      const least = (endRange ? endRange[0] + atEnd : q1!) - (startRange ? startRange[1] + atStart : q0!);
+      const most = (endRange ? endRange[1] + atEnd : q1!) - (startRange ? startRange[0] + atStart : q0!);
+      // Minimize each mean over the allowed travel. A range states no
+      // rate, so only a fixed end can supply its weighted acceleration.
+      const distance = (way: number): number => Math.max(0, least - way, way - most);
+      if (order === 1) greatest = Math.max(greatest, distance(0) / h);
+      else {
+        if (!startRange) greatest = Math.max(greatest, 2 * distance(v0! * h) / (h * h));
+        if (!endRange) greatest = Math.max(greatest, 2 * distance(v1! * h) / (h * h));
+      }
     }
     return greatest;
   };

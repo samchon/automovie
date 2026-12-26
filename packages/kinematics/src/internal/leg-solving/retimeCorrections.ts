@@ -18,8 +18,8 @@ export function retimeCorrections(
   checked: AutoMovieKinematicsBaseChecking.IChecked,
 ): ReturnType<typeof limitsBelowAdded> {
   const { violations } = checked;
-  if ((movement.corrections.length === 0 && movement.raised.length === 0 && movement.added.parts.length === 0) ||
-      !violations.some(isRateLimit))
+  // A fitted approach can introduce drawing knots even before the first correction.
+  if (!violations.some(isRateLimit))
     return { measured: violations, violations, findings: [] };
   return limitsBelowAdded(timed, movement, violations, rateCoordinates(checked));
 }
