@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { linksRead } from "../frame-owners/linksRead";
 import { readsMass } from "../least-work/readsMass";
 import type { IPasses } from "../leg-solving/IPasses";
 
@@ -58,6 +59,8 @@ export function placeFramesIn(props: {
     }
   }
 
+  // A mass and the bodies that only a relation names are swept as a whole.
+  const read: ReturnType<typeof linksRead> = linksRead(props.frames);
   const sweep = (
     pose: IAutoMovieResolvedPose,
   ): IAutoMovieStagingResult<readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[]> => {
@@ -67,11 +70,13 @@ export function placeFramesIn(props: {
     for (const one of pose.bodies) {
       if (!named.has(one.body)) continue;
       const { rig } = props.staging.bodies[one.body]!;
+      const own: readonly number[] | null = read.get(one.body) ?? null;
       const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = props.passes.sweepTree(
         {
           rig,
           pose: one,
           want: {
+            ...(own === null ? {} : { links: Int32Array.from(own) }),
             velocities: one.velocity !== null && one.rates !== null,
             mass: weighs,
           },

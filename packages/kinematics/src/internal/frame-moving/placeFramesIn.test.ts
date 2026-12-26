@@ -19,9 +19,9 @@ import { spanOf } from "../test/trial/spanOf";
 import { wishFrame } from "../test/wishFrame";
 import { placeFramesIn } from "./placeFramesIn";
 
-test("link and base frames need no mass or relation sweep until a nested frame asks for a centre", (): void => {
+test("link and base frames need no mass, relation or whole sweep until a nested frame asks for a centre", (): void => {
   const passes = bindPasses();
-  const work = { relations: 0, masses: 0, unrelated: 0 };
+  const work = { relations: 0, masses: 0, whole: 0, unrelated: 0 };
   for (const [rig, link] of [[BALL_AND_SLIDE_RIG, "shade"], [FOUR_LEGGED_RIG, "hind-left-hoof"]] as const) {
     const tip = onBody("first", link);
     const { staging, pose: bases, numbers } = stateBodies({
@@ -59,6 +59,7 @@ test("link and base frames need no mass or relation sweep until a nested frame a
         placeFrames: passes.placeFrames,
         sweepTree: (props) => {
           if (props.want.mass) ++work.masses;
+          if (props.want.links === undefined) ++work.whole;
           if (props.pose.body === 1) ++work.unrelated;
           return passes.sweepTree(props);
         },
@@ -68,7 +69,7 @@ test("link and base frames need no mass or relation sweep until a nested frame a
     const missing = refuseStaged(placeFramesIn({ passes, staging, pose: { bodies: [] }, frames, relations }));
     assert.deepEqual(missing.map(({ kind, segments }) => [kind, segments]), [["missing", ["frames", 0]]]);
   }
-  assert.deepEqual(work, { relations: 0, masses: 0, unrelated: 0 });
+  assert.deepEqual(work, { relations: 0, masses: 0, whole: 0, unrelated: 0 });
 });
 
 test("a moving body carries no mass from a fixed support on either side of a relation", (): void => {
