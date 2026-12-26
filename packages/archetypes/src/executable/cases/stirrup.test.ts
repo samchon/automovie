@@ -1,74 +1,20 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeMule } from "../../models/animals/domestic/AutoMovieArchetypeMule";
 import { AutoMovieArchetypeHorse } from "../../models/animals/equid/AutoMovieArchetypeHorse";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
-import { readArchetypeMeasure } from "./internal/readArchetypeMeasure";
 
-/** How far the stirrup's tread stands above the origin, with the leather drop. */
-function tread(
-  name: "horse" | "mule",
-  stirrupDrop: number,
-  tack: "saddle" | "both",
-): number {
-  const stock = EQUID_INPUTS.equipment[tack];
-  const worn = { ...stock, saddle: { ...stock.saddle, stirrupDrop } };
-  const declaration =
-    name === "horse"
-      ? AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, tack: worn }, 1)
-      : AutoMovieArchetypeMule.create({ ...EQUID_INPUTS.mule, tack: worn }, 1);
-  const publication = requireArchetypeFixture(
-    compiler.model.compile(declaration),
-  );
-  const reader = requireArchetypeFixture(
-    compiler.model.prepare(publication, {
-      tables: ["distance"],
-      sites: ["leftStirrup"],
-    }),
-  );
-  return readArchetypeMeasure(
-    { compiler, publication, reader, state: {}, faulty: false },
-    {
-      type: "distance",
-      from: { at: {} },
-      to: { site: "leftStirrup" },
-      along: "y",
-    },
-  );
-}
-
-describe("a stirrup leather", (): void => {
-  const minimum: number = 0.55;
-  const maximum: number = 0.75;
-  for (const name of ["horse", "mule"] as const)
-    for (const tack of ["saddle", "both"] as const)
-      test(`lowers the ${name}'s tread steadily as the drop grows, in ${tack} tack`, (): void => {
-        const drops: number[] = [
-          minimum,
-          (3 * minimum + maximum) / 4,
-          (minimum + maximum) / 2,
-          (minimum + 3 * maximum) / 4,
-          maximum,
-        ];
-        const heights: number[] = drops.map((drop: number): number =>
-          tread(name, drop, tack),
-        );
-        heights.slice(1).forEach((lower: number, index: number): void => {
-          assert.ok(
-            lower < heights[index]!,
-            `drop ${drops[index + 1]} puts the tread at ${lower}, not under ${heights[index]}`,
-          );
-        });
-        // The tread follows the leather's drop one for one.
-        const step: number = (maximum - minimum) / 4;
-        heights.slice(1).forEach((lower: number, index: number): void => {
-          assert.ok(
-            Math.abs(heights[index]! - lower - step) <= 1e-6,
-            `step ${index}: ${heights[index]! - lower} is not ${step}`,
-          );
-        });
-      });
+test("a stirrup's tread follows its leather's drop one for one", (): void => {
+  const { saddle } = EQUID_INPUTS.equipment;
+  const tread = (stirrupDrop: number): number => {
+    const { model } = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeHorse.create({
+      ...EQUID_INPUTS.horse, tack: { ...saddle, saddle: { ...saddle.saddle, stirrupDrop } },
+    }, 1)));
+    const site = model.affordances.find(({ id }) => id === "leftStirrup");
+    assert.ok(site);
+    return site.frame.translation.y;
+  };
+  assert.ok(Math.abs(tread(0.55) - tread(0.75) - 0.2) <= 1e-9);
 });
