@@ -338,7 +338,7 @@ test("stationary support balances the sheet without stepping and a moving leader
   const start: Float64Array = placeGarment(topology, patch.placements, support.at, left);
   const sheet = writeGarmentSheet(patch, topology, fabric, start, patch.name, topology.particles, []);
   const obstacles = raiseObstacles([{ ...block, clearance: support.clearance }], fabric.thickness);
-  const request = requestGarment(sheet, fabric.thickness, obstacles, [], [], { x: 0, y: -9.81, z: 0 }, 0.5);
+  const request = requestGarment(sheet, fabric.thickness, obstacles, [], [], { x: 0, y: -9.81, z: 0 });
   for (const moving of [false, true]) {
     const one = prepareLoose(createFindingReport("support"), request);
     const reader = one.clearance!;
@@ -361,8 +361,9 @@ test("stationary support balances the sheet without stepping and a moving leader
     }, { left: request.most }, true);
     for (let k: number = 1; k < state.places.length; k += 3)
       assert.ok(Math.abs(state.places[k]! - support.clearance) <= fabric.thickness);
-    if (moving) assert.ok(calls > 3, String(calls));
-    else assert.ok(calls <= 3, String(calls));
+    // A flat patch over a level block rests after one step, and the way of the next ones tells it. Each looks once.
+    if (moving) assert.ok(calls > 6, String(calls));
+    else assert.ok(calls <= 6, String(calls));
   }
 });
 

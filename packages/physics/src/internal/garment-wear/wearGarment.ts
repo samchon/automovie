@@ -33,15 +33,13 @@ import { settleGarment } from "./settleGarment";
 import { suspendGarment } from "./suspendGarment";
 import { wrapGarment } from "./wrapGarment";
 
-/** Seconds that a cloth moves at most, 240 small steps for open stitches and 480 under its weight. Guesses. */
-const MOVES = { stitches: 1 / 4, weight: 1 / 2 } as const;
-
 /**
  * Sew a cut garment around its support and let it hang there.
  *
  * A piece that names a part of its wearer starts round it, and any other flat where it stands. Where the seams do not
  * meet so, stitches draw them together before the weight acts, and the vertices join. So laid, the garment has its shape
- * already. It then hangs under its weight for a short bounded time, which lays its folds and lets its hems fall.
+ * already. It then comes to rest under its weight, which lays its folds and lets its hems fall. Where a time is stated it
+ * moves for no longer.
  *
  * What is stated wrongly or does not fit is told, and the garment is worn as well as it can be. That it still moves, still
  * crosses itself or was not known to within the tolerance on the way is told as a warning beside it.
@@ -92,12 +90,12 @@ export function wearGarment(
     if (!cut.closures.some((closure) => closure.id === id))
       tell("fastened", id, "a shut closure is one of the cut's");
 
-  const moves: Record<keyof typeof MOVES, number> = { ...MOVES };
+  const moves: { stitches?: number; weight?: number } = {};
   for (const key of ["stitches", "weight"] as const) {
     const stated: number | undefined = support.moves?.[key];
     if (stated === undefined) continue;
     if (stated > 0 && stated < Infinity) moves[key] = stated;
-    else tell(`moves.${key}`, stated, `a cloth moves for a time above 0, so ${MOVES[key]} seconds are taken`);
+    else tell(`moves.${key}`, stated, "a cloth moves for a time above 0, so it is worn as it comes to rest");
   }
 
   let rings: Map<string, IGarmentRing> | undefined;

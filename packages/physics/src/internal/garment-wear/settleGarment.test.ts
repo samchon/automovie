@@ -57,7 +57,7 @@ function strip(id: string, wide: number, high: number, rows: number, [x, y, z]: 
 }
 
 /**
- * Draw the seams of some pieces shut in a quarter of a second without a weight.
+ * Draw the seams of some pieces shut without a weight.
  *
  * @param seams Rows over all pieces that are one corner of the sewn cloth.
  */
@@ -90,7 +90,7 @@ function draw(
   const { value } = settleGarment(
     { name: "cloth", pattern }, open.topology, fabric,
     Float64Array.from(pieces.flatMap((piece: IPiece): number[] => piece.places.flat())),
-    raiseObstacles(obstacles, knit.thickness), levels, open.stitches, { x: 0, y: 0, z: 0 }, 1 / 4, 1 / 2,
+    raiseObstacles(obstacles, knit.thickness), levels, open.stitches, { x: 0, y: 0, z: 0 }, undefined, 1 / 2,
   );
   const strains: Record<string, number> = {};
   assert.ok(visitGarmentStrain(open.topology, pattern, value, (face: number, principal: number): void => {
@@ -98,6 +98,21 @@ function draw(
     strains[id] = Math.max(strains[id] ?? 0, principal - 1);
   }));
   return { gap: measureGarmentOpening(open.topology, open.stitches, value)!.gap, strains, places: Array.from(value) };
+}
+
+/** A bar along x with as many flat sides, whose edges stand at the radius. */
+function bar(radius: number, sides: number, half: number): IGarmentObstacle {
+  const positions: number[] = [-half, half].flatMap((x: number): number[] =>
+    Array.from({ length: sides }, (_: unknown, k: number): number[] => {
+      const turn: number = (2 * Math.PI * k) / sides;
+      return [x, radius * Math3.cos(turn), radius * Math3.sin(turn)];
+    }).flat());
+  const indices: number[] = Array.from({ length: sides }, (_: unknown, k: number): number[] => {
+    const next: number = (k + 1) % sides;
+    return [k, next, sides + k, sides + k, next, sides + next,
+      ...(k > 0 && next > 0 ? [sides, sides + k, sides + next, 0, next, k] : [])];
+  }).flat();
+  return { positions, indices, clearance: knit.thickness };
 }
 
 test("every pair of copies meets where several pieces share one sewn corner", (): void => {
@@ -122,19 +137,8 @@ test("every pair of copies meets where several pieces share one sewn corner", ()
 
 test("a suspended seam closes past a round bar between its sides, and keeps its height where nothing is between them", (): void => {
   const radius: number = 0.02;
-  const sides: number = 16;
-  const positions: number[] = [-0.06, 0.06].flatMap((x: number): number[] =>
-    Array.from({ length: sides }, (_: unknown, k: number): number[] => {
-      const turn: number = (2 * Math.PI * k) / sides;
-      return [x, radius * Math3.cos(turn), radius * Math3.sin(turn)];
-    }).flat());
-  const indices: number[] = Array.from({ length: sides }, (_: unknown, k: number): number[] => {
-    const next: number = (k + 1) % sides;
-    return [k, next, sides + k, sides + k, next, sides + next,
-      ...(k > 0 && next > 0 ? [sides, sides + k, sides + next, 0, next, k] : [])];
-  }).flat();
-  const bar: IGarmentObstacle = { positions, indices, clearance: knit.thickness };
-  const surface: IGarmentDistance = prepareGarmentDistance(bar, false);
+  const between: IGarmentObstacle = bar(radius, 16, 0.06);
+  const surface: IGarmentDistance = prepareGarmentDistance(between, false);
   const seams: readonly (readonly number[])[] = [[0, 14], [1, 15]];
   function hang(height: number): IDrawn {
     const pieces: IPiece[] = [-1, 1].map((side: number): IPiece =>
@@ -144,7 +148,7 @@ test("a suspended seam closes past a round bar between its sides, and keeps its 
       particles: Array.from({ length: 28 }, (_: unknown, row: number): number => (row === 14 ? 0 : row === 15 ? 1 : row)),
     }, Float64Array.from(pieces.flatMap((piece: IPiece): number[] => piece.places.flat())), [[0, 14], [1, 15]],
     [surface], readGarmentNear(knit.thickness));
-    return draw(pieces, seams, levels, [bar]);
+    return draw(pieces, seams, levels, [between]);
   }
   // The bar's middle is at 0, so the first one starts above its lower rim by three quarters of its radius.
   const read = { past: hang(-radius / 4), below: hang(-1.5 * radius) };
@@ -171,22 +175,104 @@ test.each([[2, knit], [8, knit], [8, { ...knit, warp: 600, weft: 400 }]] as cons
   for (const strain of Object.values(strains)) assert.ok(Math.abs(strain - 0.1) <= most, told);
 });
 
-test("a cloth that is held along one edge falls and hangs down its whole length", (): void => {
-  const { flat, indices, places }: IPiece = strip("cloth", 0.05, 0.3, 12, [0, 0, 0]);
+test("a tube that is a tenth too narrow lies on the bar in it and is drawn alike all round", (): void => {
+  const sides: number = 24;
+  const radius: number = 0.1;
+  const rows: number = 4;
+  /** The way round the bar in the middle of the cloth that touches it. */
+  const round: number = 2 * sides * (radius * Math3.cos(Math.PI / sides) + knit.thickness) * Math3.tan(Math.PI / sides);
+  const wide: number = round / 1.1 / sides;
+  const flat: IAutoMovieVector2[] = Array.from({ length: (sides + 1) * rows }, (_: unknown, i: number): IAutoMovieVector2 => ({
+    x: (i % (sides + 1)) * wide, y: Math.floor(i / (sides + 1)) * wide,
+  }));
+  const tube: IPiece = {
+    id: "tube", flat,
+    indices: Array.from({ length: (rows - 1) * sides }, (_: unknown, i: number): number[] => {
+      const first: number = i + Math.floor(i / sides);
+      return [first, first + 1, first + sides + 1, first + 1, first + sides + 2, first + sides + 1];
+    }).flat(),
+    // It begins too wide, and its columns crowd on one side.
+    places: flat.map(({ y }: IAutoMovieVector2, i: number): [number, number, number] => {
+      const even: number = (2 * Math.PI * (i % (sides + 1))) / sides;
+      const turn: number = even + 0.2 * Math3.sin(even);
+      return [y, 1.05 * radius * Math3.cos(turn), 1.05 * radius * Math3.sin(turn)];
+    }),
+  };
+  const seams: number[][] = Array.from({ length: rows }, (_: unknown, row: number): number[] => [row * (sides + 1), row * (sides + 1) + sides]);
+  const { gap, places } = draw([tube], seams, [], [bar(radius, sides, 0.2)]);
+  assert.ok(gap <= shut, String(gap));
+  const strains: number[] = Array.from({ length: rows * sides }, (_: unknown, i: number): number => {
+    const at: number = 3 * (i + Math.floor(i / sides));
+    const [y, z]: [number, number] = [places[at + 4]! - places[at + 1]!, places[at + 5]! - places[at + 2]!];
+    return Math.sqrt(y * y + z * z) / wide - 1;
+  });
+  const most: number = (2 * readGarmentNear(knit.thickness)) / wide;
+  assert.ok(strains.every((strain: number): boolean => Math.abs(strain - 0.1) <= most), JSON.stringify({ most, strains }));
+});
+
+test.each([0.3, 0.6])("a cloth of %d metres that is held along one edge falls and hangs down its whole length", (long): void => {
+  const { flat, indices, places }: IPiece = strip("cloth", 0.05, long, 12, [0, 0, 0]);
   const pattern: IAutoMovieGarmentPattern = { panels: [{ id: "cloth", grain: { x: 0, y: 1 }, edges: [] }] };
   const cloth: IAutoMovieGarmentTopology = {
     flat, indices, panels: flat.map((): string => "cloth"), particles: flat.map((_: IAutoMovieVector2, i: number): number => i),
-    masses: flat.map((): number => knit.density * 0.05 * 0.3 / flat.length), seams: [], rims: [],
+    masses: flat.map((): number => knit.density * 0.05 * long / flat.length), seams: [], rims: [],
   };
   // It starts halfway between level and upright, so its free end goes down by the most of a third of its length.
   const start: Float64Array = Float64Array.from(places.flatMap(([x, y]): number[] => [x, -Math.SQRT1_2 * y, Math.SQRT1_2 * y]));
   const { value } = settleGarment(
     { name: "cloth", pattern }, cloth, knit, start, [], [0, 1].map((particle: number): IGarmentLevel => ({ particle, height: 0 })),
-    [], { x: 0, y: -9.81, z: 0 }, 1 / 2, 1 / 2,
+    [], { x: 0, y: -9.81, z: 0 }, undefined, 1 / 2,
   );
   const lowest: number = Math.min(...[24, 25].map((row: number): number => value[3 * row + 1]!));
-  // Its own weight stretches it by less than half a percent.
-  assert.ok(lowest <= -0.3 * 0.99 && lowest >= -0.3 * 1.01, String(lowest));
+  // Its own weight stretches it by less than a percent.
+  assert.ok(lowest <= -long * 0.99 && lowest >= -long * 1.01, String(lowest));
+});
+
+test("a cloth over a bar is drawn alike whether or not a tie joins two of its points that lie together already", (): void => {
+  const interlock: IAutoMovieGarmentFabric = {
+    id: "interlock", density: 0.187, thickness: 0.0008, warp: 400, weft: 220, shear: 40, bending: 0.00002, damping: 0.02,
+  };
+  const [columns, rows, cell, radius]: [number, number, number, number] = [4, 12, 0.05, 0.02 + interlock.thickness];
+  const flat: IAutoMovieVector2[] = Array.from({ length: (columns + 1) * (rows + 1) }, (_: unknown, i: number): IAutoMovieVector2 => ({
+    x: (i % (columns + 1)) * cell, y: Math.floor(i / (columns + 1)) * cell,
+  }));
+  // The middle of the lowest row is there twice, once for the faces on each side of it.
+  const [lower, copy]: [number, number] = [columns / 2, flat.length];
+  flat.push(flat[lower]!);
+  const indices: number[] = Array.from({ length: columns * rows }, (_: unknown, i: number): number[] => {
+    const first: number = i + Math.floor(i / columns);
+    return [first, first + 1, first + columns + 1, first + 1, first + columns + 2, first + columns + 1]
+      .map((row: number): number => (row === lower && i % columns === lower ? copy : row));
+  }).flat();
+  const pattern: IAutoMovieGarmentPattern = { panels: [{ id: "cloth", grain: { x: 0, y: 1 }, edges: [] }] };
+  const cloth: IAutoMovieGarmentTopology = {
+    flat, indices, panels: flat.map((): string => "cloth"), particles: flat.map((_: IAutoMovieVector2, i: number): number => i),
+    masses: flat.map((): number => (interlock.density * columns * rows * cell * cell) / flat.length), seams: [], rims: [],
+  };
+  const quarter: number = (Math.PI * radius) / 2;
+  const start: Float64Array = Float64Array.from(flat.flatMap(({ x, y }: IAutoMovieVector2): number[] => {
+    const along: number = y - (rows * cell) / 2;
+    const [side, over]: [number, number] = [Math.sign(along), Math.abs(along) - quarter];
+    const turn: number = along / radius;
+    return over > 0 ? [x, -over, side * radius] : [x, radius * Math3.cos(turn), radius * Math3.sin(turn)];
+  }));
+  // Nothing rubs, so the middle row is kept on the crest.
+  const levels: IGarmentLevel[] = Array.from({ length: columns + 1 }, (_: unknown, column: number): IGarmentLevel => ({
+    particle: (rows / 2) * (columns + 1) + column, height: 0, up: { x: 0, y: 0, z: 1 },
+  }));
+  const [free, tied]: number[] = [[], [[lower, copy] as const]].map((ties): number => {
+    const { value } = settleGarment(
+      { name: "cloth", pattern }, cloth, interlock, start,
+      raiseObstacles([{ ...bar(0.02, 16, 0.4), clearance: interlock.thickness }], interlock.thickness), levels, ties,
+      { x: 0, y: -9.81, z: 0 }, undefined, 1 / 2,
+    );
+    let most: number = 0;
+    assert.ok(visitGarmentStrain(cloth, pattern, value, (_: number, principal: number): void => {
+      most = Math.max(most, principal - 1);
+    }));
+    return most;
+  });
+  assert.ok(Math.abs(free! - tied!) <= 0.005, `${free} without a tie against ${tied}`);
 });
 
 test("a strip settles the same alone and beside one of another size", (): void => {
