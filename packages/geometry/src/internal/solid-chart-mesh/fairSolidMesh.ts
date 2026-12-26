@@ -7,8 +7,10 @@ import type { IAutoMovieFairSolidMesh } from "../../geometry/solid/IAutoMovieFai
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import * as AutoMovieGeometryShortestPathOperations from "../../operations/AutoMovieGeometryShortestPathOperations";
-import { solveConjugateGradients } from "../sparse-linear-algebra/solveConjugateGradients";
 import { hypotBinary64 } from "../binary64/binary64Operations";
+import type { IQuadraticEdge } from "../quadratic-program/IQuadraticEdge";
+import { prepareSparseLdl } from "../sparse-linear-algebra/prepareSparseLdl";
+import { solveSparseLdl } from "../sparse-linear-algebra/solveSparseLdl";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 type IShortestPathEntry = AutoMovieGeometryShortestPathOperations.IShortestPathEntry;
@@ -334,6 +336,23 @@ export function fairSolidMesh(
     }
   }
   const nFree: number = freeList.length;
+
+  // A region that no rim vertex reaches has no shape to take.
+  const held: Uint8Array = new Uint8Array(count);
+  const reached: number[] = first.slice();
+  for (let i: number = 0; i < reached.length; ++i)
+    for (let e: number = nbrHead[reached[i]!]!; e !== -1; e = nbrNext[e]!) {
+      const w: number = nbrTo[e]!;
+      if (inFree[w] === 0 || held[w] === 1) continue;
+      held[w] = 1;
+      reached.push(w);
+    }
+  if (reached.length < first.length + nFree)
+    return refuseGeometry(
+      "mesh",
+      "fairAutoMovieSolidMesh: a region covers its whole component, so no rim holds it",
+      { path: "regions", value: regions },
+    );
   const nRows: number = nFree + first.length;
   const inSecond: Uint8Array = new Uint8Array(count);
   const second: number[] = [];
@@ -396,7 +415,7 @@ export function fairSolidMesh(
       column[offset++] = index[nbrTo[e]!]!;
   }
 
-  // The energy's operator `U^T U` and its Jacobi diagonal preconditioner.
+  // The energy's operator `U^T U`.
   const z: Float64Array = new Float64Array(nLocal);
   function apply(x: Float64Array, out: Float64Array): void {
     for (let i: number = 0; i < nRows; ++i) {
@@ -414,17 +433,37 @@ export function fairSolidMesh(
       out[i] = sum;
     }
   }
+  // Its entries between free vertices. A row of `U` holds minus its count of neighbours at the
+  // vertex itself and one at each neighbour, and every vertex that a free one meets has such a row.
   const diagonal: Float64Array = new Float64Array(nFree);
+  const couplings: IQuadraticEdge[] = [];
+  const share: Float64Array = new Float64Array(nFree);
+  const met: number[] = [];
+  function gather(i: number, row: number, weight: number): void {
+    const s0: number = start[row]!;
+    const s1: number = start[row + 1]!;
+    if (row > i && row < nFree) add(row, -(s1 - s0) * weight);
+    for (let k: number = s0; k < s1; ++k)
+      if (column[k]! > i && column[k]! < nFree) add(column[k]!, weight);
+  }
+  function add(j: number, value: number): void {
+    if (share[j] === 0) met.push(j);
+    share[j]! += value;
+  }
   for (let i: number = 0; i < nFree; ++i) {
     const s0: number = start[i]!;
     const s1: number = start[i + 1]!;
-    let diag: number = (s1 - s0) * (s1 - s0);
-    for (let k: number = s0; k < s1; ++k) if (column[k]! < nRows) diag += 1;
-    diagonal[i] = diag;
+    diagonal[i] = (s1 - s0) * (s1 - s0) + (s1 - s0);
+    gather(i, i, -(s1 - s0));
+    for (let k: number = s0; k < s1; ++k) gather(i, column[k]!, 1);
+    for (const j of met) {
+      if (share[j] !== 0) couplings.push({ row: i, column: j, value: share[j]! });
+      share[j] = 0;
+    }
+    met.length = 0;
   }
 
-  // Solve each coordinate for the displacement, from none, to a residual a
-  // ten-billionth of the first.
+  // One factor gives the displacement of the three coordinates.
   const posAxes: readonly [Float64Array, Float64Array, Float64Array] = [
     new Float64Array(nLocal),
     new Float64Array(nLocal),
@@ -439,25 +478,16 @@ export function fairSolidMesh(
     pyArr[i] = meshPos[off + 1]!;
     pzArr[i] = meshPos[off + 2]!;
   }
-  // `full[nFree .. nLocal - 1]` stays zero across all iterations.
-  const full: Float64Array = new Float64Array(nLocal);
-  const gradient: Float64Array = new Float64Array(nLocal);
-
-  for (const x of posAxes) {
+  const gradient: Float64Array = new Float64Array(nFree);
+  const load: Float64Array = new Float64Array(3 * nFree);
+  for (const [axis, x] of posAxes.entries()) {
     apply(x, gradient);
-    const moved: Float64Array = solveConjugateGradients({
-      diagonal,
-      load: gradient.subarray(0, nFree).map((value: number): number => -value),
-      channels: 1,
-      tolerance: 1e-20,
-      limit: Math.max(50, nFree),
-      apply(from: Float64Array, to: Float64Array): void {
-        full.set(from);
-        apply(full, to);
-      },
-    });
-    for (let i: number = 0; i < nFree; ++i) x[i] = x[i]! + moved[i]!;
+    for (let i: number = 0; i < nFree; ++i) load[3 * i + axis] = -gradient[i]!;
   }
+  // Every free vertex has a neighbour, so its diagonal is positive and the factor exists.
+  const moved: Float64Array = solveSparseLdl(prepareSparseLdl(diagonal, couplings)!, load, 3);
+  for (const [axis, x] of posAxes.entries())
+    for (let i: number = 0; i < nFree; ++i) x[i]! += moved[3 * i + axis]!;
 
   // Every coincident member of a moved representative takes its new position.
   for (let i: number = 0; i < nFree; ++i) {
