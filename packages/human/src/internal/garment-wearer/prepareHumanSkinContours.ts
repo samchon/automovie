@@ -23,58 +23,39 @@ export function prepareHumanSkinContours(
   const count: number = positions.length / 3;
   const rows: Uint32Array | undefined = garmentWearerRows(wearer);
   const corners: Uint32Array = Uint32Array.from(indices, (i) => rows?.[i] ?? i);
-  const faceCount: number = corners.length / 3;
-  // Instance-scoped projection cache (at most 3 normals) and plane-cut cache (at most 64 cuts)
-  // so repeated equal-normal / identical-plane queries inside one measurement pass never rescan.
-  interface IProjection {
-    readonly key: string;
-    readonly heights: Float64Array;
-    readonly lows: Float64Array;
-    readonly highs: Float64Array;
-  }
-  const projections: Map<string, IProjection> = new Map();
-  const cutCache: Map<string, IHumanSkinContour[]> = new Map();
+  const heights: Float64Array = new Float64Array(count);
+  const lows: Float64Array = new Float64Array(corners.length / 3);
+  const highs: Float64Array = new Float64Array(lows.length);
+  let axis: IAutoMovieVector3 | null = null;
 
-  // Its `_edge_z`, `_face_min_z` and `_face_max_z`, kept per normal within this cutter instance.
-  function project(normal: IAutoMovieVector3): IProjection {
-    const key: string = `${normal.x},${normal.y},${normal.z}`;
-    const existing: IProjection | undefined = projections.get(key);
-    if (existing !== undefined) {
-      projections.delete(key);
-      projections.set(key, existing);
-      return existing;
-    }
-    if (projections.size >= 3) {
-      const oldest: string | undefined = projections.keys().next().value;
-      if (oldest !== undefined) projections.delete(oldest);
-    }
-    const heights: Float64Array = new Float64Array(count);
-    const lows: Float64Array = new Float64Array(faceCount);
-    const highs: Float64Array = new Float64Array(faceCount);
+  // Its `_edge_z`, `_face_min_z` and `_face_max_z`, kept while the exact normal (including signed zero) stays.
+  function turn(normal: IAutoMovieVector3): void {
+    if (
+      axis &&
+      Object.is(axis.x, normal.x) &&
+      Object.is(axis.y, normal.y) &&
+      Object.is(axis.z, normal.z)
+    )
+      return;
+    axis = { x: normal.x, y: normal.y, z: normal.z };
     for (let i: number = 0; i < count; ++i)
       heights[i] = positions[3 *
         i]! * normal.x + positions[3 * i +
         1]! * normal.y +
         positions[3 * i + 2]! * normal.z;
-    for (let face: number = 0; face < faceCount; ++face) {
+    for (let face: number = 0; face < lows.length; ++face) {
       const a: number = heights[corners[3 * face]!]!;
       const b: number = heights[corners[3 * face + 1]!]!;
       const c: number = heights[corners[3 * face + 2]!]!;
       lows[face] = Math.min(a, b, c);
       highs[face] = Math.max(a, b, c);
     }
-    const created: IProjection = { key, heights, lows, highs };
-    projections.set(key, created);
-    return created;
   }
   return (point, normal) => {
+    turn(normal);
     const base: number = point.x * normal.x +
       point.y * normal.y +
       point.z * normal.z;
-    const cutKey: string = `${normal.x},${normal.y},${normal.z}:${base}`;
-    const cached: IHumanSkinContour[] | undefined = cutCache.get(cutKey);
-    if (cached !== undefined) return cached;
-    const { heights, lows, highs } = project(normal);
     const points: IAutoMovieVector3[] = [];
     const parents: number[] = [];
     const chords: [number, number, number][] = [];
@@ -132,12 +113,6 @@ export function prepareHumanSkinContours(
       group.chords.push([local[a]!, local[b]!]);
       group.faces.push(face);
     }
-    const result: IHumanSkinContour[] = [...groups.values()].filter((group) => group.points.length >= 3);
-    if (cutCache.size >= 64) {
-      const oldest: string | undefined = cutCache.keys().next().value;
-      if (oldest !== undefined) cutCache.delete(oldest);
-    }
-    cutCache.set(cutKey, result);
-    return result;
+    return [...groups.values()].filter((group) => group.points.length >= 3);
   };
 }

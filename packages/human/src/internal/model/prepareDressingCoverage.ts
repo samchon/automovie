@@ -40,6 +40,12 @@ export function prepareDressingCoverage(
   const templates: (readonly NeutralEntry[] | undefined)[] = new Array(
     coverage.regions.length,
   );
+  // Hoist invariant garment triangle BVH topology once per layer so posed
+  // coverage evaluations only refit node bounds in O(N) instead of rebuilding.
+  const baseHierarchies: (IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined)[] =
+    layers.map((layer): IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined =>
+      buildBaseHierarchy(layer.positions, layer.indices),
+    );
 
   function neutralEntries(
     regionIndex: number,
@@ -112,24 +118,38 @@ export function prepareDressingCoverage(
       const known = prepared.get(layer);
       if (known) return known;
       const triangles = layers[layer]!.indices;
-      const entries: IClothFace[] = [];
-      for (let j = 0; j < triangles.length; j += 3) {
-        const cloth = triangle(buffers[layer]!, triangles, j);
-        // Detects float32 conversion overflow in the garment draw buffer.
-        for (let k = 0; k < 9; ++k)
-          if (Math.abs(cloth[k]!) === Infinity) return null;
-        const { low, high } = box(cloth);
-        entries.push({
-          cloth,
-          low,
-          high,
-          ordinal: j,
-          centre: low.map((lo, k) => lo / 2 + high[k]! / 2),
-        });
+      if (triangles.length === 0) {
+        const empty = AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy<IClothFace>([]);
+        prepared.set(layer, empty);
+        return empty;
       }
-      const hierarchy = AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(
-        entries,
-      );
+      const buf = buffers[layer]!;
+      let base: IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined = baseHierarchies[layer];
+      if (base === undefined) {
+        base = buildBaseHierarchy(buf, triangles, true);
+        if (base === undefined) return null;
+        baseHierarchies[layer] = base;
+      }
+      let invalid: boolean = false;
+      const hierarchy: IAutoMovieMeshQueryHierarchy<IClothFace> =
+        AutoMovieGeometryMeshQueryHierarchyOperations.refitMeshQueryHierarchy(
+          base,
+          ({ ordinal }): IClothFace => {
+            const cloth: number[] = triangle(buf, triangles, ordinal);
+            // Detects nonfinite or float32-overflow coordinates in the garment draw buffer.
+            for (let k: number = 0; k < 9; ++k)
+              if (!Number.isFinite(cloth[k]!)) invalid = true;
+            const { low, high } = box(cloth);
+            return {
+              cloth,
+              low,
+              high,
+              ordinal,
+              centre: low.map((lo, k) => lo / 2 + high[k]! / 2),
+            };
+          },
+        );
+      if (invalid) return null;
       prepared.set(layer, hierarchy);
       return hierarchy;
     }
@@ -299,9 +319,57 @@ type NeutralEntry =
       readonly reason: string;
     };
 
-interface IClothFace extends IAutoMovieMeshQueryHierarchy.IEntry {
-  ordinal: number;
+interface IBaseClothFace extends IAutoMovieMeshQueryHierarchy.IEntry {
+  readonly ordinal: number;
+}
+
+interface IClothFace extends IBaseClothFace {
   cloth: number[];
+}
+
+function buildBaseHierarchy(
+  positions: ArrayLike<number>,
+  triangles: readonly number[],
+  allowCollapsed: boolean = false,
+): IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined {
+  if (triangles.length === 0) return undefined;
+  const entries: IBaseClothFace[] = [];
+  let minX: number = Infinity;
+  let minY: number = Infinity;
+  let minZ: number = Infinity;
+  let maxX: number = -Infinity;
+  let maxY: number = -Infinity;
+  let maxZ: number = -Infinity;
+  for (let j: number = 0; j < triangles.length; j += 3) {
+    const i0: number = 3 * triangles[j]!;
+    const i1: number = 3 * triangles[j + 1]!;
+    const i2: number = 3 * triangles[j + 2]!;
+    if (
+      i0 + 2 >= positions.length ||
+      i1 + 2 >= positions.length ||
+      i2 + 2 >= positions.length
+    )
+      return undefined;
+    const cloth: number[] = triangle(positions, triangles, j);
+    for (let k: number = 0; k < 9; ++k)
+      if (!Number.isFinite(cloth[k]!)) return undefined;
+    const { low, high } = box(cloth);
+    if (low[0]! < minX) minX = low[0]!;
+    if (low[1]! < minY) minY = low[1]!;
+    if (low[2]! < minZ) minZ = low[2]!;
+    if (high[0]! > maxX) maxX = high[0]!;
+    if (high[1]! > maxY) maxY = high[1]!;
+    if (high[2]! > maxZ) maxZ = high[2]!;
+    entries.push({
+      ordinal: j,
+      low,
+      high,
+      centre: low.map((lo, k) => lo / 2 + high[k]! / 2),
+    });
+  }
+  if (!allowCollapsed && maxX <= minX && maxY <= minY && maxZ <= minZ)
+    return undefined;
+  return AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(entries);
 }
 
 type Box = Pick<IClothFace, "low" | "high">;

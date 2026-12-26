@@ -159,25 +159,29 @@ export function readHumanSkinMeasures(input: {
   const heelBack: readonly IAutoMovieVector3[] = heelSlice.points.filter((p) => V.dot(V.subtract(p, ankle!), footUnit) <= 0);
   const heelSection: ISection = heelBack.length > 1 ? { ...heelSlice, points: heelBack } : heelSlice;
 
+  const bustSection: ISection = trunk(bust);
+  const waistSection: ISection = trunk(waist);
+  const seatSection: ISection = hipAt(seat);
+
   const NO_BONE: string = "Firm pressure on the bone takes it, and the skin covers the bone.";
   const NO_MARK: string = "It ends at a landmark that leaves no mark on the skin.";
   const RAISED: string = "It is taken with hanging arms, and the skin is laid with raised ones.";
   const ANGLE: string = "It is an angle or a share and no length.";
   return {
     stature: high - low,
-    chestCircumference: trunk(bust).girth,
-    chestBreadth: span(trunk(bust), "x"),
-    chestDepth: span(trunk(bust), "z"),
-    bustPointWidth: readHumanBustPointWidth(trunk(bust), stated.sex, NO_MARK),
+    chestCircumference: bustSection.girth,
+    chestBreadth: span(bustSection, "x"),
+    chestDepth: span(bustSection, "z"),
+    bustPointWidth: readHumanBustPointWidth(bustSection, stated.sex, NO_MARK),
     underbustCircumference: "The fold under the breast is no edge of the mesh.",
-    waistCircumference: trunk(waist).girth,
+    waistCircumference: waistSection.girth,
     waistHeight: waist - low,
-    waistBreadth: span(trunk(waist), "x"),
-    waistDepth: span(trunk(waist), "z"),
+    waistBreadth: span(waistSection, "x"),
+    waistDepth: span(waistSection, "z"),
     highHipCircumference: hipAt((waist + seat) / 2).girth,
-    hipCircumference: hipAt(seat).girth,
+    hipCircumference: seatSection.girth,
     hipBreadth: span(hipAt(best(stated.glutealFurrowHeight, spine.y, (y) => span(hipAt(y), "x"))), "x"),
-    buttockDepth: span(hipAt(seat), "z"),
+    buttockDepth: span(seatSection, "z"),
     neckCircumference: round("neck", "atlas", best(0, 1, (share) => -round("neck", "atlas", share).girth)).girth,
     neckBaseCircumference: readHumanNeckBaseGirth({
       cut,

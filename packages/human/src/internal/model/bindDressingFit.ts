@@ -200,16 +200,6 @@ export function bindDressingFit(
     draw: Float32Array[];
     report: IAutoMovieGarmentStretchFit.IReport;
   } | undefined;
-  // Keep up to two recent complete diagnostic results separately from the last
-  // good pose (`neutralReport`/`posed`) so alternating diagnostic poses do not
-  // rerun clearance while early partial refusals are never stored or reused.
-  const DIAGNOSTIC_SLOTS: number = 2;
-  const diagnostics: {
-    skin: Float64Array;
-    draw: Float32Array[];
-    touching: boolean;
-    report: IAutoMovieGarmentStretchFit.IReport;
-  }[] = [];
   function update(
     skin: ArrayLike<number>, buffers: readonly Float32Array[], touching: boolean = false,
   ): IAutoMovieGarmentStretchFit.IReport {
@@ -239,19 +229,11 @@ export function bindDressingFit(
       return refuse("The skin has moved too far for a number.");
     let translation: boolean = true;
     let repeated: boolean = posed !== undefined;
-    let matchDiagnostic0: boolean =
-      diagnostics.length > 0 && diagnostics[0]!.touching === touching;
-    let matchDiagnostic1: boolean =
-      diagnostics.length > 1 && diagnostics[1]!.touching === touching;
     for (let i: number = 0; i < skin.length; ++i) {
       const current: number = skin[i]!;
       const base: number = rest[i]!;
       const shift: number = delta[i % 3]!;
       if (repeated && !Object.is(current, posed!.skin[i])) repeated = false;
-      if (matchDiagnostic0 && !Object.is(current, diagnostics[0]!.skin[i]))
-        matchDiagnostic0 = false;
-      if (matchDiagnostic1 && !Object.is(current, diagnostics[1]!.skin[i]))
-        matchDiagnostic1 = false;
       if (translation && (current - base !== shift || current - shift !== base))
         translation = false;
     }
@@ -267,20 +249,6 @@ export function bindDressingFit(
     if (repeated && posed && (!touching || posed.report.contacts)) {
       for (const [i, draw] of posed.draw.entries()) buffers[i]!.set(draw);
       return structuredClone(posed.report);
-    }
-    const diagnosticIndex: number = matchDiagnostic0
-      ? 0
-      : matchDiagnostic1
-        ? 1
-        : -1;
-    if (!covered && diagnosticIndex !== -1) {
-      const hit = diagnostics[diagnosticIndex]!;
-      if (diagnosticIndex === 1) {
-        diagnostics[1] = diagnostics[0]!;
-        diagnostics[0] = hit;
-      }
-      for (const [i, draw] of hit.draw.entries()) buffers[i]!.set(draw);
-      return structuredClone(hit.report);
     }
     // Reproduce the exact same Float32 draw from our private chart snapshot.
     // A nonzero translation can round differently and needs fresh evidence.
@@ -446,29 +414,11 @@ export function bindDressingFit(
       ? { ...covering, contacts }
       : covering;
     if (findings.length) {
-      const complete: IAutoMovieGarmentStretchFit.IReport = {
+      return {
         ...report,
         success: false,
         findings,
       };
-      if (!covered) {
-        if (diagnostics.length < DIAGNOSTIC_SLOTS) {
-          diagnostics.unshift({
-            skin: Float64Array.from(skin),
-            draw: buffers.map((buffer) => buffer.slice()),
-            touching,
-            report: structuredClone(complete),
-          });
-        } else {
-          const evicted = diagnostics.pop()!;
-          evicted.skin.set(skin);
-          for (const [i, draw] of evicted.draw.entries()) draw.set(buffers[i]!);
-          evicted.touching = touching;
-          evicted.report = structuredClone(complete);
-          diagnostics.unshift(evicted);
-        }
-      }
-      return complete;
     }
     if (unchanged) neutralReport = structuredClone(report);
     else if (!covered) {

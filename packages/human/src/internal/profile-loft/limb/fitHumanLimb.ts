@@ -95,15 +95,6 @@ export function fitHumanLimb(
       { ...form.breast, height, direction: aimHumanBreast(skin, form.breast.place, breast.width, height) });
   };
   let best: { readonly state: IState; readonly misses: readonly IMiss[]; readonly worst: number } | undefined;
-  // At any station knot `place`, the bare spline section depends only on `(radii[i], ratio, square)`.
-  // Freeze converged independent sections so subsequent rounds skip redundant 360-ray reads.
-  const cachedStations: ({
-    readonly radius: number;
-    readonly ratio: number;
-    readonly square: number;
-    readonly held: boolean;
-    readonly misses: readonly IMiss[];
-  } | undefined)[] = form.stations.map(() => undefined);
   for (let round: number = 0; round < ROUNDS; ++round) {
     const { radii, stations, height, held }: IState = state;
     const bare: IHumanLimbSkin = draw(state, true, true);
@@ -112,33 +103,15 @@ export function fitHumanLimb(
     form.stations.forEach(({ place, girth, section }, i) => {
       // The breadth and the depth over the breasts size this one below.
       if (i === ribs && !held[i]) return;
-      const st: IHumanLimbForm.IStation = stations[i]!;
-      const prior = cachedStations[i];
-      if (
-        prior &&
-        prior.radius === radii[i]! &&
-        prior.ratio === st.ratio &&
-        prior.square === st.square &&
-        prior.held === held[i]!
-      ) {
-        misses.push(...prior.misses);
-        return;
-      }
       const own: readonly (number | undefined)[] | undefined = sections[i];
       const sampled: Float64Array | ((direction: number) => number) = own
         ? sampleSection(bare, place)
         : (direction: number): number => bare.radius(place, direction);
       const drawn: number = tapeHumanSkin(sampled);
       const error: number = girths[i]! - drawn;
-      const stationMisses: IMiss[] = [weigh(owns[i] ?? Object.keys(girth).join(" with "), place, girths[i]!, drawn, TOLERANCE)];
+      misses.push(weigh(owns[i] ?? Object.keys(girth).join(" with "), place, girths[i]!, drawn, TOLERANCE));
       if (!own) {
-        misses.push(...stationMisses);
-        if (stationMisses[0]!.off <= 0.1) {
-          cachedStations[i] = { radius: radii[i]!, ratio: st.ratio, square: st.square, held: held[i]!, misses: stationMisses };
-        } else {
-          cachedStations[i] = undefined;
-          next.radii[i] = radii[i]! + error / (2 * Math.PI);
-        }
+        next.radii[i] = radii[i]! + error / (2 * Math.PI);
         return;
       }
       const [breadth, depth]: [number, number] = [spanHumanSkin(sampled, 0), spanHumanSkin(sampled, 90)];
@@ -146,21 +119,15 @@ export function fitHumanLimb(
       const size: readonly [number, number] = [own[0] ?? breadth * depth / own[1]!, own[1] ?? breadth * depth / own[0]!];
       const both: boolean = own[0] !== undefined && own[1] !== undefined;
       [breadth, depth].forEach((span, k) => {
-        if (own[k] !== undefined) stationMisses.push(weigh(`${section}${SPANS[k]}`, place, size[k]!, span, CALLIPER, both && held[i]));
+        if (own[k] !== undefined) misses.push(weigh(`${section}${SPANS[k]}`, place, size[k]!, span, CALLIPER, both && held[i]));
       });
-      misses.push(...stationMisses);
-      if (stationMisses.every(({ off, yields }) => yields || off <= 0.1)) {
-        cachedStations[i] = { radius: radii[i]!, ratio: st.ratio, square: st.square, held: held[i]!, misses: stationMisses };
-        return;
-      }
-      cachedStations[i] = undefined;
-      const { ratio, square }: IHumanLimbForm.IStation = st;
+      const { ratio, square }: IHumanLimbForm.IStation = stations[i]!;
       const turned: number = ratio * (size[1] / size[0]) / (depth / breadth);
       const wanted: number = square + (error - Math.PI * (size[0] + size[1] - breadth - depth) / 2) / (Math.PI * radii[i]!);
       const near: number = Math.min(SQUARE[1], Math.max(SQUARE[0], wanted));
       // A search may pass an edge once on its way.
       next.held[i] = held[i]! || (round > ROUNDS / 3 && near !== wanted);
-      next.stations[i] = { ...st, ratio: turned, square: next.held[i] ? square : near };
+      next.stations[i] = { ...stations[i]!, ratio: turned, square: next.held[i] ? square : near };
       next.radii[i] = radii[i]! + (next.held[i] ? error / (2 * Math.PI) : (size[0] + size[1] - breadth - depth) / 4);
     });
     const full: IHumanLimbSkin = form.breast ? draw(state, false, true) : bare;
