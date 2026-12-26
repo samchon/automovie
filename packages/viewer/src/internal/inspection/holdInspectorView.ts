@@ -6,6 +6,7 @@ import {
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IInspectorLive } from "./IInspectorLive";
+import { COMPOSED_INSPECTOR_VIEW } from "./COMPOSED_INSPECTOR_VIEW";
 import { UNDRAWN_INSPECTOR_VIEW } from "./UNDRAWN_INSPECTOR_VIEW";
 import { findInspectorCamera } from "./findInspectorCamera";
 
@@ -24,6 +25,7 @@ export function holdInspectorView(
     view,
   );
   if (now === undefined || record === undefined) return UNDRAWN_INSPECTOR_VIEW;
+  if (now.instance.asComposed === true) return COMPOSED_INSPECTOR_VIEW;
   // Only the film camera has no target of its own.
   const aimed: boolean =
     AutoMovieRenderInspectionRequest.parseView(record.view).type !== "film";

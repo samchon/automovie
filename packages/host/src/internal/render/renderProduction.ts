@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCaptureAdmissionError,
   IAutoMovieDeliveryDecodeError,
   IAutoMovieInspectionViewError,
   IAutoMovieResult,
@@ -80,7 +81,9 @@ export async function renderProduction(
   if (options.draft !== undefined) {
     const draft: IAutoMovieResult<
       AutoMovieHostRender.IDraftOutput,
-      IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
+      | IAutoMovieCaptureAdmissionError
+      | IAutoMovieInspectionViewError
+      | IAutoMovieVideoEncodingError,
       null
     > = await runRenderDraft({
       root,

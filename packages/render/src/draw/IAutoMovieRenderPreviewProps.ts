@@ -58,8 +58,11 @@ export interface IAutoMovieRenderPreviewProps {
 export namespace IAutoMovieRenderPreviewProps {
   /** Source duration and diagnostic frame draw port of the opened session. */
   export interface ISession {
-    /** The clock bounds of the opened subject. */
-    subject: Pick<IAutoMovieCaptureSubject, "durationSeconds">;
+    /** The opened subject's clock bounds, its views and how it may be drawn. */
+    subject: Pick<
+      IAutoMovieCaptureSubject,
+      "name" | "durationSeconds" | "views" | "asComposed"
+    >;
 
     /** Render one source sample over the review raster. */
     draw(

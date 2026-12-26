@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieCaptureAdmissionError,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureLayout,
+  IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureSubject,
   IAutoMovieCaptureTime,
   IAutoMovieConstraintError,
@@ -41,6 +43,7 @@ import { prepareDrawInspectionMarks } from "../internal/draw-session/prepareDraw
 import { prepareDrawPicture } from "../internal/draw-session/prepareDrawPicture";
 import { preparePlacedScene as preparePlacedSceneInternal } from "../internal/draw-session/preparePlacedScene";
 import { readMixedSources } from "../internal/draw-session/readMixedSources";
+import { refuseSceneRecomposition } from "../internal/draw-session/refuseSceneRecomposition";
 import { samplePlayedTrails as samplePlayedTrailsInternal } from "../internal/draw-session/samplePlayedTrails";
 import { selectDrawSubject } from "../internal/draw-session/selectDrawSubject";
 import { readRequestEffects } from "../internal/inspection-identity/readRequestEffects";
@@ -468,6 +471,27 @@ export namespace AutoMovieRenderDraw {
     return (
       request.shade === BEAUTY_PASS.id && readRequestEffects(request) === 0
     );
+  }
+
+  /**
+   * What a scene drawn only as composed refuses of a request, one finding for
+   * each view that is not its own and each selection that takes something away.
+   *
+   * A host that mounts a scene asks before it draws, as the capture plan, the
+   * preview and the draw page do. A scene without `asComposed` refuses nothing
+   * here.
+   *
+   * @param name The subject's name, which the findings name.
+   * @param scene The created subject.
+   * @param request The views and the inspection asked for.
+   */
+  export function refuseRecomposition(
+    name: string,
+    scene: Pick<IAutoMovieRenderDrawScene, "views" | "asComposed">,
+    request: Pick<IAutoMovieCapturePlanRequest, "views" | "inspection"> &
+      Partial<Pick<IAutoMovieCapturePlanRequest, "sweep" | "stages">>,
+  ): readonly IAutoMovieCaptureAdmissionError[] {
+    return refuseSceneRecomposition(name, scene, request);
   }
 
   /**

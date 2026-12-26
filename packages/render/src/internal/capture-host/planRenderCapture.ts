@@ -18,6 +18,7 @@ import { planCaptureLayout } from "../capture-layout/planCaptureLayout";
 import { portableFileNames } from "../capture-layout/portableFileNames";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import { readInspectionView } from "../inspection-identity/readInspectionView";
+import { refuseRecomposition } from "../inspection-identity/refuseRecomposition";
 import { listMissingLabelLetters } from "../raster-processing/listMissingLabelLetters";
 import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 import type { ICaptureStage } from "./ICaptureStage";
@@ -74,7 +75,9 @@ import { stageCaptureInspection } from "./stageCaptureInspection";
  *
  * It reports, before anything is drawn and naming what it refuses: a subject
  * without a name or with a raster that is not a positive whole number of
- * pixels; a view or a pass the subject does not offer, listing those it does;
+ * pixels; for a subject drawn only as composed, every view that is not its own
+ * and every selection that takes something away; a view or a pass the subject
+ * does not offer, listing those it does;
  * settings a pass does not take; a `marks`
  * pattern that matches none of the subject's mark kinds; a sweep that matches
  * no drawn object; times outside the subject; and two cells that would take
@@ -105,6 +108,14 @@ export function planRenderCapture(
       `Subject ${subject.name}'s raster ${subject.width}x${subject.height} is not a positive whole number of pixels`,
       "Use the subject's actual whole-pixel raster dimensions.",
     );
+
+  // A subject drawn only as composed: its own views, with nothing taken away.
+  const recomposed: IAutoMovieCaptureAdmissionError[] = refuseRecomposition(
+    subject,
+    request,
+  );
+  if (recomposed.length !== 0)
+    return { success: false, value: null, errors: recomposed };
 
   // Views: well-formed, and a named one offered by the subject.
   for (const [index, view] of request.views.entries()) {

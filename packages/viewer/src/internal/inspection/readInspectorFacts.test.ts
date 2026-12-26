@@ -72,6 +72,20 @@ describe("readInspectorFacts", (): void => {
     ]);
   });
 
+  test("offers no free camera of a subject drawn only as composed", (): void => {
+    const facts: IAutoMovieViewerInspectorScene.IFacts = readInspectorFacts({
+      instance: {
+        scene: new THREE.Scene(),
+        views: { wide: () => ({ position: { x: 0, y: 0, z: 5 }, target: { x: 0, y: 0, z: 0 } }) },
+        asComposed: true,
+        ...{ width: 320, height: 240, durationSeconds: 2, fps: 24 },
+      },
+      seconds: 0,
+    });
+    assert.deepEqual(facts.views, ["wide"]);
+    assert.deepEqual(facts.viewOptions, [{ kind: "film" }, { kind: "scene", name: "wide" }]);
+  });
+
   test("orders the subject's events and leaves out those off its clock", (): void => {
     const event = (seconds: number, id: string) => ({ id, seconds, label: id });
     const facts: IAutoMovieViewerInspectorScene.IFacts = readInspectorFacts({

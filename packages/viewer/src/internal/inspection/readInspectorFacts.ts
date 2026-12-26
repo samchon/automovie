@@ -36,10 +36,13 @@ export function readInspectorFacts(
   const objects: ReturnType<typeof AutoMovieRenderInspectionPath.list> =
     AutoMovieRenderInspectionPath.list(instance.scene);
   const own: string[] = Object.keys(instance.views ?? {});
-  const viewpoints: string[] =
-    AutoMovieRenderSubjectViewpoint.autoMovieViewerNamedViewpoints().map(
-      ({ id }: IAutoMovieRenderViewerViewpoint): string => id,
-    );
+  // A subject drawn only as composed has no camera but its own.
+  const free: boolean = instance.asComposed !== true;
+  const viewpoints: string[] = free
+    ? AutoMovieRenderSubjectViewpoint.autoMovieViewerNamedViewpoints().map(
+        ({ id }: IAutoMovieRenderViewerViewpoint): string => id,
+      )
+    : [];
   return {
     paths: [
       ...objects.map(({ path }: { path: string }): string => path),
@@ -56,7 +59,7 @@ export function readInspectorFacts(
       ...viewpoints.map(
         (name: string): IViewOption => ({ kind: "viewpoint", name }),
       ),
-      { kind: "fixed" },
+      ...(free ? [{ kind: "fixed" } as const] : []),
     ],
     events: listInspectorEvents(instance.events ?? [], instance.durationSeconds),
     width: instance.width,
@@ -84,6 +87,7 @@ interface IReadInspectorFactsProps {
     | "markKinds"
     | "passes"
     | "views"
+    | "asComposed"
     | "events"
     | "width"
     | "height"

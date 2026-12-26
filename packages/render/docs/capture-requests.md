@@ -42,6 +42,8 @@ The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and t
 | `collisions` | Which drawn parts are tested against each other: `none`, `required` layers of the subject, all at each drawn `frame`, or also the `motion` since the frame before. A capture tests by `frame`, the viewer and the frames of a delivered film by `required` |
 | `stages` | Each stage of the subject's build-up, with absent parts hidden; `color` also shades parts by the stage they entered |
 
+A subject that states `asComposed` refuses `parts`, `hide`, `surface=0`, `section`, `xray`, `sweep` and `stages`, and takes only `film` and its own views in `views`, without `@ortho`, `@focus` or `@follow`.
+
 In a pattern, `*` matches within one name and `**` across names. `!<path>` selects only what sits exactly at that path, and `!<path>/**` also everything beneath it. Write a character of a name that the grammar uses, such as `,`, `=`, `@`, `:`, `;`, `!`, `*`, `%` or a space, as its percent code: `!stage/lamp%2C%20left` selects the object named `lamp, left`.
 
 `--grid=-4,-3,6,5 --marks=grid,grid/** --label=grid` draws every metre from x = -4 to 6 and z = -3 to 5 on the floor, each line labelled by its coordinate. Neither the grid nor the underlay is ever part of a delivered frame.

@@ -350,6 +350,52 @@ describe("stable identities", (): void => {
     assert.deepEqual(describeDrawScene("film", subject).marks.slice(0, 2), ["coat", "curve"]);
   });
 
+  test("offers only its own views of a scene drawn only as composed, and plans no other", (): void => {
+    const scene: IAutoMovieRenderDrawScene = {
+      scene: new THREE.Scene().add(
+        new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()),
+      ),
+      camera: new THREE.PerspectiveCamera(),
+      views: {
+        door: () => ({ position: { x: 0, y: 1, z: 4 }, target: { x: 0, y: 1, z: 0 } }),
+      },
+      durationSeconds: 1, fps: 24, width: 32, height: 18,
+      seek: async () => assert.fail("A description seeks no second"),
+      dispose: () => {},
+    };
+    function plan(
+      subject: IAutoMovieCaptureSubject,
+      text: string,
+    ): ReturnType<typeof AutoMovieRenderCapture.plan> {
+      return AutoMovieRenderCapture.plan({
+        request: AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(`at=0&${text}`)),
+        subject,
+        cuts: [],
+      });
+    }
+    const free: IAutoMovieCaptureSubject = describeDrawScene("room", scene);
+    assert.ok(free.views.includes("door") && free.views.includes("front"));
+    assert.equal("asComposed" in free, false);
+    assert.equal(requireVideoValue(plan(free, "views=film;door;front")).cells.length, 3);
+
+    const composed: IAutoMovieCaptureSubject = describeDrawScene("room", {
+      ...scene, asComposed: true,
+    });
+    assert.deepEqual([composed.views, composed.asComposed], [["door"], true]);
+    assert.equal(
+      requireVideoValue(plan(composed, "views=film;door&passes=beauty,clay,normal")).cells.length,
+      6,
+    );
+    const refused: ReturnType<typeof AutoMovieRenderCapture.plan> = plan(
+      composed, "views=film;front&hide=box&sweep=*",
+    );
+    assert.equal(refused.success, false);
+    assert.deepEqual(
+      new Set(refused.errors.map(({ path }): string => path)),
+      new Set(["request.views[1]", "request.inspection.hide", "request.sweep"]),
+    );
+  });
+
   test("describes the sound events its subject lowers, lowering them once", (): void => {
     let lowered: number = 0;
     const events: IAutoMovieMixFilmSound.IEvents = { events: [] };

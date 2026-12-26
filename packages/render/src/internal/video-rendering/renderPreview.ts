@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCaptureAdmissionError,
   IAutoMovieDrawnPicture,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionView,
@@ -12,6 +13,7 @@ import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRende
 import type { IAutoMovieRenderPreviewProps } from "../../draw/IAutoMovieRenderPreviewProps";
 import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import { readInspectionView } from "../inspection-identity/readInspectionView";
+import { refuseRecomposition } from "../inspection-identity/refuseRecomposition";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";
 import { refuseVideoEncoding } from "./refuseVideoEncoding";
@@ -28,7 +30,7 @@ import { videoBackendFailure } from "./videoBackendFailure";
  */
 export async function renderPreview(
   props: IAutoMovieRenderPreviewProps,
-): Promise<IAutoMovieResult<IAutoMovieDrawnVideoResult, IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError, null>> {
+): Promise<IAutoMovieResult<IAutoMovieDrawnVideoResult, IAutoMovieCaptureAdmissionError | IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError, null>> {
   const { from, to, fps, slowMotion, width, height }: IAutoMovieRenderPreviewProps =
     props;
   if (from < 0 || to <= from || to > props.session.subject.durationSeconds)
@@ -70,6 +72,12 @@ export async function renderPreview(
   const reading = readInspectionView(props.view);
   if (!reading.success) return reading;
   const view: IAutoMovieInspectionView = reading.value;
+  const recomposed: IAutoMovieCaptureAdmissionError[] = refuseRecomposition(
+    props.session.subject,
+    { views: [props.view], inspection: props.request },
+  );
+  if (recomposed.length !== 0)
+    return { success: false, value: null, errors: recomposed };
   function at(index: number): number {
     return withFrameGrid(fps, (grid) => from + grid.seconds(index));
   }

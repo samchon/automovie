@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCaptureAdmissionError,
   IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureSamplingEven,
   IAutoMovieDrawCall,
@@ -36,7 +37,9 @@ export async function runRenderDraft(
 ): Promise<
   IAutoMovieResult<
     AutoMovieHostRender.IDraftOutput,
-    IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
+    | IAutoMovieCaptureAdmissionError
+    | IAutoMovieInspectionViewError
+    | IAutoMovieVideoEncodingError,
     null
   >
 > {
@@ -92,7 +95,9 @@ export async function runRenderDraft(
   ): Promise<
     IAutoMovieResult<
       AutoMovieHostRender.IDraftOutput,
-      IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
+      | IAutoMovieCaptureAdmissionError
+      | IAutoMovieInspectionViewError
+      | IAutoMovieVideoEncodingError,
       null
     >
   > {
@@ -120,7 +125,9 @@ export async function runRenderDraft(
     let written: Uint8Array | undefined;
     const rendered: IAutoMovieResult<
       IAutoMovieDrawnVideoResult,
-      IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
+      | IAutoMovieCaptureAdmissionError
+      | IAutoMovieInspectionViewError
+      | IAutoMovieVideoEncodingError,
       null
     > = await props.render({
       width: size?.width ?? session.subject.width,

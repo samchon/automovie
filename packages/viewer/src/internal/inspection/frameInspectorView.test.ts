@@ -106,6 +106,17 @@ describe("inspector fixed views", (): void => {
     assert.equal(held.view, "0,0,10:0,0,0");
   });
 
+  test("neither keeps nor moves a camera of a subject drawn only as composed", (): void => {
+    for (const move of [holdInspectorView, frameInspectorView])
+      for (const asComposed of [true, false]) {
+        const now: ReturnType<typeof live> = live([]);
+        now.instance.asComposed = asComposed;
+        const answer = move(now);
+        assert.equal(answer.success, !asComposed);
+        if (!answer.success) assert.match(answer.reason, /only as composed/u);
+      }
+  });
+
   test("frames the selection, or everything drawn without one", (): void => {
     const selected = frameInspectorView(live(["!far"]));
     if (!selected.success) assert.fail(selected.reason);
