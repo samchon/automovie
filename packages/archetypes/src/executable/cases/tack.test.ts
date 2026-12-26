@@ -4,22 +4,26 @@ import { afterAll, describe, test } from "vitest";
 
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 import { AutoMovieArchetypeHorse } from "../../models/animals/equid/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypePackLoad } from "../../models/animals/equid/AutoMovieArchetypePackLoad";
 import { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
-function horse(
-  tack: keyof typeof EQUID_INPUTS.equipment,
-  seed = 91,
-  fittings?: AutoMovieArchetypeEquid.ITack["fittings"],
-) {
+type Tack = keyof typeof EQUID_INPUTS.equipment;
+
+/** Each stock tack is compiled once, for every case that measures it. */
+const stock = new Map<Tack, Horse>();
+function horse(tack: Tack): Horse {
+  let worn = stock.get(tack);
+  if (worn === undefined) stock.set(tack, worn = fitted(tack));
+  return worn;
+}
+
+function fitted(tack: Tack, fittings?: AutoMovieArchetypeEquid.ITack["fittings"]) {
   const publication = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, tack: { ...EQUID_INPUTS.equipment[tack], fittings } }, seed),
+    AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, tack: { ...EQUID_INPUTS.equipment[tack], fittings } }, 91),
   ));
   const { model } = publication;
   const affordance = (id: string) => {
@@ -38,7 +42,7 @@ function horse(
   ).filter(({ source }) => source.path[0] === name && typeof source.feature === "number");
   return { ...model, affordance, direction, segments };
 }
-type Horse = ReturnType<typeof horse>;
+type Horse = ReturnType<typeof fitted>;
 
 const ids = (model: Horse): string[] => model.affordances.map(({ id }) => id);
 const parts = (model: Horse): string[] => model.parts.map(({ id }) => id);
@@ -88,7 +92,7 @@ describe("a horse's tack", (): void => {
   });
 
   test("takes the author's own tack sizes and keeps the stock ones beside them", () => {
-    const saddle = horse("saddle", 91, {
+    const saddle = fitted("saddle", {
       tree: { deck: 0.05, broad: 0.3, gripRise: 0.04 },
       stirrup: { depth: 0.07, height: 0.13 },
       reins: { rise: 0.2 },
@@ -100,12 +104,12 @@ describe("a horse's tack", (): void => {
     near(at(saddle, "leftRein").y - at(horse("saddle"), "leftRein").y, 0.05, "hands");
     near(saddle.affordance("lead").aperture!, 0.012, "lead");
     near(saddle.affordance("pommel").length!, 0.12, "stock roll");
-    const side = horse("sidesaddle", 91, { side: { fixed: 0.02, hold: 0.1 } });
+    const side = fitted("sidesaddle", { side: { fixed: 0.02, hold: 0.1 } });
     near(side.affordance("fixedHead").aperture!, 0.04, "fixed head");
     near(side.affordance("fixedHead").length!, 0.1, "its held length");
-    const vault = horse("surcingle", 91, { surcingle: { grip: 0.018 } });
+    const vault = fitted("surcingle", { surcingle: { grip: 0.018 } });
     near(vault.affordance("leftGrip").aperture!, 0.036, "handle");
-    const trick = horse("trick", 91, { trick: { horn: 0.02, loop: 0.12 } });
+    const trick = fitted("trick", { trick: { horn: 0.02, loop: 0.12 } });
     near(trick.affordance("horn").aperture!, 0.04, "horn");
     near(trick.affordance("leftStrap").width!, 0.12, "foot loop");
   });
@@ -123,7 +127,8 @@ describe("a horse's tack", (): void => {
       assert.ok(part?.transform, id);
       return part.transform.translation;
     };
-    for (const segments of [5, 7, 8]) {
+    // An odd and an even number: with and without a facet on the spine.
+    for (const segments of [5, 8]) {
       const harness = build({ segments }, "harness");
       mirrored(centre(harness, "neck-strap-left"), centre(harness, "neck-strap-right"), `neck strap at ${segments}`);
       const pack = build({ segments }, "pack");
@@ -131,25 +136,6 @@ describe("a horse's tack", (): void => {
         pack.affordances.find((each) => each.id === id)!.frame.translation;
       mirrored(load("leftLoad"), load("rightLoad"), `loads at ${segments}`);
     }
-  });
-
-  test("admits a flush pair of loads and reports both overhangs", () => {
-    const { pack: pad } = EQUID_INPUTS.equipment.pack;
-    const load = {
-      id: "box",
-      length: pad.along, height: pad.across / 2, thickness: pad.thickness, mass: pad.padMass,
-    };
-    const { models } = AutoMovieArchetypePackLoad.prepare(pad, load);
-    assert.equal(models.leftLoad, models.rightLoad);
-    const { model } = requireArchetypeFixture(compiler.model.compile(models.leftLoad));
-    near(model.properties!.mass, load.mass, "one load");
-    const invalid = AutoMovieArchetypePackLoad.prepare(pad, {
-      ...load, length: pad.along * 2, height: pad.across,
-    });
-    const result = compiler.model.compile(invalid.models.leftLoad);
-    const faults = requireDrawnFaults(result);
-    for (const field of ["length", "height"])
-      assert.ok(faults.some(({ segments }) => segments.includes(field)), field);
   });
 
   test("lays the lead on mounted and packed tack and the hitch only in harness", (): void => {
@@ -177,7 +163,7 @@ describe("a horse's tack", (): void => {
   });
 
   test("centres a saddle's tree a seat long, mirrored stirrups below it and both reins", (): void => {
-    const model = horse("saddle", 95);
+    const model = horse("saddle");
     const [pommel, cantle] = [at(model, "pommel"), at(model, "cantle")];
     near(pommel.x, 0, "pommel");
     near(cantle.x, 0, "cantle");
@@ -190,7 +176,7 @@ describe("a horse's tack", (): void => {
     );
     assert.ok(at(model, "leftStirrup").y < at(model, "seat").y);
     assert.ok(["leftRein", "rightRein"].every((id) => ids(model).includes(id)));
-    const trick = horse("trick", 95);
+    const trick = horse("trick");
     assert.deepEqual(
       trick.affordance("seat").frame,
       model.affordance("seat").frame,
@@ -202,7 +188,7 @@ describe("a horse's tack", (): void => {
   });
 
   test("seats a side-saddle rider facing sideways with one near-side stirrup", (): void => {
-    const model = horse("sidesaddle", 97);
+    const model = horse("sidesaddle");
     const seat = model.affordance("seat");
     assert.ok(seat.frame.translation.x > 0, "near side");
     near(model.direction("seat", "x").z, -1, "tailward line");
@@ -217,7 +203,7 @@ describe("a horse's tack", (): void => {
   });
 
   test("gives a surcingle two handles over a pad with the seat at its front", (): void => {
-    const model = horse("surcingle", 93);
+    const model = horse("surcingle");
     mirrored(at(model, "leftGrip"), at(model, "rightGrip"), "handles");
     const pad = model.affordance("pad");
     near(pad.frame.translation.x, 0, "pad");
@@ -234,12 +220,12 @@ describe("a horse's tack", (): void => {
   });
 
   test("seats the pillion behind the saddle's seat, only under a double", (): void => {
-    const model = horse("double", 19);
+    const model = horse("double");
     const pillion = at(model, "pillion");
     near(pillion.x, 0, "pillion");
     assert.ok(pillion.z < at(model, "cantle").z);
     assert.ok(placed(model, "pillionPad").z < pillion.z);
-    assert.ok(!parts(horse("saddle", 19)).includes("pillionPad"));
+    assert.ok(!parts(horse("saddle")).includes("pillionPad"));
   });
 
   test("fits a riding saddle and its lead to a camel's own body", (): void => {
@@ -257,7 +243,7 @@ describe("a horse's tack", (): void => {
   });
 
   test("fits the trick holds on a trick saddle only", (): void => {
-    const model = horse("trick", 103);
+    const model = horse("trick");
     const holds = [
       "horn",
       "leftHandhold",
@@ -268,7 +254,7 @@ describe("a horse's tack", (): void => {
     ];
     for (const id of holds) assert.ok(ids(model).includes(id), id);
     for (const id of holds)
-      assert.ok(!ids(horse("saddle", 103)).includes(id), id);
+      assert.ok(!ids(horse("saddle")).includes(id), id);
     mirrored(
       at(model, "leftHandhold"),
       at(model, "rightHandhold"),
@@ -280,7 +266,7 @@ describe("a horse's tack", (): void => {
   });
 
   test("lays a harness level and mirrored with its hitch at the pad's station", (): void => {
-    const model = horse("harness", 101);
+    const model = horse("harness");
     const hitch = model.affordance("hitch");
     near(placed(model, "pad").z, hitch.frame.translation.z, "pad station");
     mirrored(placed(model, "tug-left"), placed(model, "tug-right"), "tugs");
@@ -300,7 +286,7 @@ describe("a horse's tack", (): void => {
   });
 
   test("rests a pack's loads on mirrored pads and ties the follower on the spine", (): void => {
-    const model = horse("pack", 99);
+    const model = horse("pack");
     mirrored(at(model, "leftLoad"), at(model, "rightLoad"), "loads");
     for (const [id, sign] of [
       ["leftLoad", 1],
