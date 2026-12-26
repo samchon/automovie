@@ -57,6 +57,31 @@ test("flat charts keep their material points and cannot overlap another layer", 
   assert.equal(overlap.errors[0]!.kind, "uncertain");
 });
 
+test("a flat chart keeps the surface clearance finding and the solver's reason for each conflict", (): void => {
+  const at = { x: 0, y: 0, z: 0 };
+  const touching = placeDressingLayers(surface, [{ ...layer, at }], [cut], {}, undefined, AutoMoviePhysicsGarment);
+  assert.ok(!touching.success);
+  const clear = placeDressingLayers(
+    { ...surface, positions: [0, 0, -1, 1, 0, -1, 0, 1, -1] }, [{ ...layer, at }], [cut], {}, undefined, AutoMoviePhysicsGarment,
+  );
+  assert.ok(clear.success);
+  assert.deepEqual(touching.value[0]!.surface.mesh.positions, clear.value[0]!.surface.mesh.positions);
+  const check = AutoMoviePhysicsGarment.prepareClearance({
+    support: { wearer: surface, fabric: layer.fabric, clearance: layer.clearance },
+    under: [], indices: cut.topology!.indices, count: cut.topology!.masses.length,
+  });
+  assert.ok(check.success);
+  const conflicts = check.value(Float64Array.from(surface.positions));
+  assert.ok(conflicts && conflicts.length > 0);
+  assert.equal(touching.errors.length, conflicts.length);
+  for (const [i, { reason, segments }] of touching.errors.entries()) {
+    assert.deepEqual(segments, ["layers", 0]);
+    assert.ok(reason.includes(conflicts[i]!.reason), reason);
+    assert.match(reason, /surface clearance/u);
+    assert.ok(reason.includes(layer.id), reason);
+  }
+});
+
 for (const pitch of [-90, 90]) {
   test(`a flat chart turns about X by ${pitch} degrees with its outward normal`, (): void => {
     const tilted = { ...cut, placements: { panel: {

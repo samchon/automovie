@@ -318,7 +318,9 @@ export function placeDressingLayers(
         const pose = new Float64Array(3 * topology.masses.length);
         for (const [particle, { x, y, z }] of particles) pose.set([x, y, z], 3 * particle);
         const conflicts = clear.success ? clear.value(pose) : clear.errors;
-        if (conflicts) for (const { reason } of conflicts) refuse("uncertain", reason);
+        if (conflicts)
+          for (const { reason } of conflicts)
+            refuse("uncertain", `The surface clearance check for layer ${layer.id} failed. ${reason}`);
       }
     }
     thicknesses.push(thickness);
