@@ -1,6 +1,7 @@
 import type { IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { LEVEL } from "../../internal/statement/LEVEL";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
@@ -9,14 +10,12 @@ import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { onPart } from "../../internal/statement/onPart";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
-import { turnedBy } from "../../internal/statement/turnedBy";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionVehicleCabin } from "./AutoMovieMotionVehicleCabin";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 
 useStageCompiler();
 
-const STILL = turnedBy("y", 0);
 const OPEN = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } as const;
 
 /** A desk that never moves, with a bar that slides along Z and has a grip on each side, and a lever that slides beside it. */
@@ -24,16 +23,16 @@ const DESK: IAutoMovieRig = {
   type: "rig", id: "desk",
   links: [{ id: "frame", mass: null, solids: [] }, ...["bar", "lever"].map((id) => ({ id, solids: [], mass: { mass: 0.5, centre: ORIGIN, moments: { x: 0.001, y: 0.001, z: 0.001 }, products: ORIGIN } }))],
   joints: [["bar", 0], ["lever", 0.8]].map(([id, x]) => ({
-    id: `${id}Slide`, parent: "frame", child: String(id), frame: { position: { x: Number(x), y: 0, z: 0 }, rotation: STILL },
+    id: `${id}Slide`, parent: "frame", child: String(id), frame: { position: { x: Number(x), y: 0, z: 0 }, rotation: LEVEL },
     motion: { type: "axes" as const, axes: [{ id: "along", motion: "slide" as const, direction: { x: 0, y: 0, z: 1 }, range: { least: 0, most: 0.4 }, rest: 0 }] },
   })),
   sites: [["leftGrip", "bar", 0], ["rightGrip", "bar", 0.4], ["knob", "lever", 0]].map(([id, link, x]) => ({
-    id: String(id), surface: { type: "point" as const }, on: { type: "link" as const, id: String(link), frame: { position: { x: Number(x), y: 0, z: 0 }, rotation: STILL } },
+    id: String(id), surface: { type: "point" as const }, on: { type: "link" as const, id: String(link), frame: { position: { x: Number(x), y: 0, z: 0 }, rotation: LEVEL } },
   })),
 };
 const desk: IAutoMovieStagingBody = {
   id: "desk", rig: DESK, fixed: true,
-  start: { in: { type: "world" }, place: { position: { x: 0, y: 0.9, z: 0.45 }, rotation: STILL }, values: [{ of: "barSlide", value: 0 }, { of: "leverSlide", value: 0 }] },
+  start: { in: { type: "world" }, place: { position: { x: 0, y: 0.9, z: 0.45 }, rotation: LEVEL }, values: [{ of: "barSlide", value: 0 }, { of: "leverSlide", value: 0 }] },
 };
 const beat = (name: string, arrives: number) => ({ name, arrives, sets: null, turns: null, root: null, named: [], joints: [], free: [] });
 const eased = { type: "eased" } as const;

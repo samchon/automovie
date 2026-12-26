@@ -11,7 +11,7 @@ import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { onPart } from "../../internal/statement/onPart";
 import { placePerson } from "../../internal/test/staging/placePerson";
 import { playActs } from "../../internal/test/staging/playActs";
-import { turnedBy } from "../../internal/statement/turnedBy";
+import { rotatedBy } from "../../internal/test/staging/rotatedBy";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "./AutoMovieMotionPassage";
@@ -36,11 +36,11 @@ describe("A body that repeats its stances on ends that stay", (): void => {
     });
     const read = (body: IAutoMovieStagingBody): IPlayedActs => playActs({ seconds: 0.1, gravity: 0, bodies: [body], declarations: [placed.declaration], statements: [] });
     // First level on its front, then tilted about its hips until palms and toes are at one height.
-    const level: IPlayedActs = read(prone(1, turnedBy("x", 90)));
+    const level: IPlayedActs = read(prone(1, rotatedBy("x", 90)));
     const [palm, toes] = ["leftPalm", "leftToePads"].map((part): IAutoMovieVector3 => level.frame("person", part, 0).position);
     if (palm === undefined || toes === undefined) throw new Error("A person has a palm and toes.");
     const tilt: number = (Math.atan2(palm.y - toes.y, palm.z - toes.z) * 180) / Math.PI;
-    const tilted: IAutoMovieQuaternion = turnedBy("x", 90 + tilt);
+    const tilted: IAutoMovieQuaternion = rotatedBy("x", 90 + tilt);
     const body: IAutoMovieStagingBody = prone(1 - read(prone(1, tilted)).frame("person", "leftPalm", 0).position.y, tilted);
     const start: IPlayedActs = read(body);
     const at = (part: string): IAutoMovieVector3 => start.frame("person", part, 0).position;

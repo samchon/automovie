@@ -1,6 +1,7 @@
 import type { IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { LEVEL } from "../../internal/statement/LEVEL";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
@@ -10,7 +11,6 @@ import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
-import { turnedBy } from "../../internal/statement/turnedBy";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionShooting } from "./AutoMovieMotionShooting";
@@ -18,7 +18,6 @@ import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 
 useStageCompiler();
 
-const STILL = turnedBy("y", 0);
 const OPEN = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } as const;
 const tip = onPart("arm", "tip");
 
@@ -28,22 +27,22 @@ const WEAPON: IAutoMovieRig = {
   links: [{ id: "rail", mass: null, solids: [] }, ...["string", "lever"].map((id) => ({ id, solids: [], mass: { mass: 0.05, centre: ORIGIN, moments: { x: 0.0001, y: 0.0001, z: 0.0001 }, products: ORIGIN } }))],
   joints: [
     {
-      id: "drawn", parent: "rail", child: "string", frame: { position: ORIGIN, rotation: STILL },
+      id: "drawn", parent: "rail", child: "string", frame: { position: ORIGIN, rotation: LEVEL },
       motion: { type: "axes", axes: [{ id: "along", motion: "slide", direction: { x: 0, y: 0, z: 1 }, range: { least: -0.5, most: 0.4 }, rest: 0 }] },
     },
     {
-      id: "trigger", parent: "rail", child: "lever", frame: { position: { x: 0.1, y: 0, z: 0 }, rotation: STILL },
+      id: "trigger", parent: "rail", child: "lever", frame: { position: { x: 0.1, y: 0, z: 0 }, rotation: LEVEL },
       motion: { type: "axes", axes: [{ id: "about", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: 0, most: 40 }, rest: 0 }] },
     },
   ],
   sites: [
-    { id: "nock", surface: { type: "point" }, on: { type: "link", id: "string", frame: { position: ORIGIN, rotation: STILL } } },
-    { id: "pad", surface: { type: "point" }, on: { type: "link", id: "lever", frame: { position: { x: 0, y: 0, z: 0.1 }, rotation: STILL } } },
+    { id: "nock", surface: { type: "point" }, on: { type: "link", id: "string", frame: { position: ORIGIN, rotation: LEVEL } } },
+    { id: "pad", surface: { type: "point" }, on: { type: "link", id: "lever", frame: { position: { x: 0, y: 0, z: 0.1 }, rotation: LEVEL } } },
   ],
 };
 const weapon = (at: IAutoMovieVector3, drawn: number): IAutoMovieStagingBody => ({
   id: "weapon", rig: WEAPON, fixed: true,
-  start: { in: { type: "world" }, place: { position: at, rotation: STILL }, values: [{ of: "drawn", value: drawn }, { of: "trigger", value: 0 }] },
+  start: { in: { type: "world" }, place: { position: at, rotation: LEVEL }, values: [{ of: "drawn", value: drawn }, { of: "trigger", value: 0 }] },
 });
 const cord = { body: "weapon", of: "drawn" };
 const bolt = (at: IAutoMovieVector3) => placeBox({ id: "bolt", half: { x: 0.01, y: 0.01, z: 0.01 }, mass: 0.05, at });
@@ -99,7 +98,7 @@ describe("Things that are shot", (): void => {
         ...alone, id: "shoots", from: STAGE_START, breaks: 0.4, lock: 0.1,
         // The muzzle is the upper side, whose normal is +Y.
         shots: [{
-          grip: { a: onPart("gun", "top"), b: { type: "offset", from: onPart("bolt", "middle"), by: { position: { x: 0, y: -0.01, z: 0 }, rotation: STILL } }, end: { over: 0, speed: 20.5, speedTolerance: 0.05 } },
+          grip: { a: onPart("gun", "top"), b: { type: "offset", from: onPart("bolt", "middle"), by: { position: { x: 0, y: -0.01, z: 0 }, rotation: LEVEL } }, end: { over: 0, speed: 20.5, speedTolerance: 0.05 } },
           thing: onPart("bolt", "middle"), leaves: null,
         }],
       })],

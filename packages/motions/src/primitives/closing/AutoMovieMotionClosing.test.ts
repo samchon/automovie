@@ -3,6 +3,7 @@ import type { IAutoMovieRig, IAutoMovieRigJoint, IAutoMovieRigLink } from "@auto
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { LEVEL } from "../../internal/statement/LEVEL";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
@@ -13,7 +14,6 @@ import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
-import { turnedBy } from "../../internal/statement/turnedBy";
 import { AutoMovieMotionClosing } from "./AutoMovieMotionClosing";
 import { readClosingGap } from "../../internal/test/staging/readClosingGap";
 import { usePoseCounts } from "../../internal/test/staging/usePoseCounts";
@@ -288,7 +288,7 @@ describe("Members that close and members that stand between others", (): void =>
           motion: { type: "axes", axes: [{ id: "flexion", motion: "turn", direction: { x: -1, y: 0, z: 0 }, range: { least: -90, most: 0 }, rest: -20 }] },
         },
       ],
-      sites: [{ id: "pad", surface: { type: "point" }, on: { type: "link", id: "distal", frame: { position: { x: 0, y: 0, z: 0.08 }, rotation: turnedBy("x", 0) } } }],
+      sites: [{ id: "pad", surface: { type: "point" }, on: { type: "link", id: "distal", frame: { position: { x: 0, y: 0, z: 0.08 }, rotation: LEVEL } } }],
     };
     const digitPlayed = playActs({
       seconds: 1.5,

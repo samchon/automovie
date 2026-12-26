@@ -25,7 +25,7 @@ import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeExcavator } from "../../internal/test/staging/placeExcavator";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
-import { turnedBy } from "../../internal/statement/turnedBy";
+import { rotatedBy } from "../../internal/test/staging/rotatedBy";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionBase } from "../act/IAutoMovieMotionBase";
 import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
@@ -111,7 +111,7 @@ function placePersonInSuite(person: keyof typeof STAGED_PEOPLE): IPlacedModel {
   const height: number = -heel.rest.position.y;
   return {
     declaration, height,
-    body: { id: "person", rig: { type: "reference", target: "human", id: "person" }, start: { in: { type: "world" }, place: { position: { x: 0, y: height, z: 0 }, rotation: turnedBy("y", 0) }, values: [] } },
+    body: { id: "person", rig: { type: "reference", target: "human", id: "person" }, start: { in: { type: "world" }, place: { position: { x: 0, y: height, z: 0 }, rotation: rotatedBy("y", 0) }, values: [] } },
   };
 }
 
@@ -119,7 +119,7 @@ function placeHorseInSuite(horse: "horse" | "cob"): IPlacedModel {
   const declaration: IAutoMovieModelDeclaration = AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS[horse], id: "horse" }, 3);
   const entity = suiteCompiler.model.product(declaration, { type: "entity" });
   if (!entity.success) assert.fail(JSON.stringify(entity));
-  const root = entity.value?.root.frame ?? { position: ORIGIN, rotation: turnedBy("y", 0) };
+  const root = entity.value?.root.frame ?? { position: ORIGIN, rotation: rotatedBy("y", 0) };
   return {
     declaration, height: root.position.y,
     body: { id: "horse", rig: { type: "reference", target: "model", id: "horse" }, start: { in: { type: "world" }, place: root } },
@@ -224,8 +224,8 @@ describe("One reach on bodies of every kind", (): void => {
       const name = swing > 0 ? "machine" : "arm";
       const target: IAutoMovieFrameOffset = {
         type: "offset", from: { type: "world" },
-        by: AutoMovieGeometryRigidTransform.prepareCompose({ position: ORIGIN, rotation: turnedBy("y", swing) })({
-          position: { x: 0, y: 1, z: 7 }, rotation: turnedBy("x", 60),
+        by: AutoMovieGeometryRigidTransform.prepareCompose({ position: ORIGIN, rotation: rotatedBy("y", swing) })({
+          position: { x: 0, y: 1, z: 7 }, rotation: rotatedBy("x", 60),
         }),
       };
       const expected = excavatorPose(7, 1, -60);
@@ -275,7 +275,7 @@ describe("One reach on bodies of every kind", (): void => {
     const aside: number = (swing * Math.PI) / 180;
     const place: IAutoMovieVector3 = { x: radius * Math.sin(aside), y: height, z: radius * Math.cos(aside) };
     // Turned by the swing first and then lifted by the pitch, as the bucket is.
-    const [about, across]: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion] = [turnedBy("y", swing), turnedBy("x", -pitch)];
+    const [about, across]: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion] = [rotatedBy("y", swing), rotatedBy("x", -pitch)];
     const target: IAutoMovieFrameOffset = {
       type: "offset", from: { type: "world" },
       by: { position: place, rotation: { x: about.w * across.x, y: about.y * across.w, z: -about.y * across.x, w: about.w * across.w } },

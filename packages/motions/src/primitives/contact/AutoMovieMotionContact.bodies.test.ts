@@ -16,7 +16,7 @@ import { placeExcavator } from "../../internal/test/staging/placeExcavator";
 import { placeHorse } from "../../internal/test/staging/placeHorse";
 import { placePerson } from "../../internal/test/staging/placePerson";
 import { playActs } from "../../internal/test/staging/playActs";
-import { turnedBy } from "../../internal/statement/turnedBy";
+import { rotatedBy } from "../../internal/test/staging/rotatedBy";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "./AutoMovieMotionContact";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
@@ -80,7 +80,7 @@ describe("One contact on bodies of every kind", (): void => {
     const thing: IAutoMovieStagingBody = {
       ...placeBox({ id: "thing", half: { x: half, y: half, z: half }, mass: 0.3, at: ORIGIN }),
       // Its top lies on the site of the giver, face to face.
-      start: { in: giver, place: { position: { x: 0, y: half, z: 0 }, rotation: turnedBy("z", 180) } },
+      start: { in: giver, place: { position: { x: 0, y: half, z: 0 }, rotation: rotatedBy("z", 180) } },
     };
     const parts: number = arrives + 0.2;
     const kept = { type: "kept" as const, at: { type: "instant" as const, id: "gives/contact" } };
