@@ -70,14 +70,18 @@ describe("AutoMovieGeometryConicHermiteField.projective", (): void => {
     const scales: number[] = [0.001, 1, 1000];
     const clocks: number[] = [1e-100, 1e-30, 1e-10, 1, 1e10, 1e30, 1e100];
 
-    // 1.
+    // 1. A circle has no second orientation. The clock is no part of the ellipse, so one reference serves all clocks.
     const findings: string[] = [];
     const patches: [number, IAutoMovieConicHermite.IPatch][] = [];
     for (const aspect of aspects)
-      for (const reverse of orientations)
+      for (const reverse of aspect === 1 ? [false] : orientations)
         for (const scale of scales) {
           const a: number = scale * (reverse ? aspect : 1);
           const b: number = scale * (reverse ? 1 : aspect);
+          const references: IAutoMoviePolarSector.Jet[] = shares.map(
+            (share: number): IAutoMoviePolarSector.Jet =>
+              ConstructionConicOracle.ellipse(a, b, (share * Math.PI) / 2),
+          );
           for (const k of clocks) {
             const patch: IAutoMovieConicHermite.IPatch = {
               extent: a,
@@ -95,12 +99,12 @@ describe("AutoMovieGeometryConicHermiteField.projective", (): void => {
               weights: [1, u * k, u * k * k, k ** 3],
             };
             if (patches.length < 6) patches.push([k, patch]);
-            for (const share of shares)
+            for (const [i, share] of shares.entries())
               ConstructionConicOracle.compare(
                 findings,
                 `ellipse ${aspect}/${reverse}/${scale}/${k}/${share}`,
                 AutoMovieGeometryConicHermite.radius(patch, share * patch.angle),
-                ConstructionConicOracle.ellipse(a, b, share * patch.angle),
+                references[i]!,
                 scale,
                 2e-9,
               );
@@ -122,6 +126,25 @@ describe("AutoMovieGeometryConicHermiteField.projective", (): void => {
       2e-9,
     );
     assert.ok(red.length !== 0, "a made 0.01 slope error is rejected");
+    // The ellipse of half extents 3 and 2 by hand: 3 and 2 at its vertices, where it
+    // is level, with r'' = r (1 - r² / s²) for the other half extent s, and
+    // 6 sqrt(2 / 13) half way. A turned ellipse is not taken for it.
+    for (const [a, b] of [[3, 2], [2, 3], [2, 2]] as const) {
+      const vertices: string[] = [];
+      for (const [angle, r, s] of [[0, a, b], [Math.PI / 2, b, a]] as const)
+        ConstructionConicOracle.compare(
+          vertices, `vertex ${a}/${b}/${angle}`,
+          ConstructionConicOracle.ellipse(a, b, angle), [r, 0, r * (1 - (r * r) / (s * s))], 1, 1e-12,
+        );
+      assert.deepEqual(vertices, []);
+    }
+    const half: number = ConstructionConicOracle.ellipse(3, 2, Math.PI / 4)[0];
+    assert.ok(Math.abs(half - 6 * Math.sqrt(2 / 13)) < 1e-12);
+    const turned: string[] = [];
+    ConstructionConicOracle.compare(
+      turned, "turned", ConstructionConicOracle.ellipse(2, 3, 0.3), expected, 1, 2e-9,
+    );
+    assert.ok(turned.length !== 0, "the ellipse of exchanged half extents is rejected");
 
     // 2.
     const E: number = Math.SQRT2 - 1;
