@@ -203,6 +203,76 @@ export namespace AutoMovieMotionWalk {
     return AutoMovieMotionPassage.course({ id, location, from, ...(until === undefined ? {} : { until }), beats: [first!, ...others], contacts: contacts(null), balanced });
   }
 
+  /**
+   * Steps that are all alike, straight ahead or back. When absent, both feet bear for 0.22 of a step,
+   * the weight takes 0.35 seconds to leave the first foot and the soles bear as {@link ROLLS} says.
+   */
+  export interface IEven extends Pick<IWalk, "body" | "by" | "seconds" | "hold">, Partial<Pick<IWalk, "shared" | "on" | "loads">> {
+    /** How far ahead of the other foot each one lands, negative for a way back. */
+    readonly step: number;
+
+    /**
+     * Number of passes, in each of which both feet take a step.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly passes: number;
+
+    /** The foot that goes first. The right one when absent. */
+    readonly first?: AutoMovieBodySide;
+
+    /** Legs by which the hips are higher on the way, negative when lower. -0.035 when absent. */
+    readonly lowers?: number;
+
+    /** Metres by which a foot goes straight up before it swings and comes straight down. */
+    readonly lifts: number;
+
+    /** Degrees of each knee over a pass from which its leg is solved. The feet alone decide when absent or `null`. */
+    readonly limb?: IKnee | null;
+  }
+
+  /** Degrees by which a knee is bent over a pass of even steps. */
+  export interface IKnee {
+    /** Half way through the swing. */
+    readonly swing: number;
+
+    /** At the landing and until the foot leaves. */
+    readonly stance: number;
+
+    /** Seconds over which it takes over from the pose before. Half a step when absent. */
+    readonly ramp?: number;
+  }
+
+  /** Even steps for an act that takes the steps of whoever carries, pushes or leads something. */
+  export interface IEvenSteps extends IEven, IStood {
+    /** Id of the moment at which the steps begin, as it is named beside the act that takes them, such as `walks/begin`. */
+    readonly begins: string;
+
+    /** Id of the moment at which they end, such as `walks/end`. */
+    readonly stops: string;
+  }
+
+  /**
+   * Walk with steps that are all alike, however many they are. Both feet stay where they came to until
+   * the staging ends, one step apart.
+   *
+   * @returns The act with the moments `begin` and `end`, at which the last foot has landed.
+   */
+  export function evenly({ id, location, from, until, stood = from, ...gait }: IEven & IAutoMovieMotionStart & Partial<IStood>): IAutoMovieStagingGroup {
+    return AutoMovieMotionPassage.steps({
+      ...evenSteps({ ...gait, stood, begins: `${id}/begin`, stops: `${id}/end` }), id, location, from, ...(until === undefined ? {} : { until }),
+    });
+  }
+
+  /**
+   * The same steps for `AutoMovieMotionPassage.steps`, or for an act that takes such steps beside what the
+   * hands do.
+   */
+  export function evenSteps(props: IEvenSteps): Omit<AutoMovieMotionPassage.ISteps, keyof IAutoMovieMotionStart> {
+    return walkHelpers.cycle(props);
+  }
+
   /** A way over places that a scene states: up a step, over a gap, round a corner or behind something that moves. */
   export interface IMarks extends IAutoMovieMotionStart, Partial<IStood> {
     readonly body: IAutoMovieMotionBody;

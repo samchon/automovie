@@ -18,6 +18,46 @@ One course declares the still, every leaving, passing and landing with the passi
 
 - satisfied: false
 
+# src/templates/locomotion/walking/AutoMovieMotionWalk.ts#AutoMovieMotionWalk.evenly
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+One call of `AutoMovieMotionPassage.steps` states the stand and the swing of each foot once, how often they come again and how far each pass lies ahead.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`evenSteps` gives the shares of a pass, the places and the seconds as sums of the authored step, seconds and passes.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+`AutoMovieMotionWalk.test.ts` reads from the declaration that ten passes state no more than one and when they end. The cases that play a walker take the same steps by `evenSteps`, and those with four and twelve steps fail in kinematics.
+
+- satisfied: false
+
+# src/templates/locomotion/walking/AutoMovieMotionWalk.ts#AutoMovieMotionWalk.evenSteps
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+It returns the arguments of `AutoMovieMotionPassage.steps`, for an act that takes the steps beside what the hands do.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`internal/locomotion/walkHelpers.ts` states each share, place and second as a sum of the authored numbers, which the compiler reads.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+`AutoMovieMotionWalk.test.ts` reads the parts of the soles, the shares, `limb`, the way back and the rest of the hips from the declaration, and plays a walker of two legs with `on` and `hold`. Of its cases those with four and twelve steps fail in kinematics.
+
+- satisfied: false
+
 # src/templates/locomotion/walking/AutoMovieMotionWalk.ts#AutoMovieMotionWalk.onMarks
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition

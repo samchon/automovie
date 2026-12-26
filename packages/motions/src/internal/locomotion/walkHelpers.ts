@@ -51,50 +51,6 @@ export namespace walkHelpers {
     readonly balanced: AutoMovieMotionPassage.ICourse["balanced"];
   }
 
-  /** Joint-space warm-start of a leg over one cycle pass, in degrees. */
-  export interface ILimb {
-    /** Knee flexion in mid-swing. */
-    readonly swing: number;
-
-    /** Knee flexion at landing and lift-off. */
-    readonly stance: number;
-
-    /** Seconds over which the base takes over from the pose before. Half a step when absent. */
-    readonly ramp?: number;
-  }
-
-  /** Even steps ahead or back, for an act that takes the steps of whoever carries, pushes or leads something. */
-  export interface ICycle extends AutoMovieMotionWalk.IStood, Pick<AutoMovieMotionWalk.IWalk, "body" | "by" | "seconds" | "hold">, Partial<Pick<AutoMovieMotionWalk.IWalk, "shared" | "on" | "loads">> {
-    /** How far ahead of the other foot each one lands, negative for a way back. */
-    readonly step: number;
-
-    /**
-     * Number of passes, in each of which both feet take a step.
-     *
-     * @minimum 1
-     * @multipleOf 1
-     */
-    readonly passes: number;
-
-    /** Id of the moment at which the steps begin, as it is named beside the act that takes them, such as `walks/begin`. */
-    readonly begins: string;
-
-    /** Id of the moment at which they end, such as `walks/end`. */
-    readonly stops: string;
-
-    /** The foot that goes first. The right one when absent. */
-    readonly first?: AutoMovieBodySide;
-
-    /** Legs by which the hips are higher on the way, negative when lower. -0.035 when absent. */
-    readonly lowers?: number;
-
-    /** Metres by which a foot goes straight up before it swings and comes straight down. */
-    readonly lifts: number;
-
-    /** Authored joint-space warm-start of each leg over one pass, in degrees. Omitted or `null`, the compiler solves the legs from the foot contacts alone. */
-    readonly limb?: ILimb | null;
-  }
-
   export const LOAD: number = 0.35;
   export const SHARED: number = 0.22;
 
@@ -261,7 +217,7 @@ export namespace walkHelpers {
    * step longer than their number. Nothing turns the trunk, since the hands of such an act are on
    * what it moves.
    */
-  export function cycle({ body, stood, by, step, passes, seconds, begins, stops, first = "right", shared = SHARED, loads = LOAD, on = ROLLS, hold: holds, lowers = -0.035, lifts, limb }: ICycle): Omit<AutoMovieMotionPassage.ISteps, keyof IAutoMovieMotionStart> {
+  export function cycle({ body, stood, by, step, passes, seconds, begins, stops, first = "right", shared = SHARED, loads = LOAD, on = ROLLS, hold: holds, lowers = -0.035, lifts, limb }: AutoMovieMotionWalk.IEvenSteps): Omit<AutoMovieMotionPassage.ISteps, keyof IAutoMovieMotionStart> {
     const limbs = limbsOf(body);
     const spreads = spreadsOf(body);
     const root: IAutoMovieFrameReference = held(onPart(body), stood);
@@ -338,7 +294,7 @@ export namespace walkHelpers {
    * time in which both feet bear it has gone as far as the middle between them, and behind the last
    * landing it comes to rest there.
    */
-  export function goes({ body, by, step, passes, begins, stops, shared = SHARED, loads = LOAD }: Pick<ICycle, "body" | "by" | "step" | "passes" | "begins" | "stops" | "shared" | "loads">): readonly IAutoMovieStagingCoursePoints.IPoint[] {
+  export function goes({ body, by, step, passes, begins, stops, shared = SHARED, loads = LOAD }: Pick<AutoMovieMotionWalk.IEvenSteps, "body" | "by" | "step" | "passes" | "begins" | "stops" | "shared" | "loads">): readonly IAutoMovieStagingCoursePoints.IPoint[] {
     const limbs = limbsOf(body);
     return [
       { place: ORIGIN, at: at(begins) },

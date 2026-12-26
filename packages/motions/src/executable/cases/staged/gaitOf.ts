@@ -6,9 +6,9 @@ import { bounded } from "../../../internal/statement/bounded";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
 
-/** `walkHelpers.cycle` for a person of a case, in metres of the scene and with the left foot first. */
-export function gaitOf({ person = "a", begins, stops, step, seconds, steps, way = 1, lifts = 0.05 }: gaitOf.IGait): ReturnType<typeof walkHelpers.cycle> {
-  return walkHelpers.cycle({
+/** Even steps of a person of a case, in metres of the scene and with the left foot first. */
+export function gaitOf({ person = "a", begins, stops, step, seconds, steps, way = 1, lifts = 0.05 }: gaitOf.IGait): ReturnType<typeof AutoMovieMotionWalk.evenSteps> {
+  return AutoMovieMotionWalk.evenSteps({
     begins,
     stops,
     step: way * step,
@@ -26,7 +26,7 @@ export function gaitOf({ person = "a", begins, stops, step, seconds, steps, way 
 }
 export namespace gaitOf {
   /** How somebody goes. */
-  export interface IGait extends Pick<walkHelpers.ICycle, "seconds" | "begins" | "stops"> {
+  export interface IGait extends Pick<AutoMovieMotionWalk.IEvenSteps, "seconds" | "begins" | "stops"> {
     /** The person `a` when absent. */
     readonly person?: string;
 

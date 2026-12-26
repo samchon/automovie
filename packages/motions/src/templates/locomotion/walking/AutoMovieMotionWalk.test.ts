@@ -186,6 +186,15 @@ test("even steps and what goes along with them end later by a slower step, and e
   for (const [index, second] of [0, 0.98, 1.68, 2.38, 3.85].entries()) near(slow[index]?.[0], second);
 });
 
+test("a long even walk states no more than a short one, and ends one step after its last foot has left", (): void => {
+  const walks = (passes: number) => AutoMovieMotionWalk.evenly({ id: "walks", from: STAGE_START, body: "a", by: "scene", step: 0.6, passes, seconds: 0.5, lifts: 0.05 });
+  const [short, long] = [walks(1), walks(10)];
+  assert.deepEqual([short, long].map((act) => JSON.stringify(act).match(/"id":/g)!.length), Array(2).fill(JSON.stringify(short).match(/"id":/g)!.length));
+  // The weight goes over the foot that stays for 0.35 s, and the last of twenty feet lands 21 steps later.
+  near(secondsOf(short)("end"), 0.35 + 1.5);
+  near(secondsOf(long)("end"), 0.35 + 10.5);
+});
+
 /** A walker with two legs and soles of 0.12 m that goes so many even steps of 0.16 m, one each half second. */
 const evenSteps = (count: number) => playActs(stepsEvenly(count));
 const stepsEvenly = (count: number): Parameters<typeof playActs>[0] => ({
