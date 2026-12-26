@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResolvedPieces, IAutoMovieRig, IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -38,17 +38,18 @@ test.each([0, 0.1, -0.3])("a block leaves toward its goal, whatever place %d m b
   }, (timed): void => {
     const life = { start: 0, end: ENDS };
     const speed: number = (WAY + beside) / (THERE - LEAVES);
-    const pieces: readonly IAutoMovieResolvedPieces[] = [
-      { place: standCurve("place", [0, 0, 0], life) },
+    const places: readonly IAutoMovieStagedCurve[] = [
+      standCurve("place", [0, 0, 0], life),
       // It stands until it is let go. Then it goes evenly to the goal, or to a place beside it.
-      { place: {
-        kind: "place" as const, width: 3, times: Float64Array.of(0, LEAVES, ENDS),
+      {
+        kind: "place", width: 3, times: Float64Array.of(0, LEAVES, ENDS),
         coefficients: Float64Array.of(
           begins.x, 0, 0, 0, begins.y, 0, 0, 0, 0, 0, 0, 0,
           begins.x, speed, 0, 0, begins.y, 0, 0, 0, 0, 0, 0, 0,
         ),
-      } },
-    ].map(({ place }, body) => ({
+      },
+    ];
+    const pieces: readonly IAutoMovieResolvedPieces[] = places.map((place, body) => ({
       body, interval: life, holder: -1, place, attitude: standCurve("attitude", [0, 0, 0, 1], life), coordinates: [], still: new Float64Array(0),
     }));
     const held: number = timed.staging.statements.findIndex(({ statement }) => statement.id === "held");
