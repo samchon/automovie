@@ -40,13 +40,14 @@ const pair = (name?: string) => onBody("pair", name);
 const place = (position: IAutoMovieVector3, rotation = TRIAL_ORIGIN.rotation) => ({ position, rotation });
 const during = (from: number, to: number) => spanOf(when(from), when(to));
 
+/** Hold a part of a foot on the floor, whose surface lets a sole bear on its whole patch. */
 function pin(
   side: Side,
   from: number,
   to: number,
   position: IAutoMovieVector3 = xyz(lateral(side), 0, 0),
   part = "Sole",
-  inFrame: IAutoMovieFrameReference = TRIAL_WORLD,
+  inFrame: IAutoMovieFrameReference = onBody("floor", "face"),
 ): IAutoMovieStagingRelation {
   return meetAt(side + part + when(from).id, during(from, to), offsetFrom(inFrame, position), pair(side + part));
 }
