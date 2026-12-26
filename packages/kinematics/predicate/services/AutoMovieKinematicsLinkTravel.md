@@ -20,6 +20,32 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsLinkTravel.test.ts` (11 cases), `packages/kinematics/src/services/AutoMovieKinematicsMotionWriting.parted.test.ts` (5 cases). They vary unlike rigs, curves that repeat, a 600 m drive with a 10 mm gap and the order of questions; a body without one known way is left out with its place. Call path and tests are unchanged since d7d2963f66 at 89e1166bbc; its unit (engine) kinematics run passed 1,801 of 1,802, the one failure being an internal test of reportPairs.
+The placement test in `AutoMovieKinematicsLinkTravel.test.ts` compares the carried bodies of unlike rigs against both full travel and playback, including the first and last instants and a repeated read. The other cases vary repeating curves, a 600 m drive with a 10 mm gap, missing movements and query order. Run the broader engine suite on the changed implementation before claiming all these controls.
+
+- satisfied: false
+
+# src/services/AutoMovieKinematicsLinkTravel.ts#AutoMovieKinematicsLinkTravel.IPlaces.place
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The prepared body order, carrier links, detached links and curves come from the supplied movement. The second and side select values for that same tree sweep on any rig.
 
 - satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method
+
+`preparePlacing` uses the same hierarchy traversal as full travel. `placeBody` evaluates each stated cubic in its own frame, then composes the root with the frame of its carrier and runs `AutoMovieKinematicsTreeSweep.sweep`. The destination starts at seven components times the first link number, with three position and four rotation components per link.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
+
+`prepareTravel` resolves the ordered holder chain and records its findings before choosing the requested output. The placement request omits the variation, speed and acceleration tracks. The reader reuses its own scratch buffer per active call and writes the caller's frame array. Missing bodies have a negative first link and no frames. `prepareReader` keeps their findings with the corresponding span.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+The placement test in `AutoMovieKinematicsLinkTravel.test.ts` checks the carried hierarchy against the player. The independent movement, missing travel, law changes and reused placement controls in `AutoMovieKinematicsClearanceMeasuring.test.ts` check the reader path. Confirm the detached-link controls on the new version in engine CI.
+
+- satisfied: false

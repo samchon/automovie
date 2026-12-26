@@ -59,8 +59,9 @@ export function findDepartures(
   if (open.length === 0) return { success: true, value: [] };
 
   const { prepared: { bodies, first, rules } } = prepareSolids(timed);
-  const reader: AutoMovieKinematicsClearanceMeasuring.IReader = passes.readClearances(
+  const reader = passes.readClearances(
     { staging, schedule, pieces, prepared: { bodies, first, rules } },
+    "stages",
   );
   const findings: IPasses.IFinding[] = [];
   const departures: IAutoMovieResolvedPieces[] = [];

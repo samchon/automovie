@@ -1,4 +1,5 @@
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStaging,
@@ -74,6 +75,24 @@ export namespace AutoMovieKinematicsLinkTravel {
     readonly bend: NonNullable<AutoMoviePhysicsClearanceProof.IProps["bend"]>;
   }
 
+  /** Link placements alone, without the bounds and tracks of a clearance proof. */
+  export interface IPlaces {
+    /** Number of links in the frame array. */
+    readonly count: number;
+
+    /** First link per body in the same order as a full travel, or -1 when absent. */
+    readonly first: Int32Array;
+
+    /** Write seven components per link on the requested side of the second. */
+    readonly place: (second: number, side: AutoMovieCompilerSide, out: Float64Array) => void;
+  }
+
+  /** Prepare just the frames of the same links, with the same findings. */
+  export function prepare(
+    props: IProps,
+    need: "places",
+  ): IAutoMovieStagingResult<IPlaces, IPlaces>;
+
   /**
    * Prepare places and bounds of all links over an interval.
    *
@@ -88,7 +107,11 @@ export namespace AutoMovieKinematicsLinkTravel {
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieStagingResult<ITravel, ITravel> {
-    return prepareTravel(props);
+  ): IAutoMovieStagingResult<ITravel, ITravel>;
+  export function prepare(
+    props: IProps,
+    need?: "places",
+  ): IAutoMovieStagingResult<ITravel | IPlaces, ITravel | IPlaces> {
+    return prepareTravel(props, need);
   }
 }

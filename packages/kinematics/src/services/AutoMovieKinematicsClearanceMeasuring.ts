@@ -227,13 +227,19 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
     return measureClearances(props);
   }
 
+  /** Prepare only the laws and observation schedule used in a way search. */
+  export function read(props: IMovement, need: "stages"): Pick<IReader, "during" | "seconds">;
   /**
    * Prepare to tell which pairs count in a movement, at any second and over any time.
    *
    * The table of gaps is made once here, so whoever asks for many seconds of one movement keeps
    * the reader.
    */
-  export function read(props: IMovement): IReader {
-    return prepareReader(props);
+  export function read(props: IMovement): IReader;
+  export function read(
+    props: IMovement,
+    need?: "stages",
+  ): IReader | Pick<IReader, "during" | "seconds"> {
+    return prepareReader(props, need);
   }
 }

@@ -11,7 +11,7 @@ import type { ITravelSlice } from "./ITravelSlice";
  */
 export function pairsNear(
   { prepared, staging }: AutoMovieKinematicsClearanceMeasuring.IMovement,
-  { named, second }: AutoMovieKinematicsClearanceMeasuring.IAt,
+  { named, second, side }: AutoMovieKinematicsClearanceMeasuring.IAt,
   slice: ITravelSlice | undefined,
 ): AutoMovieKinematicsClearanceMeasuring.IReading {
   const { bodies, first } = prepared;
@@ -20,9 +20,13 @@ export function pairsNear(
   if (slice === undefined)
     return { bodies, first: first.map(() => -1), pairs: [], slack, findings: [] };
 
-  const { travel, findings } = slice;
-  const places: Float64Array = new Float64Array(7 * travel.links.length);
-  travel.place(Float64Array.of(second), places);
+  const { travel, findings, interval } = slice;
+  const places: Float64Array = new Float64Array(7 * travel.count);
+  travel.place(
+    second,
+    second === interval.start ? "right" : second === interval.end ? "left" : side,
+    places,
+  );
   /** Centre and radius of the ball of each link in the world, or `null` where its body has no place. */
   const balls: readonly (readonly [x: number, y: number, z: number, radius: number] | null)[] = staging.bodies.flatMap(
     ({ rig }, body) =>

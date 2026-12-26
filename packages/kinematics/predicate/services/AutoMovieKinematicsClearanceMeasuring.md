@@ -84,7 +84,7 @@ The remaining question is whether the observation schedule can omit work at the 
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-The reader keeps findings for each prepared span and cut. The amount of travel prepared for a partial window of a longer motion has not yet been measured.
+The stage-only request from `findDepartures` constructs the same pair table and schedule without preparing any link travel. A point reader asks for placements alone. It shares adjacent placements within one law only when the ordered bodies, holders and absolute curves match, with no detached link or previous finding. The last second of each positive span still reads from the left. An isolated instant gets its own findings. The 32-piece control checks zero preparations for the schedule and one across the point reads. A single point in a long movement with many different paths still prepares all distinct spans, so minimal work for a partial window remains unproven.
 
 - satisfied: false
 
@@ -104,7 +104,7 @@ The result is decided by the named pairs, the second and side, and the movement 
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The nearness rule is stated (two links are near while the room between their balls is no wider than both balls, `pairsNear.ts`), and `LinkTravel.prepare`'s covered-way bounds cite de Boor (2001) via `@reference` in `staged-motion/wayOver.ts` (`2c5dbc15ba`) and `packages/geometry/src/internal/cubic-piece/cubicTravel.ts` (`a89d772a9c`).
+Two links are near while the room between their balls is no wider than both balls. `pairsNear.ts` places their centres on the selected side of the cut. A named pair remains eligible at any distance and keeps the greater of the declared and requested gaps. This point reading builds no bounds on travel.
 
 - satisfied: true
 

@@ -173,9 +173,18 @@ describe("How far links move against each other", (): void => {
   test("the places are those of the player to the last bit, from inside at both ends", (): void => {
     const motion: IAutoMovieStagedMotion = carryMotion(4, RIGS);
     const one = written(motion, { start: 1, end: 2 });
+    const points = acceptStaged(AutoMovieKinematicsLinkTravel.prepare({
+      movement: { type: "motion", motion }, interval: { start: 1, end: 2 }, bodies: Int32Array.of(3),
+    }, "places"));
+    assert.deepEqual(points.first, one.first);
+    assert.equal(points.count, one.links.length);
+    assert.ok(!("vary" in points) && !("bend" in points) && !("jumps" in points));
+    const current: Float64Array = new Float64Array(7 * points.count);
     const player = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
     for (const [second, side] of [[1.7, "right"], [1, "right"], [2, "left"], [1.7, "right"]] as const) {
       const frames: Float64Array = place(one, second);
+      points.place(second, side, current);
+      assert.deepEqual(current, frames);
       player.read({ second, side }).bodies.forEach((body, number) => {
         assert.ok(body.type === "present");
         const first: number = one.first[number]!;

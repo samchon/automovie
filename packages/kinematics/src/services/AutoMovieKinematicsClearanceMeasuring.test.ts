@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { IAutoMovieRig, IAutoMovieStagingMeeting, IAutoMovieStagingMeetingLaw } from "@automovie/interface";
 
@@ -7,6 +7,7 @@ import { viewPieces } from "../internal/motion-measuring/viewPieces";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { playStated } from "../internal/test/playStated";
 import { AutoMovieKinematicsClearanceMeasuring } from "./AutoMovieKinematicsClearanceMeasuring";
+import { AutoMovieKinematicsLinkTravel } from "./AutoMovieKinematicsLinkTravel";
 
 /** A loose ball with a radius of 0.1 m. */
 const BALL: IAutoMovieRig = {
@@ -56,6 +57,71 @@ const near = (actual: number | null, expected: number, error: number): void =>
   assert.ok(actual !== null && Math.abs(actual - expected) <= error, `${actual} is not ${expected}`);
 
 describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
+  test("a stage schedule needs no link travel and unchanged pieces share one placement", (): void => {
+    const { movement } = run(0.25);
+    const reference = AutoMovieKinematicsClearanceMeasuring.read(movement);
+    const pieces = Array.from({ length: 32 }, (_, i) => movement.pieces.map((one) => ({
+      ...one, interval: { start: i / 32, end: (i + 1) / 32 },
+    }))).flat();
+    const spy = vi.spyOn(AutoMovieKinematicsLinkTravel, "prepare");
+    try {
+      const stages = AutoMovieKinematicsClearanceMeasuring.read({ ...movement, pieces }, "stages");
+      const schedule = stages.seconds(whole);
+      for (let i: number = 1; i < 32; ++i) assert.ok(schedule.includes(i / 32));
+      assert.deepEqual(stages.during(whole), reference.during(whole));
+      assert.equal(spy.mock.calls.length, 0);
+      const reader = AutoMovieKinematicsClearanceMeasuring.read({ ...movement, pieces });
+      assert.equal(spy.mock.calls.length, 1);
+      assert.deepEqual(reader.seconds(whole), schedule);
+      for (const second of [0.5, ...schedule, 0.5])
+        for (const side of ["left", "right"] as const) {
+          const at = { second, side, named: [] };
+          assert.deepEqual(reader.at(at), reference.at(at));
+        }
+      assert.equal(spy.mock.calls.length, 1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test("a changed path at a piece cut keeps the two one-sided pair sets", (): void => {
+    const { movement } = run(0.25);
+    const far = run(2).movement.pieces;
+    const pieces = [
+      ...movement.pieces.map((one) => ({ ...one, interval: { start: 0, end: 0.5 } })),
+      ...far.map((one) => ({ ...one, interval: { start: 0.5, end: 1 } })),
+    ];
+    const reader = AutoMovieKinematicsClearanceMeasuring.read({ ...movement, pieces });
+    for (const side of ["left", "right", "left"] as const) {
+      const reading = reader.at({ second: 0.5, side, named: [] });
+      assert.deepEqual(reading.findings, []);
+      assert.equal(reading.pairs.length, side === "left" ? 1 : 0);
+    }
+  });
+
+  test("the side of a cubic jump is independent of a piece boundary at the same second", (): void => {
+    const { movement } = run(0.25);
+    const coefficients = Float64Array.of(
+      0, 0, 0, 0, 0, 0, 0, 0, 0.25, 0, 0, 0,
+      2, 0, 0, 0, 0, 0, 0, 0, 0.25, 0, 0, 0,
+    );
+    const pieces = movement.pieces.map((one) => one.body !== 1 ? one : {
+      ...one, place: { ...one.place!, times: Float64Array.of(0, 0.5, 1), coefficients },
+    });
+    const split = [0, 0.5].flatMap((start) =>
+      pieces.map((one) => ({ ...one, interval: { start, end: start + 0.5 } })),
+    );
+    for (const input of [pieces, split]) {
+      const reader = AutoMovieKinematicsClearanceMeasuring.read({ ...movement, pieces: input });
+      for (const side of ["left", "right", "left"] as const)
+        for (const second of [0, 0.5, 1]) {
+          const result = reader.at({ second, side, named: [] });
+          assert.deepEqual(result.findings, []);
+          assert.equal(result.pairs.length, second === 0 || (second === 0.5 && side === "left") ? 1 : 0);
+        }
+    }
+  });
+
   test("reports missing travel with the surviving pairs on slices and at an isolated instant", (): void => {
     const { movement } = run(0, {
       bodies: [

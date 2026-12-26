@@ -24,14 +24,25 @@ import { trackCurve } from "./trackCurve";
 import { trackJumps } from "./trackJumps";
 import { varyLinks } from "./varyLinks";
 
+type IPlacedBody = Pick<ITravelBody, "rig" | "curves" | "first">;
+type IReading = AutoMovieKinematicsLinkTravel.ITravel | AutoMovieKinematicsLinkTravel.IPlaces;
+
 /**
  * Number the links of bodies and of what holds them, and prepare their places and bounds.
  *
  * A body whose way is not known over the interval is left out, and so is what it holds.
  */
 export function prepareTravel(
+  props: AutoMovieKinematicsLinkTravel.IProps,
+): IAutoMovieStagingResult<AutoMovieKinematicsLinkTravel.ITravel, AutoMovieKinematicsLinkTravel.ITravel>;
+export function prepareTravel(
+  props: AutoMovieKinematicsLinkTravel.IProps,
+  need: "places" | undefined,
+): IAutoMovieStagingResult<IReading, IReading>;
+export function prepareTravel(
   { movement, bodies: named, interval: stated }: AutoMovieKinematicsLinkTravel.IProps,
-): IAutoMovieStagingResult<AutoMovieKinematicsLinkTravel.ITravel, AutoMovieKinematicsLinkTravel.ITravel> {
+  need?: "places",
+): IAutoMovieStagingResult<IReading, IReading> {
   const errors: StagedFinding[] = [];
   const report: ReportFinding = (finding) => {
     errors.push(stagedFinding(PRODUCER, finding));
@@ -94,15 +105,23 @@ export function prepareTravel(
 
   const first: Int32Array = new Int32Array(rigs.length).fill(-1);
   let count: number = 0;
-  const bodies: readonly ITravelBody[] = order.map((body) => {
+  const indexBody = (body: number): IPlacedBody => {
     const rig: IAutoMovieResolvedRig = rigs[body]!;
     const curves: IBodyCurves = found.get(body)!;
     first[body] = count;
     count += rig.links.length;
+    return { rig, curves, first: first[body]! };
+  };
+  if (need === "places") {
+    const place = preparePlacing(order.map(indexBody));
+    return answerWith({ first, count, place }, errors);
+  }
+  const bodies: readonly ITravelBody[] = order.map((body) => {
+    const { rig, curves, first: offset } = indexBody(body);
     return {
       rig,
       curves,
-      first: first[body]!,
+      first: offset,
       place: trackCurve(curves.place, interval),
       attitude: trackCurve(curves.attitude, interval),
       coordinates: curves.coordinates.map(
@@ -129,14 +148,7 @@ export function prepareTravel(
       ...coordinates.filter((track) => track !== null),
     ],
   );
-  const maxScratchSize: number = bodies.reduce(
-    (most, { rig, curves }) =>
-      Math.max(most, rig.coordinates.length + 7 * (1 + (curves.parted?.length ?? 0))),
-    0,
-  );
-  // Reentrant depth-indexed scratch stack for placeLinks so travel.place allocates zero per-body arrays.
-  const scratchValues: Float64Array[] = [];
-  let scratchDepth: number = 0;
+  const place = preparePlacing(bodies);
   return answerWith<AutoMovieKinematicsLinkTravel.ITravel>(
     {
       links: numberLinks(bodies, first),
@@ -147,25 +159,7 @@ export function prepareTravel(
           : [start],
       ),
       jumps: rising(tracks.flatMap(trackJumps)),
-      place: (at, out) => {
-        const slot: number = scratchDepth++;
-        try {
-          let buf: Float64Array | undefined = scratchValues[slot];
-          if (buf === undefined) {
-            buf = new Float64Array(maxScratchSize);
-            scratchValues[slot] = buf;
-          }
-          placeLinks(
-            bodies,
-            at[0]!,
-            start < end && at[0]! >= end ? "left" : "right",
-            out,
-            buf,
-          );
-        } finally {
-          --scratchDepth;
-        }
-      },
+      place: (at, out) => place(at[0]!, start < end && at[0]! >= end ? "left" : "right", out),
       vary: (from, to, out) => varyLinks(bodies, from[0]!, to[0]!, out),
       bend: (from, to, out) => bendLinks(bodies, from, to, out),
     },
@@ -196,9 +190,30 @@ function curvesOf(
     : solvedCurves(movement.staging, movement.pieces, body, interval, report);
 }
 
+/** Share one coordinate buffer per active call, including reentrant reads. */
+function preparePlacing(
+  bodies: readonly IPlacedBody[],
+): AutoMovieKinematicsLinkTravel.IPlaces["place"] {
+  const width: number = bodies.reduce(
+    (most, { rig, curves }) =>
+      Math.max(most, rig.coordinates.length + 7 * (1 + (curves.parted?.length ?? 0))),
+    0,
+  );
+  const scratch: Float64Array[] = [];
+  let depth: number = 0;
+  return (second, side, out) => {
+    const slot: number = depth++;
+    try {
+      placeLinks(bodies, second, side, out, scratch[slot] ??= new Float64Array(width));
+    } finally {
+      --depth;
+    }
+  };
+}
+
 /** Write the frames of all links at one second. A holder is placed before what it holds. */
 function placeLinks(
-  bodies: readonly ITravelBody[],
+  bodies: readonly IPlacedBody[],
   second: number,
   side: AutoMovieCompilerSide,
   out: Float64Array,
