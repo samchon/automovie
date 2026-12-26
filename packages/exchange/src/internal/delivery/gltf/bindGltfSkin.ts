@@ -159,12 +159,7 @@ export function bindGltfSkin(
     status: weights.coefficient.maximum ? "approximated" : "preserved",
     evidence,
   };
-  if (
-    posed &&
-    (weights.discarded.maximum > 0 ||
-    (requireSpatial &&
-    weights.coefficient.maximum > 0))
-  ) {
+  if (posed && requireSpatial && weights.coefficient.maximum > 0) {
     studies.push({
       geometry,
       joints,
@@ -189,19 +184,21 @@ export function bindGltfSkin(
         },
       ],
     },
-    !posed && weights.coefficient.maximum > 0
-      ? {
+    weights.coefficient.maximum === 0 || posed && requireSpatial
+      ? outcome
+      : {
           ...outcome,
           evidence: [
             ...evidence,
             {
               type: "unknown",
               metric: "position-m",
-              reason: "At bind the joint transforms cancel. A posed surface is required to measure the displacement.",
+              reason: posed
+                ? "No budget of the influences asks for the displacement of the posed surface."
+                : "At bind the joint transforms cancel. A posed surface is required to measure the displacement.",
             },
           ],
-        }
-      : outcome,
+        },
   );
   if (skin.method === "dual-quaternion")
     outcomes.push({

@@ -7,6 +7,7 @@ import type {
 import type { IDeliveryCapture } from "./IDeliveryCapture";
 import type { IDeliveryReduction } from "./IDeliveryReduction";
 import { deliveryNodes } from "./deliveryNodes";
+import { farthestPoint } from "./farthestPoint";
 import { prepareDeliveryReductionProbe } from "./prepareDeliveryReductionProbe";
 import { prepareDeliveryWeightDifferences } from "./prepareDeliveryWeightDifferences";
 
@@ -62,31 +63,23 @@ export function measureDeliveryInfluences(
       source,
       input,
     );
-    let activeCount: number = 0;
+    const changed: number[] = [];
+    const changes: number[] = [];
     for (let v: number = 0; v < vertices; ++v) {
-      const base: number = v * width;
-      for (let slot: number = 0; slot < width; ++slot)
-        if (differences[base + slot] !== 0) {
-          ++activeCount;
-          break;
-        }
-    }
-    const activeVertices: Int32Array = new Int32Array(activeCount);
-    if (activeCount > 0) {
-      let write: number = 0;
-      for (let v: number = 0; v < vertices; ++v) {
-        const base: number = v * width;
-        for (let slot: number = 0; slot < width; ++slot)
-          if (differences[base + slot] !== 0) {
-            activeVertices[write++] = v;
-            break;
-          }
-      }
+      let change: number = 0;
+      for (let row: number = v * width; row < (v + 1) * width; ++row)
+        change += Math.abs(differences[row]!);
+      if (change === 0) continue;
+      changed.push(v);
+      changes.push(change);
     }
     const study: IDeliveryReduction = {
       ...input,
       differences,
-      activeVertices,
+      vertices: Int32Array.from(changed),
+      changes: Float64Array.from(changes),
+      radius: farthestPoint(positions),
+      palette: new Float64Array(12 * joints.length),
       evidence: [],
     };
     ordered.push(study);
