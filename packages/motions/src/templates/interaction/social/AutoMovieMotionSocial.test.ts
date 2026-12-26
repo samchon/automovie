@@ -11,9 +11,11 @@ import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
+import { placeJawedReacher } from "../../../internal/test/staging/placeJawedReacher";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { readClosingGap } from "../../../internal/test/staging/readClosingGap";
 import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { walkerHips } from "../../../internal/test/staging/walkerHips";
 import { walkerSteps } from "../../../internal/test/staging/walkerSteps";
@@ -290,7 +292,7 @@ describe("What bodies do with each other in company", (): void => {
         bearings: [], balanced: [], offers: place("a", MEETS, 0.8),
         hook: {
           clasp: clasp("a", "b"), closes: [], loads: 0.1,
-          shake: kind === "still" ? null : { frames, along: { x: 0, y: 1, z: 0 }, amplitude: 0.02, period: 0.4, lasts: 0.4, ramp: 0 },
+          shake: kind === "still" ? null : { frames, along: { x: 0, y: 1, z: 0 }, amplitude: 0.02, period: 0.4, lasts: 0.4, ramp: 0.1 },
         },
         stamp: { a: tip("c"), b: tip("d"), hold: OPEN }, stamps: 0.3, presses: 0.2,
         returns: [place("a", BACK, 0.4)],
@@ -331,7 +333,7 @@ describe("What bodies do with each other in company", (): void => {
             parts: null,
           }],
           loads: 0.1,
-          shake: { frames: [tip("one"), tip("two")], along: { x: 0, y: 1, z: 0 }, amplitude: 0.02, period: 0.4, lasts: 0.4, ramp: 0 },
+          shake: { frames: [tip("one"), tip("two")], along: { x: 0, y: 1, z: 0 }, amplitude: 0.02, period: 0.4, lasts: 0.4, ramp: 0.1 },
         },
         stamp: { a: tip("thumb"), b: tip("other"), hold: OPEN }, stamps: 0.3, presses: 0.2,
         returns: [place("one", BACK, 0.4)],
@@ -381,22 +383,30 @@ describe("What bodies do with each other in company", (): void => {
     assertAt(played, "one", { x: 0.4, y: 0.85, z: 0.45 }, [2.1]);
   });
 
-  test("secretHandshake covers posed/gripping contact, loads, and continuity between contacts", (): void => {
+  test("a beat closes on its partner while another end takes a pose, and nothing jumps where it parts", (): void => {
+    // Each tip begins on its own side, and the open jaw looks away from the other arm. Both arms reach halfway, where
+    // both bars are level enough for the jaw to stand beside the other bar and not below it, so neither leads.
+    const apart = { turn: 20, lift: 55, bend: -110 };
+    const jaw = { body: "palm", of: "jaw" };
     const played = playActs({
-      seconds: 2.6, bodies: [...pair("palm", "palms"), ...pair("fist", "fists", 1)],
+      seconds: 2.6,
+      bodies: [
+        placeJawedReacher({ id: "palm", length: 0.45, at: { x: 0, y: 0, z: 0 }, values: apart }),
+        placeReacher({ id: "palms", length: 0.45, at: { x: 0, y: 0, z: 1.7 }, facing: 180, values: apart }),
+        ...pair("fist", "fists", 1),
+      ],
       statements: [AutoMovieMotionSocial.secretHandshake({
         id: "greets", from: STAGE_START, stance: { bearings: [], balanced: [] },
         beats: [
           {
             meets: [{
-              grip: clasp("palm", "palms"),
+              grip: { a: tip("palm"), b: tip("palms"), hold: OPEN },
               closes: {
-                on: { bodies: ["palms"] }, depth: 0.001, opens: [{ coordinate: { body: "palm", of: "bend" }, value: -80 }],
-                members: [{ solid: { body: "palm", part: "far" }, by: [{ body: "palm", of: "bend" }], later: 0, spread: 0.5 }],
-                parts: null,
+                on: { bodies: ["palms"] }, depth: 0.001, opens: [{ coordinate: jaw, value: 0.1 }], parts: null,
+                members: [{ solid: { body: "palm", part: "jaw" }, by: [jaw], later: 0, spread: 0.001 }],
               },
             }],
-            arrives: 0.7, loads: 0.2, stays: 0.4, draws: [],
+            arrives: 0.8, loads: 0.2, stays: 0.4, draws: [],
             pose: { root: null, named: [], joints: [{ body: "fist", ramp: 0.2, pace: { type: "keyed" }, keys: [{ before: 0, values: [{ of: "turn", value: 15 }] }] }], free: [] },
           },
           { meets: [{ grip: clasp("fist", "fists"), closes: null }], arrives: 0.5, loads: 0.15, stays: 0.3, draws: [], pose: UNSTATED },
@@ -404,9 +414,12 @@ describe("What bodies do with each other in company", (): void => {
         returns: [],
       })],
     });
-    assertSeconds(played, "greets", { contact0: 0.7, leaves0: 1.1, contact1: 1.6, leaves1: 1.9, end: 1.9 });
-    assertNear(played.value("fist", "turn", 0.7), 15, "beat 0 pose applied", 1);
-    assertNear(distanceOf(played.frame("palm", "tip", 1.1, "left").position, played.frame("palm", "tip", 1.1).position), 0, "continuity between contacts", 0.005);
+    assertSeconds(played, "greets", { contact0: 0.8, leaves0: 1.2, contact1: 1.7, leaves1: 2, end: 2 });
+    assertNear(played.value("fist", "turn", 0.8), 15, "beat 0 pose applied", 1);
+    assertTogether(played, "palm", "palms", [0.8, 1, 1.2]);
+    const closed = readClosingGap(played, "palm", ["jaw"], "palms")(1, 1.2, 12);
+    for (const { least } of [closed.first, closed.last]) assertNear(least, 0, `the jaw touches the partner ${JSON.stringify(closed)}`, 0.002);
+    assertNear(distanceOf(played.frame("palm", "tip", 1.2, "left").position, played.frame("palm", "tip", 1.2).position), 0, "continuity between contacts", 0.005);
   });
 
   test("chestBump covers alternate share, turns, lasts: null, and multiple meetings", (): void => {
