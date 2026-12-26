@@ -33,7 +33,7 @@ export function normalizeLinksDrag(
   const out: IAutoMovieVector3 | undefined =
     drag.out ?? (soleSphereRadius(links) === null ? undefined : ANY_DIRECTION);
   if (out === undefined) return links;
-  const shown: number = measureLinksDragArea({
+  const { value: shown }: { readonly value: number } = measureLinksDragArea({
     links,
     frames,
     out,

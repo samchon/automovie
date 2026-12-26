@@ -2,13 +2,13 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-`src/internal/fluid-drag/measureLinksDragArea.ts:36` reads link solids, frames, a direction and a flow. No kind of body is named.
+`src/internal/fluid-drag/measureLinksDragArea.ts:44` reads link solids, frames, a direction and a flow. No kind of body is named.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-`src/internal/fluid-drag/measureLinksDragArea.ts:27-35` cites the standard quadratic drag law `F_D = ½ ρ v² C_D A` (Munson, Okiishi, Huebsch and Rothmayer, *Fundamentals of Fluid Mechanics*, 7th ed., ch. 9, eq. 9.21), evaluating links at `½ ρ v² = 1 Pa` so the drag force equals `C_D · A`.
+`src/internal/fluid-drag/measureLinksDragArea.ts:32-43` cites the standard quadratic drag law `F_D = ½ ρ v² C_D A` (Munson, Okiishi, Huebsch and Rothmayer, *Fundamentals of Fluid Mechanics*, 7th ed., ch. 9, eq. 9.21), evaluating links at `½ ρ v² = 1 Pa` so the drag force equals `C_D · A`.
 
 - satisfied: true
 
@@ -20,15 +20,15 @@ No module-level cache. Links are summed, so their order changes the sum only by 
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`measureLinksDragArea.ts:41` returns 0 for a zero or non-finite direction, `:54` skips a link without a frame, and `:59` keeps only the value of `prepareInfluence`, so its findings are thrown away. Repair: return the area with all findings.
+`measureLinksDragArea.ts:52-61` tells a direction without a length and gives 0 square metres, `:68-75` names the drag that is assumed where nobody states one, `:82-91` tells each link without a frame and counts it as 0, and `:96` takes every finding of `prepareInfluence`. The area comes with all of them in `IAutoMovieStagingResult`. The influence is read at one second only.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsFluidDrag.test.ts` now rescales area with length and tests zero/non-finite direction and missing link frames, but there are still no findings to verify and CI has not yet run on the current head. Repair: return findings and run CI.
+`src/services/AutoMoviePhysicsFluidDrag.test.ts` rescales the area with length, measures plates, balls and turned links from several sides, and checks kind and value of the finding for a direction without a length, a link without a frame and a drag that nobody states.
 
-- satisfied: false
+- satisfied: true
 
 # src/services/AutoMoviePhysicsFluidDrag.ts#AutoMoviePhysicsFluidDrag.normalizeLinks
 

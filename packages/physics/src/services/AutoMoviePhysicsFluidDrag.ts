@@ -2,6 +2,7 @@ import type {
   IAutoMovieRigFlow,
   IAutoMovieRigLink,
   IAutoMovieRigidTransform,
+  IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -64,8 +65,13 @@ export namespace AutoMoviePhysicsFluidDrag {
    * Measure the effective projected drag area `C_D · A` (m²) of links at rest
    * under an inviscid stream approaching from `out`, using the same fluid law
    * that simulations evaluate.
+   *
+   * There is an area for every request. A direction without a length shows 0, and so does
+   * a link without a frame. Both are errors. A drag that nobody stated is assumed with a warning.
    */
-  export function measureArea(props: IMeasureProps): number {
+  export function measureArea(
+    props: IMeasureProps,
+  ): IAutoMovieStagingResult<number, number> {
     return measureLinksDragArea(props);
   }
 

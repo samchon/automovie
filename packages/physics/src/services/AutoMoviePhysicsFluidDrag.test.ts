@@ -70,7 +70,7 @@ describe("Fluid drag area measurement and whole-body drag normalization", (): vo
           const push: number = normalized.reduce(
             (sum: number, one: IAutoMovieRigLink): number =>
               sum +
-              AutoMoviePhysicsFluidDrag.measureArea({
+              shown({
                 links: [one],
                 frames,
                 out: direction,
@@ -132,13 +132,13 @@ describe("Fluid drag area measurement and whole-body drag normalization", (): vo
       },
     };
     const out = { x: 0, y: 1, z: 0 };
-    const baseArea: number = AutoMoviePhysicsFluidDrag.measureArea({
+    const baseArea: number = shown({
       links: [link("board", plate)],
       frames,
       out,
       flow: { drag: 1 },
     });
-    const scaledArea: number = AutoMoviePhysicsFluidDrag.measureArea({
+    const scaledArea: number = shown({
       links: [link("board", scaledPlate)],
       frames,
       out,
@@ -188,44 +188,57 @@ describe("Fluid drag area measurement and whole-body drag normalization", (): vo
     }
   });
 
-  test("measureArea returns 0 for zero or non-finite directions and skips links without frames", (): void => {
+  test("a direction without a length and a link without a frame show nothing, and are told", (): void => {
     for (const out of [
       { x: 0, y: 0, z: 0 },
       { x: Number.POSITIVE_INFINITY, y: 0, z: 0 },
     ]) {
-      assert.equal(
-        AutoMoviePhysicsFluidDrag.measureArea({
-          links: [link("board", plate)],
-          frames,
-          out,
-          flow: { drag: 1 },
-        }),
-        0,
-      );
+      const none = AutoMoviePhysicsFluidDrag.measureArea({
+        links: [link("board", plate)],
+        frames,
+        out,
+        flow: { drag: 1 },
+      });
+      assert.ok(!none.success);
+      assert.equal(none.value, 0);
+      assert.deepEqual(told(none.errors), [["range", [out.x, 0, 0]]]);
     }
     // A link absent from the frame map contributes 0 while a framed link beside it is measured.
-    const onlyBoard: number = AutoMoviePhysicsFluidDrag.measureArea({
-      links: [link("board", plate)],
-      frames,
-      out: { x: 0, y: 1, z: 0 },
-      flow: { drag: 1 },
-    });
-    const withUnframed: number = AutoMoviePhysicsFluidDrag.measureArea({
+    const up = { x: 0, y: 1, z: 0 };
+    const onlyBoard: number = shown({ links: [link("board", plate)], frames, out: up, flow: { drag: 1 } });
+    const withUnframed = AutoMoviePhysicsFluidDrag.measureArea({
       links: [link("board", plate), link("unframed", knob)],
       frames,
-      out: { x: 0, y: 1, z: 0 },
+      out: up,
       flow: { drag: 1 },
     });
-    assert.ok(onlyBoard > 0);
-    assert.equal(withUnframed, onlyBoard);
-    assert.equal(
-      AutoMoviePhysicsFluidDrag.measureArea({
-        links: [link("unframed", plate)],
-        frames,
-        out: { x: 0, y: 1, z: 0 },
-        flow: { drag: 1 },
-      }),
-      0,
-    );
+    assert.ok(onlyBoard > 0 && !withUnframed.success);
+    assert.equal(withUnframed.value, onlyBoard);
+    assert.deepEqual(told(withUnframed.errors), [["reference", 1]]);
+    // One without a solid shows nothing wherever it lies.
+    assert.equal(shown({ links: [link("unframed")], frames, out: up, flow: null }), 0);
+  });
+
+  test("a drag that nobody states is that of an equal number, and is told once for all links", (): void => {
+    const asked = { links: [link("board", plate), link("leaf", knob)], frames, out: { x: 0, y: 2, z: 0 } };
+    const assumed = AutoMoviePhysicsFluidDrag.measureArea({ ...asked, flow: { lift: 0.6 } });
+    assert.ok(assumed.success);
+    assert.deepEqual(told(assumed.warnings), [["missing", 1]]);
+    assert.equal(assumed.value, shown({ ...asked, flow: { drag: 1 } }));
+    // The box shows 0.6 by 0.4 metres to it and the ball its disc.
+    assert.ok(nclose(assumed.value, 0.24 + Math.PI * 0.0025, 1e-9));
   });
 });
+
+/** The area of a request that has no fault. */
+function shown(props: AutoMoviePhysicsFluidDrag.IMeasureProps): number {
+  const measured = AutoMoviePhysicsFluidDrag.measureArea(props);
+  assert.ok(measured.success);
+  return measured.value;
+}
+
+function told(
+  findings: readonly { readonly kind: string; readonly value?: unknown }[] = [],
+): readonly (readonly [string, unknown])[] {
+  return findings.map(({ kind, value }) => [kind, value] as const);
+}
