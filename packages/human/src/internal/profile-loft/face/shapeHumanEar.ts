@@ -122,6 +122,32 @@ export function shapeHumanEar(
 
   const head: IHumanEar["head"] = (back, up, apply = place) => {
     let out: number = 0;
+    // A newly placed plate may meet the skull at a different angle. Use
+    // the preceding two samples to read the actual slope of that crossing.
+    // Keep the nearest sampled point if the secant does not converge.
+    if (apply !== place) {
+      let previous: number = 0;
+      let prior: number = 0;
+      let best: number = 0;
+      let least: number = Infinity;
+      for (let i: number = 0; i < ROUNDS; ++i) {
+        const [left, height, ahead] = apply([back, up, out]);
+        const gap: number = side(height, ahead) - left;
+        if (Math.abs(gap) < least) {
+          least = Math.abs(gap);
+          best = out;
+        }
+        if (gap === 0) break;
+        const step: number = i && gap !== prior
+          ? gap * (previous - out) / (gap - prior)
+          : gap * cos;
+        previous = out;
+        prior = gap;
+        out += step;
+        if (out === previous || !Number.isFinite(out)) break;
+      }
+      return best;
+    }
     for (let i: number = 0; i < ROUNDS; ++i) {
       const [left, height, ahead] = apply([back, up, out]);
       out += (side(height, ahead) - left) * cos;

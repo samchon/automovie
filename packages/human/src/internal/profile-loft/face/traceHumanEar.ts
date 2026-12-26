@@ -109,27 +109,33 @@ export function traceHumanEar(
     furrow!, V.sub(crest, [gentle * inward[0], gentle * inward[1], step]), crest, edge!,
     [edge![0], edge![1], edge![2] - OUTER * helix], behind!, end(behind!),
   ];
-  const on = (share: number): AutoMovieVector3Tuple => {
-    const [back, up] = V.add(rim!, V.scale(V.sub(edge!, rim!), share));
-    return [back, up, ear.head(back, up)];
+  // On a free edge both root weights vanish. Projecting this part to the
+  // skull can leave its domain for a long plate and contributes nothing.
+  const margin = (): readonly AutoMovieVector3Tuple[] => {
+    if (root === 0) return free;
+    const on = (share: number): AutoMovieVector3Tuple => {
+      const [back, up] = V.add(rim!, V.scale(V.sub(edge!, rim!), share));
+      return [back, up, ear.head(back, up)];
+    };
+    const stand: number = rim![2] - ear.head(rim![0], rim![1]);
+    const over: number = edge![2] - ear.head(edge![0], edge![1]);
+    const ridge: number = over > 0 ? over * over / (over + FADE * wide) : 0;
+    const [first, second, third]: AutoMovieVector3Tuple[] = RUN.map(([share, part, rootShare]) => V.add(on(share), [0, 0, part * stand + rootShare * ridge]));
+    const way: number = V.norm(V.sub(edge!, rim!));
+    const past: AutoMovieVector3Tuple = V.sub(on(1 + DIVE.aside * wide / way), [0, 0, DIVE.first * wide]);
+    const under: AutoMovieVector3Tuple = V.sub(on(1), [0, 0, DIVE.last * wide]);
+    const [back, up] = betweenHumanPoints(third!, past, 0.5);
+    const slope: AutoMovieVector3Tuple = [back, up, ear.head(back, up) + SLOPE * ridge];
+    const grown: readonly AutoMovieVector3Tuple[] = [first!, second!, third!, slope, past, under, [under[0], under[1], low]];
+    return free.map((point, k) =>
+      betweenHumanPoints(point, grown[k]!, rootHumanEar(turn, root, k < UNDER ? "seen" : "head")));
   };
-  const stand: number = rim![2] - ear.head(rim![0], rim![1]);
-  const over: number = edge![2] - ear.head(edge![0], edge![1]);
-  const ridge: number = over > 0 ? over * over / (over + FADE * wide) : 0;
-  const [first, second, third]: AutoMovieVector3Tuple[] = RUN.map(([share, part, rootShare]) => V.add(on(share), [0, 0, part * stand + rootShare * ridge]));
-  const way: number = V.norm(V.sub(edge!, rim!));
-  const past: AutoMovieVector3Tuple = V.sub(on(1 + DIVE.aside * wide / way), [0, 0, DIVE.first * wide]);
-  const under: AutoMovieVector3Tuple = V.sub(on(1), [0, 0, DIVE.last * wide]);
-  const [back, up] = betweenHumanPoints(third!, past, 0.5);
-  const slope: AutoMovieVector3Tuple = [back, up, ear.head(back, up) + SLOPE * ridge];
-  const grown: readonly AutoMovieVector3Tuple[] = [first!, second!, third!, slope, past, under, [under[0], under[1], low]];
   const flat: number = Math.max(BEFORE.least, 1 - BEFORE.ways * FOOT * wide / Math.max(FOOT * wide, V.norm(V.sub(start, [middle[0], middle[1], start[2]]))));
   const bowl: readonly AutoMovieVector3Tuple[] = FLOOR.map((part) => {
     const share: number = flat * part;
     return floor(betweenHumanPoints(middle, start, share), middle[2] + share * share * (base![2] - middle[2]));
   });
-  const course: readonly AutoMovieVector3Tuple[] = [bowl.at(-1)!, foot, rim!, ...free.map((point, k) =>
-    betweenHumanPoints(point, grown[k]!, rootHumanEar(turn, root, k < UNDER ? "seen" : "head")))];
+  const course: readonly AutoMovieVector3Tuple[] = [bowl.at(-1)!, foot, rim!, ...margin()];
   return {
     outward,
     low,

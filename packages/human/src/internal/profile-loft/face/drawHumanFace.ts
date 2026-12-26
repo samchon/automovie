@@ -16,6 +16,7 @@ import { HUMAN_EAR_FACTORIES } from "./HUMAN_EAR_FACTORIES";
 import type { IHumanEar } from "./IHumanEar";
 import type { IHumanFace } from "./IHumanFace";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
+import { applyHumanEarPlate } from "./applyHumanEarPlate";
 import { drawHumanEar } from "./drawHumanEar";
 import { drawHumanEyePocket } from "./drawHumanEyePocket";
 import { drawHumanHead } from "./drawHumanHead";
@@ -54,7 +55,7 @@ export function drawHumanFace(
       anatomical: (outline) => shapeHumanEar(head, measurements, forms?.ear, outline),
       report: (note) => notes.push(side === "right" ? { ...note, node: note.node + ".right" } : note),
     });
-    const { ear, earHollow } = drawHumanEar(profile);
+    const { ear, earHollow } = drawHumanEar(selection.plate ? applyHumanEarPlate(profile, selection.plate) : profile);
     return { ear: { ...ear, half: measurements.breadth / 2 }, earHollow };
   };
   const drawEye = (own: IHumanLidOpening): Readonly<Record<"lids" | "globe", IHumanSkinSketch>> =>
@@ -79,6 +80,7 @@ function sameContour(left?: IAutoMovieHumanParts.IEar, right?: IAutoMovieHumanPa
   // A supplied builder reads the side even when both declarations are equal.
   if (left && !Object.hasOwn(HUMAN_EAR_FACTORIES, left.factory)) return false;
   if (left === right) return true;
+  if (left?.plate || right?.plate) return false;
   if (!left || !right) return (left ?? right)?.factory === "anatomical";
   if (left?.factory !== right?.factory || left?.revision !== right?.revision) return false;
   const a = left?.reach;
