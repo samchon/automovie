@@ -10,8 +10,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { ILoudnessMeterState } from "../loudness-metering/ILoudnessMeterState";
+import { createLoudnessMeterState } from "../loudness-metering/createLoudnessMeterState";
+import { integratedLoudnessOf } from "../loudness-metering/integratedLoudnessOf";
 import { measureIntegratedLoudness } from "../loudness-metering/measureIntegratedLoudness";
 import { peakDecibels } from "../loudness-metering/peakDecibels";
+import { pushLoudnessSamples } from "../loudness-metering/pushLoudnessSamples";
 import { prepareSoundSampleClock } from "../sound-rendering/prepareSoundSampleClock";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import { settleSoundPlan } from "../sound-rendering/settleSoundPlan";
@@ -38,7 +42,9 @@ const MAX_MASTER_ITERATIONS: number = 32;
  * Bring a mix to its integrated loudness under its true-peak ceiling.
  *
  * The mix is measured, scaled by the gain that it lacks, limited and measured
- * again. What the limiter took is added to the gain until the master lies within
+ * again. A gain that needs no limiter scales the energies of the one measurement of
+ * the mix, so its samples are written once at the end and weighted no second time.
+ * What the limiter took is added to the gain until the master lies within
  * the tolerance of the plan, which one correction usually does. A master that
  * the ceiling or silence keeps from its target is given with a finding.
  */
@@ -52,11 +58,13 @@ export function masterProductionSound(
   const { channels, layout, sampleRate }: typeof props.plan = plan;
   const speakers: Parameters<typeof measureIntegratedLoudness>[2] = layout?.speakers ??
     channels;
-  const mixLufs: number | null = measureIntegratedLoudness(
-    mix,
-    sampleRate,
+  const heard: ILoudnessMeterState = createLoudnessMeterState(
     speakers,
+    sampleRate,
+    false,
   );
+  pushLoudnessSamples(heard, mix);
+  const mixLufs: number | null = integratedLoudnessOf(heard);
   const pcm: Float32Array = mix.slice();
   let gainDb: number = 0;
   let limiterGainDb: number = 0;
@@ -89,15 +97,24 @@ export function masterProductionSound(
     );
     let finalLufs: number | null = null;
     let finalPeak: number = 0;
+    /** The gain that the samples still have to take. The limiter alone writes them itself. */
+    let owed: number | null = null as number | null;
+    function scale(factor: number): void {
+      for (let index: number = 0; index < mix.length; ++index)
+        pcm[index] = mix[index]! * factor;
+    }
     function master(gain: number): number {
       gainDb = gain;
       const factor: number = powBinary64(10, gain / 20);
-      for (let index: number = 0; index < mix.length; ++index)
-        pcm[index] = mix[index]! * factor;
       if (factor * mixTruePeak * LIMITER_BYPASS_MARGIN <= ceiling) {
         limiterGainDb = 0;
         finalPeak = factor * mixTruePeak;
+        // Nothing but the gain changes, so the energies of the mix tell its loudness.
+        finalLufs = integratedLoudnessOf(heard, factor);
+        owed = factor;
       } else {
+        scale(factor);
+        owed = null;
         const limited: ReturnType<typeof limitTruePeak> = limitTruePeak({
           pcm,
           channels,
@@ -109,8 +126,8 @@ export function masterProductionSound(
         });
         limiterGainDb = limited.gainDb;
         finalPeak = limited.peak;
+        finalLufs = measureIntegratedLoudness(pcm, sampleRate, speakers);
       }
-      finalLufs = measureIntegratedLoudness(pcm, sampleRate, speakers);
       return target - (finalLufs ?? -Infinity);
     }
     // What lies 70 LU under the loudest sample is silence to the absolute gate,
@@ -145,6 +162,7 @@ export function masterProductionSound(
     }
     // If the iteration cap ended on a worse iterate, restore the best master found.
     if (Math.abs(miss) > bestAbsMiss) master(bestGainDb);
+    if (owed !== null) scale(owed);
     measured = {
       integratedLufs: finalLufs,
       truePeakDbtp: peakDecibels(
