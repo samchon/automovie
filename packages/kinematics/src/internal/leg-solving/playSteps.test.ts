@@ -386,8 +386,9 @@ test("a widening stance lowers the pelvis enough for both legs", () => {
   const hip = sample("pelvis").at.position;
   report.check(hip.y < 1, "pelvis stayed high");
   // Nothing states the middle between the feet. Two legs that both reach their foot leave the pelvis between them.
+  // It may stand right over the right foot, and the staging places it there to its tolerance.
   report.check(hip.x >= -0.125 && hip.x <= 0.35, "pelvis across at " + hip.x);
-  report.check(hip.z >= 0 && hip.z <= 0.35, "pelvis ahead at " + hip.z);
+  report.check(hip.z >= -allowed && hip.z <= 0.35, "pelvis ahead at " + hip.z);
   for (const side of sides) {
     const target = side === "left" ? xyz(0.35, 0.125, 0.35) : xyz(-0.125, 0.125, 0);
     const reach = V.distance(sample(side + "Thigh").at.position, target);
