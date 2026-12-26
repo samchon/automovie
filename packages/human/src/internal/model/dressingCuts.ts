@@ -73,7 +73,7 @@ export function dressingCuts(
           return { ...piece, placement: placements[piece.id]! };
         }),
       };
-      for (const id of [...missing].sort())
+      for (const id of [...missing].sort((a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0))
         errors.push(humanFinding(
           "human.layers", "reference", ["layers", index, "placements", id],
           "an id of a piece in this garment", "The placement names a missing piece.", id,
