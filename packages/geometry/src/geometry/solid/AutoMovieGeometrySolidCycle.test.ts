@@ -1,6 +1,8 @@
+import type { IAutoMovieGeometryError } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
 import { AutoMovieGeometrySolidCycle } from "./AutoMovieGeometrySolidCycle";
 import type { IAutoMovieSolidCycle } from "./IAutoMovieSolidCycle";
 
@@ -100,4 +102,99 @@ describe("AutoMovieGeometrySolidCycle", (): void => {
       null,
     );
   });
+});
+
+test("retains polygon boundaries on both kept sides over either winding and period", () => {
+  const rejected: string[] = [];
+  for (const scale of [0.25, 8]) {
+    const chart: [number, number][] = [[0, 0], [2 * scale, 0], [0, scale]];
+    for (const kind of ["island", "hole"] as const) {
+      for (const vertices of [chart, [...chart].reverse()]) {
+        const cycle = { kind, chart: vertices };
+        for (const period of [undefined, 4 * scale]) {
+          const read = requireGeometryValue(AutoMovieGeometrySolidCycle.prepare(cycle, period));
+          for (const image of period === undefined ? [0] : [-period, 0, period]) {
+            for (const [u, v] of [...chart, [scale, 0], [scale, scale / 2], [0, scale / 2]] as const) {
+              const samples = [
+                read(u, v + image),
+                AutoMovieGeometrySolidCycle.kept(cycle, u, v + image, period),
+                AutoMovieGeometrySolidCycle.held(cycle, u, v + image, period),
+              ];
+              if (samples.some((sample) => !requireGeometryValue(sample)))
+                rejected.push([kind, u, v, image].join("/"));
+            }
+            assert.equal(requireGeometryValue(read(scale, scale / 4 + image)), kind === "island");
+            assert.equal(requireGeometryValue(read(scale, scale + image)), kind === "hole");
+          }
+        }
+      }
+    }
+  }
+  assert.deepEqual([...new Set(rejected)], []);
+});
+
+test("evaluates intact winding spans on the supplied curve and edited spans as chords", () => {
+  for (const scale of [0.25, 8]) {
+    for (const kind of ["start", "end"] as const) {
+      const chart: [number, number][] = [[0, 0], [4 * scale, 2], [16 * scale, 4]];
+      const cycle = {
+        kind, chart,
+        along: (phase: number) => ({ success: true as const, value: scale * phase * phase }),
+      };
+      const prepared = requireGeometryValue(AutoMovieGeometrySolidCycle.prepare(cycle, 6));
+      for (const v of [1, -5, 7]) {
+        // The station on the parabola is scale, versus 2 * scale on the chord.
+        assert.equal(requireGeometryValue(prepared(scale, v)), true);
+        assert.equal(requireGeometryValue(prepared(1.5 * scale, v)), kind === "start");
+        const edited = { ...cycle, chart: chart.slice() };
+        edited.chart[1] = [6 * scale, 2];
+        const read = AutoMovieGeometrySolidCycle.kept(edited, 1.5 * scale, v, 6);
+        assert.equal(requireGeometryValue(read), kind === "end");
+      }
+    }
+  }
+});
+
+test("reports endpoint and crossing findings at the stage that reads each winding span", () => {
+  const failures: string[] = [];
+  for (const rejected of [-1, 1, 4]) {
+    const calls: number[] = [];
+    const cycle = {
+      kind: "start" as const,
+      chart: [[1, 0], [3, 2], [5, 4]] as [number, number][],
+      along: (v: number): ReturnType<NonNullable<IAutoMovieSolidCycle.ICycle["along"]>> => {
+        calls.push(v);
+        const finding: IAutoMovieGeometryError = {
+          domain: "geometry", kind: "surface", severity: "warning",
+          path: "phase", value: v, expected: "A regular section.",
+          reason: "The original branch was read.", fix: "Inspect the section.",
+        };
+        if (v === rejected)
+          return {
+            success: false, value: null,
+            errors: [{ ...finding, severity: "error" }], warnings: [finding],
+          };
+        return { success: true, value: 1 + v, warnings: [finding] };
+      },
+    };
+    function check(label: string, result: { warnings?: readonly IAutoMovieGeometryError[] }): void {
+      if (result.warnings?.map((entry) => entry.value).join() !== calls.join())
+        failures.push([label, rejected, calls.join()].join("/"));
+      calls.length = 0;
+    }
+    const raw = AutoMovieGeometrySolidCycle.kept(cycle, 2, 1, 6);
+    assert.equal(raw.success, rejected !== 1);
+    check("raw", raw);
+    const prepared = AutoMovieGeometrySolidCycle.prepare(cycle, 6);
+    assert.equal(prepared.success, rejected !== 4);
+    check("prepare", prepared);
+    if (!prepared.success) continue;
+    for (const v of [1, 3, 1]) {
+      const sample = prepared.value(5, v);
+      assert.equal(sample.success, v !== rejected);
+      assert.deepEqual(calls, [v]);
+      check("sample", sample);
+    }
+  }
+  assert.deepEqual(failures, []);
 });

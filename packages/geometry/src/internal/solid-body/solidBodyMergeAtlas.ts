@@ -1,8 +1,11 @@
+import type { IAutoMovieGeometryError } from "@automovie/interface";
+
 import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import * as AutoMovieGeometrySolidCycleOperations from "../../operations/AutoMovieGeometrySolidCycleOperations";
+import { withGeometryWarnings } from "../geometry-result/withGeometryWarnings";
 import type { ISolidBodyMergeAtlasBest } from "./ISolidBodyMergeAtlasBest";
 import { solidBodyMergeKept } from "./solidBodyMergeKept";
 
@@ -89,7 +92,12 @@ export function solidBodyMergeAtlas(
       ): ReturnType<IAutoMovieSolidAtlas["kept"]> =>
         solidBodyMergeKept(face(i), u, v, preparedOf(i)),
       across: (i, u, v) => {
-        // The nearest segment of a cycle the point lies past.
+        let warnings: IAutoMovieGeometryError[] | undefined;
+        function finish(
+          last: ReturnType<IAutoMovieSolidAtlas["across"]>,
+        ): ReturnType<IAutoMovieSolidAtlas["across"]> {
+          return withGeometryWarnings(warnings, last);
+        }
 
         /*
          * Captured face whose rejected cycles may supply a neighbour.
@@ -100,17 +108,19 @@ export function solidBodyMergeAtlas(
         const originalKept = original?.atlas.kept(original.face, u, v);
         if (originalKept !== undefined && !originalKept.success)
           return originalKept;
+        if (originalKept?.warnings !== undefined)
+          warnings = [...originalKept.warnings];
         if (original !== undefined && originalKept?.value === false) {
           const crossing = original.atlas.across(original.face, u, v);
-          if (!crossing.success || crossing.value === null) return crossing;
+          if (!crossing.success || crossing.value === null) return finish(crossing);
           const next = crossing.value;
           const target: number | undefined = back.get(
             original.offset + next.face,
           );
-          return {
-            success: true,
+          return finish({
+            ...crossing,
             value: target === undefined ? null : { face: target, u: next.u, v: next.v },
-          };
+          });
         }
 
         /*
@@ -127,22 +137,25 @@ export function solidBodyMergeAtlas(
             f.surface.period,
             preparedCycles[k],
           );
-          if (!held.success) return held;
+          if (!held.success) return finish(held);
+          if (held.warnings !== undefined) (warnings ??= []).push(...held.warnings);
           if (held.value) continue;
 
           /** The intact owner's projection, or the polygon's chart foot. */
-          const project: IAutoMovieSolidCycle.IExact["foot"] =
+          const owner: IAutoMovieSolidCycle.IExact | undefined =
             c.segments === undefined && c.exact?.count === c.chart.length
-              ? c.exact.foot
+              ? c.exact
               : undefined;
-          const projected = project?.(u, v);
-          if (projected !== undefined && !projected.success) return projected;
+          const projected = owner?.foot?.(u, v);
+          if (projected !== undefined && !projected.success) return finish(projected);
+          if (projected?.warnings !== undefined)
+            (warnings ??= []).push(...projected.warnings);
           const foot: IAutoMovieSolidCycle.IFoot =
             projected?.value ?? solidCycleFoot(c, u, v, f.surface.period);
           if (best === null || foot.distance < best.foot.distance)
             best = { cycle: c, foot };
         }
-        if (best === null) return { success: true, value: null };
+        if (best === null) return finish({ success: true, value: null });
 
         /*
          * Neighbour paired with the chosen boundary segment.
@@ -154,7 +167,7 @@ export function solidBodyMergeAtlas(
          * Included neighbour index, absent at an open or excluded face.
          */
         const to: number | undefined = back.get(n.face);
-        if (to === undefined) return { success: true, value: null };
+        if (to === undefined) return finish({ success: true, value: null });
 
         // A segment of a boundary one owner supplies to both faces maps the point by that owner's correspondence, between vertices
         // as well as at them (`AutoMovieGeometrySolidCycle.piece`), so the point reached lies on the same physical boundary point as the
@@ -164,22 +177,22 @@ export function solidBodyMergeAtlas(
             ?.exact ?? null;
         if (exact !== null) {
           const crossing = exact.across(u, v, best.foot, n);
-          if (!crossing.success) return crossing;
-          return { success: true, value: { face: to, ...crossing.value } };
+          if (!crossing.success) return finish(crossing);
+          return finish({ ...crossing, value: { face: to, ...crossing.value } });
         }
 
         /*
          * Affine foot share reused in the adjacent chart.
          */
         const s: number = best.foot.share;
-        return {
+        return finish({
           success: true,
           value: {
             face: to,
             u: n.from[0] + s * (n.to[0] - n.from[0]),
             v: n.from[1] + s * (n.to[1] - n.from[1]),
           },
-        };
+        });
       },
     },
   };

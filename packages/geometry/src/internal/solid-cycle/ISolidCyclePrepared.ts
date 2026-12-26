@@ -1,3 +1,5 @@
+import type { IAutoMovieGeometryError } from "@automovie/interface";
+
 import type { solidCyclePhaseIndex } from "./solidCyclePhaseIndex";
 
 /** Cycle-invariant values; the caller keeps coordinates and kind. */
@@ -21,4 +23,6 @@ export interface ISolidCyclePrepared {
    * See `IAutoMovieSolidCycle.ICycle.along`.
    */
   on?: (boolean | undefined)[];
+  /** Findings of lazily checked segments when the atlas has no preparation result. */
+  endpointWarnings?: (readonly IAutoMovieGeometryError[] | undefined)[];
 }

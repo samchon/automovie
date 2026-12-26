@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import { withGeometryWarnings } from "../geometry-result/withGeometryWarnings";
 import type { ISolidCyclePrepared } from "./ISolidCyclePrepared";
 import { solidCycleOn } from "./solidCycleOn";
 import { solidCycleReadPolyline } from "./solidCycleReadPolyline";
@@ -21,6 +22,7 @@ export function solidCycleRead(
   if (curve === undefined || cycle.kind === "hole" || cycle.kind === "island")
     return { success: true, value: solidCycleReadPolyline(cycle, u, v, period, prepared) };
   let count: number = 0;
+  let warnings: IAutoMovieGeometryError[] | undefined;
   for (const crossing of solidCycleWindingCrossings(
     cycle,
     v,
@@ -28,26 +30,37 @@ export function solidCycleRead(
     prepared,
   )) {
     let on: boolean | undefined = prepared?.on?.[crossing.index];
+    let endpoints: readonly IAutoMovieGeometryError[] | undefined =
+      prepared?.endpointWarnings?.[crossing.index];
     if (on === undefined) {
       const at = solidCycleOn(
         curve,
         cycle.chart[crossing.index]!,
         cycle.chart[(crossing.index + 1) % cycle.chart.length]!,
       );
-      if (!at.success) return at;
+      if (!at.success) return withGeometryWarnings<boolean>(warnings, at);
       on = at.value;
+      endpoints = at.warnings;
       if (prepared !== undefined) {
         prepared.on ??= new Array<boolean | undefined>(cycle.chart.length);
         prepared.on[crossing.index] = on;
+        if (endpoints !== undefined) {
+          prepared.endpointWarnings ??= [];
+          prepared.endpointWarnings[crossing.index] = [...endpoints];
+        }
       }
     }
+    if (endpoints !== undefined) (warnings ??= []).push(...endpoints);
     let station: number = crossing.chordStation;
     if (on) {
       const at = curve(crossing.nativePhase);
-      if (!at.success) return at;
+      if (!at.success) return withGeometryWarnings<boolean>(warnings, at);
+      if (at.warnings !== undefined) (warnings ??= []).push(...at.warnings);
       station = at.value;
     }
     if (cycle.kind === "start" ? station <= u : station >= u) count++;
   }
-  return { success: true, value: count % 2 === 1 };
+  return warnings === undefined
+    ? { success: true, value: count % 2 === 1 }
+    : { success: true, value: count % 2 === 1, warnings };
 }
