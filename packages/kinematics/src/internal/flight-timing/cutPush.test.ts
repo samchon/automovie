@@ -1,0 +1,194 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type { IAutoMovieRig, IAutoMovieStaging, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { placeFramesIn } from "../frame-moving/placeFramesIn";
+import { readPose } from "../frame-moving/readPose";
+import type { ILeg } from "../leg-solving/ILeg";
+import type { ILegAsked } from "../leg-solving/ILegAsked";
+import type { IMovement } from "../leg-solving/IMovement";
+import type { IPassState } from "../leg-solving/IPassState";
+import type { IPasses } from "../leg-solving/IPasses";
+import type { ITimed } from "../leg-solving/ITimed";
+import { finishMovement } from "../leg-solving/finishMovement";
+import { playSteps } from "../leg-solving/playSteps";
+import type { IMassState } from "../mass-leading/IMassState";
+import { massOver } from "../mass-leading/massOver";
+import { setTimes } from "../schedule-setting/setTimes";
+import { momentKeys } from "../staging-opening/momentKeys";
+import { readDeclaration } from "../staging-opening/readDeclaration";
+import { acceptStaged } from "../test/acceptStaged";
+import { bindPasses } from "../test/bindPasses";
+import { JUMPING_BODIES } from "../test/support/JUMPING_BODIES";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { meetAt } from "../test/trial/meetAt";
+import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
+import { offsetFrom } from "../test/trial/offsetFrom";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { placeGround } from "../test/trial/placeGround";
+import { spanOf } from "../test/trial/spanOf";
+import { turnBy } from "../test/trial/turnBy";
+
+/** Second at which the push is called off, between the crouch at 0.4 s and the takeoff at 0.65 s. */
+const CUT = 0.5;
+
+/** Numbers of the bodies in the staging. */
+const [GROUND, JUMPER] = [0, 1];
+
+type Jumping = (typeof JUMPING_BODIES)[number];
+
+describe("A push that is called off before it leaves the ground", (): void => {
+  for (const jumping of JUMPING_BODIES)
+    test(`${jumping.name} falls as its mass moves when nothing bears it any more`, (): void => {
+      const soles: ReadonlySet<string> = linksOfSoles(jumping);
+      const links: IAutoMovieRig["links"] = jumping.rig.links.map((link) => (soles.has(link.id) ? { ...link, solids: [] } : link));
+      const { before, after, facts } = play({ ...jumping, rig: { ...jumping.rig, links } });
+      const { centre, velocity } = before(CUT, "left");
+      assert.ok(velocity.y > 0, `the push has begun ${facts}`);
+      const { gravity, tolerance } = TRIAL_SETTING;
+      for (const passed of [0, 0.1, 0.25]) {
+        const { centre: there } = after(CUT + passed, "right");
+        for (const axis of ["x", "y", "z"] as const)
+          near(there[axis], centre[axis] + velocity[axis] * passed + gravity[axis] * passed * passed / 2, tolerance.distance, `${axis} ${passed} s behind the cut ${facts}`);
+      }
+    });
+
+  test("a body with solid legs is not launched and comes to stand on them", (): void => {
+    const jumping: Jumping | undefined = JUMPING_BODIES.find((one) => {
+      const soles: ReadonlySet<string> = linksOfSoles(one);
+      return one.rig.links.every(({ id, solids }) => !soles.has(id) || solids.length > 0);
+    });
+    assert.ok(jumping !== undefined);
+    const { before, after, bears, facts } = play(jumping);
+    const { centre, velocity } = before(CUT, "left");
+    assert.ok(velocity.y > 0, `the push has begun ${facts}`);
+    for (const second of [0.51, 0.55, 0.6, 0.75, 1, 1.3])
+      assert.ok(bears(second) > 0, `the ground bears it at ${second} s ${facts}`);
+    const [stands, still] = [after(1, "right"), after(1.3, "right")];
+    const { distance, time } = TRIAL_SETTING.tolerance;
+    for (const second of [CUT + time, 0.51, 0.55, 0.6, 0.65, 0.7, 0.75])
+      assert.ok(after(second, "right").velocity.y <= velocity.y, `it never rises faster than at the cut, at ${second} s ${facts}`);
+    assert.ok(stands.centre.y > centre.y - distance, `it does not sink ${facts}`);
+    for (const axis of ["x", "y", "z"] as const)
+      near(still.centre[axis], stands.centre[axis], distance, `it rests along ${axis} ${facts}`);
+  });
+});
+
+/** Ids of the links on which a body stands. */
+function linksOfSoles({ rig, soles }: Jumping): ReadonlySet<string> {
+  return new Set(soles.map(([sole]) => {
+    const on = rig.sites?.find(({ id }) => id === sole)?.on;
+    assert.ok(on?.type === "link");
+    return on.id;
+  }));
+}
+
+/** Crouch and push off for a jump that is called off, played in the two legs beside the cut. */
+function play(jumping: Jumping): IPlayedCut {
+  const { rig, height, soles, yaw } = jumping;
+  const { id } = rig;
+  const contacts = (name: string, during: ReturnType<typeof spanOf>) => soles.map(([site, x, z]) =>
+    meetAt(`${name}-${site}`, during, offsetFrom(onBody("ground", "floor"), { x, y: 0, z }, turnBy("y", yaw)), onBody(id, site)));
+  const rootAt = (name: string, at: string, sinks: number) =>
+    goalOnPlace(name, atMoment(`../${at}`), onBody(id), { x: 0, y: height - sinks, z: 0 });
+  const staging: IAutoMovieStaging = {
+    ...TRIAL_SETTING, id: "cut-push", end: atMoment("end"),
+    bodies: [placeGround(), placeBody(id, rig, { place: { ...TRIAL_ORIGIN, position: { x: 0, y: height, z: 0 } } })],
+    statements: [
+      momentAt("begin", 0), momentAt("low", 0.4), momentAt("cut", CUT), momentAt("leave", 0.65),
+      momentAt("land", 0.85), momentAt("absorbed", 1.1), momentAt("end", 1.4),
+      {
+        type: "group", id: "jump", until: atMoment("cut"),
+        statements: [
+          ...contacts("leaves", spanOf(atMoment("../begin"), atMoment("../leave"))),
+          ...contacts("lands", spanOf(atMoment("../land"), atMoment("../end"))),
+          rootAt("sinks", "low", 0.12), rootAt("yields", "absorbed", 0.12), rootAt("stands", "end", 0),
+        ],
+      },
+    ],
+  };
+  const told: string[] = [];
+  const passes: IPasses = { ...bindPasses(), tell: ({ reason }) => { told.push(reason); } };
+  const declared = acceptStaged(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
+  const state: IPassState = { durations: [], limits: new Map(), wanted: [], counts: new Map() };
+  const playLeg = (leg: ILeg, open: ILegAsked["open"], end: number): { readonly timed: ITimed; readonly movement: IMovement } => {
+    const timed: ITimed = acceptStaged(setTimes({ passes, ...declared, ways: [], state, leg }));
+    const played = playSteps({ ...timed, passes }, state, null, { open, ends: () => end });
+    assert.ok(played.type === "played");
+    return { timed, movement: played.movement };
+  };
+
+  const first: ILeg = { second: -Infinity, by: null, decided: [], passed: new Map(), curved: new Map(), locks: [] };
+  const front = playLeg(first, () => ({ moment: 0, bodies: new Set([GROUND, JUMPER]), state: null, finished: null, loose: [] }), CUT);
+  const { cut, schedule: { seconds } } = front.timed;
+  assert.equal(seconds[cut!], CUT);
+  const keys: readonly string[] = momentKeys(declared.staging);
+  const second: ILeg = {
+    ...first, second: CUT, by: keys[cut!]!,
+    passed: new Map(keys.flatMap((key, moment) => (seconds[moment]! <= CUT ? [[key, seconds[moment]!] as const] : []))),
+  };
+  const bodies: ReadonlySet<number> = new Set([JUMPER]);
+  const finished: IMovement = finishMovement(front.movement, bodies, CUT);
+  const behind = playLeg(second, () => ({ moment: cut!, bodies, state: null, finished, loose: [] }), Infinity);
+
+  const massIn = ({ timed, movement }: typeof front) => (at: number, side: "left" | "right"): IMassState =>
+    acceptStaged(massOver(timed, movement.pieces, [JUMPER])(at, side));
+  const [before, after] = [massIn(front), massIn(behind)];
+  const bears = (at: number): number => {
+    const force: Float64Array = new Float64Array(3);
+    return behind.movement.runs.flatMap(({ run }) => run.loads).filter(({ body }) => body === GROUND).reduce((sum, load) => {
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(load.force, at, "right", force, null, 0);
+      return sum - force[1]!;
+    }, 0);
+  };
+  /** How deep the round lower ends of the legs lie in the ground, and how fast the joints turn. */
+  const legsIn = ({ timed: { passes: own, staging: read }, movement }: typeof front) => (at: number, side: "left" | "right") => {
+    const pose = acceptStaged(readPose({ passes: own, staging: read, pieces: movement.pieces, bodies: [JUMPER], second: at, side }));
+    const standing: ReadonlySet<string> = linksOfSoles(jumping);
+    const ends = rig.links.flatMap((link) => (standing.has(link.id) ? link.solids : []).flatMap((solid) => (solid.kind === "capsule"
+      ? [{ link: read.bodies[JUMPER]!.rig.links.findIndex(({ id: name }) => name === link.id), solid }]
+      : [])));
+    const placed = acceptStaged(placeFramesIn({
+      passes: own, staging: read, pose, relations: [],
+      frames: ends.map(({ link, solid: { transform, halfLength } }) => ({
+        type: "fixed", body: JUMPER, link, site: -1,
+        transform: { ...transform, position: { ...transform.position, y: transform.position.y - halfLength } },
+      })),
+    }));
+    return {
+      at, side, depths: placed.map(({ at: { position } }, index) => ends[index]!.solid.radius - position.y),
+      root: pose.bodies[0]!.velocity!.linear.y, rates: Array.from(pose.bodies[0]!.rates!, (rate) => Math.round(rate * 10) / 10),
+    };
+  };
+  const [legsBefore, legsAfter] = [legsIn(front), legsIn(behind)];
+  return {
+    before, after, bears,
+    facts: JSON.stringify({
+      legs: [legsBefore(CUT, "left"), ...[CUT, 0.501, 0.505, 0.51, 0.55].map((at) => legsAfter(at, "right"))],
+      bears: [0.5, 0.501, 0.502, 0.505, 0.51].map(bears), speeds: [0.501, 0.505, 0.51].map((at) => after(at, "right").velocity.y),
+      masses: [0.4, 0.45].map((at) => stateOf(before(at, "left"))).concat([CUT, 0.55, 0.6, 0.75, 1].map((at) => stateOf(after(at, "right")))),
+      led: behind.movement.led, moved: behind.movement.masses.map(({ interval }) => interval),
+      runs: behind.movement.runs.map(({ run }) => run.interval), told,
+    }),
+  };
+}
+
+function stateOf({ centre, velocity }: IMassState): readonly IAutoMovieVector3[] {
+  return [centre, velocity];
+}
+
+/** How the mass of the body moves in each of both legs, with what explains a miss. */
+interface IPlayedCut {
+  readonly before: (second: number, side: "left" | "right") => IMassState;
+  readonly after: (second: number, side: "left" | "right") => IMassState;
+
+  /** Newtons with which the ground pushes up what moves by itself behind the cut. */
+  readonly bears: (second: number) => number;
+  readonly facts: string;
+}
