@@ -86,7 +86,7 @@ export namespace AutoMovieKinematicsTimeSetting {
    * is never there. What waits for such a moment to end lasts to the end of the staging. So no
    * later part meets a moment without a second.
    *
-   * @param seconds The second of each moment. Not a number for one that never comes.
+   * @param seconds The second of each moment, `Infinity` for one that never comes.
    */
   export function settle(
     staging: IAutoMovieResolvedStaging,

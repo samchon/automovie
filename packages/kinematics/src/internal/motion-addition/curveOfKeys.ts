@@ -64,7 +64,7 @@ export function curveOfKeys(
 
 /** One given value at its second. */
 interface ITimedKey {
-  /** Not a number for a key that never comes. */
+  /** `Infinity` for a key that never comes. */
   readonly second: number;
   readonly value: number;
 

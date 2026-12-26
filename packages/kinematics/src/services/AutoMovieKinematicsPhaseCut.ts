@@ -13,7 +13,7 @@ export namespace AutoMovieKinematicsPhaseCut {
     /** The staging that was read. */
     readonly staging: IAutoMovieResolvedStaging;
 
-    /** The second of each moment. Not a number for one that never comes. */
+    /** The second of each moment, `Infinity` for one that never comes. */
     readonly seconds: Float64Array;
 
     /** Preferred durations that gave way, which are handed on. */

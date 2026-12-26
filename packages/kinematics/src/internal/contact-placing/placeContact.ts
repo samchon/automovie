@@ -163,8 +163,8 @@ export function placeContact(
     const { moment } = directions[index]!;
     const stated: number = moment === -1
       ? middle
-      : (schedule.seconds[moment] ?? Number.NaN);
-    if (!Number.isFinite(stated))
+      : (schedule.seconds[moment] ?? Infinity);
+    if (stated === Infinity)
       tell({
         kind: "missing",
         value: name,
@@ -172,7 +172,7 @@ export function placeContact(
         reason: `A direction of ${name} rests as at a moment that never comes. It is compared in the middle of its interval.`,
         fix: "Name a moment that comes within the staging, or leave it out.",
       }, "warning");
-    const at: number | null = moment === -1 || !Number.isFinite(stated)
+    const at: number | null = moment === -1 || stated === Infinity
       ? null
       : stated;
     if (!known.has(at))

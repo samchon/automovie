@@ -93,9 +93,7 @@ describe("Seconds by their order alone", (): void => {
   test("the asked one is 0, equal ones stay equal, and one that never comes stays so", (): void => {
     const { second, seconds } = orderSeconds({ second: 1.5, seconds: Float64Array.from(clockSeconds(0, 4, 1.5, 0.25, 4, null)) });
     assert.equal(second, 0);
-    assert.deepEqual([...seconds.subarray(0, 5)], [-2, 1, 0, -1, 1]);
-    const never: number = seconds[5]!;
-    assert.deepEqual([never < second, never === second, never > second], [false, false, false]);
+    assert.deepEqual([...seconds], [-2, 1, 0, -1, 1, Infinity]);
   });
 
   test("a second at which no moment lies stands between its neighbours", (): void => {

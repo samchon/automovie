@@ -21,10 +21,7 @@ export function keepTouches(props: {
   const { touches, before, after, count, tolerance } = props;
   let first: number = Infinity;
   for (let moment: number = 0; moment < count; ++moment) {
-    // A moment that never comes has no second.
-    const [old, now] = [before[moment]!, after[moment]!].map(
-      (second) => (second < Infinity ? second : Infinity),
-    ) as [number, number];
+    const [old, now]: readonly [number, number] = [before[moment]!, after[moment]!];
     if (old !== now && Math.abs(old - now) > tolerance)
       first = Math.min(first, old, now);
   }

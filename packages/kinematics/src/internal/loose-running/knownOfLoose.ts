@@ -42,7 +42,7 @@ export function knownOfLoose(
       seconds[to]!,
     ];
     // A moment that never comes begins no run.
-    if (!(start < Infinity)) continue;
+    if (start === Infinity) continue;
     const reached: number = Math.max(start, ...runs.flatMap(({ run }) => {
       const isMoved: boolean = part.loose === null
         ? run.pieces.some((one) => one.body === body)

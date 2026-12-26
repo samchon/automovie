@@ -20,7 +20,7 @@ import { spanPieces } from "./spanPieces";
  * the tolerance. When the swing stays within the other half, one more piece of `1 / ω` seconds
  * brings it to rest, which leaves neither it nor the swing beyond that half.
  *
- * @param from Second at which it starts, before which it is 0. Not a number when it never does.
+ * @param from Second at which it starts, before which it is 0. `Infinity` when it never does.
  * @returns The swing, or the number of pieces where it takes more than a curve may have.
  */
 export function writeDecay(

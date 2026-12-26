@@ -36,9 +36,9 @@ export function answerInstant(
   const own: readonly IAutoMovieResolvedDuration[] = staging.durations.filter(
     isOwn,
   );
-  if (!(second < Infinity)) {
+  if (second === Infinity) {
     const waits: IAutoMovieResolvedDuration | undefined = own.find(({ from }) =>
-      !(seconds[from]! < Infinity),
+      seconds[from] === Infinity,
     );
     if (at?.type !== "event")
       return [untestedAnswer(motion.interval, null, waits ? nameMoment(staging, waits.from) : "second of this moment")];
@@ -46,13 +46,11 @@ export function answerInstant(
     const after: number = at.after === undefined
       ? 0
       : resolved.moments[resolved.moments.length - bounds.length - 1]!;
-    if (after < 0 || !(seconds[after]! < Infinity))
+    if (after < 0 || seconds[after] === Infinity)
       return [untestedAnswer(motion.interval, null, nameMoment(staging, after))];
     const latest: readonly number[] = own.filter(({ to }) => to === resolved.from).map((
       { from, most },
-    ) => seconds[from]! + most).filter(
-      (one) => one < Infinity,
-    );
+    ) => seconds[from]! + most);
     const start: number = Math.max(motion.interval.start, seconds[after]!);
     const end: number = Math.min(motion.interval.end, ...latest);
     if (!(start <
@@ -67,7 +65,7 @@ export function answerInstant(
   const misses: readonly number[] = [
     at?.type === "second" ? Math.abs(second - at.second) : 0,
     ...own.flatMap(({ from, least, most, to }) => {
-      if (!(seconds[from]! < Infinity && seconds[to]! < Infinity)) return [];
+      if (seconds[from] === Infinity || seconds[to] === Infinity) return [];
       const lasts: number = seconds[to]! - seconds[from]!;
       return [least - lasts, lasts - most];
     }),

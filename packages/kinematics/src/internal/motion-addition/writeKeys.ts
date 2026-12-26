@@ -8,7 +8,7 @@ import { spanPieces } from "./spanPieces";
 /**
  * Write a number that is fixed or keyed as pieces between two seconds, exactly.
  *
- * @param seconds The second of each key, not a number for one that never comes.
+ * @param seconds The second of each key, `Infinity` for one that never comes.
  * @returns `null` when no key ever comes, so that nothing states the number.
  */
 export function writeKeys(

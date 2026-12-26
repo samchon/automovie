@@ -76,7 +76,7 @@ export function passesOnWays(
     way: IAutoMovieResolvedDuration.IWay,
     start: number,
   ): IRun | undefined {
-    if (!(start < Infinity)) return undefined;
+    if (start === Infinity) return undefined;
     const last: number = seconds[1]!;
     const covered: IAutoMovieStagingResult<ICoveredWay> = coverWay(
       world.value!,

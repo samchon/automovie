@@ -12,7 +12,7 @@ import { changesDuring } from "./changesDuring";
 /**
  * Read the stated load of a relation over a phase.
  *
- * @param seconds The second of each moment, not a number for one that never comes.
+ * @param seconds The second of each moment, `Infinity` for one that never comes.
  * @returns `undefined` where nothing is stated, and `null` where no key of it ever comes.
  */
 export function readContactLoad(

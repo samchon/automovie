@@ -71,7 +71,7 @@ export function findEdgeLifts(
     for (const edge of ["begin", "end"] as const) {
       const clear: number = statement[edge]?.clear ?? 0;
       const contact: number = edge === "begin" ? during.start : during.end;
-      if (clear <= 0 || !(contact < Infinity)) continue;
+      if (clear <= 0 || contact === undefined) continue;
       const pair: readonly IAutoMovieResolvedFrame[] = frames.slice(0, 2);
       const loose: number = pair.findIndex(isOnLoose);
       const mover: IEdgeMover | null = findEdgeMover(timed, number, { edge, contact, sections });

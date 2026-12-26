@@ -14,15 +14,11 @@ export function listContactSpans(
     ): readonly IContactSpan[] => {
       if (statement.type !== "relation") return [];
       const begin: number = seconds[from]!;
-      // A moment that never comes is not a number, and no comparison with it holds.
-      const ends: readonly number[] = [seconds[to]!, ...Array.from(cuts, (
-        cut,
-      ) => seconds[cut]!)].filter((
-        second,
-      ) => second <= last);
-      const end: number = Math.min(last, ...ends);
-      const called: boolean = Array.from(cuts).some((cut) => seconds[cut]! <= begin);
-      return begin <= end && !called ? [{ statement: number, from: begin, to: end }] : [];
+      const called: readonly number[] = Array.from(cuts, (cut) => seconds[cut]!);
+      const end: number = Math.min(last, seconds[to]!, ...called);
+      return begin <= end && called.every((second) => second > begin)
+        ? [{ statement: number, from: begin, to: end }]
+        : [];
     })
     .sort((a, b) => a.from - b.from);
 }

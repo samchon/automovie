@@ -194,7 +194,7 @@ function findWishes(
       seconds[to]!,
     ];
     // A moment that never comes has no distance.
-    if (!(start < Infinity && end < Infinity)) continue;
+    if (start === Infinity || end === Infinity) continue;
     if (lastStep(timed, prefers, start, end) !== step) continue;
     const gone: IAutoMovieStagingResult<number> = distanceOf(
       timed,

@@ -21,7 +21,7 @@ export function keyedAt(
   if (statement.type !== "keys") return wanted;
   const rows: Map<string, ReturnType<typeof listKeys>[number][]> = new Map();
   for (const key of listKeys(resolved)) {
-    if (!(seconds[key.moment]! < Infinity)) continue;
+    if (seconds[key.moment] === Infinity) continue;
     const name: string = key.use.coordinates.join();
     let row = rows.get(name);
     if (row === undefined) {

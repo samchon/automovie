@@ -43,8 +43,8 @@ describe("A number over time as a curve", (): void => {
 
   test("a key that never comes counts nothing", (): void => {
     const keys = [{ value: 1 }, { value: 9 }, { value: 3 }];
-    assert.deepEqual(write({ keys }, [0, NaN, 2], 0, 2), write({ keys: [keys[0]!, keys[2]!] }, [0, 2], 0, 2));
-    assert.equal(write({ keys }, [NaN, NaN, NaN], 0, 2), null);
+    assert.deepEqual(write({ keys }, [0, Infinity, 2], 0, 2), write({ keys: [keys[0]!, keys[2]!] }, [0, 2], 0, 2));
+    assert.equal(write({ keys }, [Infinity, Infinity, Infinity], 0, 2), null);
   });
 
   test("monotone interpolation and key holding stay exact across value magnitudes and time scales", (): void => {

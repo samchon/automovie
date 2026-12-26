@@ -10,7 +10,7 @@ import type { IMomentGroups } from "./IMomentGroups";
  *
  * @reference [IHMC open robotics software](https://github.com/ihmcrobotics/ihmc-open-robotics-software): collapsing nearby transition moments into one cut.
  *
- * @param seconds The second of each moment. Not a number for one that never comes. One that lies outside of the staging is in no group.
+ * @param seconds The second of each moment, `Infinity` for one that never comes. One that lies outside of the staging is in no group.
  * @param nearest Seconds from which on two moments are two cuts.
  */
 export function groupMoments(
