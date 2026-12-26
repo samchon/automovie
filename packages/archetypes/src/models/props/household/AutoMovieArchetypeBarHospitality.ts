@@ -10,10 +10,14 @@ import { BAR_HOSPITALITY_BUILD } from "../../../internal/bar-hospitality/BAR_HOS
 import { BAR_HOSPITALITY_COLORS } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_COLORS";
 import { BAR_HOSPITALITY_REFERENCE } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_REFERENCE";
 import { BAR_HOSPITALITY_UNITS } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_UNITS";
+import { BAR_HOSPITALITY_DRESSES } from "../../../internal/bar-hospitality/BAR_HOSPITALITY_DRESSES";
 import { createCocktailShaker } from "../../../internal/bar-hospitality/createCocktailShaker";
 import { createEspressoMachine } from "../../../internal/bar-hospitality/createEspressoMachine";
 import { createShakerCap } from "../../../internal/bar-hospitality/createShakerCap";
 import { createTamper } from "../../../internal/bar-hospitality/createTamper";
+import { detailBarHospitality } from "../../../internal/bar-hospitality/detailBarHospitality";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypePourVessel } from "../container/AutoMovieArchetypePourVessel";
 
 /** Declares a cocktail shaker, its cap, an espresso machine and a tamper. */
@@ -31,6 +35,17 @@ export namespace AutoMovieArchetypeBarHospitality {
    * @returns A model declaration for the compiler.
    */
   export function create(
+    { detail, ...params }: AutoMovieArchetypeBarHospitality.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeBarHospitality.Affordance,
+    AutoMovieArchetypeBarHospitality.Dimension
+  > {
+    const model = createKind(params, seed);
+    return dressModel(model, detail, BAR_HOSPITALITY_DRESSES[params.kind], () => detailBarHospitality(model, params));
+  }
+
+  function createKind(
     params: AutoMovieArchetypeBarHospitality.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
@@ -462,11 +477,12 @@ export namespace AutoMovieArchetypeBarHospitality {
   }
 
   /** Any kind's parameters. */
-  export type IParams =
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (
     | IShakerParams
     | IShakerCapParams
     | IEspressoParams
-    | ITamperParams;
+    | ITamperParams
+  );
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {

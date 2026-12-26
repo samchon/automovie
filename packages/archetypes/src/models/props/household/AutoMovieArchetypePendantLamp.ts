@@ -3,8 +3,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { HOME_LIGHT_DRESSES } from "../../../internal/practical-lighting/HOME_LIGHT_DRESSES";
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createPendantLampArchetype } from "../../../internal/practical-lighting/createPendantLampArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 
 /** Declares a suspended lamp with a ceiling hook and downward shade socket. */
@@ -24,13 +27,13 @@ export namespace AutoMovieArchetypePendantLamp {
    * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypePendantLamp.IParams,
+    { detail, ...params }: AutoMovieArchetypePendantLamp.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePendantLamp.Affordance,
     AutoMovieArchetypePendantLamp.Dimension
   > {
-    return createPendantLampArchetype(params, seed);
+    return dressModel(createPendantLampArchetype(params, seed), detail, HOME_LIGHT_DRESSES.pendant);
   }
 
   /** Dimensions resolved in the shared practical-light draw. */
@@ -46,7 +49,7 @@ export namespace AutoMovieArchetypePendantLamp {
    * Source location, optional ID, authored mass in kilograms, and optional
    * cord drop, shade height and shade diameter in metres.
    */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

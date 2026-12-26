@@ -11,8 +11,12 @@ import { IRONING_BOARD_BUILD } from "../../../internal/ironing-set/IRONING_BOARD
 import { IRONING_SET_COLORS } from "../../../internal/ironing-set/IRONING_SET_COLORS";
 import { IRONING_SET_REFERENCE } from "../../../internal/ironing-set/IRONING_SET_REFERENCE";
 import { IRONING_SET_UNITS } from "../../../internal/ironing-set/IRONING_SET_UNITS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { IRONING_SET_DRESSES } from "../../../internal/ironing-set/IRONING_SET_DRESSES";
 import { createClothesIron } from "../../../internal/ironing-set/createClothesIron";
 import { createIroningBoard } from "../../../internal/ironing-set/createIroningBoard";
+import { detailIroningSet } from "../../../internal/ironing-set/detailIroningSet";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a hand iron and a standing ironing board. */
 export namespace AutoMovieArchetypeIroningSet {
@@ -26,15 +30,16 @@ export namespace AutoMovieArchetypeIroningSet {
    * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeIroningSet.IParams,
+    { detail, ...params }: AutoMovieArchetypeIroningSet.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeIroningSet.Affordance,
     AutoMovieArchetypeIroningSet.Dimension
   > {
-    return params.kind === "clothesIron"
+    const model = params.kind === "clothesIron"
       ? createClothesIron(params, seed)
       : createIroningBoard(params, seed);
+    return dressModel(model, detail, IRONING_SET_DRESSES[params.kind], () => detailIroningSet(model, params));
   }
 
   /**
@@ -220,7 +225,7 @@ export namespace AutoMovieArchetypeIroningSet {
   }
 
   /** Either kind's parameters. */
-  export type IParams = IIronParams | IBoardParams;
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (IIronParams | IBoardParams);
 
   /** How an iron is made. A share is of the size that its text names. */
   export interface IIronBuild {

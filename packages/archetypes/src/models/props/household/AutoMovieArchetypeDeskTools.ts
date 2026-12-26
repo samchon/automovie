@@ -15,6 +15,10 @@ import { createFileFolder } from "../../../internal/desk-tools/createFileFolder"
 import { createInkPad } from "../../../internal/desk-tools/createInkPad";
 import { createRubberStamp } from "../../../internal/desk-tools/createRubberStamp";
 import { createStapler } from "../../../internal/desk-tools/createStapler";
+import { DESK_TOOLS_DRESSES } from "../../../internal/desk-tools/DESK_TOOLS_DRESSES";
+import { detailDeskTools } from "../../../internal/desk-tools/detailDeskTools";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a stapler, a rubber stamp, an ink pad and a file folder. */
 export namespace AutoMovieArchetypeDeskTools {
@@ -27,6 +31,16 @@ export namespace AutoMovieArchetypeDeskTools {
    * @returns A model declaration for the compiler.
    */
   export function create(
+    { detail, ...params }: AutoMovieArchetypeDeskTools.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeDeskTools.Affordance,
+    AutoMovieArchetypeDeskTools.Dimension
+  > {
+    return dressModel(createKind(params, seed), detail, DESK_TOOLS_DRESSES[params.kind], () => detailDeskTools(params));
+  }
+
+  function createKind(
     params: AutoMovieArchetypeDeskTools.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
@@ -369,11 +383,12 @@ export namespace AutoMovieArchetypeDeskTools {
   }
 
   /** Any kind's parameters. */
-  export type IParams =
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (
     | IStaplerParams
     | IStampParams
     | IInkPadParams
-    | IFolderParams;
+    | IFolderParams
+  );
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
