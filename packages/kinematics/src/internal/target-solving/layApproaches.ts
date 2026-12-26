@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedStatement,
@@ -21,11 +22,14 @@ import { lessAdded } from "../frame-adding/lessAdded";
 import { sumAdded } from "../frame-adding/sumAdded";
 import { placeStarts } from "../frame-moving/placeStarts";
 import { readPose } from "../frame-moving/readPose";
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { holderLink } from "../frame-owners/holderLink";
 import { layKeys } from "../joint-keeping/layKeys";
 import { layRates } from "../joint-keeping/layRates";
 import { statedBy } from "../joint-keeping/statedBy";
 import { stopBehind } from "../joint-keeping/stopBehind";
 import { takeOver } from "../joint-keeping/takeOver";
+import type { IMadeMovement } from "../leg-solving/IMadeMovement";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { holdFindings } from "../leg-solving/holdFindings";
@@ -75,6 +79,7 @@ export function layApproaches(
   targets: readonly IPosedTarget[],
   plans: readonly IApproachPlan[],
   passed: readonly IPassedPose[] = [],
+  play: typeof playMovement = playMovement,
 ): IAutoMovieStagingResult<ILaid> {
   const most: number = start.added.statements.filter(readsBelow).length;
   let { added } = start;
@@ -90,6 +95,7 @@ export function layApproaches(
       plans,
       drawn,
       laying === 0 ? "" : `/${laying}`,
+      play,
     );
     if (!laid.success) return laid;
     ({ added } = laid.value.movement);
@@ -174,6 +180,7 @@ function layOnce(
   plans: readonly IApproachPlan[],
   passed: readonly IPassedPose[],
   part: string,
+  play: typeof playMovement,
 ): IAutoMovieStagingResult<ILaid> {
   const { passes, staging, schedule } = timed;
   const { tolerance } = staging.staging;
@@ -234,8 +241,16 @@ function layOnce(
     const bHasRoot: number = b.some(({ freedom }) => freedom === "root") ? 1 : 0;
     return aHasRoot - bHasRoot;
   });
+  const bodyCount: number = staging.bodies.length;
+  const { depUntil, selfJointAffectsRoot } = buildPlayDependencies(
+    timed,
+    sections,
+  );
   let referencePieces: readonly IAutoMovieResolvedPieces[] = start.pieces;
-  const layGroup = (group: readonly IApproachPlan[]): IAutoMovieStagingResult<null> => {
+  let referenceMade: IMadeMovement | undefined = start.made;
+  const layGroup = (
+    group: readonly IApproachPlan[],
+  ): IAutoMovieStagingResult<{ readonly changed: boolean; readonly changedRoot: boolean }> => {
     const first: IApproachPlan = group[0]!;
     const { body, start: begin, stands, paced, meets } = first;
     const { from, to, rig } = staging.bodies[body]!;
@@ -390,7 +405,11 @@ function layOnce(
     }
 
     const index: number = stated.findIndex((one) => one.body === body);
-    let entry: IAutoMovieResolvedPieces = stated[index]!;
+    const beforeEntry: IAutoMovieResolvedPieces = stated[index]!;
+    const beforeLedLen: number = led.length;
+    const beforeTakenLen: number = taken.length;
+    let entry: IAutoMovieResolvedPieces = beforeEntry;
+    let changedRoot: boolean = false;
     let ownedCoords: (IAutoMovieStagedCurve | null)[] | null = null;
     const flushCoords = (): void => {
       if (ownedCoords !== null) {
@@ -426,6 +445,7 @@ function layOnce(
           place: write("place", entry.place, laid?.place ?? null, Float64Array.of(position.x, position.y, position.z)),
           attitude: write("attitude", entry.attitude, laid?.attitude ?? null, Float64Array.of(rotation.x, rotation.y, rotation.z, rotation.w)),
         };
+        changedRoot = true;
         led.push(
           ...sections
             .filter((one) => one.body === body && one.by === "rest")
@@ -497,39 +517,90 @@ function layOnce(
     }
     flushCoords();
     stated[index] = entry;
-    return { success: true, value: null };
+    const changed: boolean =
+      entry !== beforeEntry ||
+      led.length !== beforeLedLen ||
+      taken.length !== beforeTakenLen;
+    return { success: true, value: { changed, changedRoot } };
   };
-  let dirtyForRoot: boolean = false;
+  const earliestDirtyAny: Float64Array = new Float64Array(bodyCount).fill(
+    Infinity,
+  );
+  const earliestDirtyRoot: Float64Array = new Float64Array(bodyCount).fill(
+    Infinity,
+  );
   for (const group of grouped) {
     const first: IApproachPlan = group[0]!;
-    const hasRoot: boolean = group.some(({ freedom }) => freedom === "root");
-    if (
-      dirtyForRoot &&
-      hasRoot &&
-      first.start > schedule.seconds[staging.bodies[first.body]!.from]!
-    ) {
-      const mid: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
-        ...start,
-        stated,
-        led,
-        taken,
-        corrections,
-      });
-      if (!mid.success) return mid;
-      referencePieces = mid.value.pieces;
-      dirtyForRoot = false;
+    const body: number = first.body;
+    const begin: number = first.start;
+    const lifeStart: number = schedule.seconds[staging.bodies[body]!.from]!;
+    if (begin > lifeStart) {
+      const hasRoot: boolean = group.some(({ freedom }) => freedom === "root");
+      const hasRolling: boolean = group.some(
+        ({ freedom }) =>
+          freedom !== "root" && rollingOf(body, freedom).includes(begin),
+      );
+      const entry: IAutoMovieResolvedPieces = stated.find(
+        (one) => one.body === body,
+      )!;
+      const isPlaced: boolean =
+        begin !== resumed &&
+        entry.place !== null &&
+        led.some(
+          (one) =>
+            one.body === body &&
+            one.interval.start < begin &&
+            begin <= one.interval.end,
+        );
+      const needsRef: boolean = (hasRoot && !isPlaced) || hasRolling;
+      if (needsRef) {
+        const deps: Float64Array = depUntil[body]!;
+        let mustReplay: boolean = false;
+        for (let src: number = 0; src < bodyCount; ++src) {
+          const limit: number = deps[src]!;
+          if (limit === -Infinity) continue;
+          const dirtyAt: number =
+            src === body && !hasRolling && !selfJointAffectsRoot[body]
+              ? earliestDirtyRoot[src]!
+              : earliestDirtyAny[src]!;
+          if (dirtyAt === Infinity) continue;
+          if (limit === Infinity || dirtyAt <= Math.min(begin, limit)) {
+            mustReplay = true;
+            break;
+          }
+        }
+        if (mustReplay) {
+          const mid: IAutoMovieStagingResult<IMovement> = play(timed, {
+            ...start,
+            stated,
+            led,
+            taken,
+            corrections,
+            made: referenceMade,
+          });
+          if (!mid.success) return mid;
+          referencePieces = mid.value.pieces;
+          referenceMade = mid.value.made;
+          earliestDirtyAny.fill(Infinity);
+          earliestDirtyRoot.fill(Infinity);
+        }
+      }
     }
-    const done: IAutoMovieStagingResult<null> = layGroup(group);
+    const done = layGroup(group);
     if (!done.success) return done;
-    dirtyForRoot = true;
+    if (done.value.changed && begin < earliestDirtyAny[body]!)
+      earliestDirtyAny[body] = begin;
+    if (done.value.changedRoot && begin < earliestDirtyRoot[body]!)
+      earliestDirtyRoot[body] = begin;
   }
 
-  const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
+  const played: IAutoMovieStagingResult<IMovement> = play(timed, {
     ...start,
     stated,
     led,
     taken,
     corrections,
+    made: referenceMade,
   });
   return played.success
     ? { success: true, value: { movement: played.value, beyond } }
@@ -559,10 +630,6 @@ function layOnce(
         second,
         side: second === life.start ? "right" : "left",
       });
-    const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
-      referencePieces,
-    );
-    if (!before.success) return before;
     const entry: IAutoMovieResolvedPieces = stated.find(
       (one) => one.body === body,
     )!;
@@ -582,9 +649,20 @@ function layOnce(
     ]);
     if (!now.success) return now;
     const own: IAutoMovieResolvedPose.IBody = now.value.bodies[0]!;
-    const rooted: IAutoMovieResolvedPose.IBody = isPlaced
-      ? own
-      : before.value.bodies[0]!;
+    const rollingCoords: number[] = [];
+    for (let coordinate: number = 0; coordinate < own.values.length; ++coordinate) {
+      if (rollingOf(body, coordinate).includes(second))
+        rollingCoords.push(coordinate);
+    }
+    let beforeBody: IAutoMovieResolvedPose.IBody | null = null;
+    if (!isPlaced || rollingCoords.length > 0) {
+      const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
+        referencePieces,
+      );
+      if (!before.success) return before;
+      beforeBody = before.value.bodies[0]!;
+    }
+    const rooted: IAutoMovieResolvedPose.IBody = isPlaced ? own : beforeBody!;
     const values: Float64Array = own.values.slice();
     // Before its first target a body has no way that could have led it to this pose.
     if (posed !== undefined && second === life.start)
@@ -611,22 +689,22 @@ function layOnce(
         ? new Float64Array(values.length)
         : ((begun ?? own).rates?.slice() ?? null);
     // A coordinate that has rolled until now goes on from where that has led it.
-    const played: IAutoMovieResolvedPose.IBody = before.value.bodies[0]!;
-    const above: ReturnType<typeof sumAdded> = sumAdded(
-      start.added,
-      body,
-      second,
-      "left",
-    );
-    for (const coordinate of values.keys()) {
-      if (!rollingOf(body, coordinate).includes(second)) continue;
-      values[coordinate] =
-        played.values[coordinate]! - (above?.values[coordinate] ??
-        0);
-      if (rates !== null && !stands)
-        rates[coordinate] = (played.rates?.[coordinate] ??
-        0) - (above?.rates[coordinate] ??
-        0);
+    if (rollingCoords.length > 0) {
+      const played: IAutoMovieResolvedPose.IBody = beforeBody!;
+      const above: ReturnType<typeof sumAdded> = sumAdded(
+        start.added,
+        body,
+        second,
+        "left",
+      );
+      for (let i: number = 0; i < rollingCoords.length; ++i) {
+        const coordinate: number = rollingCoords[i]!;
+        values[coordinate] =
+          played.values[coordinate]! - (above?.values[coordinate] ?? 0);
+        if (rates !== null && !stands)
+          rates[coordinate] =
+            (played.rates?.[coordinate] ?? 0) - (above?.rates[coordinate] ?? 0);
+      }
     }
     return {
       success: true,
@@ -667,4 +745,137 @@ function groupPlans(
     list.push(plan);
   }
   return [...groups.values()].sort((a, b) => a[0]!.start - b[0]!.start);
+}
+
+/**
+ * Sound transitive dependency table for `playMovement` during `layOnce`:
+ * `depUntil[consumer][source]` is the latest mutation start time on `source` that can affect
+ * `consumer` through root carrying, holder seams, rolling layers, or additions (`-Infinity` when
+ * completely independent, `Infinity` for unconstrained full-horizon dependencies).
+ */
+function buildPlayDependencies(
+  timed: ITimed,
+  sections: ReturnType<typeof rootSections>,
+): {
+  readonly depUntil: readonly Float64Array[];
+  readonly selfJointAffectsRoot: Uint8Array;
+} {
+  const { staging, schedule, rolling } = timed;
+  const { seconds } = schedule;
+  const count: number = staging.bodies.length;
+  const depUntil: Float64Array[] = Array.from({ length: count }, (_, body) => {
+    const row: Float64Array = new Float64Array(count).fill(-Infinity);
+    row[body] = Infinity;
+    return row;
+  });
+  const selfJointAffectsRoot: Uint8Array = new Uint8Array(count);
+  if (timed.begin > 0) selfJointAffectsRoot.fill(1);
+
+  const addEdge = (consumer: number, source: number, until: number): void => {
+    if (consumer < 0 || consumer >= count || source < 0 || source >= count)
+      return;
+    const row: Float64Array = depUntil[consumer]!;
+    if (until > row[source]!) row[source] = until;
+  };
+  const maxHeldTime = (frame: IAutoMovieResolvedFrame): number => {
+    if (frame.type !== "derived") return -Infinity;
+    let latest: number =
+      frame.rule.type === "held" ? seconds[frame.moment]! : -Infinity;
+    for (let i: number = 0; i < frame.of.length; ++i) {
+      const inner: number = maxHeldTime(frame.of[i]!);
+      if (inner > latest) latest = inner;
+    }
+    return latest;
+  };
+
+  // 1. Root-carrying sections and holder seams (`carryRoots` + `keepHolders`).
+  for (let i: number = 0; i < sections.length; ++i) {
+    const sec = sections[i]!;
+    const consumer: number = sec.body;
+    const secEnd: number = sec.interval.end;
+    if (
+      sec.holder >= 0 ||
+      typeof sec.by === "number" ||
+      typeof sec.by === "object"
+    )
+      selfJointAffectsRoot[consumer] = 1;
+    if (sec.holder >= 0) {
+      const bearer: number = holderLink(staging, consumer, sec.holder)?.body ?? -1;
+      if (bearer >= 0) addEdge(consumer, bearer, secEnd);
+    }
+    if (typeof sec.by === "number") {
+      const rel = staging.statements[sec.by]!;
+      let limit: number = secEnd;
+      for (let f: number = 0; f < rel.frames.length; ++f) {
+        const heldAt: number = maxHeldTime(rel.frames[f]!);
+        if (heldAt > limit) limit = heldAt;
+      }
+      for (let b: number = 0; b < rel.bodies.length; ++b)
+        addEdge(consumer, rel.bodies[b]!, limit);
+      for (let f: number = 0; f < rel.frames.length; ++f) {
+        const frameBodies: readonly number[] = bodiesOfFrame(rel.frames[f]!);
+        for (let b: number = 0; b < frameBodies.length; ++b)
+          addEdge(consumer, frameBodies[b]!, limit);
+      }
+    } else if (typeof sec.by === "object") {
+      const inFrame: IAutoMovieResolvedFrame = sec.by.way.in;
+      const limit: number = Math.max(secEnd, maxHeldTime(inFrame));
+      const frameBodies: readonly number[] = bodiesOfFrame(inFrame);
+      for (let b: number = 0; b < frameBodies.length; ++b)
+        addEdge(consumer, frameBodies[b]!, limit);
+    }
+  }
+
+  // 2. Rolling layers (`layRolling` recomputes the full layer when any referenced body moves).
+  for (let i: number = 0; i < rolling.layers.length; ++i) {
+    const layer = rolling.layers[i]!;
+    selfJointAffectsRoot[layer.body] = 1;
+    for (let j: number = 0; j < layer.leads.length; ++j) {
+      const frames = staging.statements[layer.leads[j]!.statement]!.frames;
+      for (let f: number = 0; f < frames.length; ++f) {
+        const frameBodies: readonly number[] = bodiesOfFrame(frames[f]!);
+        for (let b: number = 0; b < frameBodies.length; ++b)
+          addEdge(layer.body, frameBodies[b]!, Infinity);
+      }
+    }
+  }
+
+  // 3. Additions (`layAdded`: measure-following additions can read any body; plain additions read their frames/bodies).
+  for (let i: number = 0; i < staging.statements.length; ++i) {
+    const resolved = staging.statements[i]!;
+    if (resolved.statement.type !== "addition") continue;
+    const targets: Set<number> = new Set<number>([
+      ...resolved.bodies,
+      ...resolved.coordinates.map(({ body }) => body),
+    ]);
+    const followsAny: boolean = resolved.statement.follows !== undefined;
+    const sources: readonly number[] = followsAny
+      ? Array.from({ length: count }, (_, body) => body)
+      : [
+          ...targets,
+          ...resolved.frames.flatMap(bodiesOfFrame),
+        ];
+    for (const consumer of targets) {
+      selfJointAffectsRoot[consumer] = 1;
+      for (let s: number = 0; s < sources.length; ++s)
+        addEdge(consumer, sources[s]!, Infinity);
+    }
+  }
+
+  // 4. Widest-path transitive closure so multi-hop carrier chains propagate exact time bounds.
+  for (let mid: number = 0; mid < count; ++mid) {
+    const midRow: Float64Array = depUntil[mid]!;
+    for (let consumer: number = 0; consumer < count; ++consumer) {
+      const consumerRow: Float64Array = depUntil[consumer]!;
+      const toMid: number = consumerRow[mid]!;
+      if (toMid === -Infinity) continue;
+      for (let source: number = 0; source < count; ++source) {
+        const fromMid: number = midRow[source]!;
+        if (fromMid === -Infinity) continue;
+        const via: number = Math.min(toMid, fromMid);
+        if (via > consumerRow[source]!) consumerRow[source] = via;
+      }
+    }
+  }
+  return { depUntil, selfJointAffectsRoot };
 }
