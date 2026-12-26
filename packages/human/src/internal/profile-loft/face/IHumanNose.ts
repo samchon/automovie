@@ -10,6 +10,8 @@ export interface IHumanNose {
   readonly half: number;
   /** Way ahead from the subnasale to the tip. The size of the lower nose counts by it. */
   readonly long: number;
+  /** Half the thickness of the wing, by which its free rim is round. */
+  readonly rim: number;
   /** The tip and the root on the midline, ahead and out. */
   readonly tip: AutoMovieVector2Tuple;
   readonly root: AutoMovieVector2Tuple;

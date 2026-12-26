@@ -60,13 +60,14 @@ const RIM = {
  * The wing is a swelling of the side of the nose. Its outline seen from below runs from the alare to the tip in one round: `narrow` is
  * what it loses of half the width on the way, and `foot` what it loses behind the alare up to the cheek. The groove over it lies `high`
  * over the underside at the alare and comes down by `falls` for each length ahead, so that it ends at the rim of the tip. The swelling is
- * full from `full` of that height down and rolls in to the rim by `rolls`. At the ridge it begins over `round` halves of the width.
+ * full from `full` of that height down. Its free rim is a half circle over its thickness, so its outer side rolls in by a quarter of
+ * one. At the ridge the swelling begins over `round` halves of the width.
  *
  * ESTIMATE: an angle of 75 degrees between both alaria at the tip, 80.9 +- 8.3 on women, and a wing 10 mm high on a nose 32.6 mm wide.
  */
 const WING = {
   narrow: { by: 0.55, from: -0.06, to: 0.9 }, foot: { by: 0.15, from: -0.25, to: -0.55 },
-  groove: { high: 0.7, falls: 0.55, least: 0.05, full: 0.4 }, rolls: { by: 0.1, over: 0.15 }, round: 0.3,
+  groove: { high: 0.7, falls: 0.55, least: 0.05, full: 0.4 }, round: 0.3,
 } as const;
 /** Sizes of the last sketches against the outline of the underside, which they close round this share of the length. */
 const CLOSE: readonly number[] = [0.62, 0.3];
@@ -74,7 +75,7 @@ const CENTRE: number = 0.2;
 
 /** Draw the nose with its wings from its root to its underside, without the nostrils. */
 export function drawHumanNose(nose: IHumanNose): IHumanSkinSketch {
-  const { half, long, tip: [, over], root: [root, top], nostril: { rear, tilt }, place, skin } = nose;
+  const { half, long, rim: bead, tip: [, over], root: [root, top], nostril: { rear, tilt }, place, skin } = nose;
   const turn: number = TURN * over;
   const columella: number = COLUMELLA * long;
   const full: number = columella + (long - columella) / Math.sqrt(1 - TIP * TIP);
@@ -87,10 +88,11 @@ export function drawHumanNose(nose: IHumanNose): IHumanSkinSketch {
   };
   /** How far aside the side of the nose lies with its wing, in halves of the width. */
   const swell = (left: number, ahead: number, high: number, edge: number): number => {
-    const { narrow, foot, groove, rolls, round } = WING;
+    const { narrow, foot, groove, round } = WING;
     const line: number = Math.max(groove.least, groove.high - groove.falls * Math.max(0, ahead - narrow.from));
+    const under: number = AutoMovieGeometryMath.clamp(1 - (high - edge) * long / bead, 0, 1);
     const outline: number = (1 - narrow.by * U.smoothstepBetween(narrow.from, narrow.to, ahead)) * (1 - foot.by * U.smoothstepBetween(foot.from, foot.to, ahead))
-      * (1 - rolls.by * U.smoothstepBetween(edge + rolls.over, edge, high));
+      - bead / half * (1 - Math.sqrt(1 - under * under));
     return left + U.smoothstepBetween(0, round, left) * U.smoothstepBetween(line, groove.full * line, high) * Math.max(0, outline - left);
   };
   /** One half of a section from the ridge round the left side to the midline inside the head. `low` is how far it lies in the underside. */

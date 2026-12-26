@@ -76,7 +76,7 @@ export function layHumanNose(
   const middle: number = Math.max(NOSTRIL.ahead * long, SILL * long + deep);
   const fall: number = rise - OPENING * Math.PI / 180;
   return {
-    half: width / 2, long, tip, root: read(sellion), alare: place(width / 2, WING[0] * long, WING[1] * long), slope: sin / cos, out: [0, -cos, sin], place,
+    half: width / 2, long, rim: BLADE[own] * width / 2, tip, root: read(sellion), alare: place(width / 2, WING[0] * long, WING[1] * long), slope: sin / cos, out: [0, -cos, sin], place,
     nostril: {
       left: width * (COLUMELLA[own] / 2 + 0.5 - BLADE[own]) / 2, ahead: middle, length, breadth, turned,
       // An underside that lies as flat as the opening already carries it as it is.
