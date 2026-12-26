@@ -1,15 +1,15 @@
 import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseThreadMatter } from "./ILooseThreadMatter";
+import type { IPreparedSheetBend } from "./IPreparedSheetBend";
 import type { IPreparedSheetMatter } from "./IPreparedSheetMatter";
 
 /**
- * Prepare immutable thread stiffness/retardation/area coefficients and single-cell
- * membership bitmasks once per `(sheet, shape)` rest-shape instance.
+ * Prepare fold indices, thread coefficients and triangle masks for one rest shape.
  */
 export function prepareSheetMatter(
   { fabrics }: Pick<ILooseMeshes.ISheet, "fabrics">,
-  { areas, threads, single }: Pick<ILooseSheet, "areas" | "threads" | "single">,
+  { areas, threads, single, first, folds, curvatures }: ILooseSheet,
   onBuildThread?: () => void,
 ): IPreparedSheetMatter {
   const singleMask: Uint8Array = new Uint8Array(areas.length);
@@ -78,5 +78,27 @@ export function prepareSheetMatter(
     preparedThreads[t] = { gives, retardations, wholes, wear };
     matters[t] = { gives, retardations, wear };
   }
-  return { singleMask, threads: preparedThreads, matters };
+  // The points that share a bend depend on the shape. Their order determines
+  // the order of the sums even when successive sweeps reverse the cells.
+  const bends: IPreparedSheetMatter["bends"] = folds.length === 0 ? null : curvatures.map((
+    shares: readonly ILooseSheet.ICurvature[],
+    cell: number,
+  ): IPreparedSheetBend | null => {
+    if (shares.length === 0 || fabrics[cell]!.bend <= 0 || areas[cell] === 0) return null;
+    const points: number[] = [];
+    const seats: number[] = new Array(4 * shares.length);
+    let next: number = 0;
+    for (const { fold } of shares)
+      for (const corner of folds[fold]!.points) {
+        const point: number = first + corner;
+        let index: number = points.indexOf(point);
+        if (index === -1) {
+          index = points.length;
+          points.push(point);
+        }
+        seats[next++] = 3 * index;
+      }
+    return { points: points.slice(), seats };
+  });
+  return { bends, singleMask, threads: preparedThreads, matters };
 }

@@ -1,6 +1,9 @@
+import type { ILooseFabric } from "./ILooseFabric";
+import type { ILooseFold } from "./ILooseFold";
 import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseSheet } from "./ILooseSheet";
 import type { ILooseSweep } from "./ILooseSweep";
+import type { IPreparedSheetBend } from "./IPreparedSheetBend";
 import { foldMoves } from "./foldMoves";
 import { moveRows } from "./moveRows";
 import { readDrift } from "./readDrift";
@@ -14,35 +17,34 @@ import { readFoldOpening } from "./readFoldOpening";
  *
  * @param shape The sheet at its present rest shape.
  * @param cells The triangles in the order in which they are solved.
+ * @param bends The point order and corner offsets of the current rest shape.
  */
 export function bendSheet(
   sweep: ILooseSweep,
   { fabrics }: Pick<ILooseMeshes.ISheet, "fabrics">,
   { first, areas, folds, curvatures }: ILooseSheet,
   cells: readonly number[],
+  bends: readonly (IPreparedSheetBend | null)[],
 ): void {
-  /** The points of one triangle and its neighbours, each once. */
-  const points: number[] = [];
   const turns: Float64Array = new Float64Array(12);
   const misses: Float64Array = new Float64Array(3);
   const gives: Float64Array = new Float64Array(9);
   let moves: Float64Array = new Float64Array(54);
   for (const cell of cells) {
-    const { bend, retardation } = fabrics[cell];
+    const prepared: IPreparedSheetBend | null = bends[cell];
+    if (prepared === null) continue;
+    const { points, seats }: IPreparedSheetBend = prepared;
+    const { bend, retardation }: ILooseFabric = fabrics[cell];
     /** Share by which its stress runs ahead of its strain. */
     const lag: number = retardation / sweep.length;
-    const shares = curvatures[cell];
-    if (shares.length === 0 || !(bend > 0) || areas[cell] === 0) continue;
-    points.length = 0;
-    for (const { fold } of shares)
-      for (const point of folds[fold].points)
-        if (!points.includes(first + point)) points.push(first + point);
+    const shares: readonly ILooseSheet.ICurvature[] = curvatures[cell];
+    let next: number = 0;
     const wide: number = 3 * points.length;
     if (moves.length < 3 * wide) moves = new Float64Array(3 * wide);
     else moves.fill(0, 0, 3 * wide);
     misses.fill(0);
     for (const { fold, xx, xy, yy } of shares) {
-      const { points: own, angle } = folds[fold];
+      const { points: own, angle }: ILooseFold = folds[fold];
       const opening: number = readFoldOpening(
         foldMoves(sweep.places, first + own[0], first + own[1], first + own[2], first + own[3], turns),
         angle,
@@ -51,7 +53,7 @@ export function bendSheet(
       misses[1] += xy * opening;
       misses[2] += yy * opening;
       for (let corner: number = 0; corner < 4; ++corner) {
-        const seat: number = 3 * points.indexOf(first + own[corner]);
+        const seat: number = seats[next++]!;
         for (let axis: number = 0; axis < 3; ++axis) {
           const turn: number = turns[3 * corner + axis];
           moves[seat + axis] += xx * turn;

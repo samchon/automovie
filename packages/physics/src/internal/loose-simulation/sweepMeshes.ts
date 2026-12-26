@@ -236,6 +236,7 @@ export function sweepMeshes(
     meshes!.sheets.length,
   );
   const allSingleMasks: Uint8Array[] = new Array(meshes!.sheets.length);
+  const allBends: IPreparedSheetMatter["bends"][] = new Array(meshes!.sheets.length);
   for (let number: number = 0; number < meshes!.sheets.length; ++number) {
     const sheet = meshes!.sheets[number]!;
     const now = shape.sheets[number]!;
@@ -255,12 +256,14 @@ export function sweepMeshes(
     updateSheetThreadWear(sheet, now, prepared, stays, matterHooks?.onThreadWear);
     allThreadMatters[number] = prepared.matters;
     allSingleMasks[number] = prepared.singleMask;
+    allBends[number] = prepared.bends;
   }
   const strains: readonly ILooseStrain[] = meshes!.sheets.map(
     (sheet, number) => {
       const now = shape.sheets[number]!;
       const { cells } = activeOrders[sheet.matter]!;
-      bendSheet(sweep, sheet, now, cells);
+      const bends: IPreparedSheetMatter["bends"] = allBends[number];
+      if (bends) bendSheet(sweep, sheet, now, cells, bends);
       return pullSheet(
         sweep,
         sheet,
