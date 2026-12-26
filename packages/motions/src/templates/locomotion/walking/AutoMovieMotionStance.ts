@@ -171,7 +171,7 @@ export namespace AutoMovieMotionStance {
               id: "foot", phase: 0, positions: pass, joints: [],
               contacts: toes ? [] : beats.map((part) => {
                 const { a, b, hold } = footing(part, {}, { from: "begin", to: null, sets: null });
-                return { a, b, hold, from: sum(cycle), to: 1, of: whole, sets: null };
+                return { a, b, hold, from: sum(cycle), to: whole, of: whole, sets: null };
               }),
             }],
           }),

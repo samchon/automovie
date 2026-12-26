@@ -51,12 +51,12 @@ test("toes tap over a heel that stays, and a whole foot rests after each beat", 
     const [goes, comes] = ["goes", "comes"].map((id) => readSupports(findStatement(taps, `way/${id}`, "group"), "a"));
     const [foot, ...others] = findStatement(taps, "way/beats/way/pass", "cycle").members;
     assert.ok(goes && comes && foot && others.length === 0);
-    // The seconds of a pass between which each part of the beating foot is down.
+    // The seconds of a pass between which each part of the beating foot is down, out of all that it has.
     const downs = foot.statements.flatMap((one) => {
       if (one.type !== "relation") return [];
       const { from, to } = one.during;
-      assert.ok(one.b.type === "offset" && one.b.from.type === "body" && from.type === "between" && to?.type === "edge" && to.side === "end");
-      return [[one.b.from.frame, numberOf(from.share), numberOf(from.of)]];
+      assert.ok(one.b.type === "offset" && one.b.from.type === "body" && from.type === "between" && to?.type === "between");
+      return [[one.b.from.frame, ...[from, to].map(({ share }) => numberOf(share)), ...[from, to].map(({ of }) => numberOf(of))]];
     });
     return { names, seconds: names.map(secondsOf(taps)), goes, comes, downs };
   };
@@ -74,6 +74,6 @@ test("toes tap over a heel that stays, and a whole foot rests after each beat", 
   assert.deepEqual(sole.names, ["begin", "still", "over", "up0", "tap0", "rested0", "up1", "tap1", "rested1", "home", "end"]);
   near(sole.seconds, [0, 0.3, 0.6, 0.8, 1, 1.15, 1.35, 1.55, 1.7, 2.2, 2.2]);
   assert.deepEqual(["still", "over"].map(sole.goes.sites), [FEET, LEFT]);
-  assert.deepEqual(sole.downs, RIGHT.map((part) => [part, 0.4, 0.55]));
+  assert.deepEqual(sole.downs, RIGHT.map((part) => [part, 0.4, 0.55, 0.55, 0.55]));
   assert.deepEqual(sole.comes.sites("begin"), RIGHT);
 });
