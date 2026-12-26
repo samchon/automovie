@@ -23,6 +23,8 @@ export function registerFilm<Input, Output>(
   ) => IAutoMovieResult<Output, IAutoMovieCompilerRegistry.IRelative<AutoMovieFilmFindingKind>, null> =
     registry.register<Input, Output, AutoMovieFilmFindingKind>({
       name,
+      // Nobody may write into an answer, so it is lent and only its arrays of numbers are copied.
+      frozen: true,
       execute: (
         context: IAutoMovieCompilerQueryContext,
         key: IAutoMovieCompilerContentKey<Input>,
