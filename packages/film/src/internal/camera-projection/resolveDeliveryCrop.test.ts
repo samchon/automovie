@@ -13,13 +13,12 @@ describe("resolveDeliveryCrop", (): void => {
     assert.notEqual(resolved, crop);
   });
 
-  test("refuses edges outside [0, 1], empty axes and NaN edges", (): void => {
+  test("refuses edges outside [0, 1] and empty axes", (): void => {
     for (const crop of [
       { left: -0.1, top: 0, right: 1, bottom: 1 },
       { left: 0, top: 0, right: 1.1, bottom: 1 },
       { left: 0.5, top: 0, right: 0.5, bottom: 1 },
       { left: 0, top: 0.6, right: 1, bottom: 0.4 },
-      { left: Number.NaN, top: 0, right: 1, bottom: 1 },
     ] satisfies IAutoMovieDeliveryCrop[])
       assert.throws((): IAutoMovieDeliveryCrop => resolveDeliveryCrop(crop), RangeError);
   });

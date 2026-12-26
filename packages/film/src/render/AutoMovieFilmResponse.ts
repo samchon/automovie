@@ -216,11 +216,11 @@ export namespace AutoMovieFilmResponse {
       throw new Error(
         "planAutoMovieFilmSamples: samples must be an integer within [2, 4294967295].",
       );
-    if (!(0 < props.fps && props.fps < Infinity))
+    if (props.fps <= 0 || props.fps === Infinity)
       throw new Error(
         "planAutoMovieFilmSamples: fps must be within (0, Infinity).",
       );
-    if (!(0 < props.fovY && props.fovY < 180))
+    if (props.fovY <= 0 || props.fovY >= 180)
       throw new Error("planAutoMovieFilmSamples: fovY must be within (0, 180).");
 
     const interval: number =

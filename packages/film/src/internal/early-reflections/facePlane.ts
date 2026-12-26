@@ -32,7 +32,8 @@ export function facePlane(
     z += turn.z;
   }
   const area: number = length(create(x, y, z));
-  if (!(area > 0 && area < Infinity)) return null;
+  // The products of a huge outline can overflow.
+  if (area === 0 || area === Infinity) return null;
   const normal: IAutoMovieVector3 = scale(create(x, y, z), 1 / area);
   const [ax, ay, az]: number[] = [
     Math.abs(normal.x),

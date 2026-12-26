@@ -284,7 +284,7 @@ export function preparePlacement(
   const initialReads: readonly (IRead | null)[] = resolveFallbacks(own);
   const arounds: readonly (string | null)[] = keys.map(({ around, aroundPath }, i): string | null => {
     if (around === undefined || i === keys.length - 1) return null;
-    if (!(interval[0] < keys[i + 1]!.seconds && interval[1] > keys[i]!.seconds))
+    if (interval[0] >= keys[i + 1]!.seconds || interval[1] <= keys[i]!.seconds)
       return null;
     if (!inputs.regions.has(around)) {
       found.errors.push(filmFinding(

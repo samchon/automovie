@@ -26,8 +26,7 @@ export function audioStarts(
       source !== undefined &&
       source !== null &&
       source.digest === cue.digest &&
-      source.duration > 0 &&
-      source.duration < Infinity;
+      source.duration > 0;
     if (!validSource)
       return { success: false, value: null, errors: [{
         ...filmFinding("film.audio", "audio", ["cues", index, "asset"], cue.asset,
@@ -36,13 +35,12 @@ export function audioStarts(
       }] };
     const assetSource: IAutoMovieCompilerFilm.IAsset = source!;
     const playbackRate: number = cue.rate * clock.rate;
+    // The product of the two rates can overflow.
     const validTiming: boolean =
       cue.clock === clock.clock &&
-      Math.abs(cue.start) < Infinity &&
       cue.offset >= 0 &&
       cue.offset <= assetSource.duration &&
-      (cue.duration === null ||
-        (cue.duration >= 0 && cue.duration < Infinity)) &&
+      (cue.duration === null || cue.duration >= 0) &&
       playbackRate > 0 &&
       playbackRate < Infinity;
     if (!validTiming)

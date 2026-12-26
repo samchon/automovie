@@ -463,7 +463,7 @@ export function prepareShot(
       return nothing("placement", unresolved);
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
       focusAt(sample.camera, pose, second - start);
-    const sharp: boolean = !focused || !(focused.depth > 0);
+    const sharp: boolean = !focused || focused.depth <= 0;
     const fire: ReturnType<typeof burn> = burn(second - start, side, sample.moved);
     return conclude<IAutoMovieFilmView | null>({
       shotId: shot.id, shotSecond: second - start, ...sample.view(),
@@ -498,7 +498,7 @@ export function prepareShot(
       return nothing("placement", unresolved);
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
       focusAt(camSample, pose, second - start);
-    const sharp: boolean = !focused || !(focused.depth > 0);
+    const sharp: boolean = !focused || focused.depth <= 0;
     return conclude<true | null>(true, {
       errors: [
         ...at.errors,

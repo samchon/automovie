@@ -85,12 +85,11 @@ export function layoutLayers(
           fault([...segments, "shot"], clip.shot.id, "No bound source. The clip is left out.", "Select an available shot.");
         continue;
       }
-      if (!(at >= 0 && at < edit.display.duration))
+      if (at < 0 || at >= edit.display.duration)
         fault([...segments, "start"], at, `The clip starts outside the film. ${at < 0 ? "It starts with the film." : "It is left out."}`,
           "Choose a second of the film.");
       if (at >= edit.display.duration) continue;
-      if (!(playbackRate >
-        0)) fault([...segments, "playbackRate"], playbackRate,
+      if (playbackRate <= 0) fault([...segments, "playbackRate"], playbackRate,
         "The source map has no positive inverse. The clip plays at its own speed.", "Choose a positive playback rate.");
       const weights: readonly IAutoMovieSequenceClipKey[] | null = clip.weights
         ? clipKeys(clip.weights)

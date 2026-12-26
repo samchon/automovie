@@ -45,7 +45,8 @@ export function blendAround(
   const v1: IAutoMovieVector3 = v.subtract(right.position, centre);
   const d0: number = v.length(v0);
   const d1: number = v.length(v1);
-  if (!(d0 > 0 && d1 > 0)) return null;
+  // The distance of a camera far from the centre can overflow.
+  if (d0 === 0 || d1 === 0 || d0 === Infinity || d1 === Infinity) return null;
   const u0: IAutoMovieVector3 = v.scale(v0, 1 / d0);
   const u1: IAutoMovieVector3 = v.scale(v1, 1 / d1);
   const dot: number = Math.max(-1, Math.min(1, v.dot(u0, u1)));
@@ -73,12 +74,13 @@ export function blendAround(
           (1 - share) * AutoMovieGeometryMath.log(d0) +
             share * AutoMovieGeometryMath.log(d1),
         );
-  if (!(distance > 0) || distance === Infinity) return null;
   const position: IAutoMovieVector3 = v.add(
     centre,
     v.scale(direction, distance),
   );
+  // The exponential and the sum with a distant centre can overflow.
   if (
+    distance === Infinity ||
     Math.abs(position.x) === Infinity ||
     Math.abs(position.y) === Infinity ||
     Math.abs(position.z) === Infinity
@@ -93,17 +95,13 @@ export function blendAround(
     q.inverse(right.rotation),
     v.scale(u1, -1),
   );
-  if (!(r0.z < 0 && r1.z < 0)) return null;
+  if (r0.z >= 0 || r1.z >= 0) return null;
   const tx0: number = r0.x / -r0.z;
   const ty0: number = r0.y / -r0.z;
   const tx1: number = r1.x / -r1.z;
   const ty1: number = r1.y / -r1.z;
-  if (
-    !Number.isFinite(tx0) ||
-    !Number.isFinite(ty0) ||
-    !Number.isFinite(tx1) ||
-    !Number.isFinite(ty1)
-  )
+  // The tangent of a centre at the very side of a camera can overflow.
+  if ([tx0, ty0, tx1, ty1].some((slope): boolean => Math.abs(slope) === Infinity))
     return null;
   const ray: IAutoMovieVector3 = v.normalize({
     x: tx0 + (tx1 - tx0) * share,

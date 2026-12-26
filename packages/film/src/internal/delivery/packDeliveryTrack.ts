@@ -11,7 +11,7 @@ import { turnKeepsDirection } from "./turnKeepsDirection";
 /**
  * Lay out the keys of one channel as the file holds them, with the source
  * seconds of the keys that were written. What the file can hold only roughly
- * is written and told. A loss is a rate that is no number.
+ * is written and told. A loss is a rate that the file cannot hold.
  *
  * Endpoint derivatives outside the selected interval are unused. Preserve
  * encodeGltfTrack's convex-control scale test and its signed source and
@@ -80,21 +80,19 @@ export function packDeliveryTrack(
         const base: number = (sign + 1) * tuple.length;
         for (let j: number = 0; j < tuple.length; ++j) {
           const value: number | undefined = rate[j];
+          // A steep rate can overflow the 32-bit number of the file.
           if (
             rate.length !== tuple.length ||
             value === undefined ||
-            !(Math.abs(Math.fround(value)) <
-            Infinity)
+            Math.abs(Math.fround(value)) === Infinity
           )
             return { target, problem: ["A cubic key has no rate that can be written. The channel is left out.", path, "binding", t] };
           rounded ||= value !== Math.fround(value);
           // A knot of zero may rest there.
           if (
             property.positive &&
-            !(tuple[j]! + (neighbor -
-            t) * value / 3 > 0 ||
-            (tuple[j] === 0 &&
-            value === 0))
+            tuple[j]! + (neighbor - t) * value / 3 <= 0 &&
+            (tuple[j] !== 0 || value !== 0)
           )
             observer.tell("The cubic curve can fall to zero or below between its keys.", path, "interval", t);
           data[base + j] = value;

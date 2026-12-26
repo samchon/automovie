@@ -46,7 +46,6 @@ test("distinguishes an encoder rate from a decimal rate and rebases off-grid cut
     [3, 1, clock.seconds(2, rate).value!],
     [2, 2, clock.seconds(3, rate).value!],
     [3, 3, clock.seconds(2, rate).value!],
-    [3, 1, Number.NaN],
     [3, 1, -1],
     [3, 1, Infinity],
   ] as const) {

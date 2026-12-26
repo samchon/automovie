@@ -47,17 +47,18 @@ export function fitGroup(
     (right - left) / (r - l),
     (top - bottom) / (t - b),
   );
-  // Meeting a pair of side planes is insufficient if the depth bounds
-  // clip any member of the group.
-  if (!(z - closest >= p.near && z - farthest <= p.far)) return null;
   const x: number = (left - l * z) / 2 + (right - r * z) / 2;
   const y: number = (bottom - b * z) / 2 + (top - t * z) / 2;
   const position: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     rotation,
     { x, y, z },
   );
-  // Own-arithmetic overflow check on rotated camera coordinates.
-  return Math.abs(position.x) === Infinity || Math.abs(position.y) === Infinity || Math.abs(position.z) === Infinity
-    ? null
-    : { rotation, position };
+  // The depth bounds can clip a member of the group although it lies between the
+  // side planes, and the rotated coordinates can overflow.
+  return z - closest >= p.near && z - farthest <= p.far &&
+    Math.abs(position.x) < Infinity &&
+    Math.abs(position.y) < Infinity &&
+    Math.abs(position.z) < Infinity
+    ? { rotation, position }
+    : null;
 }

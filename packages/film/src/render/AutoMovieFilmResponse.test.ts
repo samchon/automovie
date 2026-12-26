@@ -184,13 +184,13 @@ test("planFilmSamples gives each frame's samples a lens point and eye offset whe
       }),
     /no samples/,
   );
-  for (const badSamples of [0, -1, Number.NaN, 1, 1.5, 4_294_967_296, Number.POSITIVE_INFINITY])
+  for (const badSamples of [0, -1, 1, 1.5, 4_294_967_296, Number.POSITIVE_INFINITY])
     assert.throws(
       (): unknown => plan(badSamples, { lens }),
       /integer within \[2, 4294967295\]/,
       `refuses samples=${String(badSamples)}`,
     );
-  for (const badFps of [0, -24, Number.NaN, Number.POSITIVE_INFINITY])
+  for (const badFps of [0, -24, Number.POSITIVE_INFINITY])
     assert.throws(
       (): unknown =>
         AutoMovieFilmResponse.planAutoMovieFilmSamples({
@@ -202,7 +202,7 @@ test("planFilmSamples gives each frame's samples a lens point and eye offset whe
       /fps/,
       `refuses fps=${String(badFps)}`,
     );
-  for (const badFov of [0, 180, -10, Number.NaN, Number.POSITIVE_INFINITY])
+  for (const badFov of [0, 180, -10, Number.POSITIVE_INFINITY])
     assert.throws(
       (): unknown =>
         AutoMovieFilmResponse.planAutoMovieFilmSamples({

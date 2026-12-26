@@ -23,9 +23,9 @@ export function acousticResponseFinding(
     return transmissionGain !== null && transmissionGain >= 0 && transmissionGain <= 1
       ? null
       : finding("transmissionGain", "A finite gain in [0, 1].", "different-room response needs a transmission gain in [0, 1]");
-  if (reverberationTimeSeconds === null || !(reverberationTimeSeconds > 0))
-    return finding("reverberationTimeSeconds", "A finite positive duration.", "same-room response needs a positive reverberation time");
-  if (directToDiffuseRatio === null || !(directToDiffuseRatio > 0))
+  if (reverberationTimeSeconds === null || reverberationTimeSeconds <= 0)
+    return finding("reverberationTimeSeconds", "A positive duration.", "same-room response needs a positive reverberation time");
+  if (directToDiffuseRatio === null || directToDiffuseRatio <= 0)
     return finding("directToDiffuseRatio", "A positive energy ratio.", "same-room response needs a positive direct-to-diffuse ratio");
   if (room && (room.volumeCubicMeters <= 0 || room.surfaceSquareMeters <= 0 || (room.speedOfSoundMetersPerSecond ?? 1) <= 0))
     return finding("room", "A positive volume, surface and speed of sound.",

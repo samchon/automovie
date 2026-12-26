@@ -111,8 +111,7 @@ export function layoutEdit(
         fault(index, "shot", input.shot.id, "No bound source. The play is left out.", "Select an available shot.");
       continue;
     }
-    if (!(input.playbackRate >
-      0)) fault(index, "playbackRate", input.playbackRate,
+    if (input.playbackRate <= 0) fault(index, "playbackRate", input.playbackRate,
       "The source map has no positive inverse. The shot plays at its own speed.", "Choose a positive playback rate.");
     const { offset, limit, reason }: ReturnType<typeof centralRange> = centralRange(
       input.trim,

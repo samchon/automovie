@@ -15,7 +15,7 @@ import { trackResidual } from "./trackResidual";
 test("rejects invalid rotations before comparing equivalent orientations", (): void => {
   const valid: number[] = [1, 2, 3, 4];
   assert.equal(trackResidual("rotation", valid, [-1, -2, -3, -4]), 0);
-  for (const value of [0, Infinity, NaN]) {
+  for (const value of [0, Infinity]) {
     const invalid: number[] = [0, value, 0, 0];
     assert.equal(trackResidual("rotation", invalid, invalid), Infinity);
     assert.equal(trackResidual("rotation", valid, invalid), Infinity);

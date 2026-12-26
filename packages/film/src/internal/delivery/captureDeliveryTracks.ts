@@ -85,7 +85,7 @@ export function captureDeliveryTracks(
     const own: Set<number> = new Set();
     let previous: number = -Infinity;
     for (const time of channel.times) {
-      if (!(time > previous && time >= 0 && time <= clip.duration)) {
+      if (time <= previous || time < 0 || time > clip.duration) {
         source.tell(
           "A source key is out of order or outside its clip. The key is left out.",
           path,

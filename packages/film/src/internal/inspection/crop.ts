@@ -13,7 +13,7 @@ export function crop(
   const top: number = inside(input.top);
   const right: number = inside(input.right);
   const bottom: number = inside(input.bottom);
-  if (!(left < right && top < bottom))
+  if (left >= right || top >= bottom)
     return refuse(
       "film.crop",
       "presentation",

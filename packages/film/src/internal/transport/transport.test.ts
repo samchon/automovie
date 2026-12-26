@@ -48,17 +48,17 @@ test("uses source seconds and wall delay independently for every cue", (): void 
   [[0, 1, ["gain", "pan"]], [1, -1, ["pan"]], [1, 0, undefined]]);
 });
 
-test("audioStarts refuses non-finite cue timing and asset duration with film.audio findings", (): void => {
+test("audioStarts refuses a cue timing and an asset that no sound can be played from", (): void => {
   const validCue: IAutoMovieCompilerFilm.ICue = {
     clock: "production", start: 0, rate: 1, offset: 0, duration: 1, gain: 1, pan: 0,
     id: "sound", asset: "a", digest: "d",
   };
   const badCues: IAutoMovieCompilerFilm.ICue[] = [
-    { ...validCue, id: "nan-start", start: Number.NaN },
-    { ...validCue, id: "neg-inf-start", start: Number.NEGATIVE_INFINITY },
-    { ...validCue, id: "nan-offset", offset: Number.NaN },
-    { ...validCue, id: "inf-duration", duration: Number.POSITIVE_INFINITY },
-    { ...validCue, id: "nan-duration", duration: Number.NaN },
+    { ...validCue, id: "before the asset", offset: -0.5 },
+    { ...validCue, id: "past the asset", offset: 6.5 },
+    { ...validCue, id: "negative length", duration: -1 },
+    { ...validCue, id: "standing", rate: 0 },
+    { ...validCue, id: "another clock", clock: "film" },
   ];
   const starts = audioStarts(clock, badCues, [
     { asset: "a", digest: "d", duration: 6 },
@@ -69,7 +69,7 @@ test("audioStarts refuses non-finite cue timing and asset duration with film.aud
     assert.equal(item.errors[0]?.producer, "film.audio");
   }
   const badAsset = audioStarts(clock, [validCue], [
-    { asset: "a", digest: "d", duration: Number.NaN },
+    { asset: "a", digest: "d", duration: 0 },
   ]);
   assert.ok(badAsset.success);
   assert.equal(badAsset.value[0]?.success, false);

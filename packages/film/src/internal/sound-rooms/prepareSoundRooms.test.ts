@@ -110,5 +110,9 @@ describe("rooms of a film", (): void => {
     assert.deepEqual(paths({ rooms: [{ ...room, bands: [
       { hz: 500, reverberationTimeSeconds: 0.2 }, { hz: 250, reverberationTimeSeconds: 0.2 },
     ] }] }), ["$input.plan.rooms[0].bands"]);
+    // 7000 dB is an amplitude of 10^350, which no number holds.
+    assert.deepEqual(paths({ rooms: [{ ...room, gainDb: 7000 }], cues: [click(1)] }), ["$input.plan.rooms[0].gainDb"]);
+    assert.deepEqual(paths({ rooms: [{ ...room, gainDb: 7000, bands: [] }] }),
+      ["$input.plan.rooms[0].gainDb", "$input.plan.rooms[0].bands"]);
   });
 });

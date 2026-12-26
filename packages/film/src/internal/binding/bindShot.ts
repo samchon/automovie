@@ -161,7 +161,7 @@ export function bindShot(
     );
     solve = { ...solve, seconds };
   }
-  if (!(clearance.radius > 0)) {
+  if (clearance.radius <= 0) {
     fault(
       ["clearance", "radius"],
       clearance.radius,

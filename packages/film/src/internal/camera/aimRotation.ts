@@ -25,7 +25,7 @@ export function aimRotation(
   const v: typeof AutoMovieGeometryVector3 = AutoMovieGeometryVector3;
   const q: typeof AutoMovieGeometryQuaternion = AutoMovieGeometryQuaternion;
   const direction: IAutoMovieVector3 = v.subtract(target, origin.position);
-  if (!(v.length(direction) > 0 && v.length(track) > 0)) return null;
+  if (v.length(direction) === 0 || v.length(track) === 0) return null;
   const to: IAutoMovieVector3 = v.normalize(direction);
   const from: IAutoMovieVector3 = v.normalize(track);
   if (!up) {
@@ -44,7 +44,7 @@ export function aimRotation(
   ): IAutoMovieQuaternion | null {
     const z: IAutoMovieVector3 = v.scale(axis, -1);
     const right: IAutoMovieVector3 = v.cross(guide, z);
-    if (!(v.length(right) > 0)) return null;
+    if (v.length(right) === 0) return null;
     const x: IAutoMovieVector3 = v.normalize(right);
     return AutoMovieGeometryMath.quaternionFromBasis(x, v.cross(z, x), z);
   }

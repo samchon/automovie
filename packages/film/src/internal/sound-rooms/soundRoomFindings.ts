@@ -8,6 +8,7 @@ import type { IFacePlane } from "../early-reflections/IFacePlane";
 import { facePlane } from "../early-reflections/facePlane";
 import { SPEED_OF_SOUND } from "../interior-acoustics/SPEED_OF_SOUND";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
+import { roomSendGain } from "./roomSendGain";
 
 /** Name every value of a room that no reverberation can be made from. */
 export function soundRoomFindings(
@@ -28,7 +29,7 @@ export function soundRoomFindings(
   function positive(value: number): boolean {
     return value > 0 && value < Infinity;
   }
-  const { size, bands, gainDb = 0, startFrame = 0, endFrame = totalFrames } = room;
+  const { size, bands, startFrame = 0, endFrame = totalFrames } = room;
   demand(
     positive(size.volumeCubicMeters) && positive(size.surfaceSquareMeters) && positive(size.speedOfSoundMetersPerSecond ?? SPEED_OF_SOUND),
     "size",
@@ -41,18 +42,20 @@ export function soundRoomFindings(
     "A positive time in seconds.",
     "Give the time in which the room falls silent by 60 dB.",
   );
-  demand(bands === undefined || (bands.length > 0 && bands.every((
+  // The level is an exponent of ten, so its amplitude can overflow. It is measured from the size
+  // and the time above, so a room without them has none.
+  demand(
+    errors.length > 0 || roomSendGain(room, 1) < Infinity,
+    "gainDb",
+    "A level in decibels whose amplitude is a number.",
+    "Lower the level, or omit it.",
+  );
+  demand(bands === undefined ||(bands.length > 0 && bands.every((
     band,
     i,
   ): boolean =>
     positive(band.hz) && band.hz > (bands[i - 1]?.hz ?? 0) && positive(band.reverberationTimeSeconds))),
   "bands", "One or more bands of rising frequencies and positive times.", "Order the bands by frequency, or omit them.");
-  demand(
-    Number.isFinite(gainDb),
-    "gainDb",
-    "A finite level in decibels.",
-    "Give a finite level, or omit it.",
-  );
   demand(
     Number.isSafeInteger(startFrame) && startFrame >= 0,
     "startFrame",
