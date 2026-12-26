@@ -29,7 +29,11 @@ test("admits the recovered walls and isolates their published mesh", (): void =>
     const wall: IAutoMovieGeometry = scene.value.parts[0]!.geometry;
     assert.equal(wall.type, "mesh");
     assert.deepEqual(wall.mesh.positions, positions);
-    wall.mesh.positions[0] += 1;
+    // A reader holds the kept drawing itself, which nobody can write into.
+    const { positions: drawn } = wall.mesh;
+    assert.throws((): void => {
+      drawn[0] += 1;
+    }, TypeError);
     const replay: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, IAutoMovieModel | null> = compiler.model.product(model.id, { type: "scene" });
     assert.ok(replay.success);
     const repeated: IAutoMovieGeometry = replay.value.parts[0]!.geometry;
