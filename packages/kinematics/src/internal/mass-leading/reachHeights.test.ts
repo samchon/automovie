@@ -118,4 +118,19 @@ describe("The heights that the joints to the contacts allow a mass", (): void =>
     };
     assert.equal(heightsOf(openUp), null);
   });
+
+  test("a held offset raises the reach bounds even before the site has moved", (): void => {
+    const base: IAutoMovieStaging = lift(0.4);
+    const raised: IAutoMovieStaging = {
+      ...base,
+      statements: base.statements.map((one) =>
+        one.type === "relation"
+          ? { ...one, hold: { x: { type: "open" }, y: { type: "held", value: 0.08 } } }
+          : one,
+      ),
+    };
+    const [least, most] = heightsOf(raised)!;
+    near(least, 0.08 + 0.185 - 0.1, 1e-3, "The least height over the support");
+    near(most, 0.08 + 0.185 + 0.8 * 0.4 + 0.1, 1e-3, "The greatest height over the support");
+  });
 });

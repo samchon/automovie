@@ -1,11 +1,9 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieStagedCurve,
@@ -14,17 +12,18 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
-import { holdOf } from "../contact-resting/holdOf";
 import { fitCurve } from "../curve-writing/fitCurve";
 import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { readPose } from "../frame-moving/readPose";
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { bendsOf } from "../frame-owners/bendsOf";
 import type { ITimed } from "../leg-solving/ITimed";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
 import { massAt } from "./massAt";
+import { supportAnchor } from "./supportAnchor";
 
 /**
  * Bound the height of a common mass by what the joints between the root and each contact can
@@ -49,25 +48,20 @@ export function reachHeights(
   const { passes, staging } = timed;
   const { rig } = staging.bodies[body]!;
   if (!isLed) return { success: true, value: null };
-  const frames: IAutoMovieResolvedFrameFixed[] = [];
-  for (const { at: { relation } } of contacts) {
-    const openAlongUp: IAutoMovieStagingResult<boolean> = isOpenAlongUp(
-      relation,
-    );
-    if (!openAlongUp.success) return openAlongUp;
-    if (openAlongUp.value) continue;
-    for (const frame of staging.statements[relation]!.frames.slice(0, 2))
-      if (frame.type === "fixed" && frame.body === body && frame.link !== -1)
-        frames.push(frame);
-  }
-  if (frames.length === 0) return { success: true, value: null };
+  type Support = NonNullable<ReturnType<typeof supportAnchor>>;
+  const supports: Support[] = contacts.flatMap(({ at: { relation } }) => {
+    const support = supportAnchor(staging, body, relation);
+    return support ? [support] : [];
+  });
+  if (supports.length === 0) return { success: true, value: null };
   const seconds: readonly number[] = secondsWithin(
     interval,
-    bendsOf(staging, pieces, bodies),
+    bendsOf(staging, pieces, [...bodies, ...supports.flatMap(({ anchor }) => bodiesOfFrame(anchor))]),
   );
-
   let [least, most]: [number, number] = [-Infinity, Infinity];
-  for (const frame of frames) {
+  for (const support of supports) {
+    const frame = support.own;
+    let open: boolean = false;
     const reach: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = passes.boundReach(
       {
         rig,
@@ -87,12 +81,13 @@ export function reachHeights(
     const height: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitCurve({
       kind: "scalar",
       seconds,
-      read: (second, side) => readHeight(frame, second, side),
+      read: (second, side) => readHeight(support, second, side, () => { open = true; }),
       tolerance: staging.staging.tolerance.distance,
       name: "The height of a mass over its contact",
       tell: passes.tell,
     });
     if (!height.success) return height;
+    if (open) continue;
     const { times, coefficients } = height.value;
     let [low, high]: [number, number] = [Infinity, -Infinity];
     for (let piece: number = 0; piece < times.length - 1; ++piece) {
@@ -110,50 +105,12 @@ export function reachHeights(
   }
   return { success: true, value: most < Infinity ? [least, most] : null };
 
-  /** Whether a relation leaves a translation axis open with a non-zero component along `up`. */
-  function isOpenAlongUp(relation: number): IAutoMovieStagingResult<boolean> {
-    const hold = holdOf(staging, relation);
-    const openAxes: readonly IAutoMovieVector3[] = (
-      [
-        ["x", { x: 1, y: 0, z: 0 }],
-        ["y", { x: 0, y: 1, z: 0 }],
-        ["z", { x: 0, y: 0, z: 1 }],
-      ] as const
-    )
-      .filter(([name]) => hold[name]?.type === "open")
-      .map(([, axis]) => axis);
-    if (openAxes.length === 0) return { success: true, value: false };
-    const anchor = staging.statements[relation]!.frames[0];
-    if (anchor === undefined) return { success: true, value: false };
-    const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
-      timed,
-      pieces,
-      [anchor],
-      interval.start,
-      "right",
-    );
-    if (!placed.success) return placed;
-    const rotation = placed.value[0]!.at.rotation;
-    return {
-      success: true,
-      value: openAxes.some(
-        (axis) =>
-          Math.abs(
-            AutoMovieGeometryVector3.dot(
-              AutoMovieGeometryQuaternion.rotateVector(rotation, axis),
-              up,
-            ),
-            // Dimensionless direction-cosine floor (1e-6) testing whether an open unit axis has nonzero projection along unit `up`.
-          ) > 1e-6,
-      ),
-    };
-  }
-
   /** The height that the mass has when the root lies as high as a frame. */
   function readHeight(
-    frame: IAutoMovieResolvedFrameFixed,
+    support: Support,
     second: number,
     side: AutoMovieCompilerSide,
+    markOpen: () => void,
   ): ReturnType<Parameters<typeof fitCurve>[0]["read"]> {
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
@@ -174,7 +131,7 @@ export function reachHeights(
     const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
       timed,
       pieces,
-      [frame],
+      [support.own, support.anchor],
       second,
       side,
     );
@@ -182,7 +139,8 @@ export function reachHeights(
     const { root, velocity }: IAutoMovieResolvedPose.IBody = pose.value.bodies.find(
       (one) => one.body === body,
     )!;
-    const { at, velocity: moving }: IMoving = placed.value[0]!;
+    const anchor = support.read(placed.value[0]!, placed.value[1]!);
+    if (!anchor.holds(up)) markOpen();
     const sum = (
       centre: IAutoMovieVector3,
       own: IAutoMovieVector3,
@@ -199,10 +157,10 @@ export function reachHeights(
       success: true,
       value: {
         values: Float64Array.of(
-          sum(mass.value.centre, root.position, at.position),
+          sum(mass.value.centre, root.position, anchor.position),
         ),
         rates: Float64Array.of(
-          sum(mass.value.velocity, velocity!.linear, moving.linear),
+          sum(mass.value.velocity, velocity!.linear, anchor.velocity),
         ),
       },
     };
