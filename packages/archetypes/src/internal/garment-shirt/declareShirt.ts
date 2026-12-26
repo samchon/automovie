@@ -743,7 +743,6 @@ function limits(params: Shirt.IDraft, style: IShirtStyle): IAutoMovieGarmentLimi
       },
     ],
   );
-  const eases = { reason: "an ease is a finite length" };
   const cuts = {
     minimum: 0,
     reason: "a cut line lies outside its stitch line",
@@ -828,9 +827,7 @@ function limits(params: Shirt.IDraft, style: IShirtStyle): IAutoMovieGarmentLimi
       ? []
       : [{ path: "allowance.cuff", value: params.allowance.cuff, ...cuts }]),
     ...sectionLimits("chest", params.chest),
-    ...garmentLimits("chestEase", params.chestEase, GARMENT_QUARTERS, eases),
     ...sectionLimits("hip", params.hip),
-    ...garmentLimits("hipEase", params.hipEase, GARMENT_QUARTERS, eases),
     ...params.levels.flatMap((level, i) => [
       {
         path: `levels[${i}].drop`,
@@ -840,7 +837,6 @@ function limits(params: Shirt.IDraft, style: IShirtStyle): IAutoMovieGarmentLimi
         reason: "each level lies below the last, between the armhole and the hem",
       },
       ...sectionLimits(`levels[${i}].arcs`, level.arcs),
-      ...garmentLimits(`levels[${i}].ease`, level.ease, GARMENT_QUARTERS, eases),
     ]),
     ...stations.map((y, i) => ({
       path: `stations[${i}]`,
@@ -860,9 +856,6 @@ function limits(params: Shirt.IDraft, style: IShirtStyle): IAutoMovieGarmentLimi
               ...garmentLimits(side, s, ["arm", "length", "passage", "cuff"], {
                 above: 0,
                 reason: "a measure is positive",
-              }),
-              ...garmentLimits(side, s, ["lowered", "forward"], {
-                reason: "an arm is held at a finite angle",
               }),
               {
                 path: `${side}.ease`,

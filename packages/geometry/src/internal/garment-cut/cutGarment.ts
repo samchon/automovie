@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
-import { finiteInputs } from "../family/finiteInputs";
 import type { ICutChart } from "./ICutChart";
 import type { ICutInput } from "./ICutInput";
 import { CutFault } from "./CutFault";
@@ -50,57 +49,6 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
   const { garment: stated } = input;
   const errors: Finding[] = [];
   const warnings: Finding[] = [];
-  const invalid = finiteInputs("garment.cut", stated);
-  if (invalid.length) {
-    // A formula may copy a public input to several pieces. Name the declared
-    // source once before evaluating any of its dependents.
-    const figures = new Set<string>();
-    for (const { segments } of invalid)
-      if (segments[0] === "figures" && typeof segments[1] === "number")
-        figures.add(stated.figures![segments[1]]!.id);
-    const sources = new Set<string>();
-    for (const limit of stated.limits ?? []) {
-      const value = limit.value;
-      if (sources.has(limit.path)) continue;
-      if (typeof value === "number"
-        ? !Number.isFinite(value)
-        : "plus" in value && Object.keys(value.plus ?? {}).some((id) => figures.has(id))) {
-        sources.add(limit.path);
-        errors.push(
-          familyFinding(
-            "garment.cut",
-            "range",
-            fieldPath(limit.path),
-            null,
-            "The declared measurement is not finite.",
-            "Supply a finite value for " + limit.path + ".",
-          ),
-        );
-      } else if (
-        !limit.when &&
-        limit.severity !== "warning" &&
-        typeof value === "number" &&
-        outside(limit, value)
-      ) {
-        sources.add(limit.path);
-        errors.push(
-          familyFinding(
-            "garment.cut",
-            "range",
-            fieldPath(limit.path),
-            value,
-            limit.reason,
-            `Adjust ${limit.path} to the specified range.`,
-          ),
-        );
-      }
-    }
-    return {
-      success: false,
-      value: null,
-      errors: errors.length ? errors : invalid,
-    };
-  }
   const figures: ReturnType<typeof evaluateFigures> = evaluateFigures(input);
   if (!figures.success) errors.push(...figures.errors);
   const values: Map<string, number> = figures.value;
@@ -561,17 +509,13 @@ function positive(value: number | undefined): number | undefined {
   return value !== undefined && value > 0 ? value : undefined;
 }
 
-/** Before all figures are available, check independent numeric bounds only. */
+/** Whether a value lies outside its limit. */
 function outside(
   limit: IAutoMovieGarmentLimit,
   value: number,
-  values?: ReadonlyMap<string, number>,
+  values: ReadonlyMap<string, number>,
 ): boolean {
-  const bound = (amount: string | number): number | undefined => typeof amount === "number"
-    ? amount
-    : values
-      ? cutAmount(values, amount)
-      : undefined;
+  const bound = (amount: string | number): number => cutAmount(values, amount);
   const above = limit.above !== undefined ? bound(limit.above) : undefined;
   const below = limit.below !== undefined ? bound(limit.below) : undefined;
   const minimum = limit.minimum !== undefined

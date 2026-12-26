@@ -113,7 +113,6 @@ export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
     limits: [
       ...(strings?.limits ?? []),
       ...garmentLimits("hood", hood, ["height", "closure", "depth"], { above: 0, reason: "a hood has a height and a depth" }),
-      ...garmentLimits("hood", hood, ["angle", "cutback", "pitch", "handle"], { reason: "a share is a finite number" }),
       {
         path: "head",
         value: params.head,

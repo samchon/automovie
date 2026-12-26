@@ -117,7 +117,6 @@ export function shirtCollar(
         above: 0,
         reason: "a collar stands up and turns down",
       }),
-      ...garmentLimits("collar.leaf", shape, ["angle", "flare", "bend", "handle", "hinge", "roll"], { reason: "a share is a finite number" }),
       ...(spacing === undefined ? [] : [
         { path: "collar.spacing", value: spacing, above: 0, reason: "a measure is positive" },
       ]),

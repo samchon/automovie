@@ -573,15 +573,8 @@ function outseam(side: Side, face: Face): readonly ISeamRun[] {
 
 function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
   const positive = { above: 0, reason: "a measure is positive" };
-  const eases = { reason: "an ease is a finite length" };
-  const block: Trousers.IBlock = trouserBlock(params);
-  const finite = { reason: "a share is a finite number" };
   return [
-    ...garmentLimits("block", block, ["fork", "grainline", "raise", "hips"], finite),
-    ...garmentLimits("block", block, ["leg"], { above: 0, below: 1, reason: "both faces share the leg" }),
-    ...FACES.flatMap((face) =>
-      garmentLimits(`block.centre.${face}`, block.centre[face], ["start", "bend", "angle"], finite),
-    ),
+    ...garmentLimits("block", trouserBlock(params), ["leg"], { above: 0, below: 1, reason: "both faces share the leg" }),
     ...(FACES.some((face) => params.pockets[face] !== false) ? pocketMouths(params.mouths).limits : []),
     ...FACES.flatMap((face): IAutoMovieGarmentLimit[] => {
       const own: boolean | number = params.pockets[face];
@@ -600,9 +593,7 @@ function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
       ? []
       : [{ path: "spacing", value: params.spacing, ...positive }]),
     ...sectionLimits("waist", params.waist),
-    ...garmentLimits("waistEase", params.waistEase, GARMENT_QUARTERS, eases),
     ...sectionLimits("seat", params.seat),
-    ...garmentLimits("seatEase", params.seatEase, GARMENT_QUARTERS, eases),
     ...GARMENT_QUARTERS.flatMap((name) => {
       const id: string = QUARTER[name];
       return [
@@ -621,7 +612,6 @@ function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
       ];
     }),
     ...garmentLimits("crotch", params.crotch, FACES, positive),
-    ...garmentLimits("crotchEase", params.crotchEase, FACES, eases),
     ...garmentLimits("centre", params.centre, FACES, {
       minimum: 0,
       reason: "a centre seam takes up no negative width",
@@ -639,7 +629,6 @@ function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
         reason: "each level lies below the last and above the full seat",
       },
       ...sectionLimits(`levels[${i}].arcs`, level.arcs),
-      ...garmentLimits(`levels[${i}].ease`, level.ease, GARMENT_QUARTERS, eases),
     ]),
     ...params.darts.flatMap((dart, i) => [
       { path: `darts[${i}].intake`, value: dart.intake, ...positive },

@@ -32,7 +32,7 @@ export function declareBriefs(
   const { waistToHips, waistToSeat, crossSeam, crossSeamFront } = measures;
   const cut: Underwear.IBriefsCut = underwearCut(params, "briefs");
   const block: Underwear.IBriefsBlock = underwearBlock(params, "briefs");
-  const { dip, back } = block;
+  const { back } = block;
   return {
     figures: [
       ...briefsFigures(measures, cut, block),
@@ -74,21 +74,12 @@ export function declareBriefs(
     ],
     holds: [{ opening: "waist" }],
     limits: [
-      ...garmentLimits("block.briefs", block, ["split", "reduction"], { reason: "a share is a finite number" }),
       ...garmentLimits("block.briefs", block, ["least"], { minimum: 0, reason: "cloth is left above the leg opening" }),
-      ...FACES.flatMap((face) =>
-        garmentLimits(`block.briefs.dip.${face}`, dip[face], ["fall", "shape"], { reason: "a share is a finite number" }),
-      ),
-      ...garmentLimits("block.briefs.front", block.front, ["side"], { reason: "a share is a finite number" }),
-      ...garmentLimits("block.briefs.back", back, ["handle"], { reason: "a share is a finite number" }),
       ...garmentLimits("block.briefs.back", back, ["plain"], {
         above: 0,
         below: 1,
         reason: "the plain curve has its middle between its ends",
       }),
-      ...garmentLimits("block.briefs.back.full", back.full, ["x", "y"], { reason: "a share is a finite number" }),
-      ...garmentLimits("block.briefs.back.middle", back.middle, ["turn"], { reason: "a direction is a finite angle" }),
-      ...garmentLimits("block.briefs.back.middle.handle", back.middle.handle, ["full", "plain"], { reason: "a share is a finite number" }),
       ...garmentLimits("cut.briefs", cut, ["width", "height", "gusset", "frontExposure"], {
         above: 0,
         reason: "a piece has a width and a height",

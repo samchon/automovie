@@ -405,7 +405,6 @@ export function declareSkirt(
       ...limits,
       ...(draft.pockets === undefined ? [] : mouths.limits),
       ...garmentLimits("block", block, ["back"], { above: 0, reason: "the back has a length over the hip" }),
-      ...garmentLimits("block", block, ["raise"], { reason: "a share is a finite number" }),
       ...garmentLimits("block.side", block.side, ["above", "below"], {
         above: 0,
         below: 1,

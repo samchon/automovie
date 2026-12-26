@@ -96,16 +96,6 @@ export function declareBra(
     ],
     limits: [
       ...garmentLimits("block.bra", block, ["collar", "pitch"], { above: 0, reason: "a piece has a width" }),
-      ...garmentLimits("block.bra", block, ["underbust", "hem", "bend"], { reason: "a share is a finite number" }),
-      ...garmentLimits(
-        "block.bra.handles",
-        block.handles,
-        ["bust", "taper", "waist", "hem", "underarm", "strap", "neck"],
-        { reason: "a share is a finite number" },
-      ),
-      ...FACES.flatMap((face) =>
-        garmentLimits(`block.bra.armhole.${face}`, block.armhole[face], ["curve", "drop"], { reason: "a share is a finite number" }),
-      ),
       ...garmentLimits(
         "cut.bra",
         cut,

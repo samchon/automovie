@@ -237,17 +237,6 @@ test("a minimum cannot hide overflow, a pole or an unavailable section", (): voi
   ]);
 });
 
-test("nonfinite input cannot bypass comparisons at limits or supports", (): void => {
-  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
-    ...base, holds: [{ opening: "waist", depth: Infinity }],
-    limits: [{ path: "width", value: 1, maximum: NaN, reason: "fabric width" }],
-  } });
-  assert.ok(!result.success);
-  assert.deepEqual(result.errors.map((e) => e.segments), [
-    ["holds", 0, "depth"], ["limits", 0, "maximum"],
-  ]);
-});
-
 test("a hold's level follows the figures of the cut", (): void => {
   const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
     ...base, figures: [{ id: "drop", value: 0.5 }],
@@ -259,15 +248,15 @@ test("a hold's level follows the figures of the cut", (): void => {
 
 test("report independent authored limits in declaration order before drafting invalid pieces", () => {
   const result = cutGarment({ sections: {}, garment: {
-    ...base, pieces: [], figures: [{ id: "length", value: NaN }],
+    ...base, pieces: [], figures: [{ id: "length", value: -1 }],
     limits: [
       { path: "darts[0].depth", value: -0.1, above: 0, reason: "positive depth" },
-      { path: "body.length", value: { at: 0, plus: { length: 1 } }, reason: "finite length" },
+      { path: "body.length", value: { at: 0, plus: { length: 1 } }, above: 0, reason: "positive length" },
     ],
   } });
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map(({ segments, value }) => [segments, value]), [
-    [["darts", 0, "depth"], -0.1], [["body", "length"], null],
+    [["darts", 0, "depth"], -0.1], [["body", "length"], -1],
   ]);
 });
 

@@ -8,7 +8,6 @@ import type { AutoMovieArchetypeDress as Dress } from "../../models/garment/Auto
 import { AutoMovieArchetypeGarment as G } from "../../models/garment/AutoMovieArchetypeGarment";
 import { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
-import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
 import { shirtHemPlies } from "../garment-shirt/shirtHemPlies";
@@ -157,9 +156,6 @@ export function declareDress(
       .filter(({ path }) => !shared(path) && !path.startsWith("allowances"))
       .map((limit) => ({ ...limit, path: skirtPath(limit.path) })),
     ...sectionLimits("skirt.hip", skirt.hip),
-    ...garmentLimits("skirt.hipEase", skirt.hipEase, G.QUARTERS, {
-      reason: "an ease is a finite length",
-    }),
     ...(skirt.gather === undefined
       ? []
       : [
