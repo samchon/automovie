@@ -239,52 +239,20 @@ describe("realizeConstruction per-face chords and display grid", (): void => {
       0.02,
       0.1,
     );
-    throwsError(
-      (): void => {
-        AutoMovieGeometryConstruction.realize(
-          { name: "bad-chord", root: cyl },
-          { chord: 0.001, chords: new Map([["cyl", 0]]) },
-        );
-      },
-      "is not positive",
+    const refused = (
+      options: IAutoMovieGeometryRealization.IProps, reason: string,
+    ): void => assert.ok(
+      throwsError((): void => {
+        AutoMovieGeometryConstruction.realize({ name: "refused", root: cyl }, options);
+      }, reason),
+      reason,
     );
-    throwsError(
-      (): void => {
-        AutoMovieGeometryConstruction.realize(
-          { name: "bad-phases", root: cyl },
-          { chord: 0.001, grid: new Map([["cyl", { phases: 10 }]]) },
-        );
-      },
-      "multiple of 4 between 12 and 16384",
-    );
-    throwsError(
-      (): void => {
-        AutoMovieGeometryConstruction.realize(
-          { name: "huge-phases", root: cyl },
-          {
-            chord: 0.001,
-            grid: new Map([["cyl", { phases: 4 * 1073741824 }]]),
-          },
-        );
-      },
-      "multiple of 4 between 12 and 16384",
-    );
-    throwsError(
-      (): void => {
-        AutoMovieGeometryConstruction.realize(
-          { name: "bad-window", root: cyl },
-          {
-            chord: 0.001,
-            grid: new Map([
-              [
-                "cyl",
-                { windows: [{ start: 0.08, end: 0.04, stationChord: 0.001 }] },
-              ],
-            ]),
-          },
-        );
-      },
-      "requires end > start",
-    );
+    refused({ chord: 0.001, chords: new Map([["cyl", 0]]) }, "is not positive");
+    for (const phases of [10, 4 * 1073741824])
+      refused({ chord: 0.001, grid: new Map([["cyl", { phases }]]) }, "multiple of 4 between 12 and 16384");
+    refused({
+      chord: 0.001,
+      grid: new Map([["cyl", { windows: [{ start: 0.08, end: 0.04, stationChord: 0.001 }] }]]),
+    }, "requires end > start");
   });
 });

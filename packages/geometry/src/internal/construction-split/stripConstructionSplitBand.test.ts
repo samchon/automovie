@@ -56,7 +56,7 @@ describe("stripConstructionSplitBand", () => {
     });
     strip.columns.forEach((column, k: number): void => {
       assert.ok(Math.abs(column.end.point[2] + 3) <= 1e-12, `${k}`);
-      assert.ok(Math.hypot(column.end.point[0], column.end.point[1]) - 2 <= 1e-12, `${k}`);
+      assert.ok(Math.abs(Math.hypot(column.end.point[0], column.end.point[1]) - 2) <= 1e-12, `${k}`);
     });
     assert.deepEqual(strip.outward, [1, 0, 0]);
     assert.equal(strip.field.length, N);
