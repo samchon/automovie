@@ -19,6 +19,7 @@ import type { IMassWant } from "./IMassWant";
 import type { IMassWorld } from "./IMassWorld";
 import { clampMassPlace } from "./clampMassPlace";
 import { easeMassKeys } from "./easeMassKeys";
+import { foldedHeight } from "./foldedHeight";
 import { followMassLeads } from "./followMassLeads";
 import { joinMass } from "./joinMass";
 import { listCurveKnots } from "./listCurveKnots";
@@ -372,8 +373,12 @@ export function layMassTrack(
     if (!level || base || isAnchor(next)) return place;
     const [begun, ended]: readonly [IMassPoint, Vector] = [carriedAt(key, seconds[key]!, "right"), carriedAt(key, seconds[next]!, "left").place];
     const rate: number = leaves[key] ? leaves[key]!.y - begun.rate.y : 0;
+    // One that its chains stop goes on from there at rest.
+    const time: number = seconds[next]! - seconds[key]!;
+    const stopped: number | null = rate < 0 ? sinkTime(key, seconds[key]!, rate, goes[key]!.y) : null;
+    const taken: number = stopped !== null && stopped < time ? stopped : time;
     const rests: number = rate < 0
-      ? goes[key]!.y + ended.y - begun.place.y + (rate * (seconds[next]! - seconds[key]!)) / 3 + fallOver(key)
+      ? goes[key]!.y + ended.y - begun.place.y + (rate * taken) / 3 + fallOver(key, taken < time ? time - taken : time)
       : Infinity;
     return { ...place, y: Math.min(place.y, rests, caps[next]!) };
   }
@@ -399,13 +404,12 @@ export function layMassTrack(
   }
 
   /** How far the mass gets down between a key and the next one, from rest to rest, by what it leaves of its weight and what pulls it. */
-  function fallOver(key: number): number {
+  function fallOver(key: number, time: number = seconds[key + 1]! - seconds[key]!): number {
     const { holders, source: { contacts, mass } } = stretches[inside[key]!]!;
     const pull: number = contacts.reduce(
       (sum, { at }) => sum + (at.normal === null ? Infinity : at.pull ?? 0),
       holders.length > 0 ? Infinity : 0,
     );
-    const time: number = seconds[key + 1]! - seconds[key]!;
     return (time * time * (fall * (1 - BORNE) + pull / mass)) / 6;
   }
 
@@ -832,6 +836,8 @@ export function layMassTrack(
       (rate, node, sign) => timeOf(rate, node.second, V.add(node.place, liftAt(node.second, sign)), sign),
       (second, node, rate, sign, chord) => {
         const key: number = keyAt(second);
+        if (level && sign > 0 && sinkTime(first, node.second, rate.y, node.place.y + liftAt(node.second, sign).y) !== null)
+          return V.addScaled(node.place, rate, (second - node.second) / 3);
         // A lean already carries the mass through the change of supports. Ease
         // only its offset here, without leaving a second turn just before the change.
         if (level || leanOf(key)) return chord;
@@ -852,9 +858,12 @@ export function layMassTrack(
         const lowest: number = -comes / (numbers[2]! + Math.sqrt(numbers[2]! * numbers[2]! - 3 * numbers[3]! * comes));
         const second: number = from.second + lowest;
         const key: number = keyAt(second);
-        const heights = heightsAt(inside[key]!, second, "right", level.read(second, "right").place);
+        const there: Vector = level.read(second, "right").place;
         const y: number = Cubic.cubicValue(numbers, 0, lowest) + lifts[key - first]!.y + carriedAt(key, second, "right").place.y;
-        return !heights || y >= heights[0];
+        return y >= Math.max(
+          heightsAt(inside[key]!, second, "right", there)?.[0] ?? -Infinity,
+          foldedHeight(stretches[inside[key]!]!.source.reaches, second, "right", there, frame),
+        );
       },
     );
     return keys.slice(1).map((key, index): IPiece => {
@@ -929,13 +938,38 @@ export function layMassTrack(
       const height: number = Math.abs(guessHeight(second) - ground);
       return 3 * Math.sqrt(height / fall);
     }
-    // A cubic from a rate `r` back to its height presses `2 r / T` less than the weight at its end.
-    const time: number = (2 * Math.abs(rate.y)) / (fall * (1 - BORNE));
+    const landed: number | null = sign > 0 ? sinkTime(key, second, rate.y, place.y) : null;
+    if (landed !== null) return landed;
+    const time: number = easeTime(rate.y);
     const side: AutoMovieCompilerSide = sign > 0 ? "right" : "left";
     const heights = heightsAt(inside[key]!, second, side, level.read(second, side).place);
     if (!heights) return time;
     const room: number = rate.y * sign < 0 ? place.y - heights[0] : heights[1] - place.y;
     return Math.min(time, Math.max(HARD * time, room / (DIP * Math.abs(rate.y))));
+  }
+
+  /** Seconds of a cubic from a rate `r` back to its height, which presses `2 r / T` less than the weight at its end. */
+  function easeTime(rate: number): number {
+    return (2 * Math.abs(rate)) / (fall * (1 - BORNE));
+  }
+
+  /**
+   * Seconds in which a mass that comes down is stopped where its chains fold no farther, or `null` where
+   * they leave it the room to come back in one cubic.
+   *
+   * To come back out of too little room it would have to be thrown up, and its contacts would bear nothing
+   * then. So it stays where it is stopped. A cubic that loses the rate `r` and goes down by `h` does so in
+   * `3 h / r`. It presses with `2 r^2 / (3 h)` over the weight at first and with the weight at its end.
+   * Half of the least time of one that comes back loads the contacts as hard as that does.
+   *
+   * @param rate The upright rate beside what carries the mass.
+   */
+  function sinkTime(key: number, second: number, rate: number, height: number): number | null {
+    if (!level || base || !(fall > 0) || rate >= 0) return null;
+    const { place }: IMassPoint = level.read(second, "right");
+    const room: number = height - foldedHeight(stretches[inside[key]!]!.source.reaches, second, "right", place, frame);
+    const time: number = easeTime(rate);
+    return room < DIP * -rate * time ? Math.max((HARD * time) / 2, (3 * room) / -rate) : null;
   }
 
   function meanHeight(places: readonly Vector[]): number {

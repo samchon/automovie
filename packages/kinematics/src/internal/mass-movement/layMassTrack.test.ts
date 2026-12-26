@@ -129,6 +129,27 @@ test("a mass that goes aside on its way is never higher than its legs reach", ()
   }
 });
 
+test.each([0.2, 1])("a mass that lands with little room under it is stopped where its legs fold, %s s before its contacts change", (until): void => {
+  // Two bars of 0.3 m that fold to 0.205 m, and a fall from 0.52 m.
+  const [folded, fallen, end]: readonly [number, number, number] = [0.205, 0.2, 2];
+  const lands = 0.52 - (9.81 * fallen * fallen) / 2;
+  const borne = (start: number, stop: number): Pick<Movement.IPhase, "interval" | "contacts" | "reaches"> => ({
+    interval: { start, end: stop }, contacts: [SOLE],
+    reaches: [{ span: 0.6, folded, fixed: true, middle: { kind: "place", width: 3, times: Float64Array.of(start, stop), coefficients: new Float64Array(12) } }],
+  });
+  const at = lead([0.52, 0], [0, 0], [{ interval: { start: 0, end: fallen }, contacts: [] }, borne(fallen, fallen + until), borne(fallen + until, end)], null);
+  const step: number = 1 / 256;
+  for (let second: number = fallen + 2 * step; second < end - step; second += step) {
+    const [before, here, after] = [second - step, second, second + step].map((time) => at(time)[0]);
+    assert.ok(here! >= folded - 1e-3, `${here} m at ${second} s`);
+    assert.ok(here! <= lands + 1e-3, `${here} m at ${second} s`);
+    const rise: number = (before! - 2 * here! + after!) / (step * step);
+    // The sole catches it with no more than nine weights within 0.19 s, and bears a third of the weight from then on.
+    assert.ok(rise < 8 * 9.81, `${rise} m/s2 at ${second} s`);
+    if (second > fallen + 0.19) assert.ok(rise >= (-2 / 3) * 9.81 - 0.05, `${rise} m/s2 at ${second} s`);
+  }
+});
+
 test.each([
   // It comes down again after 0.3 s, 0.06 m on, and its speed takes it no farther than its sole.
   ["lands beside its way", [1, -0.05], [9.81 * 0.15, 0.2], 0.3, 0.0375],

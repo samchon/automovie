@@ -38,7 +38,8 @@ const STILL: IAutoMovieRigidTransform = {
 /**
  * Bound where a common mass can be by what the joints between the root and each contact can span.
  *
- * No pose brings the first joint of a chain further from the last one than the chain is long. The
+ * No pose brings the first joint of a chain further from the last one than the chain is long, or
+ * nearer than it folds. The
  * root has the attitude, and the mass lies over it, as in the movement so far. A contact that holds
  * the attitude of its link places the last joint, and one that leaves it free only the place of
  * contact. A joint that slides moves its own centre, so there the chain begins at the root itself.
@@ -76,6 +77,7 @@ export function reachMass(
   const reaches: AutoMovieKinematicsMassMovement.IReach[] = [];
   for (const { support, relation } of supports) {
     let open: boolean = false;
+    let over: boolean = true;
     let chain: IChain = chainOf(support);
     let added: number = 0;
     let base: Support = support;
@@ -111,14 +113,23 @@ export function reachMass(
     const middle: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitCurve({
       kind: "place",
       seconds,
-      read: (second, side) => readMiddle(base, chain, second, side, () => { open = true; }),
+      read: (second, side) => readMiddle(base, chain, second, side, (isHeld, isOver) => {
+        open ||= !isHeld;
+        over &&= isOver;
+      }),
       tolerance: staging.staging.tolerance.distance,
       name: "The place of a mass over its contact",
       tell: passes.tell,
     });
     if (!middle.success) return middle;
-    if (!open)
-      reaches.push({ middle: middle.value, span: reach.value.most + added, fixed: support.separation !== null });
+    if (open) continue;
+    const folded: number = reach.value.least - added;
+    reaches.push({
+      middle: middle.value,
+      span: reach.value.most + added,
+      ...(over && folded > 0 ? { folded } : {}),
+      fixed: support.separation !== null,
+    });
   }
   return { success: true, value: reaches };
 
@@ -164,7 +175,7 @@ export function reachMass(
     { arm, last }: IChain,
     second: number,
     side: AutoMovieCompilerSide,
-    markOpen: () => void,
+    note: (isHeld: boolean, isOver: boolean) => void,
   ): ReturnType<Parameters<typeof fitCurve>[0]["read"]> {
     const found: ReturnType<IMassReader> = readBodies(second, side);
     if (!found.success) return found;
@@ -183,7 +194,6 @@ export function reachMass(
     const { add, subtract } = AutoMovieGeometryVector3;
     const { rotateVector } = AutoMovieGeometryQuaternion;
     const anchor = support.read(placed.value);
-    if (!anchor.holds(up)) markOpen();
     const begin: IAutoMovieVector3 = rotateVector(root.rotation, arm);
     const end: IAutoMovieVector3 = last && anchor.rotation
       ? rotateVector(anchor.rotation, last)
@@ -192,6 +202,7 @@ export function reachMass(
       subtract(mass.centre, add(root.position, begin)),
       add(anchor.position, end),
     );
+    note(anchor.holds(up), AutoMovieGeometryVector3.dot(subtract(mass.centre, at), up) > 0);
     const rate: IAutoMovieVector3 = add(
       subtract(mass.velocity, speedOfPoint(velocity!, begin)),
       speedOfPoint({ linear: anchor.velocity, angular: anchor.angular }, end),

@@ -133,6 +133,12 @@ export namespace AutoMovieKinematicsMassMovement {
     readonly span: number;
 
     /**
+     * The least length to which the chain folds, metres, where its first joint is over the last one through
+     * the phase. A landing goes no deeper. Absent, nothing says so.
+     */
+    readonly folded?: number;
+
+    /**
      * Whether the contact fixes the middle to the sides too. Where it does not, it slides along
      * with the mass, and only the height is bounded.
      */
