@@ -12,7 +12,7 @@ const { nodeTarget }: typeof import("@automovie/config/node-target") = require(
 
 const { loadSources }: {
   loadSources(
-    sources: { root: string; benchmarkRoot: string; target: string },
+    sources: { root: string; benchmarkRoot: string; target: string; tree?: string; overlay?: readonly string[] },
   ): (
     specifier: string,
   ) => unknown;
@@ -28,6 +28,12 @@ interface IRun {
   readonly chosen: IMotionWorkload.IInputs;
   readonly seed: number;
 
+  /** Commit or tree whose packages are measured. Absent, the files on disk are. */
+  readonly tree?: string;
+
+  /** Sources taken from disk over those of `tree`, by their path from the root. */
+  readonly overlay: readonly string[];
+
   /** The counts that have to stand in every row. Absent, no work is counted. */
   readonly counts?: readonly string[];
 }
@@ -40,6 +46,8 @@ interface IRun {
 // queries, such as `stagingCompilation.pose.execute` and `stagingCompilation.pose.reuse`.
 // `--count <name>` does the same and fails when that count is missing. It can be repeated.
 // Take times from a run that counts nothing.
+// `--tree <revision>` measures the packages of a commit or tree and not the files on disk, and
+// `--overlay <file>` takes a source from disk all the same. It can be repeated.
 // AUTOMOVIE_BENCHMARK_SOURCE_ROOT names another checkout to measure.
 const benchmarkRoot: string = path.resolve(__dirname, "../../../..");
 const root: string = path.resolve(
@@ -81,7 +89,7 @@ function readSeed(text: string): number {
 
 /** Load the version under test and return the work of every input. */
 async function prepareInputs(
-  { workload, chosen, seed, counts }: IRun,
+  { workload, chosen, seed, tree, overlay, counts }: IRun,
 ): Promise<() => Promise<void>> {
   const { expandInputs } = await import("./internal/expandInputs.ts");
   const { measure } = await import("./internal/measure.ts");
@@ -93,7 +101,7 @@ async function prepareInputs(
   const target: string = nodeTarget(path.join(benchmarkRoot, "test"));
   const load = measure((): unknown =>
     workload.load(
-      loadSources({ root, benchmarkRoot, target }) as IMotionWorkload.IRead,
+      loadSources({ root, benchmarkRoot, target, tree, overlay }) as IMotionWorkload.IRead,
     ),
   );
   print("module-load", {
@@ -140,6 +148,8 @@ async function main(): Promise<void> {
       workload: { type: "string", default: "cast" },
       input: { type: "string", multiple: true, default: [] },
       seed: { type: "string", default: "307" },
+      tree: { type: "string" },
+      overlay: { type: "string", multiple: true, default: [] },
       profile: { type: "boolean", default: false },
       "owner-counts": { type: "boolean", default: false },
       count: { type: "string", multiple: true, default: [] },
@@ -156,6 +166,8 @@ async function main(): Promise<void> {
     workload,
     chosen: readChosen(values.input),
     seed: readSeed(values.seed),
+    tree: values.tree,
+    overlay: values.overlay,
     ...((values["owner-counts"] || values.count.length !== 0) && { counts: values.count }),
   };
   const { recordCpuProfile } = await import("./internal/recordCpuProfile.ts");

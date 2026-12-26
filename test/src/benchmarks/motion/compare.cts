@@ -28,7 +28,12 @@ type VersionName = "base" | "head";
 interface IVersion {
   readonly name: VersionName;
   readonly cwd: string;
+
+  /** The commit or tree that is measured, or the commit checked out in `cwd`. */
   readonly revision: string;
+
+  /** Options by which the runner reads the packages from `revision`. None, it reads them from disk. */
+  readonly options: readonly string[];
 }
 
 /** What one process of the runner printed. */
@@ -52,6 +57,16 @@ interface ICase {
 
 interface ICompared extends ICase {
   readonly verdict: compareRows.IVerdict;
+
+  /** Every number that both versions gave in every trial, by its path in a row. */
+  readonly ratios: Readonly<Record<string, IRatio>>;
+}
+
+/** The newer version over the older one, within each pair of trials that ran at the same time. */
+interface IRatio {
+  readonly median: number;
+  readonly least: number;
+  readonly most: number;
 }
 
 interface ISummary {
@@ -61,9 +76,15 @@ interface ISummary {
   readonly profiles: { workload: string; profile: summarizeCpuProfile.ISummary }[];
 }
 
-// Measure the motion workloads of this checkout over an older one:
-//   node test/src/benchmarks/motion/compare.cts --base <checkout> [--workload a,b] [--input name=v1,v2]
-// Both versions run the workloads of this checkout, in turn, `--repeat` times.
+// Measure the motion workloads of this checkout over an older version:
+//   node test/src/benchmarks/motion/compare.cts --base <revision> --head <revision> [--workload a,b] [--input name=v1,v2]
+// A revision is a commit or a tree, and its packages are read from Git. `--base` also takes the
+// folder of another installed checkout. Without `--head` the files on disk are the newer version.
+// `--overlay <file>` lays a changed source from disk over that of `--head`. It can be repeated.
+// The head without some commits is a tree as well, taken back one commit after the other:
+//   git merge-tree --write-tree --merge-base=<commit> <tree> <commit>^
+// Both versions run the workloads of this checkout as a pair at the same time, `--repeat` times,
+// and the one that starts first changes from pair to pair.
 // `--profile` runs once more, apart from the timed trials.
 // `--owner-counts` and `--count <name>` go to both versions, as `run.cts` reads them.
 const runner: string = path.join(__dirname, "run.cts");
@@ -73,8 +94,24 @@ function record(fields: object): void {
   process.stdout.write(JSON.stringify(fields) + "\n");
 }
 
-function revision(cwd: string): string {
-  return execFileSync("git", ["rev-parse", "--verify", "HEAD"], { cwd, encoding: "utf8", windowsHide: true }).trim();
+function revision(cwd: string, name: string): string {
+  return execFileSync("git", ["rev-parse", "--verify", name], { cwd, encoding: "utf8", windowsHide: true }).trim();
+}
+
+/** The version that a folder on disk holds. */
+function checkedOut(name: VersionName, cwd: string): IVersion {
+  return { name, cwd, revision: revision(cwd, "HEAD"), options: [] };
+}
+
+/** The version that a commit or tree of this checkout holds. */
+function stored(name: VersionName, given: string, overlay: readonly string[]): IVersion {
+  const found: string = revision(head, given);
+  return {
+    name,
+    cwd: head,
+    revision: found,
+    options: ["--tree", found, ...overlay.flatMap((file: string): string[] => ["--overlay", file])],
+  };
 }
 
 /** Run one workload in one version, in a process of its own. */
@@ -94,7 +131,7 @@ async function runTrial(
   record({ type: "start", ...trial });
   const child = spawn(
     process.execPath,
-    [runner, "--workload", workload, ...options],
+    [runner, "--workload", workload, ...version.options, ...options],
     {
       env: { ...process.env, AUTOMOVIE_BENCHMARK_SOURCE_ROOT: version.cwd },
       stdio: ["ignore", "pipe", "inherit"],
@@ -185,18 +222,41 @@ function medians(rows: readonly IMotionRow[]): Map<string, number> {
   for (const row of rows)
     for (const [name, value] of numbersOf(row))
       all.set(name, [...all.get(name) ?? [], value]);
-  return new Map(
-    [...all].map(([name, values]: [string, number[]]): [string, number] => {
-      const sorted: number[] = values.sort(
-        (a: number, b: number): number => a - b,
-      );
-      const middle: number = (sorted.length - 1) / 2;
-      return [
-        name,
-        (sorted[Math.floor(middle)]! + sorted[Math.ceil(middle)]!) / 2,
-      ];
-    }),
-  );
+  return new Map([...all].map(([name, values]: [string, number[]]): [string, number] => [name, medianOf(values)]));
+}
+
+function medianOf(values: readonly number[]): number {
+  const sorted: number[] = [...values].sort((a: number, b: number): number => a - b);
+  const middle: number = (sorted.length - 1) / 2;
+  return (sorted[Math.floor(middle)]! + sorted[Math.ceil(middle)]!) / 2;
+}
+
+/** Divide the numbers of the trials that ran together, so that a load on the machine falls out. */
+function ratiosOf({ base, head: latest }: ICase): Record<string, IRatio> {
+  if (base.length !== latest.length) return {};
+  const pairs = base.map((row: IMotionRow, repeat: number) => ({
+    before: numbersOf(row),
+    after: numbersOf(latest[repeat]!),
+  }));
+  const ratios: Record<string, IRatio> = {};
+  for (const name of pairs[0]?.before.keys() ?? []) {
+    const each: number[] = pairs.flatMap(({ before, after }): number[] => {
+      const from: number | undefined = before.get(name);
+      const to: number | undefined = after.get(name);
+      return from !== undefined && to !== undefined && from > 0 ? [to / from] : [];
+    });
+    if (each.length === pairs.length)
+      ratios[name] = { median: medianOf(each), least: Math.min(...each), most: Math.max(...each) };
+  }
+  return ratios;
+}
+
+/** A change in words. One that some pair contradicts is none. */
+function showRatio(ratio: IRatio | undefined): string {
+  if (ratio === undefined) return "-";
+  const percent = (value: number): string => `${((value - 1) * 100).toFixed(1)}%`;
+  const range: string = `${percent(ratio.least)} to ${percent(ratio.most)}`;
+  return ratio.least <= 1 && ratio.most >= 1 ? `none (${range})` : `${percent(ratio.median)} (${range})`;
 }
 
 function show(value: number | undefined): string {
@@ -223,7 +283,7 @@ function writeSummary(
     lines.push("### Errors", "", ...errors.map((
     error: string,
   ): string => `- ${error}`), "");
-  for (const { workload, label, verdict, base: former, head: latter } of cases) {
+  for (const { workload, label, verdict, ratios, base: former, head: latter } of cases) {
     lines.push(
       `### \`${workload}\` ${label}: ${verdict.status}`,
       "",
@@ -236,15 +296,8 @@ function writeSummary(
       "| Number | Base | Head | Change |",
       "| --- | --- | --- | --- |",
     );
-    for (const name of new Set([...before.keys(), ...after.keys()])) {
-      const from: number | undefined = before.get(name);
-      const to: number | undefined = after.get(name);
-      // Two versions are compared only when they gave the same result.
-      const change: string = verdict.status === "equal" && from !== undefined && to !== undefined && from > 0
-        ? `${((to / from - 1) * 100).toFixed(1)}%`
-        : "-";
-      lines.push(`| ${name} | ${show(from)} | ${show(to)} | ${change} |`);
-    }
+    for (const name of new Set([...before.keys(), ...after.keys()]))
+      lines.push(`| ${name} | ${show(before.get(name))} | ${show(after.get(name))} | ${showRatio(ratios[name])} |`);
     lines.push("");
   }
   for (const { workload, profile } of profiles) {
@@ -268,10 +321,12 @@ async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
       base: { type: "string" },
+      head: { type: "string" },
+      overlay: { type: "string", multiple: true, default: [] },
       workload: { type: "string" },
       input: { type: "string", multiple: true, default: [] },
       seed: { type: "string", default: "307" },
-      repeat: { type: "string", default: "2" },
+      repeat: { type: "string", default: "5" },
       profile: { type: "boolean", default: false },
       "owner-counts": { type: "boolean", default: false },
       count: { type: "string", multiple: true, default: [] },
@@ -280,10 +335,22 @@ async function main(): Promise<void> {
   });
   assert.ok(
     values.base,
-    "Name the installed checkout of the older version with --base",
+    "Name the revision or the installed checkout of the older version with --base",
   );
-  const base: string = path.resolve(values.base);
-  assert.notEqual(base, head, "The two versions need checkouts of their own");
+  assert.ok(values.head !== undefined || values.overlay.length === 0, "--overlay needs the revision of --head");
+  const versions: readonly [base: IVersion, head: IVersion] = [
+    fs.existsSync(values.base)
+      ? checkedOut("base", path.resolve(values.base))
+      : stored("base", values.base, []),
+    values.head === undefined
+      ? checkedOut("head", head)
+      : stored("head", values.head, values.overlay),
+  ];
+  assert.notDeepEqual(
+    [versions[0].cwd, versions[0].options],
+    [versions[1].cwd, versions[1].options],
+    "Both sides are the same version",
+  );
   const repeats: number = Number(values.repeat);
   assert.ok(
     Number.isInteger(repeats) && repeats > 0,
@@ -298,10 +365,6 @@ async function main(): Promise<void> {
   const chosen: string[] = values.workload?.split(",") ?? [...workloads.keys()];
   for (const name of chosen)
     assert.ok(workloads.has(name), `Unknown workload ${name}. There are ${[...workloads.keys()].join(", ")}.`);
-  const versions: readonly IVersion[] = [
-    { name: "base", cwd: base, revision: revision(base) },
-    { name: "head", cwd: head, revision: revision(head) },
-  ];
   const summary: ISummary = {
     versions,
     cases: [],
@@ -340,11 +403,10 @@ async function main(): Promise<void> {
     for (const name of chosen) {
       const trials: ITrial[] = [];
       for (let repeat: number = 1; repeat <= repeats; ++repeat)
-        for (
-          const version of
-          repeat % 2 === 1 ? versions : [...versions].reverse()
-        )
-          trials.push(await runTrial(version, name, options, repeat));
+        trials.push(...await Promise.all(
+          (repeat % 2 === 1 ? versions : [...versions].reverse())
+            .map((version: IVersion): Promise<ITrial> => runTrial(version, name, options, repeat)),
+        ));
       for (const trial of trials) note(name, trial);
       for (const found of groupCases(name, trials)) {
         const verdict: compareRows.IVerdict = judge(
@@ -368,13 +430,14 @@ async function main(): Promise<void> {
             status: faults.length === 0 ? verdict.status : "fault",
             faults,
           },
+          ratios: ratiosOf(found),
         };
         summary.cases.push(compared);
         record({ type: "comparison", ...compared });
       }
       if (values.profile) {
         const trial: ITrial = await runTrial(
-          versions[1]!,
+          versions[1],
           name,
           [...options, "--profile"],
           0,
