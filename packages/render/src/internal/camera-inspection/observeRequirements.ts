@@ -34,6 +34,7 @@ import { OCCLUSION_SAMPLES } from "./OCCLUSION_SAMPLES";
 import { STOCK_CAMERA_THREE } from "./STOCK_CAMERA_THREE";
 import { createCameraWorldVertexCache } from "./createCameraWorldVertexCache";
 import { distinctCameraRequirements } from "./distinctCameraRequirements";
+import { isDisplayed } from "./isDisplayed";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 import { measureCameraFrameEdge } from "./measureCameraFrameEdge";
 import { measureCameraNearClip } from "./measureCameraNearClip";
@@ -678,16 +679,9 @@ function listSubjectMeshes(
 ): ReadonlySet<Mesh> {
   const own: string | undefined = roots?.get(target)?.id;
   const meshes: Set<Mesh> = new Set();
-  scene.traverseVisible((object: Object3D): void => {
+  if (!isDisplayed(scene, target)) return meshes;
+  target.traverseVisible((object: Object3D): void => {
     if (!isMesh(object) || !object.layers.test(camera.layers)) return;
-    let under: boolean = false;
-    for (let above: Object3D | null = object; above !== null; above = above.parent) {
-      if (above === target) {
-        under = true;
-        break;
-      }
-    }
-    if (!under) return;
     if (own !== undefined && nearestSemanticMaskRoot(object, roots!)?.id !== own)
       return;
     meshes.add(object);
