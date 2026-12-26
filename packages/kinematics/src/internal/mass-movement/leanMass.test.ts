@@ -79,6 +79,34 @@ function makeCourse(inner: IAutoMovieStagedCurve): IMassCourse {
   };
 }
 
+test("a mass that goes from one support to the next outlines each of them once at a second", (): void => {
+  const course: IMassCourse = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
+  });
+  const [first] = course.stretches;
+  // Each step lies 0.2 m further on, so two supports that follow each other share half of their length.
+  const stretches: IMassCourse["stretches"] = [0, 1, 2].map((step) => ({
+    ...first!, begin: step, end: step + 1,
+    source: {
+      ...first!.source, phase: step, interval: { start: step, end: step + 1 }, inner: null,
+      contacts: first!.source.contacts.map((contact) => ({
+        ...contact, at: { ...contact.at, corners: contact.at.corners.map((corner) => ({ ...corner, z: corner.z + 0.2 * step })) },
+      })),
+    },
+  }));
+  const asked: string[] = [];
+  const leans = leanMass(
+    { ...course, stretches, end: { place: { x: 0, y: 1, z: 0.4 }, rate: ZERO } },
+    makeWorld(),
+    (second, side) => {
+      asked.push(`${second}/${side}`);
+      return [];
+    },
+  );
+  assert.ok(leans.every((lean) => lean !== null));
+  assert.deepEqual([...asked].sort(), [...new Set(asked)].sort());
+});
+
 describe("leanMass analytical load parabola", (): void => {
   test("a terminal rate leaves the other axis and a known successor alone", (): void => {
     const source: IMassCourse = makeCourse({

@@ -70,6 +70,8 @@ export function leanMass(
     base ? 0 : readHeight(stretch),
   );
   const lines: readonly (readonly [second: number, place: Vector])[] = listLines();
+  /** Supports under the way itself, by stretch, side and second. Each is asked for by its clamp and by its checks. */
+  const outlined: Map<string, Region | null> = new Map();
   const found: (IMassLean | null)[] = stretches.map(() => null);
   if (!(fall > 0)) return found;
   let run: number = 0;
@@ -391,7 +393,7 @@ export function leanMass(
     final: number,
   ): Vector {
     const own = regionOf(0, from, "right");
-    const other = regionOf(final, to, "left", V.add(turn(start.place), shift));
+    const other = outlineAt(final, to, "left", V.add(turn(start.place), shift));
     const turned = (region: Region["whole"]): Region["whole"] => ({
       corners: region.corners.map(({ x, z }) => back({ x: x - shift.x, y: 0, z: z - shift.z })),
       sides: region.sides.map(({ x, z, most }) => {
@@ -427,11 +429,20 @@ export function leanMass(
     return { x, y: 0, z };
   }
 
-  function regionOf(
+  function regionOf(index: number, second: number, side: AutoMovieCompilerSide): Region | null {
+    const key: string = `${index}/${side}/${second}`;
+    const known: Region | null | undefined = outlined.get(key);
+    if (known !== undefined) return known;
+    const region: Region | null = outlineAt(index, second, side, { ...lineAt(second), y: heightAt(second) });
+    outlined.set(key, region);
+    return region;
+  }
+
+  function outlineAt(
     index: number,
     second: number,
     side: AutoMovieCompilerSide,
-    at: Vector = { ...lineAt(second), y: heightAt(second) },
+    at: Vector,
   ): Region | null {
     const stretch: IMassStretch = stretches[index]!;
     const outline = (habit: boolean) => outlineMassRegion(
