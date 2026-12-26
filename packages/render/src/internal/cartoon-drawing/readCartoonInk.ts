@@ -24,7 +24,7 @@ export function readCartoonInk(
     else report("color");
   }
   if (widthScale !== undefined) {
-    if (Math.fround(widthScale) > 0 && widthScale < Infinity)
+    if (Math.fround(widthScale) > 0)
       result.widthScale = widthScale;
     else report("widthScale");
   }

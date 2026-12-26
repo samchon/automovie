@@ -210,8 +210,8 @@ export async function prepare(
       }
       if (
         surface === undefined ||
-        !(surface.width! > 0) ||
-        !(surface.depth! > 0)
+        (surface.width ?? 0) <= 0 ||
+        (surface.depth ?? 0) <= 0
       ) {
         tell(
           "surface",

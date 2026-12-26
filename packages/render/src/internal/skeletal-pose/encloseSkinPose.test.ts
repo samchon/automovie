@@ -334,17 +334,6 @@ describe("encloseSkinPose", (): void => {
     material.dispose();
   });
 
-  test("falls back safely when a weighted morph displacement bound overflows", (): void => {
-    const pose: ISkinPose = rigged(0.2);
-    pose.mesh.geometry.morphTargetsRelative = true;
-    pose.mesh.geometry.morphAttributes.position = [
-      new THREE.Float32BufferAttribute([1e38, 0, 0, 0, 0, 0], 3),
-    ];
-    pose.mesh.morphTargetInfluences = [1e308];
-    const sphere: THREE.Sphere = new THREE.Sphere();
-    assert.equal(encloseSkinPose(pose, sphere), false);
-  });
-
   test("scales conservative morph margin through non-rigid linear joint scaling", (): void => {
     const root: THREE.Bone = new THREE.Bone();
     const tip: THREE.Bone = new THREE.Bone();

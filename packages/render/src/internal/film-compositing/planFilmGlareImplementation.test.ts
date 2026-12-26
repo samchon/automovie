@@ -16,12 +16,12 @@ test("normalizes symmetric taps and keeps the footprint bounded for taller frame
   const tall = planFilmGlareImplementation(2160, KERNELS);
   assert.equal(standard.length, 3);
   assert.equal(tall.length, 3);
-  assert.ok((tall[2]?.level ?? Number.NaN) > (standard[2]?.level ?? Number.NaN));
+  assert.ok(tall[2]!.level > standard[2]!.level);
   for (const { blurs } of [...standard, ...tall]) {
     assert.deepEqual(blurs.map(({ x, y }) => [x, y]), [[1, 0], [0, 1]]);
     assert.deepEqual(blurs[0]!.weights, blurs[1]!.weights);
     for (const { weights } of blurs) {
-      const sum = (weights[0] ?? Number.NaN) + 2 * weights.slice(1).reduce((a, b) => a + b, 0);
+      const sum = weights[0]! + 2 * weights.slice(1).reduce((a, b) => a + b, 0);
       assert.ok(Math.abs(sum - 1) <= ulps(1, 32));
       assert.ok(weights.length <= 13);
     }

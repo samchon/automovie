@@ -37,18 +37,22 @@ function read(shadow: FittedSunShadow, depth: number, place: THREE.Vector3): THR
   return part < 0 ? null : place.clone().applyMatrix4(shadow.getMatrix(part));
 }
 
+/** Four maps, with the foot and the top of the posts at 2 m and 250 m in a tile and its depth. */
+function coversPosts(shadow: FittedSunShadow): void {
+  const views: ReturnType<FittedSunShadow["views"]> = shadow.views();
+  assert.equal(views.length, 4);
+  for (const z of [-2, -250])
+    for (const y of [0, 4]) {
+      const at: THREE.Vector3 | null = read(shadow, -z, new THREE.Vector3(1, y, z));
+      assert.ok(at !== null && at.z >= 0 && at.z <= 1, `${z} ${y} ${at?.toArray()}`);
+      assert.ok(views.some(({ tile }: { tile: THREE.Vector4 }): boolean =>
+        at.x >= tile.x && at.x <= tile.z && at.y >= tile.y && at.y <= tile.w));
+    }
+}
+
 describe("FittedSunShadow", (): void => {
   test("covers a post at 2 m and one at 250 m, each within its tile and depth", (): void => {
-    const { shadow } = street();
-    const views: ReturnType<FittedSunShadow["views"]> = shadow.views();
-    assert.equal(views.length, 4);
-    for (const z of [-2, -250])
-      for (const y of [0, 4]) {
-        const at: THREE.Vector3 | null = read(shadow, -z, new THREE.Vector3(1, y, z));
-        assert.ok(at !== null && at.z >= 0 && at.z <= 1, `${z} ${y} ${at?.toArray()}`);
-        assert.ok(views.some(({ tile }: { tile: THREE.Vector4 }): boolean =>
-          at.x >= tile.x && at.x <= tile.z && at.y >= tile.y && at.y <= tile.w));
-      }
+    coversPosts(street().shadow);
   });
 
   test("moves by whole texels while the camera moves and turns", (): void => {
@@ -82,8 +86,7 @@ describe("FittedSunShadow", (): void => {
     body.castShadow = body.receiveShadow = true;
     sun.parent!.add(body);
     shadow.updateMatrices(sun, camera);
-    assert.equal(shadow.views().length, 4);
-    for (const { matrix } of shadow.views()) assert.ok(matrix.elements.every(Number.isFinite));
+    coversPosts(shadow);
   });
 
   test("fits one map to a small thing seen from afar", (): void => {

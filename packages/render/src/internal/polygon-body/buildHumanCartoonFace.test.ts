@@ -17,7 +17,7 @@ function centre(face: THREE.Object3D, name: string): THREE.Vector3 {
   const part: THREE.Object3D | undefined = face.getObjectByName(name);
   assert.ok(part instanceof THREE.Mesh);
   part.geometry.computeBoundingBox();
-  return part.geometry.boundingBox?.getCenter(new THREE.Vector3()) ?? new THREE.Vector3(NaN, NaN, NaN);
+  return part.geometry.boundingBox!.getCenter(new THREE.Vector3());
 }
 
 describe("buildHumanCartoonFace", (): void => {

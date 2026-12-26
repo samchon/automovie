@@ -68,12 +68,13 @@ test("independent loads retain the edited bind and expression after the provider
     const a = edit("a", 1.25, 0.3, 0.08, 0.5);
     const b = edit("b", 0.75, 0.4, 0.12, 0.25);
     const again = edit("a2", 1.25, 0.3, 0.08, 0.5);
-    positions.fill(NaN);
-    normals.fill(NaN);
-    delta.positions.fill(NaN);
+    // The provider reuses its buffers for another shape, far from every captured one.
+    positions.fill(9);
+    normals.fill(9);
+    delta.positions.fill(9);
     delta.indices.fill(0);
-    position.y = NaN;
-    weights.fill(NaN);
+    position.y = 9;
+    weights.fill(9);
     // Float32 attributes and skinning round at metre scale.
     assert.ok(a.posed.distanceTo(again.posed) < 1e-6);
     assert.ok(a.posed.distanceTo(b.posed) > 0.1);

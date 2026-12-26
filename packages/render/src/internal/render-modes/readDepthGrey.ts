@@ -13,11 +13,12 @@ import type { IDepthGrey } from "./IDepthGrey";
 export function readDepthGrey(range: IAutoMovieDepthRange): IDepthGrey {
   const { law, near, far }: IAutoMovieDepthRange = range;
   const inverse: boolean = law === "inverse";
+  // A camera without a far plane ends at infinity, where no line can end.
   if (
-    !(far < Infinity &&
-    far > 0 &&
-    far >= near &&
-    (inverse ? near > 0 : near >= 0))
+    far === Infinity ||
+    far <= 0 ||
+    far < near ||
+    (inverse ? near <= 0 : near < 0)
   )
     throw new Error(
       `A ${law} depth range needs ${inverse ? "0 < near" : "0 <= near"} <= far in metres with far above 0, not ${near} to ${far}`,

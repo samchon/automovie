@@ -123,7 +123,7 @@ describe("softPropCordSurface", (): void => {
     assert.deepEqual(turned[0], still[0]);
     // A quarter turn about +x carries y to z.
     assert.ok(Math.hypot(turned[1]![0]! + still[1]![1]!, turned[1]![1]! - still[1]![0]!) < 1e-6);
-    assert.match(findSoftPropCordFault(line, 0.1, [0])!, /one finite angle for each particle/u);
+    assert.match(findSoftPropCordFault(line, 0.1, [0])!, /one angle for each particle/u);
   });
 
   test("takes as many sides as the view needs", (): void => {

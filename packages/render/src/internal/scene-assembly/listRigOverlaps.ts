@@ -62,7 +62,8 @@ export function listRigOverlaps(
   coordinates.forEach(({ of, axis, least, most, unit }, number): void => {
     if (led.has(number)) return;
     for (const end of least === most ? [least] : [least, most]) {
-      if (!Number.isFinite(end)) continue;
+      // An open range ends at infinity, where no pose stands.
+      if (Math.abs(end) === Infinity) continue;
       const pose: IAutoMovieRigPose = {
         root: null,
         values: [{ coordinate: axis === null ? { of } : { of, axis }, value: end }],

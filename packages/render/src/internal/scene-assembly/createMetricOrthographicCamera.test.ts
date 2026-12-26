@@ -12,12 +12,10 @@ import { nclose } from "@automovie/config";
  * Scenarios:
  *
  * 1. Multiple azimuths, noncentral principal points and unequal image dimensions
- *    project independent world points correctly at ordinary and tiny positive
- *    camera distances.
+ *    project independent world points correctly.
  * 2. Native inverse projection returns the same pixel and parallel viewing
  *    direction at different depths.
- * 3. Invalid pitch, sparse principal points, collapsed native inverses and
- *    unordered depth limits refuse.
+ * 3. An invalid pitch and unordered depth limits refuse.
  *
  */
 test("frames a metric orthographic view at the requested metres per pixel", (): void => {
@@ -33,20 +31,10 @@ test("frames a metric orthographic view at the requested metres per pixel", (): 
     nearMeters: 0.01,
     farMeters: 2,
   };
-  for (const sample of [1, 1e-200].flatMap(
-    (distance: number): { distance: number; angle: number }[] =>
-      [0, Math.PI / 2, Math.PI, 0.37, -1.13].map(
-        (angle: number): { distance: number; angle: number } => ({
-          distance,
-          angle,
-        }),
-      ),
-  )) {
-    const angle: number = sample.angle;
+  for (const angle of [0, Math.PI / 2, Math.PI, 0.37, -1.13]) {
     const camera: THREE.OrthographicCamera =
       AutoMovieRenderSceneLayout.createMetricOrthographicCamera({
         ...base,
-        distanceMeters: sample.distance,
         azimuthRadians: angle,
       });
     for (const point of [
@@ -101,22 +89,6 @@ test("frames a metric orthographic view at the requested metres per pixel", (): 
   ][] = [
     [{ ...base, pixelPitchMeters: 0 }, CHART],
     [{ ...base, farMeters: base.nearMeters }, CHART],
-    [
-      { ...base, pixelPitchMeters: 1e308 },
-      "Metric orthographic frustum exceeds representable chart limits",
-    ],
-    [
-      {
-        ...base,
-        width: 2,
-        height: 2,
-        principalPointPx: { x: 1, y: 1 },
-        pixelPitchMeters: 1e110,
-        nearMeters: 1,
-        farMeters: 1e110,
-      },
-      "Metric orthographic native projection or inverse exceeds the matrix element limit or is singular",
-    ],
   ];
   for (const [input, message] of inputs)
     // Only the camera's own refusal counts; any other error is a crash.

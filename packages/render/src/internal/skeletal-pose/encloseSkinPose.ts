@@ -35,7 +35,7 @@ export function encloseSkinPose(
     pose,
   );
   if (morphMargin === null) {
-    // Active absolute stock morphs or non-finite weights need exact CPU evaluation.
+    // Active absolute stock morphs, or a bound that overflows, need exact CPU evaluation.
     pose.palettePending = true;
     return false;
   }

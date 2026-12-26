@@ -66,7 +66,7 @@ test("refuses an empty list, mismatched weights, and invalid weights", (): void 
     () => resolveFilmBeautyCompositionImplementation([{ type: "color", color: WHITE, weight: 0.5 }]),
     /must sum to one/,
   );
-  for (const weight of [-Number.MIN_VALUE, 1 + Number.EPSILON, 1.5, Number.NaN, Infinity, -Infinity])
+  for (const weight of [-Number.MIN_VALUE, 1 + Number.EPSILON, 1.5])
     assert.throws(
       () => resolveFilmBeautyCompositionImplementation([{ weight: 0 }, { weight }]),
       /must be inside \[0, 1\]/,

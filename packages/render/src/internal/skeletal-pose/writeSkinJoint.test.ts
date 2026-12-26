@@ -47,11 +47,11 @@ describe("writeSkinJoint", (): void => {
     bone.position.set(2, 0, 0);
     const out: Float64Array = new Float64Array(24);
     writeSkinJoint(mesh("dual-quaternion", [bone], [new THREE.Matrix4()]), 0, out, 0);
-    const [x = NaN, y = NaN, z = NaN, w = NaN] = out.subarray(16, 20);
+    const [x, y, z, w]: THREE.Vector4Tuple = [out[16]!, out[17]!, out[18]!, out[19]!];
     assert.ok(Math.abs(x) < 1e-12 && Math.abs(y) < 1e-12);
     assert.ok(Math.abs(z - Math.SQRT1_2) < 1e-12 && Math.abs(w - Math.SQRT1_2) < 1e-12);
     // The dual part is half the translation quaternion times the rotation.
     const expected: number[] = [0.5 * 2 * w, -0.5 * 2 * z, 0.5 * 2 * y, -0.5 * 2 * x];
-    for (const [i, value] of expected.entries()) assert.ok(Math.abs((out[20 + i] ?? NaN) - value) < 1e-12, `${i}`);
+    for (const [i, value] of expected.entries()) assert.ok(Math.abs(out[20 + i]! - value) < 1e-12, `${i}`);
   });
 });
