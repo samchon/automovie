@@ -312,8 +312,8 @@ describe("findStrike impact localization and conservation invariants", (): void 
     assert.equal(findStrike(one, span, initial, 0.8, 0.8 + H, { left: spent })?.length, localized.length);
     assert.equal(findStrike(one, span, initial, 0.8, 0.8 + H, { left: spent - 1 }), null);
 
-    // Each of the 0.7 * 480 = 336 steps may be made once whole and be searched for a strike.
-    const played = AutoMoviePhysicsLooseSimulation.simulate({ ...props, most: 336 * (cost + spent) });
+    // Each of the 0.7 * 240 = 168 steps may be made once whole and be searched for a strike.
+    const played = AutoMoviePhysicsLooseSimulation.simulate({ ...props, most: 168 * (cost + spent) });
     const told: readonly string[] = played.success ? [] : played.errors.map(({ reason }) => reason);
     assert.ok(!told.some((reason) => reason.includes("used up")), told.join());
     const [box] = played.value.end;

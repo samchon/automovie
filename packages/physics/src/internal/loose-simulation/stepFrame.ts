@@ -37,8 +37,12 @@ import { tellGuesses } from "./tellGuesses";
 import { tellInside } from "./tellInside";
 import { turnsEvenly } from "./turnsEvenly";
 
-/** Upper substep rates (Hz) for cords/rigids and for sheets/volumes. */
-const MAX_STEPS: readonly [strung: number, meshes: number] = [480, 960];
+/**
+ * Upper substep rates (Hz) for rigid things alone, with cords, and with sheets or volumes.
+ *
+ * @reference [Box2D](https://box2d.org/documentation/hello.html): four small steps in a sixtieth of a second for rigid bodies.
+ */
+const MAX_STEPS: Readonly<Record<"rigid" | "strung" | "meshes", number>> = { rigid: 240, strung: 480, meshes: 960 };
 
 /** Share of a step that rounding adds to a stretch. */
 const SAME: number = 1 / 1_024;
@@ -48,6 +52,9 @@ const KEPT: number = 4;
 
 /** Maximum impact-localization splits allowed within one nominal substep to bound Zeno/chatter cascades. */
 const MAX_STRIKE_SPLITS: number = 8;
+
+/** Halvings within one nominal step whose rounds did not settle. */
+const MAX_UNSETTLED_SPLITS: number = 4;
 
 /** Derive substep count for `[start, end]` from physical CFL, contact/constraint activity, and tolerance. */
 function chooseStepCount(
@@ -67,8 +74,8 @@ function chooseStepCount(
     span.outside.some((reader) => reader?.limits.length) ||
     (rigids.length > 0 && span.meets.some(({ rule }) => rule.layers.length > 0));
   const maxRate: number = critical
-    ? Math.max(MAX_STEPS[meshes ? 1 : 0], Math.min(MAX_STEPS[1], 1 / one.time))
-    : MAX_STEPS[meshes ? 1 : 0];
+    ? Math.max(MAX_STEPS[meshes ? "meshes" : "strung"], Math.min(MAX_STEPS.meshes, 1 / one.time))
+    : MAX_STEPS[meshes ? "meshes" : cords.length > 0 ? "strung" : "rigid"];
   if (meshes) {
     // Preserve full XPBD compliance for sheets and volumes; stepLoose is already skipped when cords/rigids are absent or flown.
     return Math.max(1, Math.ceil(maxRate * dt - SAME));
@@ -119,8 +126,9 @@ function chooseStepCount(
 /**
  * Step a stretch of at most a sixtieth of a second with a fixed number of small steps.
  *
- * Nothing is done anew. What the last round of a step still moved, what may have passed a surface and what lies
- * in something firm by more than the tolerance is the fault of the frame, which is told and played.
+ * A step whose rounds do not settle is done anew by a part of its length, and nothing else is. What the last
+ * round of a step still moved then, what may have passed a surface and what lies in something firm by more than
+ * the tolerance is the fault of the frame, which is told and played.
  *
  * Where two solids strike each other the step ends, all speeds change at once, and another
  * step goes on from there. A cord that met something firm in a step gets the speed of its rebound behind it.
@@ -310,6 +318,13 @@ export function stepFrame(
           ? findStrike(one, span, state, begin, stop, budget) ?? long
           : long;
         if (strikes && read && read.second < stop) ++strikeSplits;
+        // Shorter steps settle in fewer rounds, so a step that found no answer goes on by a part of itself.
+        while (!strikes && read && read.left > distance && splitInTurn < MAX_UNSETTLED_SPLITS) {
+          const part: ILooseStep | null = stepLoose(one, span, state, begin, (begin + read.second) / 2, false, budget);
+          if (!part || part.hits.some((hit) => hit.strikes)) break;
+          read = part;
+          ++splitInTurn;
+        }
       }
       // Split a substep where thin or fast cords would cross between two instants so writeLaps catches the touch.
       if (
