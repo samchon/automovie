@@ -4,7 +4,6 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPose,
-  IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMoviePhysicsBodyParting } from "@automovie/physics";
@@ -13,7 +12,8 @@ import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinem
 import { placeFinding } from "../finding-placing/placeFinding";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IMassState } from "../mass-leading/IMassState";
-import { massAt } from "../mass-leading/massAt";
+import { joinMasses } from "../mass-leading/joinMasses";
+import { sweepMasses } from "../mass-leading/sweepMasses";
 import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
 
@@ -58,22 +58,25 @@ export function tellReplaced(
     );
     return;
   }
-  const [old, now]: readonly [IMassState | null, IMassState | null] = [
-    stateOf(before),
-    stateOf(after),
-  ];
-  const [whole, pieces] = [massesOf(before), massesOf(after)];
-  if (old === null || now === null || whole === null || pieces === null) return;
+  const [ended, begun] = [before, after].map(
+    (bodies) => sweepMasses(passes, staging, bodies),
+  ) as [ReturnType<typeof sweepMasses>, ReturnType<typeof sweepMasses>];
+  for (const swept of [ended, begun])
+    if (!swept.success) swept.errors.forEach(tell);
+  if (!ended.success || !begun.success) return;
+  const old: IMassState = joinMasses(ended.value, before);
+  const now: IMassState = joinMasses(begun.value, after);
+  const whole: AutoMoviePhysicsBodyParting.IMass = joinInertias(ended.value.map(inertiaOf));
 
   const parted: ReturnType<typeof AutoMoviePhysicsBodyParting.part> = AutoMoviePhysicsBodyParting.part(
     {
       whole: {
-        ...joinMasses(whole),
+        ...whole,
         linear: old.velocity,
         angular: before[0]?.velocity?.angular ?? ZERO,
       },
-      pieces: pieces.map((one, index) => ({
-        ...one,
+      pieces: begun.value.map((one, index) => ({
+        ...inertiaOf(one),
         origin: after[index]!.root.position,
       })),
     },
@@ -100,7 +103,7 @@ export function tellReplaced(
         fix: "Give the new bodies the joints that moved in the old one, or let those come to rest before the change.",
       }),
     );
-  const { inertia } = joinMasses(whole);
+  const { inertia } = whole;
   const greatest: number = Math.max(inertia[0]!, inertia[1]!, inertia[2]!);
   const missing: number = AutoMovieGeometryVector3.distance(
     now.turning,
@@ -118,60 +121,31 @@ export function tellReplaced(
         fix: "Give the new bodies the joints that moved in the old one, or let those come to rest before the change.",
       }),
     );
+}
 
-  function stateOf(
-    bodies: readonly IAutoMovieResolvedPose.IBody[],
-  ): IMassState | null {
-    const state: IAutoMovieStagingResult<IMassState> = massAt(
-      passes,
-      staging,
-      { bodies },
-      bodies.map(({ body }) => body),
-    );
-    if (!state.success) state.errors.forEach(tell);
-    return state.success ? state.value : null;
-  }
-
-  function massesOf(
-    bodies: readonly IAutoMovieResolvedPose.IBody[],
-  ): readonly AutoMoviePhysicsBodyParting.IMass[] | null {
-    const masses: AutoMoviePhysicsBodyParting.IMass[] = [];
-    for (const pose of bodies) {
-      const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = passes.sweepTree(
-        {
-          rig: staging.bodies[pose.body]!.rig,
-          pose,
-          want: { mass: true },
-        },
-      );
-      // `massAt` has told it already.
-      if (!swept.success) return null;
-      const { mass, centre, turning } = swept.value.mass!;
-      const width: number = turning.length / 3;
-      // Three turns of the root in degrees stand behind its three shifts.
-      const read = (row: number, column: number): number => turning[row * width +
-        3 +
-        column]! /
-        AutoMovieGeometryMath.radians(1);
-      masses.push({
-        mass,
-        centre,
-        inertia: Float64Array.of(
-          read(0, 0),
-          read(1, 1),
-          read(2, 2),
-          read(1, 2),
-          read(2, 0),
-          read(0, 1),
-        ),
-      });
-    }
-    return masses;
-  }
+/** The mass of one body about its own centre as it turns with its root. */
+function inertiaOf(
+  { mass, centre, turning }: AutoMovieKinematicsTreeSweep.IMass,
+): AutoMoviePhysicsBodyParting.IMass {
+  const width: number = turning.length / 3;
+  // Three turns of the root in degrees stand behind its three shifts.
+  const read = (row: number, column: number): number => turning[row * width + 3 + column]! / AutoMovieGeometryMath.radians(1);
+  return {
+    mass,
+    centre,
+    inertia: Float64Array.of(
+      read(0, 0),
+      read(1, 1),
+      read(2, 2),
+      read(1, 2),
+      read(2, 0),
+      read(0, 1),
+    ),
+  };
 }
 
 /** Several masses as one that stands still in itself. */
-function joinMasses(
+function joinInertias(
   masses: readonly AutoMoviePhysicsBodyParting.IMass[],
 ): AutoMoviePhysicsBodyParting.IMass {
   const mass: number = masses.reduce((sum, one) => sum + one.mass, 0);
