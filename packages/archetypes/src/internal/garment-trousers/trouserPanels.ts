@@ -11,7 +11,7 @@ export function trouserPanels(
 ): G.IBlock {
   const { type: _type, location: _location, id: _id, name: _name,
     density: _density, fabric: _fabric, spacing: _spacing, ...part } =
-    declareTrousers(undefined, params, options?.attachedWaist);
+    declareTrousers(undefined, params, options);
   const waist = (panel: D.IPiece): G.IPort => {
     const runs: D.IRunName[] = panel.runs
       .filter(({ id }) => id.startsWith("waistband"))

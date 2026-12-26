@@ -276,6 +276,8 @@ export namespace AutoMovieArchetypeTrousers {
     readonly id?: string;
     /** Sew the waist to an upper block. The fly then ends below the waist seam. */
     readonly attachedWaist?: boolean;
+    /** Height of the attached waist above the support, such as the upper block's hem level. */
+    readonly waistY?: IAutoMovieGarmentDeclaration.Formula;
   }
 
   /** Each waist port follows its mirrored or unmirrored panel around closed darts. */

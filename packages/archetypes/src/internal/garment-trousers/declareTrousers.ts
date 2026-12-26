@@ -60,8 +60,10 @@ const FACE = { front: "Front", back: "Back" } as const;
 export function declareTrousers(
   location: IAutoMovieCompilerLocation | undefined,
   params: Trousers.IParams,
-  attached: boolean = false,
+  options?: Trousers.IBlockOptions,
 ): IAutoMovieGarmentDeclaration {
+  const attached = options?.attachedWaist ?? false;
+  const waistY = attached ? options?.waistY : undefined;
   const { rise, depth, band } = params;
   const plies: Trousers.IPlies = { waist: 2, fly: 2, hem: 3, ...params.plies };
   const { button = GARMENT_FASTENERS.trouserButton, slider = GARMENT_FASTENERS.slider } = params;
@@ -90,7 +92,9 @@ export function declareTrousers(
       ]
     : [];
   const centre = ["rise", "crotch"];
-  const panels = SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face, attached)));
+  const panels = SIDES.flatMap((side) => FACES.map((face) =>
+    piece(params, side, face, attached, waistY !== undefined),
+  ));
   const bags = SIDES.flatMap((side) => FACES.map((face) => trouserPocket(params, side, face)))
     .flatMap((pocket, i) => (pocket ? [pocketPart(panels[i]!, pocket)] : []));
   return {
@@ -101,7 +105,10 @@ export function declareTrousers(
     density: params.density,
     fabric: params.fabric,
     spacing: params.spacing,
-    figures: trouserFigures(params),
+    figures: [
+      ...trouserFigures(params),
+      ...(waistY === undefined ? [] : [{ id: "waistLevel", value: waistY }]),
+    ],
     pieces: [...panels, ...bags.flatMap(({ pieces }) => pieces)],
     unknowns: SIDES.flatMap((side) => [
       // The waist tilts by less than a right angle.
@@ -290,6 +297,7 @@ function piece(
   side: Side,
   face: Face,
   attached: boolean,
+  positioned: boolean,
 ): IAutoMovieGarmentDeclaration.IPiece {
   const { segments } = params;
   const { seam, waist, hem } = params.allowance;
@@ -318,7 +326,7 @@ function piece(
       pivot: top("fork"),
       translation: {
         x: side === "left" ? GARMENT_STAND.middle : -GARMENT_STAND.middle,
-        y: { at: 0, plus: { rise: -1 } },
+        y: { at: 0, plus: { rise: -1, ...(positioned && { waistLevel: 1 }) } },
         z: GARMENT_STAND.bottoms[face],
       },
       turn: { y: face === "front" ? 0 : 180 },
