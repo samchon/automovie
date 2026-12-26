@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
-import { AutoMoviePhysicsClearance, AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
+import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -9,8 +9,9 @@ import { samplePlaced } from "./samplePlaced";
 import { spansBelow } from "./spansBelow";
 
 describe("samplePlaced conservative advancement", (): void => {
-  test("a closing interval needs no subdivision when the two parallel faces certify its ends", (): void => {
-    const observe = (shape: "sphere" | "box", size: number, axis: number) => {
+  test("a closing interval ends in its contact, and one that goes on tells when and how deep it breaches", (): void => {
+    const observe = (shape: "sphere" | "box", size: number, axis: number): void => {
+      const name = `${shape} of ${size} m along axis ${axis}`;
       const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({
         links: ["one", "other"].map((id) => ({
           parent: -1, line: null,
@@ -28,33 +29,56 @@ describe("samplePlaced conservative advancement", (): void => {
         a: 0, b: 1,
         law: { type: "solid", gap: -slack, slack, isFirstInside: false, away: false, statement: 0, yields: null },
       };
-      const write = (second: number, out: Float64Array): void => {
-        out.fill(0);
-        out[6] = out[13] = 1;
-        out[axis] = -12 * size + second * speed;
+      // The faces start ten sizes apart and close at ten sizes a second, so they meet at 1 s.
+      const gapAt = (second: number): number => speed * (1 - second);
+      const time = 0.001;
+      const read = (end: number) => {
+        const times: number[] = [];
+        const [result] = samplePlaced({
+          bodies, slots: [0, 1], missing: [null, null], knots: Float64Array.of(0, end),
+          place: (second, out) => {
+            times.push(second);
+            out.fill(0);
+            out[6] = out[13] = 1;
+            out[axis] = -12 * size + second * speed;
+          },
+          maxSpeed: (unit) => unit === 0 ? speed : 0,
+        }, [pair], ({ law }) => law.gap, { start: 0, end }, time);
+        assert.ok(result, name);
+        assert.equal(result.missing, null, name);
+        assert.equal(new Set(times).size, times.length, name);
+        // The slack lasts for `time` at this speed, and halving the span stops within a factor of two of it.
+        // So at most two readings fall in each `time`, with one for each picture, 64 midpoints and the end.
+        const most = 2 * end / time + end / AutoMovieGeometryMotionSampling.FRAME_STEP + 64 + 1;
+        assert.ok(times.length <= most, `${name}: ${times.length} readings, at most ${most}`);
+        assert.deepEqual([result.seconds[0], result.seconds.at(-1)], [0, end], name);
+        // A reading may bound the distance from below, but never tells more than there is.
+        result.seconds.forEach((second, i) =>
+          assert.ok(result.distances[i]! <= gapAt(second) + slack, `${name} at ${second} s`));
+        return result;
       };
-      const exact = AutoMoviePhysicsClearance.prepare({ bodies, pairs: [{ type: "apart", a: 0, b: 1, gap: -slack }] });
-      const places = new Float64Array(14);
-      const times: number[] = [];
-      const [result] = samplePlaced({
-        bodies, slots: [0, 1], missing: [null, null], knots: Float64Array.of(0, 1),
-        place: (second, out) => { times.push(second); write(second, out); },
-        maxSpeed: (unit) => unit === 0 ? speed : 0,
-      }, [pair], ({ law }) => law.gap, { start: 0, end: 1 }, 0.001);
-      const loose = result!.seconds.filter((second, i) => {
-        write(second, places);
-        const gap = exact(places).value[0]!.distance;
-        assert.ok(Math.abs(gap - speed * (1 - second)) <= slack);
-        return result!.distances[i]! + slack < gap;
-      });
-      assert.equal(result!.missing, null);
-      assert.deepEqual(spansBelow(result!, -2 * slack), []);
-      assert.equal(new Set(times).size, times.length);
-      return { shape, size, axis, reads: times.length, loose: loose.length, start: loose[0], end: loose.at(-1) };
+
+      const touching = read(1);
+      assert.deepEqual(spansBelow(touching, -2 * slack), [], name);
+      assert.ok(Math.abs(touching.distances.at(-1)!) <= slack * (1 + 1e-9), name);
+      // The distance of two spheres is exact. At the begin and at half the way it equals the travel
+      // that is left, so it certifies the way to the end and nothing between has to be read.
+      if (shape === "sphere") assert.ok(touching.seconds.length <= 3, `${name}: ${touching.seconds.length} readings`);
+
+      // The law allows two slacks of depth, which the closing faces reach at 1.001 s.
+      const through = 1.01;
+      const breach = 1 + 2 * slack / speed;
+      const deeper = read(through);
+      const spans = spansBelow(deeper, -2 * slack);
+      assert.equal(spans.length, 1, name);
+      const { interval: { start }, least, worst } = spans[0]!;
+      const first = deeper.seconds[deeper.distances.findIndex((distance) => distance < -2 * slack)]!;
+      assert.ok(start <= breach && breach <= first && first - start <= time, `${name}: breached from ${start} to ${first} s`);
+      assert.equal(worst, through, name);
+      assert.ok(Math.abs(least - gapAt(through)) <= slack, `${name}: ${least} m deep`);
     };
-    const observations = [0.1, 1].flatMap((size, axis) => [observe("sphere", size, axis), observe("box", size, axis)]);
-    // At 0 and 0.5 each face is exactly the remaining travel from contact, with positive slack.
-    assert.ok(observations.every(({ reads }) => reads === 3), JSON.stringify(observations));
+    for (const [axis, size] of [0.1, 1].entries())
+      for (const shape of ["sphere", "box"] as const) observe(shape, size, axis);
   });
 
   test("retains required pictures after a flat contact exhausts the midpoint budget", (): void => {

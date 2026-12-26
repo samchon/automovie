@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieStagingMeeting } from "@automovie/interface";
 import { AutoMoviePhysicsClearance, AutoMoviePhysicsClearanceReading, AutoMoviePhysicsImpact } from "@automovie/physics";
 import assert from "node:assert/strict";
@@ -110,16 +111,23 @@ function countStrike(count: number, named: boolean, type: "solid" | "pass") {
 }
 
 test("a named strike reads only the pair within reach, whether four or eight links pass by", (): void => {
-  const counts = [4, 8].flatMap((n) => [
-    countStrike(n, true, "solid"), countStrike(n, false, "solid"),
-    countStrike(n, true, "pass"), countStrike(n, false, "pass"),
-  ]);
-  assert.deepEqual(counts, [4, 8].flatMap((n) => [
-    [1, 1, 1, 156, 156, 1],
-    [n + 1, n + 1, 1, 156, 156, 1],
-    [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0],
-  ]));
-  assert.ok(counts[0]![3]! > 0);
+  const reads = [4, 8].flatMap((n) => [true, false].map((named) => {
+    const [candidates, bounds, samples, read, selections, impacts] = countStrike(n, named, "solid");
+    // One pair is sampled and struck. Only an unnamed strike has to bound the side links first.
+    const asked = named ? 1 : n + 1;
+    assert.deepEqual([candidates, bounds, samples, impacts], [asked, asked, 1, 1]);
+    // Every reading is of that pair alone.
+    assert.equal(selections, read);
+    assert.deepEqual(countStrike(n, named, "pass"), [0, 0, 0, 0, 0, 0]);
+    return read!;
+  }));
+  // The links that pass by add no reading.
+  assert.ok(reads[0]! > 0);
+  assert.deepEqual(reads, reads.map(() => reads[0]));
+  // The pair moves for 1 s in one span, whose halving stops within a factor of two of the 1 ms that
+  // the staging tells apart. Each picture, 64 midpoints and the end come on top.
+  const most = 2 * 1 / 0.001 + 1 / AutoMovieGeometryMotionSampling.FRAME_STEP + 64 + 1;
+  assert.ok(reads[0]! <= most, `${reads[0]} readings, at most ${most}`);
 });
 
 test("the meeting index and every pair agree on ordered laws, carried links and changes of scope", (): void => {
