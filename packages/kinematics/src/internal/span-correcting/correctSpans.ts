@@ -152,7 +152,7 @@ export function correctSpans(
         reaches.set(span, known);
         return known;
       };
-      const otherCorrections:readonly IAutoMovieResolvedPieces[] = correctionsOf(
+      const otherCorrections: readonly IAutoMovieResolvedPieces[] = correctionsOf(
         next.filter((one) => one !== work),
       );
       const relevantOther: readonly IAutoMovieResolvedPieces[] = relevantCorrections(

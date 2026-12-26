@@ -83,7 +83,7 @@ export function solveSpan(
   work: ISpanWork,
   targets: readonly IPosedTarget[],
   reachOf: () => ISpanReach = () => readSpanReach(timed, work.span, below),
-):IAutoMovieStagingResult<ISpanWork> {
+): IAutoMovieStagingResult<ISpanWork> {
   const { passes, staging, schedule } = timed;
   const { span } = work;
   const plan = prepareSolvePlan((asked) => passes.orderSolve(asked));
