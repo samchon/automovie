@@ -24,6 +24,7 @@ import { frameMotion } from "../frame-moving/frameMotion";
 import { relativeTo } from "../frame-moving/relativeTo";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
+import { standsOver } from "../frame-owners/standsOver";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -147,6 +148,10 @@ export function meetTarget(
           Math.max(0, AutoMovieGeometryVector3.dot(velocity, along) / length),
         );
   };
+  // A target that stands is read once behind the begin, where it may still have come to a stop.
+  const isStanding: boolean = !isMutual && other.frame.type === "fixed" &&
+    standsOver(staging, pieces, other.frame.body === -1 ? [] : [other.frame.body], interval);
+  let standing: IAutoMovieStagingResult<readonly IMoving[]> | undefined;
   const found: ReturnType<typeof AutoMovieKinematicsMeetingTime.find> = AutoMovieKinematicsMeetingTime.find({
     interval,
     step: AutoMovieGeometryMotionSampling.FRAME_STEP,
@@ -154,13 +159,16 @@ export function meetTarget(
     target: (at) => {
       // Two that go to each other cover the way between them as it is when they leave.
       if (isMutual) return { success: true, value: { at: way, recedes: 0 } };
-      const there: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+      const read = (): IAutoMovieStagingResult<readonly IMoving[]> => frameMotion(
         timed,
         pieces,
         [other.frame],
         at,
         at === 0 ? "right" : "left",
       );
+      const there: IAutoMovieStagingResult<readonly IMoving[]> = isStanding && at > interval.start
+        ? (standing ??= read())
+        : read();
       if (!there.success) return there;
       const point: IPoint = pointOf(there.value[0]!, other.point);
       const ahead: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(

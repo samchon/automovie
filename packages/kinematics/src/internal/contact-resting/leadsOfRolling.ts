@@ -36,6 +36,8 @@ import { holdOf } from "./holdOf";
  */
 export function leadsOfRolling(timed: ITimed): IRollingPlan {
   const { staging, schedule: { seconds } } = timed;
+  if (!staging.statements.some(({ statement }) => statement.type === "relation" && statement.meet === "surfaces"))
+    return { layers: [], led: [], written: [] };
   const surfaced: ITimed["staging"] = timed.passes.prepareSurfaces(staging);
   const sections: readonly IRootSection[] = rootSections(timed, true);
   const bodyLeads: { readonly body: number; readonly reads: number; readonly behind: boolean; readonly lead: ILead }[] = [];

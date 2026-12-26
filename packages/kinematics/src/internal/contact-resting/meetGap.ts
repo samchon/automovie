@@ -79,6 +79,7 @@ export function meetGap(
     timed,
     pieces,
     statement,
+    interval,
   );
   const origin = { x: 0, y: 0, z: 0 };
   const findings: IPasses.IFinding[] = [];
