@@ -57,7 +57,10 @@ export function waitForContacts(
   /** Whether a piece needs another one, at once or through others. */
   function isBehind(piece: number, other: number): boolean {
     const seen: Set<number> = new Set<number>([piece]);
-    for (const one of seen) for (const need of needs[one]!) seen.add(need);
-    return seen.has(other);
+    for (const one of seen) {
+      if (needs[one]!.has(other)) return true;
+      for (const need of needs[one]!) seen.add(need);
+    }
+    return false;
   }
 }
