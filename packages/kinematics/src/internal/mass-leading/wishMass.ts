@@ -21,6 +21,7 @@ import { frameMotion } from "../frame-moving/frameMotion";
 import { readJointValues } from "../frame-moving/readJointValues";
 import { readPose } from "../frame-moving/readPose";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
+import { bodiesRead } from "../frame-owners/bodiesRead";
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import { findPieces } from "../pose-joining/findPieces";
@@ -376,7 +377,11 @@ export function wishMass(
       passes,
       staging,
       pieces,
-      bodies: staging.bodies.keys(),
+      bodies: new Set([
+        body,
+        ...bodiesAt(second),
+        ...wish.frames.slice(0, 2).flatMap((frame) => bodiesRead(staging, frame)),
+      ]),
       second,
       side,
     });
