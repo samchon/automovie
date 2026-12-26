@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `kind`, `sizes`, `model`, `weight` and `colors`. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+The family declares its model and variants through the SDK from `kind`, `sizes`, `model`, `weight` and `colors`. Setting `detail` to `"high"` shapes the rigid grip of a hand bow or rounds the underside of a crossbow stock. Omit it or use `"low"` for the original surfaces.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 37 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes.
+`createBowArchetype` declares the hand bow's palm swell from its depth. On the crossbow it draws the stock and fore-end from their individual boxes and leaves the rail flat. The string and bending limbs keep their own motion declarations.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/carriedCases.ts` and `src/executable/cases/modelReaders.test.ts` and `src/internal/archery-geometry/declareCrossbow.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/models/weapons/AutoMovieArchetypeBow.test.ts` compares both modes at the same seed, checks the depth of the handle or stock while the string moves and verifies the closed meshes and posed solids. The family cases also cover the original declarations in `src/executable/cases/carriedCases.ts`, `src/executable/cases/modelReaders.test.ts`, `src/internal/archery-geometry/declareCrossbow.test.ts`.
 
 - satisfied: true

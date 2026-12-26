@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `sizes`, `build` and `colors`. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+The family declares its model and variants through the SDK from `sizes`, `build` and `colors`. Setting `detail` to `"high"` lofts the cowling and tailcone from their fuselage stations. Omit it or use `"low"` for the original surfaces.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 33 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes.
+`createAircraft` declares the cowling between the firewall and propeller and the tailcone between the cabin and tail stations. Their heights and half widths also locate the physical seams, independent of the corner profiles.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/aircraftCases.ts` and `src/executable/cases/animalAndAircraftModels.test.ts` and `src/executable/cases/vehicleColors.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/models/vehicles/air/AutoMovieArchetypeAircraft.test.ts` compares both modes at the same seed, checks the cowling span as the propeller and yoke turn and verifies the closed meshes and posed solids. The family cases also cover the original declarations in `src/executable/cases/aircraftCases.ts`, `src/executable/cases/animalAndAircraftModels.test.ts`, `src/executable/cases/vehicleColors.test.ts`.
 
 - satisfied: true

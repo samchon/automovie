@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { INSTRUMENT_BANDS } from "../../internal/instrument-construction/INSTRUMENT_BANDS";
 import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
@@ -93,7 +94,7 @@ export namespace AutoMovieArchetypeViolin {
     | `string${number}Peg`;
 
   /** Authored sizes in metres and mass in kilograms. */
-  export type IParams = Partial<Record<Dimension, number>> & { mass: number } & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Partial<Record<Dimension, number>> & { mass: number } & {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

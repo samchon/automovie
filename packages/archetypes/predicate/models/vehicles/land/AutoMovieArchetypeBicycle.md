@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model and variants through the SDK from `stem`, `gears`, `spokes`, `colors` and `build`. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+The family declares its model and variants through the SDK from `stem`, `gears`, `spokes`, `colors` and `build`. Setting `detail` to `"high"` rounds the saddle from the rear support to the nose. Omit it or use `"low"` for the original surfaces.
 
 - satisfied: true
 
@@ -14,6 +14,6 @@ In `src/internal/vehicle-structures/drawBicycle.ts` and `createBicycleArchetype.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/executable/cases/bicycleCases.ts` and `src/executable/cases/gymMechanisms.test.ts` and `src/executable/cases/roadVehicleModels.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+`src/models/vehicles/land/AutoMovieArchetypeBicycle.test.ts` compares both modes at the same seed, checks saddle length through steering and crank travel and verifies the closed meshes and posed solids. The family cases also cover the original declarations in `src/executable/cases/bicycleCases.ts`, `src/executable/cases/gymMechanisms.test.ts`, `src/executable/cases/roadVehicleModels.test.ts`.
 
 - satisfied: true

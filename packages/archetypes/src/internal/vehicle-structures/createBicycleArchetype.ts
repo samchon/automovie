@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
@@ -39,7 +41,7 @@ const SIDES = [
  * channel `gear` selects, and runs on freely when the crank stands.
  */
 export function createBicycleArchetype(
-  params: AutoMovieArchetypeBicycle.IParams,
+  { detail, ...params }: AutoMovieArchetypeBicycle.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBicycle.Affordance,
@@ -206,7 +208,7 @@ export function createBicycleArchetype(
     part === null
       ? { part: null, offset: { x, y: bottomBracket } }
       : { part, axes: "model", offset: { x } };
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeBicycle.Affordance, Dimension> = {
     id: params.id ?? "bicycle",
     type: "model",
     location: params.location,
@@ -467,7 +469,35 @@ export function createBicycleArchetype(
       material: "composite",
       acoustic: "metal",
       rests: "rubber",
-      ground: "asphalt",
     },
   };
+  model.parts = model.parts.map((part) => ({ roughness: 0.8, ...part }));
+  if (detail !== "high") return model;
+  // The padded crown rolls down at the flanks and narrows through the waist.
+  const seatSection = (at: number, breadth: number) => {
+    const half = scaled(0.5 * breadth, saddleWidth);
+    const crown: number = saddle.thick / 2;
+    // Keep the underside on the seat post and the crown under the seat site.
+    const bottom: number = -crown;
+    const flank: number = 0.05 * saddle.thick;
+    return Sketch.section<Dimension>(scaled(at, saddleLength), [
+      { point: [bottom, 0] },
+      { point: [flank, scaled(-1, half)] },
+      { point: [crown, 0] },
+      { point: [flank, half] },
+    ]);
+  };
+  const form = Sketch.loft([
+    seatSection(-0.5, 0.56),
+    seatSection(-0.5 + saddle.wide / 2, 0.83),
+    seatSection(saddle.wide - 0.5, 1),
+    seatSection(saddle.wide / 2, saddle.nose * 1.2),
+    seatSection(0.5, saddle.nose),
+  ], {
+    type: "straight",
+    origin: { x: 0, y: 0, z: 0 },
+    u: { x: 0, y: 1, z: 0 },
+    v: { x: 1, y: 0, z: 0 },
+  });
+  return Detail.apply(model, { detail, drawings: [{ part: "saddle", form }] });
 }

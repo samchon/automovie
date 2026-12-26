@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model through the SDK. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+The family declares its model through the SDK. Setting `detail` to `"high"` rounds the outside of each plank between the keel and the gunwale. Omit it or use `"low"` for the original surfaces.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 38 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes. The 17 hand-written constraint rows in those files bound the order and containment of those sizes for the compiler to check.
+The pulling boat delegates the launch form and its thwart count to `createBoatArchetype`. The side drawings in `declareBoat` use the launch's sections, leaving the paired rowing stations and their sweeps in the shared declaration.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/models/vehicles/water/AutoMovieArchetypeBoat.test.ts` and `src/executable/cases/archetypeFamilies.test.ts` call it and passed in CI run `51825766338` (job `160222891413`) at `8a34a38290` with 0 failures.
+`src/models/vehicles/water/AutoMovieArchetypeBoat.test.ts` checks that the pulling boat gives the launch declaration at both detail levels and by default. It checks the launch length from the outer plank endpoints and requires a finding for a nonpositive length.
 
 - satisfied: true

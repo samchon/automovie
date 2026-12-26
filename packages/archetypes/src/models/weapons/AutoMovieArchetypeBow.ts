@@ -7,6 +7,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { BOW_BANDS } from "../../internal/archery-geometry/BOW_BANDS";
 import { BOW_COLORS } from "../../internal/archery-geometry/BOW_COLORS";
 import { createBowArchetype } from "../../internal/archery-geometry/createBowArchetype";
@@ -272,7 +273,7 @@ export namespace AutoMovieArchetypeBow {
    * The parameters: the kind, the model and a horse bow's draw weight, and any
    * free dimension fixed to a value inside its band.
    */
-  export type IParams = {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & {
     [K in Kind]: IKindParams<K> &
       (K extends "crossbow" ? ICrossbowSpanning : IUnspanned);
   }[Kind];

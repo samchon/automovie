@@ -8,6 +8,8 @@ import { test } from "vitest";
 
 import { BICYCLE_INPUTS } from "../../../executable/cases/internal/BICYCLE_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeBicycle } from "./AutoMovieArchetypeBicycle";
 
 /** A bicycle on its stand whose crank goes once round and on. */
@@ -76,3 +78,26 @@ test("a bicycle is staged without its chain, and a drawn frame has every link of
     compiler.close();
   }
 });
+
+for (const [saddleWidth, saddleLength, seed] of [
+  [0.12, 0.26, 5],
+  [0.16, 0.29, 17],
+] as const)
+  test(`saddle spans the post through steering lock and crank travel (${saddleWidth})`, () => {
+    const params = { ...BICYCLE_INPUTS, saddleWidth, saddleLength, stem: 0.105 } as const;
+    const low = AutoMovieArchetypeBicycle.create({ ...params, detail: "low" }, seed);
+    assert.deepEqual(low, AutoMovieArchetypeBicycle.create(params, seed));
+    const high = AutoMovieArchetypeBicycle.create({ ...params, detail: "high" }, seed);
+    assertArchetypeDetail(low, high, [{ steering: [-70], crank: [90] }, { steering: [70], crank: [180] }]);
+    const { dimensions, parts, friction, kineticFriction } = prepareArchetype(high).model;
+    assert.equal(friction, null);
+    assert.equal(kineticFriction, null);
+    const geometry = parts.find(({ id }) => id === "saddle")!.geometry;
+    assert.ok(geometry.type === "mesh");
+    const span = (axis: number): number => {
+      const values = Array.from(geometry.mesh.positions).filter((_, i) => i % 3 === axis);
+      return Math.max(...values) - Math.min(...values);
+    };
+    assert.ok(Math.abs(span(0) - dimensions.saddleWidth!) <= 1e-12);
+    assert.ok(Math.abs(span(2) - dimensions.saddleLength!) <= 1e-12);
+  });

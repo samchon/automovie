@@ -61,6 +61,7 @@ export namespace AutoMovieArchetypeCanoe {
     | "location"
     | "id"
     | "colors"
+    | "detail"
     | "length"
     | "beam"
     | "depth"

@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { CAR_RANGER_TYRES } from "../../../internal/road-vehicle-geometry/CAR_RANGER_TYRES";
 import type { CAR_TRANSIT } from "../../../internal/road-vehicle-geometry/CAR_TRANSIT";
 import type { CAR_MODELS } from "../../../internal/road-vehicle-geometry/CAR_MODELS";
@@ -564,6 +565,7 @@ export namespace AutoMovieArchetypeCar {
    */
   interface ISharedParams
     extends
+      AutoMovieArchetypeDetail.IOptions,
       Record<Installed, number>,
       Partial<Record<Exclude<Dimension, Installed>, number>> {
     /** Author measurements specific to one offered model; none when absent. */

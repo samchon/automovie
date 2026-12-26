@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { BICYCLE_UNITS } from "../../../internal/vehicle-structures/BICYCLE_UNITS";
 import { BICYCLE_BUILD } from "../../../internal/vehicle-structures/BICYCLE_BUILD";
 import { BICYCLE_COLORS } from "../../../internal/vehicle-structures/BICYCLE_COLORS";
@@ -204,7 +205,7 @@ export namespace AutoMovieArchetypeBicycle {
   }
 
   /** Authored geometry in metres, angles in degrees and mass in kilograms. */
-  export interface IParams extends Partial<Record<Exclude<Dimension, "stem">, number>> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Exclude<Dimension, "stem">, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     readonly id?: string;
     /** Stem length in metres. Omit for the Syncros stock sizes. */

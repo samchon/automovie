@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { INSTRUMENT_BANDS } from "../../internal/instrument-construction/INSTRUMENT_BANDS";
 import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
 import type { InstrumentDimension } from "../../internal/instrument-construction/InstrumentDimension";
@@ -109,7 +110,7 @@ export namespace AutoMovieArchetypeGuitar {
     | `string${number}`;
 
   /** Authored sizes in metres, mass in kilograms and ratios without units. */
-  export type IParams = Partial<Record<"scale" | "nut" | "saddle", number>> &
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Partial<Record<"scale" | "nut" | "saddle", number>> &
     Record<"bodyLength" | "bodyWidth" | "bodyDepth" | "mass" | "neckThickness", number> & {
     location?: IAutoMovieCompilerLocation;
     id?: string;

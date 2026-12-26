@@ -4,6 +4,8 @@ import { describe, test } from "vitest";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../../executable/cases/internal/inspectArchetypeModel";
 import { WATERCRAFT_INPUTS } from "../../../executable/cases/internal/WATERCRAFT_INPUTS";
+import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
@@ -110,3 +112,33 @@ describe("AutoMovieArchetypeBoat forms", (): void => {
     requireDrawnFaults(faulty);
   });
 });
+
+for (const [kind, seed] of [
+  ["canoe", 7],
+  ["rowboat", 7],
+  ["launch", 7],
+] as const)
+  test(`strakes meet the two ends without moving the seats or oars (${kind})`, () => {
+    const params = { kind, ...(kind === "rowboat" ? { measurements: WATERCRAFT_INPUTS.boatMeasurements } : {}) } as const;
+    const low = AutoMovieArchetypeBoat.create({ ...params, detail: "low" }, seed);
+    assert.deepEqual(low, AutoMovieArchetypeBoat.create(params, seed));
+    const high = AutoMovieArchetypeBoat.create({ ...params, detail: "high" }, seed);
+    for (const detail of [undefined, "low", "high"] as const) {
+      const options = detail === undefined ? {} : { detail };
+      const wrapped = kind === "canoe"
+        ? AutoMovieArchetypeCanoe.create(options, seed)
+        : kind === "launch"
+          ? AutoMovieArchetypePullingBoat.create(options, seed)
+          : AutoMovieArchetypeRowboat.create({ ...options, measurements: WATERCRAFT_INPUTS.boatMeasurements }, seed);
+      assert.deepEqual(wrapped, detail === "high" ? high : low);
+    }
+    assertArchetypeDetail(low, high, kind === "rowboat" ? [{ leftFeather: [45] }, { leftFeather: [90] }] : []);
+    const { dimensions, parts } = prepareArchetype(high).model;
+    const z: number[] = [];
+    for (const { geometry, name } of parts) {
+      if (name !== "side-left") continue;
+      assert.ok(geometry.type === "mesh");
+      for (let i = 2; i < geometry.mesh.positions.length; i += 3) z.push(geometry.mesh.positions[i]!);
+    }
+    assert.ok(Math.abs(Math.max(...z) - Math.min(...z) - dimensions.length!) <= 1e-12);
+  });

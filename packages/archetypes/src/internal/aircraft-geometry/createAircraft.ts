@@ -5,6 +5,11 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { specimenChoice } from "../authored-measures/specimenChoice";
@@ -50,7 +55,7 @@ export function createAircraft(
   AutoMovieArchetypeAircraft.Affordance,
   AutoMovieArchetypeAircraft.Dimension
 > {
-  const { location, id, sizes, build: stated, colors: painted, ...fixed } = params;
+  const { detail, location, id, sizes, build: stated, colors: painted, ...fixed } = params;
   const build: AutoMovieArchetypeAircraft.IBuild = {
     ...AIRCRAFT_BUILD,
     ...stated,
@@ -167,6 +172,9 @@ export function createAircraft(
     right: { operator: "-", left: roof, right: bottom },
   };
 
+  const chinHalf: Bind<number> = { operator: "*", left: form.cowlHalfWidthRatio, right: half };
+  const tailBottom: Bind<number> = { operator: "*", left: form.tailBottomRatio, right: height };
+  const tailHalf: Bind<number> = { operator: "*", left: form.tailHalfWidthRatio, right: half };
   const hulls: Bind<IAutoMovieModelElement>[] = [
     {
       // From the firewall to the spinner, narrowing round the axis.
@@ -175,7 +183,7 @@ export function createAircraft(
         type: "convex",
         points: [
           ...fuselageStation<AutoMovieArchetypeAircraft.Dimension>(firewall, bottom, cowl, half),
-          ...fuselageStation<AutoMovieArchetypeAircraft.Dimension>(propeller, chin, cowl, { operator: "*", left: form.cowlHalfWidthRatio, right: half }),
+          ...fuselageStation<AutoMovieArchetypeAircraft.Dimension>(propeller, chin, cowl, chinHalf),
         ],
       },
       color: colors.body,
@@ -189,9 +197,9 @@ export function createAircraft(
           ...fuselageStation<AutoMovieArchetypeAircraft.Dimension>(trail, bottom, roof, half),
           ...fuselageStation<AutoMovieArchetypeAircraft.Dimension>(
             tail,
-            { operator: "*", left: form.tailBottomRatio, right: height },
+            tailBottom,
             tailTop,
-            { operator: "*", left: form.tailHalfWidthRatio, right: half },
+            tailHalf,
           ),
         ],
       },
@@ -355,7 +363,7 @@ export function createAircraft(
     fin,
   });
   const doors = tieHandledDoors<AutoMovieArchetypeAircraft.Dimension>(["leftDoor", "rightDoor"]);
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeAircraft.Affordance, AutoMovieArchetypeAircraft.Dimension> = {
     type: "model",
     id: id ?? "aircraft",
     location,
@@ -547,6 +555,54 @@ export function createAircraft(
     },
     physics: { mass, material: "aluminium" },
   };
+  model.parts = model.parts.map((part) => ({ roughness: 0.8, ...part }));
+  if (detail !== "high") return model;
+  // The flat seams at the cabin roll into progressively rounder end frames.
+  const station = (z: Bind<number>, low: Bind<number>, high: Bind<number>, width: Bind<number>, cut: number) => {
+    const roll = scaled(cut, difference(high, low));
+    const top = difference(high, roll);
+    const base = sum(low, roll);
+    const edge = scaled(1 - cut * 2, width);
+    const opposite = scaled(-1, edge);
+    const right = scaled(-1, width);
+    const inset = scaled(1 - 0.6 * cut, width);
+    const lower = sum(low, scaled(0.3, roll));
+    const upper = difference(high, scaled(0.3, roll));
+    const inner = scaled(-1, inset);
+    return Sketch.section<AutoMovieArchetypeAircraft.Dimension>(z, [
+      { point: [low, opposite], corner: true },
+      { point: [lower, inner] },
+      { point: [base, right], corner: true },
+      { point: [top, right], corner: true },
+      { point: [upper, inner] },
+      { point: [high, opposite], corner: true },
+      { point: [high, edge], corner: true },
+      { point: [upper, inset] },
+      { point: [top, width], corner: true },
+      { point: [base, width], corner: true },
+      { point: [lower, inset] },
+      { point: [low, edge], corner: true },
+    ]);
+  };
+  const longitudinal = {
+    type: "straight",
+    origin: { x: 0, y: 0, z: 0 },
+    u: { x: 0, y: 1, z: 0 },
+    v: { x: 1, y: 0, z: 0 },
+  } as const;
+  return Detail.apply(model, {
+    detail,
+    drawings: [
+      { part: "cowling", form: Sketch.loft([
+        station(firewall, bottom, cowl, half, 0.04),
+        station(propeller, chin, cowl, chinHalf, 0.34),
+      ], longitudinal) },
+      { part: "tailcone", form: Sketch.loft([
+        station(tail, tailBottom, tailTop, tailHalf, 0.28),
+        station(trail, bottom, roof, half, 0.04),
+      ], longitudinal) },
+    ],
+  });
 }
 
 /** The two sides, left at +X. */

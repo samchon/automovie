@@ -6,6 +6,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
@@ -282,13 +284,13 @@ export function declareShield(
         }),
       ),
     );
-  return {
+  const model: IAutoMovieModelDeclaration<Affordance, Dimension> = {
     type: "model",
     location: params.location,
     id: params.id ?? params.kind,
     name: form.name,
     draw,
-    parts,
+    parts: parts.map((part) => ({ roughness: 0.8, ...part })),
     connections,
     sites: touching(sites),
     relations: [
@@ -307,4 +309,21 @@ export function declareShield(
       acoustic: form.acoustic,
     },
   };
+  if (params.detail !== "high") return model;
+  // Keep the full bearing depth along local X while narrowing the sides for the fingers.
+  const section = (at: number, breadth: number) => {
+    const wide = scaled(breadth, bar);
+    return Sketch.section<Dimension>(scaled(at, gripLength), [
+      { point: [bar, 0] }, { point: [0, wide] },
+      { point: [scaled(-1, bar), 0] }, { point: [0, scaled(-1, wide)] },
+    ]);
+  };
+  const grip = Sketch.loft([
+    section(-0.5, 1), section(-0.3, 0.82), section(0, 0.95),
+    section(0.3, 0.82), section(0.5, 1),
+  ]);
+  return Detail.apply(model, {
+    detail: params.detail,
+    drawings: [{ part: "grip", form: grip }],
+  });
 }

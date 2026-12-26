@@ -4,6 +4,8 @@ import { afterAll, describe, test } from "vitest";
 
 import { CAR_INPUTS } from "../../../executable/cases/internal/CAR_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
+import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeCar } from "./AutoMovieArchetypeCar";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
@@ -87,3 +89,21 @@ describe("AutoMovieArchetypeCar seat geometry", () => {
       assert.ok(faults.some(({ segments }) => segments.includes(key)));
   });
 });
+
+for (const [model, seed] of [
+  ["corolla", 3],
+  ["camry", 5],
+] as const)
+  test(`bumper follows the shell width with the bonnet raised (${model})`, () => {
+    const params = { ...CAR_INPUTS.sedan, kind: "sedan", model } as const;
+    const low = AutoMovieArchetypeCar.create({ ...params, detail: "low" }, seed);
+    assert.deepEqual(low, AutoMovieArchetypeCar.create(params, seed));
+    const high = AutoMovieArchetypeCar.create({ ...params, detail: "high" }, seed);
+    assertArchetypeDetail(low, high, [{ bonnetRelease: [1], bonnet: [26] }, { bonnetRelease: [1], bonnet: [52] }]);
+    const { dimensions, parts } = prepareArchetype(high).model;
+    const geometry = parts.find(({ id }) => id === "bumper")!.geometry;
+    assert.ok(geometry.type === "mesh");
+    const values = Array.from(geometry.mesh.positions).filter((_, i) => i % 3 === 0);
+    const span: number = Math.max(...values) - Math.min(...values);
+    assert.ok(Math.abs(span - (dimensions.width!)) <= 1e-12);
+  });

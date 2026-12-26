@@ -44,7 +44,7 @@ export function createShieldArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeShield.Affordance, Dimension> {
   const { kind } = params;
-  const { colors: _colors, ...fixed } = params;
+  const { colors: _colors, detail: _detail, ...fixed } = params;
   const form: AutoMovieArchetypeShield.IForm = {
     ...SHIELD_FORMS[kind],
     ...(params.edge === undefined ? {} : { edge: params.edge }),

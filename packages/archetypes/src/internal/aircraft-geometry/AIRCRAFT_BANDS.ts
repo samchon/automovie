@@ -10,7 +10,7 @@ import { noted } from "../authored-measures/noted";
 import { together } from "../authored-measures/together";
 
 /** Cessna 172S Pilot’s Operating Handbook, section 1, 174 square feet. */
-const WING_AREA: number = 174 * 0.3048 ** 2;
+const WING_AREA: number = 174 * (0.3048 * 0.3048);
 
 /** EASA's type-certificate data sheet for the Cessna 172 series. */
 const EASA: IAutoMovieModelSource = {
