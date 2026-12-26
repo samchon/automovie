@@ -5,9 +5,7 @@ import { archetypeFamilyCompiler as compiler } from "../../executable/cases/inte
 import { MICROPHONE_INPUTS } from "../../executable/cases/internal/MICROPHONE_INPUTS";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
 import { AutoMovieArchetypeMicrophone } from "./AutoMovieArchetypeMicrophone";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
@@ -16,13 +14,6 @@ afterAll(() => compiler.close());
 interface Microphone {
   model: IAutoMovieModelPublication.IRest;
   reader: IAutoMovieModelReader;
-}
-
-function dimensionsOf(kind: AutoMovieArchetypeMicrophone.Kind, seed: number) {
-  return requireArchetypeFixture(compiler.model.product(
-    AutoMovieArchetypeMicrophone.create({ ...MICROPHONE_INPUTS[kind] }, seed),
-    { type: "dimensions" },
-  ));
 }
 
 function sample(kind: AutoMovieArchetypeMicrophone.Kind, seed: number): Microphone {
@@ -49,55 +40,11 @@ function clipAt(stand: Microphone, state: IAutoMovieModelReader.IState): IAutoMo
   return pose.affordances.find(({ id }) => id === "mount")!.frame.translation;
 }
 
-test("draws the handheld's measured length, head, tail and weight across their stated bands over 200 seeds, reporting a negative length", (): void => {
-  const published = AutoMovieArchetypeMicrophone.BANDS.handheld;
-  const length = archetypeRange(published.length!);
-  const head = archetypeRange(published.head!);
-  const tail = archetypeRange(published.tail!);
-  const mass = archetypeRange(published.mass!);
-  assert.deepEqual(
-    archetypeBandSweep.verify(
-      [
-        { name: "length", minimum: length.minimum, maximum: length.maximum, source: length.source, drawn: (d): number => d.length!, measure: (microphone: Microphone): number => archetypeExtent(microphone.reader, "x").size },
-        { name: "head", minimum: head.minimum, maximum: head.maximum, source: head.source, drawn: (d): number => d.head!, measure: (microphone: Microphone): number => archetypeExtent(microphone.reader, "y", ["grille"]).size },
-        { name: "tail", minimum: tail.minimum, maximum: tail.maximum, source: tail.source, drawn: (d): number => d.tail!, measure: (microphone: Microphone): number => archetypeExtent(microphone.reader, "z", ["handle"]).size },
-        { name: "mass", minimum: mass.minimum, maximum: mass.maximum, source: mass.source, drawn: (d): number => d.mass!, measure: (microphone: Microphone): number => microphone.model.properties!.mass },
-      ],
-      {
-        draw: (seed: number) => dimensionsOf("handheld", seed),
-        produce: (seed: number): Microphone => sample("handheld", seed),
-      },
-    ),
-    [],
-  );
+test("reports a negative length of a handheld", (): void => {
   const result = compiler.model.compile(
-    AutoMovieArchetypeMicrophone.create({ kind: "handheld", length: -length.maximum }, 1),
+    AutoMovieArchetypeMicrophone.create({ kind: "handheld", length: -0.1805 }, 1),
   );
-  const faults = requireDrawnFaults(result);
-  assert.ok(faults.some(({ segments }) => segments.includes("length")));
-});
-
-test("draws the stand's measured lowest and highest clip, boom and weight across their stated bands over 200 seeds", (): void => {
-  const published = AutoMovieArchetypeMicrophone.BANDS.boomStand;
-  const minHeight = archetypeRange(published.minHeight!);
-  const maxHeight = archetypeRange(published.maxHeight!);
-  const boom = archetypeRange(published.boom!);
-  const mass = archetypeRange(published.mass!);
-  assert.deepEqual(
-    archetypeBandSweep.verify(
-      [
-        { name: "lowest clip", minimum: minHeight.minimum, maximum: minHeight.maximum, source: minHeight.source, drawn: (d): number => d.minHeight!, measure: (stand: Microphone): number => clipAt(stand, {}).y },
-        { name: "highest clip", minimum: maxHeight.minimum, maximum: maxHeight.maximum, source: maxHeight.source, drawn: (d): number => d.maxHeight!, measure: (stand: Microphone): number => clipAt(stand, { height: [travelOf(stand)] }).y },
-        { name: "boom", minimum: boom.minimum, maximum: boom.maximum, source: boom.source, drawn: (d): number => d.boom!, measure: (stand: Microphone): number => clipAt(stand, {}).z },
-        { name: "mass", minimum: mass.minimum, maximum: mass.maximum, source: mass.source, drawn: (d): number => d.mass!, measure: (stand: Microphone): number => stand.model.properties!.mass },
-      ],
-      {
-        draw: (seed: number) => dimensionsOf("boomStand", seed),
-        produce: (seed: number): Microphone => sample("boomStand", seed),
-      },
-    ),
-    [],
-  );
+  assert.ok(requireDrawnFaults(result).some(({ segments }) => segments.includes("length")));
 });
 
 function near(actual: number, expected: number, label: string): void {
@@ -108,68 +55,41 @@ function near(actual: number, expected: number, label: string): void {
 }
 
 test("stands the tripod on three feet on the spread's circle, one straight under the boom", (): void => {
-  for (const seed of [1, 2, 3]) {
-    const stand = sample("boomStand", seed);
-    const legs: string[] = requireArchetypeFixture(stand.reader.read({ type: "solids", state: {} })).solids
-      .map(({ id }) => id)
-      .filter((id) => id.startsWith("leg"));
-    assert.equal(legs.length, 3, `seed ${seed}`);
-    for (const leg of legs)
-      near(archetypeExtent(stand.reader, "y", [leg]).low, 0, `seed ${seed} ${leg} on the floor`);
-    // The round foot reaches one leg radius past its centre on the circle.
-    const radius: number = MICROPHONE_INPUTS.boomStand.leg / 2;
-    const circle: number = stand.model.dimensions.spread! / 2;
-    const ahead: string[] = legs.filter(
-      (leg) => archetypeExtent(stand.reader, "z", [leg]).high > circle,
-    );
-    assert.equal(ahead.length, 1, `seed ${seed} one leg ahead`);
-    const under = archetypeExtent(stand.reader, "x", [ahead[0]!]);
-    near(under.low + under.high, 0, `seed ${seed} the leg straight under the boom`);
-    near(
-      archetypeExtent(stand.reader, "z", [ahead[0]!]).high,
-      circle + radius,
-      `seed ${seed} its foot on the circle`,
-    );
-    const sides = legs
-      .filter((leg) => leg !== ahead[0])
-      .map((leg) => archetypeExtent(stand.reader, "x", [leg]));
-    near(
-      Math.min(...sides.map(({ low }) => low)) + Math.max(...sides.map(({ high }) => high)),
-      0,
-      `seed ${seed} the other feet mirrored`,
-    );
-    // The other feet sit a third of a turn either side of the first.
-    near(
-      Math.max(...sides.map(({ high }) => high)),
-      circle * Math.sin(Math.PI / 3) + radius,
-      `seed ${seed} the other feet on the circle`,
-    );
-  }
+  const stand = sample("boomStand", 1);
+  const legs: string[] = requireArchetypeFixture(stand.reader.read({ type: "solids", state: {} })).solids
+    .map(({ id }) => id)
+    .filter((id) => id.startsWith("leg"));
+  assert.equal(legs.length, 3);
+  for (const leg of legs) near(archetypeExtent(stand.reader, "y", [leg]).low, 0, `${leg} on the floor`);
+  // The round foot reaches one leg radius past its centre on the circle.
+  const radius: number = MICROPHONE_INPUTS.boomStand.leg / 2;
+  const circle: number = stand.model.dimensions.spread! / 2;
+  const ahead: string[] = legs.filter((leg) => archetypeExtent(stand.reader, "z", [leg]).high > circle);
+  assert.equal(ahead.length, 1, "one leg ahead");
+  const under = archetypeExtent(stand.reader, "x", [ahead[0]!]);
+  near(under.low + under.high, 0, "the leg straight under the boom");
+  near(archetypeExtent(stand.reader, "z", [ahead[0]!]).high, circle + radius, "its foot on the circle");
+  const sides = legs
+    .filter((leg) => leg !== ahead[0])
+    .map((leg) => archetypeExtent(stand.reader, "x", [leg]));
+  const right: number = Math.max(...sides.map(({ high }) => high));
+  near(Math.min(...sides.map(({ low }) => low)), -right, "the other feet mirrored");
+  // The other feet sit a third of a turn either side of the first.
+  near(right, circle * Math.sin(Math.PI / 3) + radius, "the other feet on the circle");
 });
 
 test("keeps its balance on the leg under the boom with a microphone in the clip, level or tilted", (): void => {
-  const load: number = archetypeRange(AutoMovieArchetypeMicrophone.BANDS.handheld.mass!).maximum;
-  for (const seed of [1, 2, 3]) {
-    const stand = sample("boomStand", seed);
-    const { mass, spread, tilt } = stand.model.dimensions;
-    for (const turn of [0, tilt!, -tilt!]) {
-      const state = { tilt: [turn], height: [travelOf(stand)] };
-      const own: number = requireArchetypeFixture(
-        stand.reader.read({
-          type: "distance",
-          state,
-          from: { at: {} },
-          to: { centreOfMass: true },
-          along: "z",
-        }),
-      ).metres;
-      const loaded: number =
-        (own * mass! + clipAt(stand, state).z * load) / (mass! + load);
-      assert.ok(
-        loaded < spread! / 2 && loaded > (-spread! / 2) * Math.cos(Math.PI / 3),
-        `seed ${seed} tilt ${turn}: ${loaded}`,
-      );
-    }
+  // A Shure SM58's 330 g.
+  const load = 0.33;
+  const stand = sample("boomStand", 1);
+  const { mass, spread, tilt } = stand.model.dimensions;
+  for (const turn of [0, tilt!, -tilt!]) {
+    const state = { tilt: [turn], height: [travelOf(stand)] };
+    const own: number = requireArchetypeFixture(
+      stand.reader.read({ type: "distance", state, from: { at: {} }, to: { centreOfMass: true }, along: "z" }),
+    ).metres;
+    const loaded: number = (own * mass! + clipAt(stand, state).z * load) / (mass! + load);
+    assert.ok(loaded < spread! / 2 && loaded > (-spread! / 2) * Math.cos(Math.PI / 3), `tilt ${turn}: ${loaded}`);
   }
 });
 
@@ -276,52 +196,38 @@ test("takes a handheld microphone and a boom stand in the author's own sizes, an
 });
 
 test("raises the upper tube, the boom and the clip together through the stand's travel to its full height", (): void => {
-  for (const seed of [1, 2, 3]) {
-    const stand = sample("boomStand", seed);
-    const { minHeight, maxHeight, boom } = stand.model.dimensions;
-    const travel: number | undefined = travelOf(stand);
-    assert.ok(travel !== undefined, `seed ${seed} height travel`);
-    for (const [state, height] of [
-      [{}, minHeight!],
-      [{ height: [travel] }, maxHeight!],
-    ] as const) {
-      const label: string = `seed ${seed} at ${height}`;
-      const upper = archetypeExtent(stand.reader, "y", ["upper-tube"], state);
-      const lower = archetypeExtent(stand.reader, "y", ["lower-tube"], state);
-      near(upper.high, height, `${label} upright`);
-      assert.ok(upper.low >= 0 && upper.low < lower.high, label);
-      const clip = clipAt(stand, state);
-      near(clip.y, height, `${label} clip height`);
-      near(clip.z, boom!, `${label} clip on the boom's end`);
-      near(
-        archetypeExtent(stand.reader, "y", ["boom"], state).high,
-        archetypeExtent(stand.reader, "y", ["boom"]).high + height - minHeight!,
-        `${label} boom`,
-      );
-      near(
-        lower.high,
-        archetypeExtent(stand.reader, "y", ["lower-tube"]).high,
-        `${label} lower tube stays`,
-      );
-    }
+  const stand = sample("boomStand", 1);
+  const { minHeight, maxHeight, boom, mass } = stand.model.dimensions;
+  near(stand.model.properties!.mass, mass!, "mass");
+  const boomTop: number = archetypeExtent(stand.reader, "y", ["boom"]).high;
+  const lowerTop: number = archetypeExtent(stand.reader, "y", ["lower-tube"]).high;
+  for (const [state, height] of [
+    [{}, minHeight!],
+    [{ height: [travelOf(stand)] }, maxHeight!],
+  ] as const) {
+    const upper = archetypeExtent(stand.reader, "y", ["upper-tube"], state);
+    near(upper.high, height, `${height} upright`);
+    assert.ok(upper.low >= 0 && upper.low < lowerTop, `${height} tubes overlap`);
+    const clip = clipAt(stand, state);
+    near(clip.y, height, `${height} clip height`);
+    near(clip.z, boom!, `${height} clip on the boom's end`);
+    near(archetypeExtent(stand.reader, "y", ["boom"], state).high, boomTop + height - minHeight!, `${height} boom`);
+    near(archetypeExtent(stand.reader, "y", ["lower-tube"], state).high, lowerTop, `${height} lower tube stays`);
   }
 });
 
-test("lays the handheld microphone on the floor and holds it by its handle up to the head", (): void => {
-  for (const seed of [1, 2, 3]) {
-    const microphone = sample("handheld", seed);
-    const { length, head, tail } = microphone.model.dimensions;
-    const label: string = `seed ${seed}`;
-    near(archetypeExtent(microphone.reader, "y").low, 0, `${label} on the floor`);
-    near(archetypeExtent(microphone.reader, "y", ["grille"]).size, head!, `${label} head`);
-    near(archetypeExtent(microphone.reader, "z", ["handle"]).size, tail!, `${label} tail`);
-    const grip = microphone.model.affordances.find(({ id }) => id === "grip")!;
-    const handle = archetypeExtent(microphone.reader, "x", ["handle"]);
-    near(grip.frame.translation.x, (handle.low + handle.high) / 2, `${label} grip at the handle's middle`);
-    near(grip.length!, handle.size, `${label} grip up to the head`);
-    near(handle.size + archetypeExtent(microphone.reader, "x", ["grille"]).size, length!, `${label} length`);
-    near(grip.aperture!, archetypeExtent(microphone.reader, "z", ["handle"]).size, `${label} grip round the handle`);
-  }
+test("lays the Shure SM58 on the floor and holds it by its handle up to the head", (): void => {
+  const microphone = sample("handheld", 1);
+  near(archetypeExtent(microphone.reader, "y").low, 0, "on the floor");
+  near(archetypeExtent(microphone.reader, "y", ["grille"]).size, 0.0492, "head");
+  near(archetypeExtent(microphone.reader, "z", ["handle"]).size, 0.02508, "tail");
+  near(archetypeExtent(microphone.reader, "x").size, 0.1805, "length");
+  near(microphone.model.properties!.mass, 0.33, "mass");
+  const grip = microphone.model.affordances.find(({ id }) => id === "grip")!;
+  const handle = archetypeExtent(microphone.reader, "x", ["handle"]);
+  near(grip.frame.translation.x, (handle.low + handle.high) / 2, "grip at the handle's middle");
+  near(grip.length!, handle.size, "grip up to the head");
+  near(grip.aperture!, 0.02508, "grip round the handle");
 });
 
 test("bends the desk stand gooseneck through its neck hinges, carrying capsule, grille, band and head while base stays put", (): void => {

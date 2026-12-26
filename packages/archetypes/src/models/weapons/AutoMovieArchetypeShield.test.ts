@@ -4,7 +4,6 @@ import { afterAll, test } from "vitest";
 
 import { BLADE_PROP_INPUTS } from "../../executable/cases/internal/BLADE_PROP_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
@@ -67,61 +66,15 @@ test("slings the shield from behind its backmost grip or strap", (): void => {
   }
 });
 
-test("draws catalogued bucklers inside their cited diameters and weights over 200 seeds", (): void => {
+// The Wallace Collection's bucklers, inches, pounds and ounces.
+test.each([["a315", 17.5, 3, 7], ["a316", 20.75, 3, 13]] as const)("has the diameter and weight of %s", (named, inches, pounds, ounces): void => {
   const { INCH, OUNCE, POUND } = AutoMovieArchetypeUnits;
-  assert.deepEqual(
-    archetypeBandSweep.verify(
-      [
-        {
-          name: "buckler diameter",
-          minimum: 17.5 * INCH,
-          maximum: 20.75 * INCH,
-          source: "Wallace Collection A315, A316",
-          drawn: (d): number => d.diameter!,
-          measure: ({ reader }): number =>
-            archetypeExtent(reader, "y", ["board"]).size,
-          tolerance: 1e-6,
-        },
-        {
-          name: "buckler mass",
-          minimum: 3 * POUND + 7 * OUNCE,
-          maximum: 3 * POUND + 13 * OUNCE,
-          source: "Wallace Collection A315, A316",
-          drawn: (d): number => d.mass!,
-          measure: ({ publication }): number =>
-            publication.model.properties!.mass,
-          tolerance: 1e-6,
-        },
-      ],
-      {
-        draw: (seed: number) =>
-          requireArchetypeFixture(
-            compiler.model.product(
-              AutoMovieArchetypeShield.create(
-                { kind: "buckler" },
-                seed,
-              ),
-              { type: "dimensions" },
-            ),
-          ),
-        produce: (seed: number) => {
-          const publication = requireArchetypeFixture(
-            compiler.model.compile(
-              AutoMovieArchetypeShield.create(
-                { kind: "buckler" },
-                seed,
-              ),
-            ),
-          );
-          const reader = requireArchetypeFixture(
-            compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-          );
-          return { publication, reader };
-        },
-      },
-    ),
-    [],
+  const { model, reader } = prepareArchetype(
+    AutoMovieArchetypeShield.create({ kind: "buckler", model: named }),
+    { tables: ["extent"], sites: [] },
   );
+  assert.ok(Math.abs(archetypeExtent(reader, "y", ["board"]).size - inches * INCH) <= 1e-6, "diameter");
+  assert.ok(Math.abs(model.properties!.mass - pounds * POUND - ounces * OUNCE) <= 1e-6, "mass");
 });
 
 for (const [kind, seed] of [
