@@ -70,6 +70,7 @@ describe("readDrawResultParts", (): void => {
       legend: [],
       selected: [],
       update: (): void => undefined,
+      shade: (): void => undefined,
       resize: (): void => undefined,
       labels: (): IAutoMovieInspectionLabelPlacement => ({
         labels: [],

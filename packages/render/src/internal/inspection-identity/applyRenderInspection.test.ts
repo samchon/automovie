@@ -22,7 +22,9 @@ import { InspectionScene } from "../test/render/InspectionScene";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { readMarkPolyline } from "../test/render/readMarkPolyline";
 import { singleMaterial } from "../test/render/singleMaterial";
+import { isDrawn } from "../three-kinds/isDrawn";
 import { isLineSegments2 } from "../three-kinds/isLineSegments2";
+import { INSPECTION_PALETTE } from "./INSPECTION_PALETTE";
 import { applyRenderInspection } from "./applyRenderInspection";
 import { parseInspectionRequest } from "./parseInspectionRequest";
 
@@ -211,6 +213,50 @@ describe("applyRenderInspection", (): void => {
     } finally {
       bar.dispose();
     }
+  });
+
+  test("draws another pass as if it were applied anew, over the same marks", (): void => {
+    const request: IAutoMovieInspectionRequest = InspectionScene.ask({
+      parts: ["left", "joint"],
+      marks: ["edge", "joint"],
+      color: [{ pattern: "left", color: 0x336699 }],
+      section: { point: { x: 0, y: 0, z: 0 }, normal: { x: 1, y: 0, z: 0 } },
+      layers: ["left"],
+    });
+    const marks: IAutoMovieMark[] = [
+      // In the colour the faces pass reserves for the front of a surface.
+      InspectionScene.mark("joint", "joint", INSPECTION_PALETTE.front, { type: "segments", points: [0, 0, 0, 1, 0, 0] }),
+    ];
+    function build(shade: string): { scene: THREE.Scene; own: unknown[]; handle: IAutoMovieRenderInspectionHandle } {
+      const scene: THREE.Scene = InspectionScene.scene(InspectionScene.quad("left"), InspectionScene.quad("right", 2));
+      const own: unknown[] = scene.children.map((object): unknown => (object as THREE.Mesh).material);
+      return { scene, own, handle: applyRenderInspection({ scene, request: { ...request, shade }, marks }) };
+    }
+    function look({ scene, handle }: ReturnType<typeof build>): unknown {
+      const drawn: unknown[] = [];
+      scene.traverse((object: THREE.Object3D): void => {
+        if (!isDrawn(object)) return;
+        const material: THREE.Material = singleMaterial(object.material);
+        drawn.push([object.name, object.type, object.layers.mask, material.type, material.clippingPlanes?.length ?? 0]);
+      });
+      return { drawn, legend: handle.legend, selected: handle.selected, effects: handle.effects };
+    }
+    const kept: ReturnType<typeof build> = build("beauty");
+    const strokes: readonly THREE.Object3D[] = InspectionScene.strokes(kept.scene);
+    assert.ok(strokes.length !== 0);
+    for (const shade of ["faces", "clay", "depth", "outline", "beauty"]) {
+      const anew: ReturnType<typeof build> = build(shade);
+      kept.handle.shade(shade);
+      assert.deepEqual(look(kept), look(anew), shade);
+      const now: ReadonlySet<THREE.Object3D> = new Set(InspectionScene.strokes(kept.scene));
+      assert.ok(strokes.every((line): boolean => now.has(line)), `${shade} built its marks again`);
+      assert.throws((): void => kept.handle.shade("no such pass"));
+      assert.deepEqual(look(kept), look(anew), `${shade} after a refused pass`);
+      anew.handle.restore();
+    }
+    kept.handle.restore();
+    assert.deepEqual(kept.scene.children.map((object): unknown => (object as THREE.Mesh).material), kept.own);
+    assert.equal(kept.handle.effects, 0);
   });
 
   test("paints flags separately from their recoloured kind as a new mark set is applied", (): void => {

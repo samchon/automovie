@@ -1724,6 +1724,25 @@ describe("scene mount film collision", () => {
     });
   });
 
+  test("draws a paused picture once while its checks go on and find nothing", async (): Promise<void> => {
+    let time: number = 0;
+    let slow: boolean = true;
+    await atClock((): number => (slow ? (time += 100) : time), async (): Promise<void> => {
+      const film: ICollisionRecording = await record(true, async ({ clock, playhead }): Promise<void> => {
+        await clock.run(8);
+        // The boxes stand apart.
+        playhead.seek(3 / FPS);
+        await clock.run(16);
+        slow = false;
+        for (let at: number = 32; at < 112; at += 16) await clock.run(at);
+      });
+      const ended = film.packets.map((packet): boolean =>
+        packet.coverage.every((row) => row.success || row.code !== "time-limit"));
+      assert.deepEqual([ended[1], ended.at(-1)], [false, true]);
+      assert.equal(film.pictures.length, 2);
+    });
+  });
+
   test("draws a paused picture no second time for a check that no time would end", async (): Promise<void> => {
     await atClock((): number => 0, async (): Promise<void> => {
       const film: ICollisionRecording = await record(true, async ({ clock }): Promise<void> => {

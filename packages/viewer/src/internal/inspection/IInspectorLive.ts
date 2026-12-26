@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 import type {
   AutoMovieRenderDraw,
-  AutoMovieRenderInspection,
   AutoMovieRenderInspectionCamera,
   IAutoMovieRenderDrawScene,
   IAutoMovieRenderInspectionHandle,
@@ -72,12 +71,6 @@ export interface IInspectorLive {
 
   /** The pass that inspection is in, or undefined when none is in force. */
   inspected: string | undefined;
-
-  /** The pass `inspection` itself was built with (`"beauty"` when pass shades swap on top). */
-  basePass: string | undefined;
-
-  /** Active lightweight pass shade swapped on top of a `"beauty"` base inspection. */
-  passShade: AutoMovieRenderInspection.IApplyShadeResult | undefined;
 
   /**
    * The request that inspection was applied from.

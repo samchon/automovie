@@ -56,6 +56,18 @@ export interface IAutoMovieRenderInspectionHandle {
   update: (marks?: readonly IAutoMovieMark[]) => void;
 
   /**
+   * Draw the same request in another pass, such as the next picture of a sheet:
+   * the selection and the marks stay, and the shade, the request's colours over
+   * it and the section through both are made again. `legend` follows in place.
+   *
+   * It throws, and changes nothing, when the subject lacks the pass or the
+   * request's settings do not suit it. When the pass cannot be drawn it throws
+   * and leaves the scene without shade, marks and section until another pass or
+   * `restore`.
+   */
+  shade: (pass: string) => void;
+
+  /**
    * Set the size in pixels of the target the picture is drawn into, so a mark's
    * lines are the request's stroke width in that target's pixels. three.js also
    * sets it from the renderer's viewport before every draw; the call serves a

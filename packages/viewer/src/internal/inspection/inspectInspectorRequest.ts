@@ -11,7 +11,7 @@ import { chooseInspectorPass } from "./chooseInspectorPass";
 import { showInspectorPass } from "./showInspectorPass";
 
 /**
- * Apply a request's inspection to the subject's scene in one of its passes, with
+ * Apply a request's inspection to the subject's scene in the pass it is judged in, with
  * the marks of the placed second and the kinds the subject declares, as the draw
  * page applies it. It throws what `applyInspection` refuses, leaving the scene as
  * it was, so the mount can keep or fall back to another request.
@@ -23,7 +23,7 @@ export function inspectInspectorRequest(
     scene: props.instance.scene,
     request: showInspectorPass(
       props.request.inspection,
-      props.pass ?? chooseInspectorPass(props.instance, props.request),
+      chooseInspectorPass(props.instance, props.request),
     ),
     renderer: props.renderer,
     ...(props.marks === undefined ? {} : { marks: props.marks }),
@@ -55,9 +55,6 @@ interface IInspectInspectorRequestProps {
    * The request whose inspection is applied.
    */
   request: IAutoMovieCapturePlanRequest;
-
-  /** The pass it is applied in, by default the one it is judged in. */
-  pass?: string;
 
   /**
    * The marks of the placed second; absent applies none.
