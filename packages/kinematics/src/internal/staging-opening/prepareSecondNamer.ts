@@ -19,7 +19,7 @@ export function prepareSecondNamer(
   const distinct: { readonly at: number; readonly key: string }[] = [];
   for (let moment: number = 0; moment < keys.length; ++moment) {
     const at: number = seconds[moment]!;
-    if (at >= -Infinity && at <= Infinity) {
+    if (at < Infinity) {
       if (!exact.has(at)) {
         const key: string = keys[moment]!;
         exact.set(at, key);

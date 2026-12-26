@@ -23,7 +23,7 @@ export function curveReader(
   seconds: Float64Array,
 ): (wish: ICurveWish, second: number) => number | null {
   const end: number = seconds.reduce(
-    (last: number, second: number): number => (second > last ? second : last),
+    (last: number, second: number): number => (second > last && second < Infinity ? second : last),
     0,
   );
   const written: Map<IAutoMovieResolvedDuration.ICurve, IAutoMovieStagedCurve | null> = new Map();

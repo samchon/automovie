@@ -18,7 +18,7 @@ export function settleMoments(
   taken?: (moment: number) => boolean,
 ): IAutoMovieResolvedStaging {
   const isNever = (moment: number): boolean => moment >= 0 &&
-    Number.isNaN(seconds[moment]!);
+    !(seconds[moment]! < Infinity);
   return {
     ...staging,
     bodies: staging.bodies.map((body) => {

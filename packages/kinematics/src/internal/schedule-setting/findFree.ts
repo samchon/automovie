@@ -33,7 +33,7 @@ export function findFree(timed: ITimed): readonly number[] {
     const [a, b] = sidesOf(staging, resolved);
     const met: number | undefined = schedule.seconds[from];
     if (
-      clocks[from] === 0 || met === undefined || Number.isNaN(met) || a === undefined || b === undefined
+      clocks[from] === 0 || met === undefined || !(met < Infinity) || a === undefined || b === undefined
     )
       return [];
     // A stated approach has its own elapsed time even when both ends wait

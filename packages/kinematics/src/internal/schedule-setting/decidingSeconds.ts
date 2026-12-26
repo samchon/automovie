@@ -34,7 +34,7 @@ export function decidingSeconds(
       return [start, end];
     },
   );
-  return [...new Set(found.filter((second) => !Number.isNaN(second)))].sort(
+  return [...new Set(found.filter((second) => second < Infinity))].sort(
     (a, b) => a - b,
   );
 }

@@ -81,7 +81,7 @@ export function solveCurves(
   ): number[] => [from, ...curve.keys.map((
     { moment },
   ): number => moment)]))]
-    .filter((moment: number): boolean => plan.seconds[moment] === null && !Number.isNaN(laid[moment]));
+    .filter((moment: number): boolean => plan.seconds[moment] === null && laid[moment] < Infinity);
   const correct = (at: Float64Array): SettledSeconds<ICurveRound> => settleSeconds(
     at,
     read,

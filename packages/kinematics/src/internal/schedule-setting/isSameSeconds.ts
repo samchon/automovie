@@ -12,8 +12,8 @@ export function isSameSeconds(
 ): boolean {
   return a.every((second, moment) => {
     const other: number = b[moment]!;
-    return Number.isNaN(second)
-      ? Number.isNaN(other)
-      : Math.abs(second - other) <= tolerance;
+    return second < Infinity
+      ? Math.abs(second - other) <= tolerance
+      : !(other < Infinity);
   });
 }

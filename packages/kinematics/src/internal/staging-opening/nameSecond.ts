@@ -26,7 +26,7 @@ export function nameSecond(
     if (at === second) return keys[moment]!;
     if (at < second && (before === -1 || at > seconds[before]!))
       before = moment;
-    if (at > second && (after === -1 || at < seconds[after]!)) after = moment;
+    if (at > second && at < Infinity && (after === -1 || at < seconds[after]!)) after = moment;
   }
   if (before === -1 || after === -1)
     return JSON.stringify([keys[before] ?? null, keys[after] ?? null]);

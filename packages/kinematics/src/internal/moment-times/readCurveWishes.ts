@@ -18,9 +18,9 @@ export function readCurveWishes(
   return new Map(
     curves.flatMap(
       (wish: ICurveWish): readonly (readonly [number, number])[] => {
-        const value: number | null = Number.isNaN(seconds[wish.from])
-          ? null
-          : read(wish, seconds[wish.from]);
+        const value: number | null = seconds[wish.from] < Infinity
+          ? read(wish, seconds[wish.from])
+          : null;
         return value === null ? [] : [[wish.index, value]];
       },
     ),
