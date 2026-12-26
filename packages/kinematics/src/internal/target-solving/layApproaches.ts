@@ -407,10 +407,12 @@ function layOnce(
         const met: IApproachPlan.IMeet | undefined = list === "targets"
           ? leading.meets[Number(target)]
           : undefined;
+        // Only the speed at a target can be missed. The pose solve chose it, and the report measures the wish behind it.
+        const told: typeof finding = finding.kind === "missed" ? { ...finding, severity: "warning" } : finding;
         passes.tell(
           met === undefined
-            ? { ...finding, segments: ["bodies", body] }
-            : placeFinding(staging, met.statement, { ...finding, segments: [] }),
+            ? { ...told, segments: ["bodies", body] }
+            : placeFinding(staging, met.statement, { ...told, segments: [] }),
         );
       }
       // Where nothing could be laid the body keeps what it has.
