@@ -5,7 +5,7 @@
 export const WIND_BEND_POSITION: string = `
 {
   vec3 automovieBendW = (automovieBendM * vec4(transformed, 1.0)).xyz - automovieBendB;
-  transformed += inverse(mat3(automovieBendM)) *
+  transformed += automovieBendI *
     (automovieBendR * automovieBendW - automovieBendW);
 }
 `;
