@@ -41,7 +41,7 @@ import { AutoMovieMotionShooting } from "./AutoMovieMotionShooting";
  * is `AutoMovieMotionShooting`.
  *
  * The pistol is a body with the sites `grip`, whose `+X` runs up the grip and whose `+Y` looks back,
- * `sight`, whose `+Z` runs along the barrel, and `trigger#contact`, and with the joint `trigger`.
+ * and `sight`, whose `+Z` runs along the barrel, and with the joint `trigger`.
  */
 export namespace AutoMovieMotionPistol {
   /** Geometry of one hand on the grip of a pistol. */
