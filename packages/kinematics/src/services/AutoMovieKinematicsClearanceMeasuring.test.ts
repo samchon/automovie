@@ -1,3 +1,4 @@
+import { readEveryOrder } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
@@ -142,6 +143,19 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
       assert.deepEqual(reading.findings, []);
       assert.equal(reading.pairs.length, side === "left" ? 1 : 0);
     }
+  });
+
+  test("the order of the seconds changes no reading, within pieces that go on and where the path changes", (): void => {
+    const { movement } = run(0.25);
+    const { pieces: far } = run(2).movement;
+    const pieces = [movement.pieces, movement.pieces, far, far].flatMap((list, at) =>
+      list.map((one) => ({ ...one, interval: { start: at / 4, end: (at + 1) / 4 } })));
+    const { kept, fresh } = readEveryOrder(
+      () => AutoMovieKinematicsClearanceMeasuring.read({ ...movement, pieces }).at,
+      [0, 0.25, 0.375, 0.5, 0.75, 1].flatMap((second) => (["left", "right"] as const).flatMap((side) =>
+        [[], [{ a: { body: 0, link: 0 }, b: { body: 1, link: 0 }, gap: 0.5 }]].map((named) => ({ second, side, named })))),
+    );
+    assert.deepEqual(kept, fresh);
   });
 
   test("the side of a cubic jump is independent of a piece boundary at the same second", (): void => {

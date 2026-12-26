@@ -1,3 +1,4 @@
+import { readEveryOrder } from "@automovie/config";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
@@ -120,6 +121,37 @@ describe("prepareFramePlayer caching and bounded heldCache guards", (): void => 
       spy.mockRestore();
     }
   });
+});
+
+test("the order of the moments changes neither a frame that is kept from the begin nor one that is read then", (): void => {
+  const context: IMeasureContext = partedLoad();
+  const mass: IAutoMovieResolvedFrameDerived = {
+    type: "derived", rule: { type: "mass", bodies: ["crate"] }, of: [],
+    bodies: Int32Array.of(1), statements: new Int32Array(), moment: -1,
+  };
+  const kept: IAutoMovieResolvedFrameDerived = {
+    ...mass, of: [mass],
+    rule: { type: "held", frame: { type: "mass", bodies: ["crate"] }, at: { type: "instant", id: "start" } },
+    moment: context.schedule.seconds.indexOf(0),
+  };
+  const both: readonly IAutoMovieResolvedFrame[] = [kept, mass];
+  const read = readEveryOrder(
+    () => {
+      const player: IFramePlayer = prepareFramePlayer(context, both);
+      return ({ asked, second, side }) => {
+        const placed = player.place(asked, second, side);
+        assert.ok(!("type" in placed));
+        return placed;
+      };
+    },
+    [both, [mass]].flatMap((asked) =>
+      ([[0, "right"], [0.5, "left"], [0.5, "right"], [1, "left"]] as const).map(([second, side]) => ({ asked, second, side }))),
+  );
+  assert.deepEqual(read.kept, read.fresh);
+  // The load of 2 kg one metre aside leaves the 8 kg at 0.5 s.
+  const places = read.kept.backward!.slice(0, 4).map(([first]) => first!.map(({ at }) => at.position.x));
+  for (const [at, expected] of [[0.2, 0.2], [0.2, 0.2], [0.2, 0], [0.2, 0]].entries())
+    for (const [frame, x] of expected.entries()) assert.ok(Math.abs(places[at]![frame]! - x) <= 1e-12, `${at}: ${places[at]}`);
 });
 
 test("a mass frame uses one sweep and follows the connected links on either side of a cut", (): void => {

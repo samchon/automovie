@@ -1,3 +1,4 @@
+import { readEveryOrder } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -20,4 +21,19 @@ test("support excludes a detached subtree from both the weight and its moment", 
     const reserve: number | IMeasureOpen = measure.reserve([1], second, side, 1e-4, true);
     assert.ok(typeof reserve === "number" && Math.abs(reserve - (kg === 8 ? 0.5 : 0.3)) <= 1e-10);
   }
+});
+
+test("neither the order of the seconds nor another question between them changes a load or a reserve", (): void => {
+  const { kept, fresh } = readEveryOrder(
+    () => {
+      const measure: ReturnType<typeof prepareBearingMeasure> = prepareBearingMeasure(partedLoad());
+      return ({ second, side, ask }) => {
+        if (ask === "loads") return measure.bearing([1], second, side, 1e-4, true);
+        return ask === "contacts" ? measure.contactsAt(0, 1, second) : measure.reserve([1], second, side, ask, false);
+      };
+    },
+    ([[0, "right"], [0.5, "left"], [0.5, "right"], [1, "left"]] as const).flatMap(([second, side]) =>
+      (["loads", "contacts", 1e-4, 1e-2] as const).map((ask) => ({ second, side, ask }))),
+  );
+  assert.deepEqual(kept, fresh);
 });

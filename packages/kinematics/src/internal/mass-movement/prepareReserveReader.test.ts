@@ -1,3 +1,4 @@
+import { readEveryOrder } from "@automovie/config";
 import { AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
@@ -222,6 +223,25 @@ function draw(seed: number, size: number): IAsked {
   };
 }
 
+/** A body with a swinging arm on two contacts that lean against each other. */
+function leaning(): IAsked {
+  const links = [{ mass: point(10, { x: 0, y: 0.6, z: 0 }) }, {
+    mass: point(1, { x: 0, y: -0.2, z: 0 }), joint: { motion: "turn" as const, direction: { x: 0, y: 0, z: 1 }, at: { x: 0, y: 0.8, z: 0 } },
+  }];
+  const props: IAsked = stand(chain(links, 0.1, 0.6), [[0, 20, -5]], 2);
+  const [one] = props.staging.statements;
+  const lean = (side: number): IAutoMovieResolvedStatement => {
+    const half: number = (side * Math.PI) / 16;
+    const transform: IAutoMovieRigidTransform = { position: { x: side * 0.4, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) } };
+    const under: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(transform)({ position: ORIGIN.position, rotation: { x: 1, y: 0, z: 0, w: 0 } });
+    return { ...one!, frames: [{ type: "fixed", body: 0, link: 0, site: 0, transform }, { type: "fixed", body: 1, link: 0, site: 0, transform: under }] };
+  };
+  return {
+    ...props, staging: { ...props.staging, statements: [lean(-1), lean(1)] },
+    schedule: { ...props.schedule, phases: [{ ...props.schedule.phases[0]!, relations: Int32Array.of(0, 1) }] },
+  };
+}
+
 describe("The support of a movement at single seconds", (): void => {
   test("a detached subtree does not prevent reuse within one side of a cut", (): void => {
     const context: IMeasureContext = partedLoad();
@@ -260,6 +280,27 @@ describe("The support of a movement at single seconds", (): void => {
       [1, "left", 0.5], [0.5, "left", 0.3], [0.5, "right", 0.5], [0, "right", 0.3],
     ] as const)
       assert.ok(Math.abs(acceptStaged(read(second, side)) - expected) <= 1e-10);
+  });
+
+  test.each([
+    ["a load that detaches", (): IAsked => ({ ...partedLoad(), bodies: Int32Array.of(1), phase: 0, applied: [], tolerance: 1e-4 })],
+    ["a chain", (): IAsked => draw(1, 1)],
+    ["a chain on a swaying root", (): IAsked => draw(2, 1)],
+    ["a chain that holds another body", (): IAsked => draw(3, 1)],
+    ["contacts that lean against each other", leaning],
+  ] as const)("the order of the seconds changes no reserve of %s", (_, ask): void => {
+    const props: IAsked = ask();
+    const { start, end } = props.schedule.phases[0]!.interval;
+    const middle: number = (start + end) / 2;
+    const { kept, fresh } = readEveryOrder(
+      () => {
+        const { read }: IReserveReader = prepare(props);
+        return ([second, side, exact]) => acceptStaged(read(second, side, exact));
+      },
+      [[start, "right"], [middle / 2, "right"], [middle, "left"], [middle, "right"], [end, "left"]].flatMap(([second, side]) =>
+        [true, false].map((exact) => [second as number, side as "left" | "right", exact] as const)),
+    );
+    assert.deepEqual(kept, fresh);
   });
 
   const rest = (keep: boolean): IAsked => {
@@ -476,21 +517,7 @@ describe("The support of a movement at single seconds", (): void => {
   });
 
   test("contacts that lean against each other are read as well", (): void => {
-    const links = [{ mass: point(10, { x: 0, y: 0.6, z: 0 }) }, {
-      mass: point(1, { x: 0, y: -0.2, z: 0 }), joint: { motion: "turn" as const, direction: { x: 0, y: 0, z: 1 }, at: { x: 0, y: 0.8, z: 0 } },
-    }];
-    const props: IAsked = stand(chain(links, 0.1, 0.6), [[0, 20, -5]], 2);
-    const [one] = props.staging.statements;
-    const lean = (side: number): IAutoMovieResolvedStatement => {
-      const half: number = (side * Math.PI) / 16;
-      const transform: IAutoMovieRigidTransform = { position: { x: side * 0.4, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) } };
-      const under: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(transform)({ position: ORIGIN.position, rotation: { x: 1, y: 0, z: 0, w: 0 } });
-      return { ...one!, frames: [{ type: "fixed", body: 0, link: 0, site: 0, transform }, { type: "fixed", body: 1, link: 0, site: 0, transform: under }] };
-    };
-    const asked: IAsked = {
-      ...props, staging: { ...props.staging, statements: [lean(-1), lean(1)] },
-      schedule: { ...props.schedule, phases: [{ ...props.schedule.phases[0]!, relations: Int32Array.of(0, 1) }] },
-    };
+    const asked: IAsked = leaning();
     const { read } = prepare(asked);
     for (const second of [0.2, 0.6, 1, 1.4, 1.8]) {
       const reserve: number = acceptStaged(read(second, "right"));

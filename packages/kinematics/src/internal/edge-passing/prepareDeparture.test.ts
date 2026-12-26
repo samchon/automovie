@@ -1,9 +1,11 @@
+import { readEveryOrder } from "@automovie/config";
 import { AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieResolvedPieces, IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieRigJoint, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { frameOfLink } from "../frame-moving/frameOfLink";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -20,8 +22,10 @@ const SECOND: number = 0.5;
 /**
  * A trunk on a leg whose foot is held, with an arm that carries a load. The wrist turns half as far as
  * the shoulder. Seven joints lead the foot, one more than a held link needs.
+ *
+ * @param speed Metres per second at which the whole body moves along X.
  */
-function climb() {
+function climb(speed: number = 0) {
   const turn = (id: string, direction: IAutoMovieVector3) => ({ id, motion: "turn" as const, direction, range: { least: -170, most: 170 }, rest: 0 });
   const [X, Y, Z] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }] as const;
   const joint = (id: string, parent: string, child: string, position: IAutoMovieVector3, axes: readonly ReturnType<typeof turn>[]): IAutoMovieRigJoint =>
@@ -60,7 +64,8 @@ function climb() {
     body: number, interval: LIFE, holder, place: standCurve("place", place, LIFE), attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
     coordinates: Array.from(values, () => null), still: values,
   });
-  const pieces: readonly IAutoMovieResolvedPieces[] = [standing(0, -1, [0, 0.8, 0], still), standing(1, 0, [0.1, 0.05, 0], new Float64Array(0))];
+  const trunk: IAutoMovieResolvedPieces = { ...standing(0, -1, [0, 0.8, 0], still), place: lineCurve("place", 0, 1, [0, 0.8, 0], [speed, 0.8, 0]) };
+  const pieces: readonly IAutoMovieResolvedPieces[] = [trunk, standing(1, 0, [0.1, 0.05, 0], new Float64Array(0))];
   const departing: IDeparting = {
     body: 0, interval: LIFE, coordinates: [numberOf("shoulder", "z")], root: true, holder: -1, tied: [linkOf("foot")],
     follow: [numberOf("hip", "x"), numberOf("hip", "y"), numberOf("hip", "z"), numberOf("knee", "x"), numberOf("ankle", "x"), numberOf("ankle", "y"), numberOf("ankle", "z")],
@@ -95,6 +100,26 @@ test("a point leans as the poses beside it show, with what follows, what is carr
       }
     }
   }
+});
+
+test("neither the order of the poses nor the array that states them changes how one stands or leans", (): void => {
+  // A search writes every departure into the same numbers.
+  const shared: Float64Array = new Float64Array(4);
+  const { kept, fresh } = readEveryOrder(
+    () => {
+      const { ways, linkOf, load, size } = climb(0.6);
+      return ({ second, departures, link }) => {
+        shared.set(departures);
+        const out: Float64Array = new Float64Array(link === null ? size : 12);
+        if (link === null) assert.ok(ways.pose(second, shared, out));
+        else ways.lean(second, shared, link === "load" ? load : linkOf(link), { x: 0, y: 1, z: 0 }, out);
+        return out;
+      };
+    },
+    [0.25, SECOND].flatMap((second) => [[0, 0, 0, 0], [0.4, 0.03, -0.05, 0.06]].flatMap((departures) =>
+      [null, "hand", "load"].map((link) => ({ second, departures, link })))),
+  );
+  assert.deepEqual(kept, fresh);
 });
 
 test("how many points of a pose lean is read from its own columns", (): void => {
