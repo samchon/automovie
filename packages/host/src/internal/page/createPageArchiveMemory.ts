@@ -2,13 +2,12 @@ import { MEMORY_BUDGET_BYTES } from "../budget/MEMORY_BUDGET_BYTES";
 import type { IPageArchiveMemory } from "./IPageArchiveMemory";
 
 /**
- * Create a byte-bounded archive memory evicting the least recently used entry.
+ * Create the archive memory of one draw-page server.
  *
  * By default the kept archives take half of the memory budget. The other half
- * is for the archive that is being read. An archive that does not fit is
+ * is for the archive that is being read. A kept archive stays until it is
+ * replaced or the server closes. One that does not fit beside the kept ones is
  * served from the disk each time.
- * `Map` iteration order is insertion order, so deleting and re-inserting a
- * read entry moves it behind entries not read since.
  */
 export function createPageArchiveMemory(
   maximumBytes: number = Math.floor(MEMORY_BUDGET_BYTES / 2),
@@ -17,14 +16,6 @@ export function createPageArchiveMemory(
   let total: number = 0;
   // A publication can race an open even when no entry was retained.
   let generation: symbol = Symbol();
-
-  function read(key: string): Uint8Array | undefined {
-    const bytes: Uint8Array | undefined = entries.get(key);
-    if (bytes === undefined) return undefined;
-    entries.delete(key);
-    entries.set(key, bytes);
-    return bytes;
-  }
 
   function remove(key: string): void {
     const existing: Uint8Array | undefined = entries.get(key);
@@ -35,12 +26,7 @@ export function createPageArchiveMemory(
 
   function write(key: string, bytes: Uint8Array): void {
     remove(key);
-    if (bytes.byteLength > maximumBytes) return;
-    while (total + bytes.byteLength > maximumBytes) {
-      const eldest: string = entries.keys().next().value!;
-      total -= entries.get(eldest)!.byteLength;
-      entries.delete(eldest);
-    }
+    if (total + bytes.byteLength > maximumBytes) return;
     entries.set(key, bytes);
     total += bytes.byteLength;
   }
@@ -63,5 +49,5 @@ export function createPageArchiveMemory(
     remove(key);
   }
 
-  return { read, write, beginFill, delete: invalidate, clear };
+  return { read: (key) => entries.get(key), write, beginFill, delete: invalidate, clear };
 }

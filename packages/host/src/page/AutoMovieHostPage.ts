@@ -59,9 +59,9 @@ export namespace AutoMovieHostPage {
     /**
      * Retain the served archives of every producer in memory until close.
      *
-     * Every GET of one archive after the first reads no disk, so pages sharing
-     * this server reuse one another's preparations. The bytes are host-owned,
-     * bounded and released by `close`; they never survive the server.
+     * Pages sharing this server reuse one another's archives without a disk
+     * read, except those that exceed what the kept ones leave of the byte
+     * budget. The bytes are released by `close` and never survive the server.
      */
     reuseArchives?: boolean;
     /** Read the resolved SDK fingerprint for this capture. */
