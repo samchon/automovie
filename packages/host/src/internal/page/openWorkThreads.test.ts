@@ -115,6 +115,30 @@ describe("openWorkThreads", (): void => {
     }
   });
 
+  test("gives every thread the same bytes of an array and works with its own", (): void => {
+    const own: Float64Array = Float64Array.of(2, 3);
+    const seen: Float64Array[] = [];
+    const { divide, close }: IWorkThreads = openWorkThreads("program.cjs", {
+      weigh: ({ points }: { readonly points: Float64Array }) => (item: Int32Array): number => {
+        seen.push(points);
+        return points[item[0]!]!;
+      },
+    }, 2);
+    assert.deepEqual(divide("weigh", { points: own })([Int32Array.of(1), Int32Array.of(0)]), [3, 2]);
+    assert.ok(seen.every((points): boolean => points === own));
+    const [first, second] = threads.map((thread) => {
+      thread.receive();
+      const [{ shared }, { items }] = thread.read as unknown as [
+        { shared: { points: Float64Array } }, { items: Int32Array[] },
+      ];
+      return [shared.points, items[1]!] as const;
+    });
+    first![0][1] = 8;
+    first![1][0] = 5;
+    assert.deepEqual([...second![0], ...second![1], ...own], [2, 8, 5, 2, 3]);
+    close();
+  });
+
   test("throws what a thread threw, and takes nothing of that call into the next", (): void => {
     const thrown: unknown[] = [new RangeError("minus one"), "plain text"];
     const { divide, close }: IWorkThreads = open(1, (item: number): void => {
