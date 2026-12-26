@@ -180,7 +180,17 @@ export function recordGraphicsAllocations(
     const [target, samples, ...rest] = args as number[];
     sample([target!, ...rest], samples!);
   });
-  follow("bufferData", ([target, data, , , length]): void => {
+  /** The bytes a source gives from its offset on; a view without elements counts bytes. */
+  function readSourceBytes(
+    source: ArrayBufferLike | (ArrayBufferView & { readonly BYTES_PER_ELEMENT?: number }),
+    offset: number,
+    length: number,
+  ): number {
+    const element: number =
+      "BYTES_PER_ELEMENT" in source ? source.BYTES_PER_ELEMENT ?? 1 : 1;
+    return length > 0 ? length * element : source.byteLength - offset * element;
+  }
+  follow("bufferData", ([target, data, , offset, length]): void => {
     const handle: object | null | undefined =
       target === gl.ELEMENT_ARRAY_BUFFER
         ? indices.get(vertexArray)
@@ -192,9 +202,11 @@ export function recordGraphicsAllocations(
         ? data
         : data === null || data === undefined
           ? 0
-          : typeof length === "number" && length > 0
-            ? length * ((data as Partial<Uint8Array>).BYTES_PER_ELEMENT ?? 1)
-            : (data as ArrayBufferView).byteLength;
+          : readSourceBytes(
+              data as ArrayBufferView,
+              (offset as number | undefined) ?? 0,
+              (length as number | undefined) ?? 0,
+            );
   });
   for (const kind of ["Texture", "Renderbuffer", "Buffer"])
     follow(`delete${kind}`, ([handle]): void => {

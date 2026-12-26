@@ -78,6 +78,24 @@ describe("recordGraphicsAllocations", (): void => {
     assert.deepEqual(held(record), []);
   });
 
+  test("counts the part of an array that a buffer takes from an offset on", (): void => {
+    const gl: WebGL2RenderingContext = context();
+    const record: IAutoMovieRenderAllocations = recordGraphicsAllocations(gl);
+    const source: Float32Array<ArrayBuffer> = new Float32Array(10);
+    gl.bindBuffer(gl.ARRAY_BUFFER, {});
+    // The offset and the length count elements. A length of zero means the rest.
+    for (const [offset, length, bytes] of [
+      [0, undefined, 40], [4, undefined, 24], [4, 0, 24], [4, 3, 12], [10, undefined, 0],
+    ] as const) {
+      if (length === undefined) gl.bufferData(gl.ARRAY_BUFFER, source, gl.STATIC_DRAW, offset);
+      else gl.bufferData(gl.ARRAY_BUFFER, source, gl.STATIC_DRAW, offset, length);
+      assert.deepEqual(held(record), [["buffer", bytes]], `${offset}, ${length}`);
+    }
+    // A view of bytes without elements counts bytes.
+    gl.bufferData(gl.ARRAY_BUFFER, new DataView(new ArrayBuffer(16), 4), gl.STATIC_DRAW, 2);
+    assert.deepEqual(held(record), [["buffer", 10]]);
+  });
+
   test("names a format of unknown size by its number", (): void => {
     const gl: WebGL2RenderingContext = context();
     const record: IAutoMovieRenderAllocations = recordGraphicsAllocations(gl);
