@@ -48,11 +48,15 @@ const HELD: readonly number[] = [0, 0.35, 0.7];
 const BACK: readonly number[] = [0, 0.1, 0.2, 0.28, 0.35, 0.42, 0.5, 0.6, 0.7, 0.85, 1];
 /**
  * In which directions it does so before the nape. Under the jaw's angle it stays on the neck up to near the border of the jaw, and behind
- * it up to the height of the angle. The neck turns from its side to its back within a sixth of a turn, so the skin is held closer there.
+ * it up to the height of the angle. The neck turns from its side to its back within a sixth of a turn, so the skin is held closer there,
+ * and the form is hollow under the angle, so it is held closer over one another beside it. Before the angle the throat begins lower.
  */
 const ROUND: readonly (readonly [turn: number, shares: readonly number[]])[] = [
-  [-60, [...HELD, 0.52, 1]], [-40, [...HELD, 0.52, 0.85, 1]], [-20, [...HELD, 0.52, 0.85, 1]], [0, [...HELD, 0.52, 0.85]], [30, [...HELD, 0.52, 0.8]], [90, HELD],
+  [-60, [...HELD, 0.52, 1]], ...[-40, -20].map((turn) => [turn, [...HELD, 0.52, 0.61, 0.78, 0.85, 1]] as const),
+  [0, [...HELD, 0.52, 0.61, 0.78, 0.85]], [30, [...HELD, 0.52, 0.61, 0.8]], [60, HELD], [90, HELD],
 ];
+/** Direction from which on the skin leaves the neck at the throat and not at the angle of the jaw. */
+const BEFORE: number = 45;
 /** Place of the form between the pogonion and the menton, and the drop of a circle's 45-degree point under its foremost one, per radius. */
 const CHIN: { readonly place: number; readonly drop: number } = { place: 1.38, drop: 1 - Math.SQRT1_2 };
 /**
@@ -61,14 +65,14 @@ const CHIN: { readonly place: number; readonly drop: number } = { place: 1.38, d
  * the vertex. The opisthocranion closes it behind.
  */
 const VAULT: readonly (readonly [place: number, turn: number])[] = [
-  [HUMAN_HEAD_SITES.landmarks.eurion.place, 90], [HUMAN_HEAD_SITES.landmarks.eurion.place, 45], [2.4, 0], ...[90, 45, 0, -45].map((turn) => [2.6, turn] as const),
+  [HUMAN_HEAD_SITES.landmarks.eurion.place, 90], [HUMAN_HEAD_SITES.landmarks.eurion.place, 45], [2.45, 90], [2.4, 0], ...[90, 45, 0, -45].map((turn) => [2.6, turn] as const),
 ];
-/** Places of the side between the ear and the eurion. */
-const TEMPLE: readonly number[] = [2.1, 2.2];
+/** Places of the side from the height of the tragion up to the eurion. */
+const TEMPLE: readonly number[] = [1.98, 2.1, 2.2, 2.26];
 /** Places of the neck above its middle, between which its front runs straight. */
 const THROAT: readonly [number, number] = [1, 1.5];
 /** Shares of the way from the menton to the throat at which the floor under the chin is held on its line. */
-const FLOOR: readonly number[] = [0.08, 0.25, 0.5, 0.75];
+const FLOOR: readonly number[] = [0.08, 0.25, 0.5, 0.75, 0.88];
 
 /** Nets from which the skin before a point of the face and beside a point of the ear is looked for. */
 const NET: INet = { from: 1.1, to: 2.7, step: 0.04, turns: [0, 90], turn: 4 };
@@ -152,8 +156,8 @@ export function layHumanHead(
     const at: AutoMovieVector3Tuple = median(tube.at(place, turn), turn);
     pairs.push([at, at, place === eurion.place ? along(place, turn) : undefined]);
   }
-  // From the widest place down into the ear the side runs in one round, a quarter ellipse through both. The breadths of vault and ears
-  // are measured apart, and a broad vault over narrow ears would otherwise stand out as a ledge.
+  // From the widest place down to the tragion the side runs in one round, a quarter ellipse through both measured breadths. The
+  // sections between them follow the tape of the head, which knows neither, and would leave a ledge at the vault.
   const [, crest]: AutoMovieVector3Tuple = own.eurion;
   const narrow: number = Math.min(1, tragion[0] / own.eurion[0]);
   for (const place of TEMPLE) {
@@ -184,7 +188,7 @@ export function layHumanHead(
   // The skin follows the neck up to the point where the throat begins and up to the jaw's angle at the sides. Each held
   // point of the form goes to the same share of the height up to that end on the person's neck, whose places rise evenly.
   for (const [turn, shares] of ROUND) {
-    const end: "cervical" | "gonion" = turn === 90 ? "cervical" : "gonion";
+    const end: "cervical" | "gonion" = turn > BEFORE ? "cervical" : "gonion";
     const top: number = goals[end]![1];
     const [[, foot], [, middle]] = [neck.at(0, turn), neck.at(1, turn)];
     const [, low] = tube.at(0, turn);

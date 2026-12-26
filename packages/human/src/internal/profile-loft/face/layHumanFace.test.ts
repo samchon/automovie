@@ -217,6 +217,7 @@ test.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman.params], ["averageMan
     const [x, y]: AutoMovieVector3Tuple = carry(tube.at(place, 0));
     return [x, y];
   }).filter(([, y]) => y >= tragion[1]));
+  assert.ok(Math.abs(line[0]![0] - tragion[0]) < 1, `beside the tragion ${line[0]![0].toFixed(1)}, measured ${tragion[0].toFixed(1)}`);
   const straight: number = 1 / (5 * humanHeadAnatomyResolve(params).length);
   const turns: number[] = bends(line);
   // Seen from the front half a head is an ellipse of about 80 mm by 80, with radii near 80 mm. A ledge over the ear has 35.
@@ -378,6 +379,15 @@ function tapes({ head }: Laid): Record<"bitragionCoronalArc" | "bitragionSubnasa
     const [y, z]: Flat = [up + share * (tragion[1] - up), ahead + share * (tragion[2] - ahead)];
     return [head.side(y, z), y, z];
   });
+  /** Round the chin and the cheek in the plane through the menton and both ears, up to the ear. Under the chin the skin faces down, and no look from the side finds it. */
+  const [down, before]: Flat = [tragion[1] - menton[1], menton[2] - tragion[2]];
+  const round: AutoMovieVector3Tuple[] = Array.from({ length: 28 }, (_, i): AutoMovieVector3Tuple => {
+    const turn: number = 87 - 3 * i;
+    return carry(tube.at(AutoMovieGeometryMath.bracketedRoot((place: number): number => {
+      const [, y, z]: AutoMovieVector3Tuple = carry(tube.at(place, turn));
+      return (y - menton[1]) * before + (z - menton[2]) * down;
+    }, 1.15, 2.05, 1e-4), turn));
+  }).filter(([, y]) => y < tragion[1] - 3);
   /** A tape is stretched over a hollow. Seen in its plane it only ever turns back to the ear. */
   const taut = (points: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] => {
     const flat = ([x, y, z]: AutoMovieVector3Tuple): Flat => [x, AutoMovieGeometryMath.hypot(y - points[0]![1], z - points[0]![2])];
@@ -395,7 +405,7 @@ function tapes({ head }: Laid): Record<"bitragionCoronalArc" | "bitragionSubnasa
   return {
     bitragionCoronalArc: twice([tragion, ...over.filter(([, y]) => y > tragion[1]), [0, vertex[1], tragion[2]]]),
     bitragionSubnasaleArc: twice(taut([subnasale, ...[5, 10, 15, 20].map((left): AutoMovieVector3Tuple => [left, subnasale[1], head.front(left, subnasale[1])]), ...beside(subnasale, 0.3), tragion])),
-    bitragionMentonArc: twice([menton, ...beside(menton, 0.15), tragion]),
+    bitragionMentonArc: twice([menton, ...round, tragion]),
   };
 }
 
@@ -461,14 +471,15 @@ const TWIN: Readonly<Record<string, "subnasaleAheadOfGlabella" | "pogonionAheadO
 /** Every measure of a person's head. Those that nobody stated are read on the face drawn without them. */
 function complete(params: IAutoMovieHumanParameters): IAutoMovieHumanHeadIdentity {
   const identity: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(params);
-  const { head, lids: [lid], landmarks: { exocanthion } } = lay({ ...params, head: identity });
+  const face: Laid = lay({ ...params, head: identity });
+  const { head, lids: [lid], landmarks: { exocanthion } } = face;
   const { nasion, glabella, subnasale, pronasale, pogonion, menton, stomion, vertex } = head.landmarks;
   const globe = { diameter: 24, axialLength: 23.6, cornealRadius: 7.8, irisDiameter: 11.8, pupilDiameter: 3.5 };
   const both = <T extends object>(one: T): { left: T; right: T } => ({ left: { ...one }, right: { ...one } });
   return {
     ...identity,
     jawAheadOfTragion: 13, jawBelowTragion: 32, mandibularProtrusion: 8, submentalInclination: 20, upperLipProtrusion: 3, lowerLipProtrusion: 2,
-    bitragionMentonArc: 304, bitragionSubnasaleArc: 276, bitragionCoronalArc: 333, cervicalArrowApexBehindTragion: 60, cervicalArrowApexBelowTragion: 90,
+    ...tapes(face), cervicalArrowApexBehindTragion: 60, cervicalArrowApexBelowTragion: 90,
     subnasaleAheadOfGlabella: subnasale[2] - glabella[2], pogonionAheadOfGlabella: pogonion[2] - glabella[2],
     glabellaAheadOfNasion: glabella[2] - nasion[2], glabellaAboveNasion: glabella[1] - nasion[1], pogonionAboveMenton: pogonion[1] - menton[1],
     tragionNasionDepth: apart(head.tragion, nasion), tragionSubnasaleDepth: apart(head.tragion, subnasale), tragionGnathionDepth: apart(head.tragion, menton),

@@ -118,7 +118,7 @@ export interface IAutoMovieHumanHeadIdentity {
   /**
    * Bitragion menton arc: the surface arc from tragion to tragion passing under
    * the chin through the menton, a taut tape, millimetres (ANSUR 1988, Gordon
-   * et al. 1989). Absent: ANSUR 1988's women's or men's line on the face width.
+   * et al. 1989). Absent: the border of the jaw is a parabola from below.
    *
    * @exclusiveMinimum 0
    */
@@ -127,7 +127,7 @@ export interface IAutoMovieHumanHeadIdentity {
   /**
    * Bitragion subnasale arc: the surface arc from tragion to tragion passing
    * under the nose through the subnasale, a taut tape, millimetres (ANSUR
-   * 1988). Absent: ANSUR 1988's line on the face width.
+   * 1988). Absent: the cheeks have the mean depth of the sex.
    *
    * @exclusiveMinimum 0
    */
@@ -293,7 +293,7 @@ export interface IAutoMovieHumanHeadIdentity {
   /**
    * Bitragion coronal arc: the surface arc from tragion to tragion over the top
    * of the head in the coronal plane, a taut tape (ANSUR 1988), millimetres.
-   * Absent: ANSUR 1988's women's or men's line on the head circumference.
+   * Absent: the vault is an ellipse from side to side.
    *
    * @exclusiveMinimum 0
    */
