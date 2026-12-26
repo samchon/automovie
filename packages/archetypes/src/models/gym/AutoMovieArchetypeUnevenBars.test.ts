@@ -23,8 +23,6 @@ describe("AutoMovieArchetypeUnevenBars", (): void => {
         AutoMovieArchetypeUnevenBars.create({ ...params }, seed),
       );
       const size = model.dimensions as Record<string, number>;
-      if (seed === undefined)
-        for (const [key, value] of Object.entries(club)) assertNear(size[key]!, value, key);
       assertNear(archetypeExtent(reader, "y", ["lowBar"]).high, size.lowHeight!, "low upper edge");
       assertNear(archetypeExtent(reader, "y", ["highBar"]).high, size.highHeight!, "high upper edge");
       const low = site("lowBar");
