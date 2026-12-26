@@ -508,6 +508,25 @@ test("the end of a sleeve points out of the arm hole, toward the start of its fi
   assert.ok(V.distance(axis(shoulder!, 0, 1), { x: 0, y: 1, z: 0 }) < 1e-9);
 });
 
+test("the mouth of a tube that lies pressed flat leads away from its cloth, on whichever side a layer lies", (): void => {
+  const { value } = cutGarment({ sections: {}, garment: {
+    ...base, spacing: 0.1,
+    pieces: [{ ...rectangle("front"), runs: rectangle("front").runs.map((run) =>
+      run.id === "left" || run.id === "right" ? { id: run.id, from: run.from, allowance: 0.1 } : run) }],
+    seams: [{ id: "arm", a: [{ panel: "front", edge: "right", from: 0, to: 1 }], b: [{ panel: "front", edge: "left", from: 1, to: 0 }] }],
+    sites: [{ type: "socket", id: "hand", depth: 0.5, at: { type: "opening", opening: "hem" } }],
+  } });
+  const { flat, particles, sites } = value!.topology!;
+  // The sheet is 2 m wide, so it folds at its middle. Upside down, its layers enclose the other sign.
+  for (const height of [0, 0.002, -0.002]) {
+    const cloth: IAutoMovieVector3[] = [];
+    for (const [i, { x, y }] of flat.entries()) cloth[particles[i]!] = { x: Math.min(x, 2 - x), y, z: x > 1 && x < 2 ? height : 0 };
+    const hand = AutoMovieGeometryGarment.readSite(sites![0]!, (particle) => cloth[particle]!);
+    assert.ok(hand, `${height}`);
+    assert.ok(V.distance(AutoMovieGeometryQuaternion.rotateVector(hand.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }) < 0.02, `${height}`);
+  }
+});
+
 test("a pocket's depth follows a figure and a distance on its piece", (): void => {
   const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
     ...base, figures: [{ id: "rise", value: 0.8 }],
