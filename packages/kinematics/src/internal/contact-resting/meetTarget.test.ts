@@ -10,6 +10,7 @@ import { frameMotion } from "../frame-moving/frameMotion";
 import type { ITimed } from "../leg-solving/ITimed";
 import { layBase } from "../root-carrying/layBase";
 import type { IFreeContact } from "../schedule-setting/IFreeContact";
+import { listFree } from "../schedule-setting/listFree";
 import { openContact } from "../schedule-setting/openContact";
 import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";
@@ -140,4 +141,60 @@ describe("How fast joints move a frame at most", (): void => {
   test("a hinge without a greatest speed bounds nothing", (): void => {
     assert.deepEqual(bound(2, null), { speed: null, acceleration: null, limit: null });
   });
+});
+
+test("a stated elapsed time still governs a meeting when its departure clock floats", (): void => {
+  const check = (anchored: boolean, duration: number | null, alias: boolean) => {
+    const goal = goalOnPlace("finish", atMoment("met"), onBody("box"), { x: 0, y: 0, z: 0 });
+    assert.ok(goal.aim.type === "frame");
+    const statements: IAutoMovieStagingStatement[] = [
+      { type: "instant", id: "ready", bounds: [
+        { after: atMoment("begin"), least: 0.5, ...(anchored ? { most: 0.5 } : {}) },
+      ] },
+      { type: "instant", id: "arrival", bounds: [
+        { after: atMoment("ready"), least: 0, ...(duration === null ? {} : { prefers: duration }) },
+      ] },
+      { type: "instant", id: "met", bounds: [
+        { after: atMoment("arrival"), least: 0, most: 0 },
+      ] },
+      {
+        ...goal,
+        when: { type: "moment", at: atMoment(alias ? "met" : "arrival") },
+        approach: { from: atMoment("ready") },
+        aim: { ...goal.aim, in: onBody("cart") },
+      },
+    ];
+    return withTimed(createDrive(statements), (timed) => {
+      const index = timed.staging.statements.length - 1;
+      const contact = openContact(timed, index);
+      const { from, moment } = contact.open;
+      const free = listFree(timed.staging);
+      const { seconds } = timed.schedule;
+      const dispatched = timed.open.some(({ statement }) => statement === index);
+      const step = timed.steps.findIndex(({ stretches }) => stretches.some(({ body }) => timed.staging.bodies[body]!.id === "box"));
+      const base = layBase(timed);
+      assert.ok(base.success);
+      const answer = dispatched ? meetTarget(timed, base.value, step, contact, []) : null;
+      return {
+        anchored, duration, alias, dispatched,
+        start: seconds[from], elapsed: seconds[moment]! - seconds[from]!,
+        floating: free.has(from), contactFree: free.has(moment),
+        least: answer?.value?.bound.least,
+        errors: answer === null || answer.success ? [] : answer.errors.map(({ reason }) => reason),
+      };
+    });
+  };
+  const observations = [false, true].flatMap((alias) => [
+    check(true, 1, alias), check(false, 1, alias), check(false, 1.5, alias), check(false, null, alias),
+  ]);
+  const details = JSON.stringify(observations);
+  for (const { anchored, duration, floating, elapsed, errors } of observations) {
+    assert.equal(floating, !anchored, details);
+    if (duration === null)
+      assert.ok(errors.some((reason) => reason.includes("Without any limit")), details);
+    else {
+      assert.equal(elapsed, duration, details);
+      assert.deepEqual(errors, [], details);
+    }
+  }
 });
