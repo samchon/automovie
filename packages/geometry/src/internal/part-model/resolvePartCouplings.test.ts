@@ -1,0 +1,218 @@
+import { nclose } from "@automovie/config";
+import type {
+  IAutoMovieModelCoupling,
+  IAutoMovieModelRig,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
+
+const block = (pin: number): IAutoMoviePartLeaf => ({
+  type: "leaf",
+  element: {
+    shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+    weight: { type: "measured", kg: 1 },
+  },
+  ports: { pin: { frame: { xyz: [pin, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+  sites: { knob: { frame: { xyz: [-pin, 0, 0.1], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } },
+});
+
+/** Two leaves of 90 degrees both ways and a wheel without end on one post, with a key. */
+const doors = (
+  couplings: readonly IAutoMovieModelCoupling[],
+  drive?: "independent" | "follower",
+  rig?: IAutoMovieModelRig,
+): IAutoMoviePartAssembly => ({
+  type: "assembly",
+  base: "post",
+  uses: { post: { part: block(0) }, left: { part: block(0.1) }, right: { part: block(-0.1) }, wheel: { part: block(0) } },
+  joins: Object.fromEntries((["left", "right", "wheel"] as const).map((use) => [use, {
+    type: "hinge",
+    from: { use: "post", name: "pin" },
+    to: { use, name: "pin" },
+    range: use === "wheel" ? "endless" : [-90, 90],
+    ...(use === "right" && drive ? { drive } : {}),
+  }])),
+  controls: { left: { joint: "left" }, right: { joint: "right" }, wheel: { joint: "wheel" }, key: { channel: "key" } },
+  sites: { leftKnob: { use: "left", name: "knob" }, rightKnob: { use: "right", name: "knob" } },
+  rig: { channels: [{ id: "key", unit: "share", range: { least: 0, most: 1 }, rest: 0 }], couplings, ...rig },
+});
+
+const make = (part: IAutoMoviePartAssembly) =>
+  AutoMovieGeometryModel.assemblePart({ id: "doors", root: { part } });
+
+/** Pose the doors, and give the values with the kinds of what is told. */
+const pose = (
+  part: IAutoMoviePartAssembly,
+  values: Readonly<Record<string, number>>,
+): readonly [Readonly<Record<string, number>>, readonly string[]] => {
+  const made = make(part);
+  assert.ok(made.success, JSON.stringify(made));
+  assert.equal(made.warnings, undefined);
+  const reader = AutoMovieGeometryModel.preparePart(made.value, { ports: [], controls: ["left", "right", "wheel", "key"] });
+  assert.ok(reader.success);
+  const posed = reader.value.pose(values);
+  assert.ok(posed.value !== null);
+  return [posed.value.values, posed.success ? [] : posed.errors.map(({ kind }) => kind)];
+};
+
+const [left, right, wheel, key] = ["left", "right", "wheel", "key"].map((of) => ({ of })) as
+  [{ of: string }, { of: string }, { of: string }, { of: string }];
+const zero = { least: 0, most: 0 } as const;
+const turns = [{ leader: 0, follower: 0 }, { leader: 1, follower: 9 }] as const;
+
+test("a pose follows a stroke, a formula, a round without end and a sum of another value than 0", (): void => {
+  const belt = [{ at: 0, value: 0 }, { at: 120, value: 30 }] as const;
+  const cases: readonly (readonly [IAutoMovieModelCoupling, Readonly<Record<string, number>>, number, number?])[] = [
+    [{ type: "stroke", id: "a", leader: left, follower: right, travel: 10 }, { left: 45 }, 5],
+    [{ type: "stroke", id: "a", leader: left, follower: right, travel: -10 }, { left: 90 }, -10],
+    // Its own whole travel is 90 as well.
+    [{ type: "stroke", id: "a", leader: left, follower: right }, { left: 30 }, 30],
+    [{ type: "stroke", id: "a", leader: key, follower: right, travel: 40 }, { key: 0.5 }, 20],
+    // The table may miss the square over 90 by a five-thousandth of its greatest value.
+    ...([45, -45] as const).map((at) => [
+      { type: "formula", id: "a", leader: left, follower: right, value: { type: "/", left: { type: "*", left: "leader", right: "leader" }, right: 90 } },
+      { left: at }, 22.5, 90 / 5000,
+    ] as const),
+    // Two rounds of 120 degrees and a twelfth of one.
+    ...([[250, 62.5], [-120, -30]] as const).flatMap(([at, expected]) => [
+      [{ type: "table", id: "a", leader: wheel, follower: right, rows: belt.map(({ at, value }) => ({ leader: at, follower: value })), repeats: true }, { wheel: at }, expected] as const,
+      [{ type: "sum", id: "a", terms: [{ coordinate: right, factor: 1 }, { coordinate: wheel, factor: -1, table: { rows: belt, repeats: true } }], range: zero }, { wheel: at }, expected] as const,
+    ]),
+    // 2 right - left = 10
+    [{ type: "sum", id: "a", terms: [{ coordinate: right, factor: 2 }, { coordinate: left, factor: -1 }], range: { least: 10, most: 10 } }, { left: 20 }, 15],
+    [{ type: "sum", id: "a", terms: [{ coordinate: right, factor: 2 }], range: { least: 24, most: 24 } }, {}, 12],
+  ];
+  for (const [coupling, values, expected, tolerance] of cases) {
+    const [read, told] = pose(doors([coupling], "follower"), values);
+    assert.deepEqual(told, []);
+    assert.ok(nclose(read.right!, expected, tolerance ?? 1e-12), `${JSON.stringify(coupling)}: ${read.right}`);
+  }
+});
+
+test("a coordinate with room keeps its own value and is moved to the nearer bound", (): void => {
+  const play = (sign: 1 | -1): IAutoMovieModelCoupling => ({
+    type: "sum", id: "play", terms: [{ coordinate: right, factor: sign }, { coordinate: left, factor: -sign }], range: { least: 0, most: 5 },
+  });
+  const ratchet = (toward: "greater" | "smaller"): IAutoMovieModelCoupling => ({
+    type: "table", id: "ratchet", leader: key, follower: right, rows: turns, oneWay: { toward },
+  });
+  const cases: readonly (readonly [IAutoMovieModelCoupling, Readonly<Record<string, number>>, number, readonly string[]])[] = [
+    // right - left stays in [0, 5]
+    [play(1), { left: 20 }, 20, []],
+    [play(1), { left: -3 }, 0, []],
+    [play(1), { left: -20 }, -15, []],
+    [play(1), { left: 20, right: 22 }, 22, []],
+    [play(1), { left: 20, right: 30 }, 25, ["range"]],
+    // left - right does
+    [play(-1), { left: 20 }, 15, []],
+    [play(-1), { left: 3 }, 0, []],
+    [ratchet("greater"), { key: 1 }, 9, []],
+    [ratchet("greater"), { key: 1, right: 40 }, 40, []],
+    [ratchet("greater"), { key: 1, right: 5 }, 9, ["range"]],
+    [ratchet("smaller"), { key: 1 }, 0, []],
+    [ratchet("smaller"), { key: 1, right: 40 }, 9, ["range"]],
+  ];
+  for (const [coupling, values, expected, kinds] of cases) {
+    const [read, told] = pose(doors([coupling], "independent"), values);
+    assert.deepEqual([read.right, told], [expected, kinds], `${JSON.stringify([coupling, values])}`);
+  }
+  // Two stops of one leaf, and two leaves that each bound the other one.
+  const [both, none] = pose(doors([play(1), { type: "sum", id: "stop", terms: [{ coordinate: right, factor: 1 }], range: { least: -10, most: 10 } }]), { left: -8 });
+  assert.deepEqual([both.right, none], [-3, []]);
+  const mutual = make(doors([play(1), { type: "sum", id: "back", terms: [{ coordinate: left, factor: 1 }, { coordinate: right, factor: -1 }], range: { least: -5, most: 0 } }]));
+  assert.ok(mutual.success);
+  assert.deepEqual(mutual.value.laws.map(({ id }) => id), ["right"]);
+  assert.deepEqual(mutual.warnings!.map(({ value }) => value), ["back"]);
+  assert.equal(mutual.value.statedRig!.couplings!.length, 2);
+});
+
+/** Every form that the rig alone holds. The second value says whether it always binds. */
+const rigged: readonly (readonly [IAutoMovieModelCoupling, boolean])[] = [
+  [{ type: "sum", id: "catch", terms: [{ coordinate: right, factor: 1 }], range: zero, while: [{ coordinate: key, range: zero }] }, false],
+  [{ type: "sum", id: "lock", terms: [{ coordinate: right, factor: 1 }], range: zero, at: "engaged" }, false],
+  [{ type: "rod", id: "rod", leader: left, follower: right, crank: 0.1, rod: 0.3 }, true],
+  [{ type: "loop", id: "loop", a: "root", b: "rightKnob", hold: { x: { type: "open" } } }, true],
+  [{ type: "table", id: "shared", leader: { of: "both" }, follower: right, rows: turns }, true],
+];
+const shares: IAutoMovieModelRig = { shares: [{ id: "both", parts: [{ coordinate: left }, { coordinate: wheel }] }] };
+
+test("the rig keeps what a pose cannot follow, and a follower of it needs no other law", (): void => {
+  for (const [coupling, binds] of rigged) {
+    const made = make(doors([coupling], "follower", shares));
+    assert.ok(made.success, JSON.stringify(made));
+    assert.deepEqual((made.warnings ?? []).map(({ kind, value }) => [kind, value]), binds ? [["unsupported", coupling.id]] : []);
+    const [row] = made.value.statedRig!.couplings!;
+    assert.deepEqual(row, coupling.type === "loop" ? { ...coupling, a: "root#1" } : coupling);
+    assert.deepEqual(made.value.laws, []);
+  }
+  const locked = make(doors([{ type: "latch", id: "latch", locked: right, by: { of: "both" }, free: { least: 0, most: 1 } }], undefined, shares));
+  assert.ok(locked.success);
+  assert.deepEqual([locked.warnings!.length, locked.value.latches.length, locked.value.statedRig!.couplings!.length], [1, 0, 1]);
+});
+
+test("the couplings of a nested part name what is there, and a loop at its root goes with it", (): void => {
+  const inner = doors(rigged.map(([coupling]) => coupling), "follower", shares);
+  const yard = (part: IAutoMoviePartAssembly["uses"][string]["part"]): IAutoMoviePartAssembly => ({
+    type: "assembly",
+    base: "ground",
+    uses: {
+      ground: { part: block(0) },
+      pair: { part, copies: ["a", "b"].map((key, index) => ({ key, frame: { xyz: [2 + index, 0, 0], xyzw: [0, Math.SQRT1_2, 0, Math.SQRT1_2] } })) },
+    },
+    joins: {},
+  });
+  const whole = make(yard(inner));
+  assert.ok(whole.success, JSON.stringify(whole));
+  const rig = whole.value.statedRig!;
+  assert.deepEqual(rig.couplings!.slice(5), [
+    { ...rigged[0]![0], id: "pair[b]:catch", terms: [{ coordinate: { of: "pair[b]:right" }, factor: 1 }], while: [{ coordinate: { of: "pair[b]:key" }, range: zero }] },
+    { ...rigged[1]![0], id: "pair[b]:lock", terms: [{ coordinate: { of: "pair[b]:right" }, factor: 1 }] },
+    { ...rigged[2]![0], id: "pair[b]:rod", leader: { of: "pair[b]:left" }, follower: { of: "pair[b]:right" } },
+    { ...rigged[3]![0], id: "pair[b]:loop", a: "pair[b]:root#1", b: "pair[b]:rightKnob" },
+    { ...rigged[4]![0], id: "pair[b]:shared", leader: { of: "pair[b]:both" }, follower: { of: "pair[b]:right" } },
+  ]);
+  const site = rig.sites!.find(({ id }) => id === "pair[b]:root#1")!;
+  assert.ok(site.on.type === "link");
+  assert.deepEqual([site.on.id, site.on.frame.position], ["root", { x: 3, y: 0, z: 0 }]);
+  assert.ok(nclose(site.on.frame.rotation.y, Math.SQRT1_2, 1e-12));
+
+  // A compiled part and its declaration give one rig.
+  const compiled = make(inner);
+  assert.ok(compiled.success);
+  const reused = AutoMovieGeometryModel.assemblePart({
+    id: "doors",
+    root: { part: yard({ type: "reference", target: "part-model", id: "doors" }) },
+    resolveCompiled: () => compiled.value,
+  });
+  assert.ok(reused.success, JSON.stringify(reused));
+  assert.deepEqual(reused.value.statedRig!.couplings, rig.couplings);
+});
+
+test("tells a coupling that does not hold, and publishes none of it", (): void => {
+  const told = (coupling: IAutoMovieModelCoupling, drive?: "independent"): readonly unknown[] => {
+    const made = make(doors([coupling], drive, shares));
+    assert.ok(made.value !== null);
+    assert.equal(made.value.statedRig!.couplings, undefined);
+    return (made.success ? made.warnings! : made.errors).map(({ kind, segments }) => [kind, ...segments.slice(3)]);
+  };
+  const play = { type: "sum", id: "a", terms: [{ coordinate: right, factor: 1 }] } as const;
+  assert.deepEqual(told({ ...play, range: { least: 5, most: 0 } }), [["range", 0, "range"]]);
+  assert.deepEqual(told({ ...play, terms: [{ coordinate: { of: "gone" }, factor: 1 }], range: zero }), [["reference", 0]]);
+  assert.deepEqual(told({ type: "latch", id: "a", locked: right, by: { of: "gone" }, free: zero }), [["reference", 0, "by"]]);
+  assert.deepEqual(told({ type: "loop", id: "a", a: "left", b: "gone", hold: {} }), [["reference", 0]]);
+  assert.deepEqual(told({ type: "stroke", id: "a", leader: wheel, follower: right }), [["range", 0]]);
+  assert.deepEqual(told({ type: "formula", id: "a", leader: { of: "both" }, follower: right, value: "leader" }), [["range", 0]]);
+  assert.deepEqual(told({ type: "stroke", id: "a", leader: left, follower: right }, "independent"), [["conflict", 0]]);
+  assert.deepEqual(told({ type: "pickup", id: "a", leader: left, follower: right, point: { part: "left" }, against: { part: "right" } }), [["unsupported", 0]]);
+});
+
+test("a channel that a coupling sets takes no value of its own", (): void => {
+  const gauge = doors([{ type: "table", id: "gauge", leader: left, follower: key, rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 1 }] }]);
+  const [read, told] = pose(gauge, { left: 45 });
+  assert.deepEqual([read.key, told], [0.5, []]);
+  assert.deepEqual(pose(gauge, { left: 45, key: 1 })[1], ["unsupported"]);
+});

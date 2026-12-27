@@ -12,10 +12,10 @@ import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import { isInvertible } from "../articulated-rig/isInvertible";
 import { lawLeaders } from "../articulated-rig/lawLeaders";
 import { writeJointLaw } from "../articulated-rig/writeJointLaw";
-import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import type { ILineDrive } from "./ILineDrive";
 import { LeftOut } from "./LeftOut";
 import type { ModelIssues } from "./ModelIssues";
+import { driverLimit } from "./driverLimit";
 import { fitRows } from "./fitRows";
 import { formulaRows } from "./formulaRows";
 import { mechanismRows } from "./mechanismRows";
@@ -473,21 +473,6 @@ export function modelCouplings(
     if (!leader.travel || way === undefined)
       throw new RangeError(`The stroke of ${follower.id} needs the whole travel of ${leader.id} and its own way`);
     return driverLimit(way, leader.travel);
-  }
-
-  // A correctly rounded quotient is at most one adjacent value beyond the stop.
-  // Check the same binary64 multiplication that will move the follower.
-  function driverLimit(stop: number, ratio: number): number {
-    if (stop === 0) return 0;
-    let driver = stop / ratio;
-    // Own inverse ratio division can overflow binary64.
-    if (Math.abs(driver) === Infinity)
-      throw new RangeError("Unrepresentable inverse transmission stop");
-    if (Math.abs(driver * ratio) > Math.abs(stop))
-      driver = adjacentFloat64(driver, driver < 0);
-    if (driver === 0)
-      throw new RangeError("Unrepresentable inverse transmission stop");
-    return driver;
   }
 
   function connect(

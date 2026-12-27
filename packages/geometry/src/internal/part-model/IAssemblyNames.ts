@@ -14,6 +14,15 @@ export interface IAssemblyNames {
   /** The site that the assembly publishes, by the name that it has among the links. */
   readonly site: (name: string) => string | null;
 
+  /**
+   * What a loop may join: the link of a joint, a public site, or a site at the frame of the
+   * root link, since that link gives its place to another one where the assembly is a child.
+   */
+  readonly end: (name: string) => string | null;
+
+  /** The range of a joint or a channel by its id, or null where it has none. */
+  readonly range: (id: string) => readonly [number, number] | null;
+
   /** The parts of the model that a use is drawn as, or none. */
   readonly parts: (use: string) => readonly string[];
 

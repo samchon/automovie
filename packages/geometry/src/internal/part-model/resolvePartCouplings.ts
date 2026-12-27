@@ -1,145 +1,110 @@
 import type {
-  IAutoMovieModelCoupling,
+  IAutoMovieRigCoordinate,
   IAutoMovieRigCoupling,
 } from "@automovie/interface";
 
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
-import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import { lawLeaders } from "../articulated-rig/lawLeaders";
-import { readJointLaw } from "../articulated-rig/readJointLaw";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
+import { readPartLaw } from "./readPartLaw";
+
+type Path = readonly (string | number)[];
+type Law = IAutoMovieGeometryPartCompiled.ILaw;
 
 /**
- * Resolve part-assembly rig couplings into executable follower laws and latch locks.
+ * Resolve the couplings of a part-model into the laws and latches that its pose follows.
  *
- * Rejects follower cycles, conflicting drivers (multiple couplings claiming one
- * coordinate, or an explicitly `"independent"` joint driven as a follower), and
- * `"follower"` joints missing any coupling law. Preserves latched joint identities.
+ * Rejects follower cycles, conflicting drivers (multiple couplings setting one coordinate, or
+ * an explicitly `"independent"` joint set as a follower), and `"follower"` joints that no
+ * coupling moves. A coupling that a pose alone cannot follow stays in the rig, and one that
+ * always binds is told then.
+ *
+ * @param couplings The couplings in the names of the whole model.
+ * @param parentOf The link that carries the link or site of this id, or null for the root.
+ * @returns The laws with every leader before its followers, the latches, and the couplings
+ *   that the rig keeps.
  */
 export function resolvePartCouplings(
   couplings: readonly {
-    readonly coupling: IAutoMovieModelCoupling;
-    readonly path: readonly (string | number)[];
-    readonly mapId: (local: string) => string | null;
+    readonly row: IAutoMovieRigCoupling;
+    readonly path: Path;
   }[],
   jointDrives: ReadonlyMap<string, "independent" | "follower" | "passive">,
   explicitDrives: ReadonlyMap<string, "independent" | "follower" | "passive">,
-  jointPaths: ReadonlyMap<string, readonly (string | number)[]>,
+  jointPaths: ReadonlyMap<string, Path>,
   channels: ReadonlyMap<string, IAutoMovieGeometryPartCompiled.IChannel>,
+  parentOf: (id: string) => string | null,
   issues: ModelIssues,
 ): {
-  readonly laws: readonly IJointLaw[];
+  readonly laws: readonly Law[];
   readonly latches: readonly IAutoMovieGeometryPartCompiled.ILatch[];
   readonly rigCouplings: readonly IAutoMovieRigCoupling[];
 } {
-  const lawMap: Map<string, IJointLaw> = new Map();
-  const lawPaths: Map<string, readonly (string | number)[]> = new Map();
+  /** The law that sets each coordinate, with those that only bound it behind. */
+  const laws: Map<string, Law[]> = new Map();
+  const lawPaths: Map<string, Path> = new Map();
+  const bounds: { readonly law: Law; readonly row: IAutoMovieRigCoupling; readonly path: Path }[] = [];
   const latches: IAutoMovieGeometryPartCompiled.ILatch[] = [];
   const rigCouplings: IAutoMovieRigCoupling[] = [];
+  /** Every joint that a coupling moves, in a pose or in the rig alone. */
+  const moved: Set<string> = new Set();
 
-  for (const { coupling, path, mapId } of couplings) {
-    if (coupling.type === "latch") {
-      const locked: string | null = mapId(coupling.locked.of);
-      const by: string | null = mapId(coupling.by.of);
-      if (locked === null) {
-        issues.tell(
-          "model.assembly",
-          "reference",
-          [...path, "locked"],
-          `Unknown locked coordinate "${coupling.locked.of}" in latch "${coupling.id}".`,
-          coupling.locked.of,
-        );
+  const name = ({ of, axis }: IAutoMovieRigCoordinate): string | null =>
+    axis === undefined && (jointDrives.has(of) || channels.has(of)) ? of : null;
+
+  for (const { row, path } of couplings) {
+    if (row.type === "latch") {
+      const { least, most } = row.free;
+      if (!(least <= most)) {
+        disordered(row.id, "free range", least, most, [...path, "free"]);
         continue;
       }
-      if (by === null || (!jointDrives.has(by) && !channels.has(by))) {
-        issues.tell(
-          "model.assembly",
-          "reference",
-          [...path, "by"],
-          `Unknown latch control coordinate "${coupling.by.of}" in latch "${coupling.id}".`,
-          coupling.by.of,
-        );
-        continue;
-      }
-      if (coupling.free.least <= coupling.free.most) {
-        latches.push({
-          id: coupling.id,
-          locked,
-          by,
-          free: [coupling.free.least, coupling.free.most],
-        });
-        rigCouplings.push({
-          ...coupling,
-          locked: { ...coupling.locked, of: locked },
-          by: { ...coupling.by, of: by },
-        });
-      } else {
-        issues.tell(
-          "model.assembly",
-          "range",
-          [...path, "free"],
-          `Latch "${coupling.id}" free range [${coupling.free.least}, ${coupling.free.most}] is unordered.`,
-          coupling.free.least,
-        );
-      }
+      const [locked, by] = [name(row.locked), name(row.by)];
+      if (locked === null || by === null) keepInRig(row, path);
+      else latches.push({ id: row.id, locked, by, free: [least, most] });
+      rigCouplings.push(row);
       continue;
     }
-
-    if (coupling.type === "sum" || coupling.type === "table") {
-      let missing: boolean = false;
-      const law: IJointLaw | null = readJointLaw(
-        coupling,
-        ({ of: local, axis }): string | null => {
-          const mapped: string | null = mapId(local);
-          if (mapped === null) {
-            missing = true;
-            issues.tell(
-              "model.assembly",
-              "reference",
-              path,
-              `Unknown coordinate "${local}" in coupling "${coupling.id}".`,
-              local,
-            );
-          }
-          return axis === undefined ? mapped : null;
-        },
+    if (row.type === "sum" && !(row.range.least <= row.range.most)) {
+      const { least, most } = row.range;
+      disordered(row.id, "range", least, most, [...path, "range"]);
+      continue;
+    }
+    const law: Law | null = row.type === "sum" || row.type === "table"
+      ? readPartLaw(row, name)
+      : null;
+    if (law === null) {
+      // What binds only at times is a matter of the play, and no pose has a time.
+      if (row.type === "loop" || !(row.while || row.at)) keepInRig(row, path);
+    } else if (!isExact(law)) bounds.push({ law, row, path });
+    else if (laws.has(law.id)) {
+      issues.tell(
+        "model.assembly",
+        "conflict",
+        path,
+        `Conflicting drivers on coordinate "${law.id}": more than one coupling drives it.`,
+        law.id,
       );
-      if (missing) continue;
-      if (law === null) {
-        leaveOut(coupling, path);
-        continue;
-      }
-      if (lawMap.has(law.id)) {
-        issues.tell(
-          "model.assembly",
-          "conflict",
-          path,
-          `Conflicting drivers on coordinate "${law.id}": more than one coupling drives it.`,
-          law.id,
-        );
-        continue;
-      }
-      if (explicitDrives.get(law.id) === "independent") {
-        issues.tell(
-          "model.assembly",
-          "conflict",
-          path,
-          `Conflicting driver on coordinate "${law.id}": explicitly declared independent yet driven by coupling "${coupling.id}".`,
-          law.id,
-        );
-        continue;
-      }
-      lawMap.set(law.id, law);
-      lawPaths.set(law.id, path);
-      rigCouplings.push(remapRigCoupling(coupling, mapId));
       continue;
+    } else if (explicitDrives.get(law.id) === "independent") {
+      issues.tell(
+        "model.assembly",
+        "conflict",
+        path,
+        `Conflicting driver on coordinate "${law.id}": explicitly declared independent yet driven by coupling "${row.id}".`,
+        law.id,
+      );
+      continue;
+    } else {
+      laws.set(law.id, [law]);
+      lawPaths.set(law.id, path);
     }
-
-    leaveOut(coupling, path);
+    for (const joint of followers(row)) moved.add(joint);
+    rigCouplings.push(row);
   }
 
   for (const [jointId, drive] of jointDrives) {
-    if (drive === "follower" && !lawMap.has(jointId)) {
+    if (drive === "follower" && !moved.has(jointId)) {
       issues.tell(
         "model.assembly",
         "reference",
@@ -150,100 +115,126 @@ export function resolvePartCouplings(
     }
   }
 
-  const ordered: IJointLaw[] = [];
-  const state: Map<string, "visiting" | "done"> = new Map();
-  const stack: string[] = [];
-  const cyclic: Set<string> = new Set();
+  for (const id of listCyclic()) laws.delete(id);
+  // Two bounds may name each other, as those of two leaves that overlap do. A pose reads the first.
+  for (const { law, row, path } of bounds)
+    if (lawLeaders(law).some((leader) => follows(leader, law.id)))
+      keepInRig(row, path);
+    else laws.set(law.id, [...(laws.get(law.id) ?? []), law]);
 
-  for (const id of lawMap.keys()) visit(id);
-
+  const ordered: Law[] = [];
+  const done: Set<string> = new Set();
+  for (const id of laws.keys()) order(id);
   return { laws: ordered, latches, rigCouplings };
 
-  /** Tell a coupling that no part-model follows yet. */
-  function leaveOut(
-    { type, id }: IAutoMovieModelCoupling,
-    path: readonly (string | number)[],
+  function disordered(
+    id: string,
+    what: string,
+    least: number,
+    most: number,
+    path: Path,
   ): void {
+    issues.tell(
+      "model.assembly",
+      "range",
+      path,
+      `The ${what} [${least}, ${most}] of the coupling "${id}" is unordered.`,
+      least,
+    );
+  }
+
+  /** Tell a coupling that a pose does not follow. */
+  function keepInRig({ type, id }: IAutoMovieRigCoupling, path: Path): void {
     issues.warn(
       "model.assembly",
       "unsupported",
       path,
-      `The ${type} coupling "${id}" is left out, because a part-model does not read this form of it.`,
+      `The ${type} coupling "${id}" holds in the rig alone, because a pose of a part-model does not follow this form of it.`,
       id,
-      "State the coupling as a latch, or as a sum or a table that always binds.",
+      "Read what it moves from a staging, or state a sum or a table between joints of one axis and channels.",
     );
   }
 
-  function visit(id: string): void {
-    const current = state.get(id);
-    if (current === "done") return;
-    if (current === "visiting") {
-      const start: number = stack.indexOf(id);
-      const ring: string[] = [...stack.slice(start), id];
-      for (const member of ring) cyclic.add(member);
-      issues.tell(
-        "model.assembly",
-        "cycle",
-        lawPaths.get(id) ?? ["rig", "couplings"],
-        `Follower cycle through ${ring.join(" -> ")}.`,
-        id,
-      );
-      return;
+  /** The coordinates that a coupling moves. A loop moves every joint on the way between its ends. */
+  function followers(row: IAutoMovieRigCoupling): readonly string[] {
+    switch (row.type) {
+      case "sum":
+        return row.terms.slice(0, 1).map(({ coordinate }) => coordinate.of);
+      case "table":
+      case "rod":
+      case "swing":
+        return [row.follower.of];
+      case "loop": {
+        const [a, b] = [carriers(row.a), carriers(row.b)];
+        return [...a.filter((id) => !b.includes(id)), ...b.filter((id) => !a.includes(id))];
+      }
+      case "latch":
+        return [];
     }
-    const law: IJointLaw | undefined = lawMap.get(id);
-    if (!law) return;
-    state.set(id, "visiting");
-    stack.push(id);
-    for (const leader of lawLeaders(law)) {
-      if (lawMap.has(leader)) visit(leader);
-    }
-    stack.pop();
-    state.set(id, "done");
-    if (!cyclic.has(id)) ordered.push(law);
+  }
+
+  function carriers(id: string): readonly string[] {
+    const found: string[] = [];
+    for (let at: string | null = id; at !== null; at = parentOf(at))
+      found.push(at);
+    return found;
+  }
+
+  /** Whether the value of a coordinate reads that of another one, or is the same one. */
+  function follows(
+    id: string,
+    leader: string,
+    seen: Set<string> = new Set(),
+  ): boolean {
+    if (id === leader) return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return (laws.get(id) ?? []).some((law) =>
+      lawLeaders(law).some((one) => follows(one, leader, seen)),
+    );
+  }
+
+  /** Tell each cycle of the coordinates that others set, and list its members. */
+  function listCyclic(): ReadonlySet<string> {
+    const state: Map<string, "visiting" | "done"> = new Map();
+    const stack: string[] = [];
+    const cyclic: Set<string> = new Set();
+    const visit = (id: string): void => {
+      const current = state.get(id);
+      if (current === "done") return;
+      if (current === "visiting") {
+        const ring: string[] = [...stack.slice(stack.indexOf(id)), id];
+        for (const member of ring) cyclic.add(member);
+        issues.tell(
+          "model.assembly",
+          "cycle",
+          lawPaths.get(id) ?? ["rig", "couplings"],
+          `Follower cycle through ${ring.join(" -> ")}.`,
+          id,
+        );
+        return;
+      }
+      state.set(id, "visiting");
+      stack.push(id);
+      for (const law of laws.get(id) ?? [])
+        for (const leader of lawLeaders(law)) visit(leader);
+      stack.pop();
+      state.set(id, "done");
+    };
+    for (const id of laws.keys()) visit(id);
+    return cyclic;
+  }
+
+  function order(id: string): void {
+    if (done.has(id)) return;
+    done.add(id);
+    const own: readonly Law[] = laws.get(id) ?? [];
+    for (const law of own) for (const leader of lawLeaders(law)) order(leader);
+    ordered.push(...own);
   }
 }
 
-function remapRigCoupling(
-  coupling: Extract<IAutoMovieModelCoupling, { readonly type: "sum" | "table" }>,
-  mapId: (local: string) => string | null,
-): IAutoMovieRigCoupling {
-  if (coupling.type === "table") {
-    return {
-      ...coupling,
-      leader: {
-        ...coupling.leader,
-        of: mapId(coupling.leader.of) ?? coupling.leader.of,
-      },
-      follower: {
-        ...coupling.follower,
-        of: mapId(coupling.follower.of) ?? coupling.follower.of,
-      },
-    };
-  }
-  return {
-    ...coupling,
-    terms: coupling.terms.map((term) => ({
-      ...term,
-      coordinate: {
-        ...term.coordinate,
-        of: mapId(term.coordinate.of) ?? term.coordinate.of,
-      },
-      ...(term.times
-        ? {
-            times: {
-              ...term.times,
-              of: mapId(term.times.of) ?? term.times.of,
-            },
-          }
-        : {}),
-    })),
-    ...(coupling.holds
-      ? {
-          holds: {
-            ...coupling.holds,
-            of: mapId(coupling.holds.of) ?? coupling.holds.of,
-          },
-        }
-      : {}),
-  };
+/** Whether a law sets its coordinate, and leaves it no room. */
+function isExact({ slack }: Law): boolean {
+  return slack === undefined || (slack[0] !== null && slack[0] === slack[1]);
 }

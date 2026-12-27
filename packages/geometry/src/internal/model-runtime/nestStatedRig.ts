@@ -2,8 +2,6 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieModelRig,
   IAutoMovieRigCoordinate,
-  IAutoMovieRigCoupling,
-  IAutoMovieRigCouplingTie,
   IAutoMovieRigLoose,
   IAutoMovieRigLooseMatter,
   IAutoMovieRigRelation,
@@ -18,6 +16,7 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
 import type { INestedRig } from "./INestedRig";
 import { carryEnd } from "./carryEnd";
+import { renameCoupling } from "./renameCoupling";
 
 /**
  * Give what a nested model states for its rig to the model that holds it.
@@ -63,7 +62,11 @@ export function nestStatedRig(
   } = stated;
   return {
     ...kept,
-    ...(couplings && { couplings: couplings.map(coupling) }),
+    ...(couplings && {
+      couplings: couplings.map((row) =>
+        renameCoupling(row, name, rename(row.id, "row")),
+      ),
+    }),
     ...(shares && {
       shares: shares.map(({ id, parts }) => ({
         id: name(id),
@@ -173,65 +176,6 @@ export function nestStatedRig(
         rangeBy: { ...row.rangeBy, coordinate: at(row.rangeBy.coordinate) },
       }),
     };
-  }
-
-  function coupling(row: IAutoMovieRigCoupling): IAutoMovieRigCoupling {
-    const id: string = rename(row.id, "row");
-    switch (row.type) {
-      case "sum":
-        return {
-          ...row,
-          ...tie(row),
-          id,
-          terms: row.terms.map((term) => ({
-            ...term,
-            coordinate: at(term.coordinate),
-            ...(term.times && { times: at(term.times) }),
-          })),
-          ...(row.holds && { holds: at(row.holds) }),
-        };
-      case "table":
-        return {
-          ...row,
-          ...tie(row),
-          id,
-          leader: at(row.leader),
-          follower: at(row.follower),
-        };
-      case "rod":
-        return {
-          ...row,
-          ...tie(row),
-          id,
-          leader: at(row.leader),
-          follower: at(row.follower),
-        };
-      case "swing":
-        return {
-          ...row,
-          ...tie(row),
-          id,
-          ball: name(row.ball),
-          follower: at(row.follower),
-        };
-      case "loop":
-        return { ...row, id, a: name(row.a), b: name(row.b) };
-      case "latch":
-        return { ...row, id, locked: at(row.locked), by: at(row.by) };
-    }
-  }
-
-  function tie(
-    row: IAutoMovieRigCouplingTie,
-  ): Pick<IAutoMovieRigCouplingTie, "while"> {
-    return row.while
-      ? {
-          while: row.while.map((condition) => ({
-            ...condition,
-            coordinate: at(condition.coordinate),
-          })),
-        }
-      : {};
   }
 
   function relation(row: IAutoMovieRigRelation): IAutoMovieRigRelation {

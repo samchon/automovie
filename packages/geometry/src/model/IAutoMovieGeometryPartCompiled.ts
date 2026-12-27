@@ -105,7 +105,10 @@ export interface IAutoMovieGeometryPartCompiled {
   /** Internal rig channels declared anywhere in the hierarchy, keyed by internal channel id. */
   readonly channels: Readonly<Record<string, IAutoMovieGeometryPartCompiled.IChannel>>;
 
-  /** Resolved coupling laws binding follower joints to leaders, in topological order. */
+  /**
+   * Resolved coupling laws binding follower joints and channels to leaders, in topological
+   * order. Several may bound one coordinate, and one that sets it stands before those.
+   */
   readonly laws: readonly IAutoMovieGeometryPartCompiled.ILaw[];
 
   /** Resolved latch couplings locking a joint while a channel lies outside its free range. */
@@ -395,6 +398,9 @@ export namespace IAutoMovieGeometryPartCompiled {
         readonly type: "table";
         readonly id: string;
         readonly table: readonly ILawRow[];
+
+        /** States that the rows are one round of a leader that goes on without end. */
+        readonly repeats?: true;
         readonly times?: string;
       };
 
@@ -406,8 +412,16 @@ export namespace IAutoMovieGeometryPartCompiled {
     /** Whether the follower may invert back to its leader. */
     readonly reversible: boolean;
 
-    /** Summand terms forming the follower coordinate. */
+    /** Summand terms forming the follower coordinate. A law without any reads 0. */
     readonly terms: readonly ILawTerm[];
+
+    /**
+     * Least and greatest amount by which the coordinate may differ from the sum of `terms`,
+     * in its unit. An end of `null` is open. Absent, the coordinate equals the sum. Where the
+     * ends differ, the coordinate keeps its own value and is moved only as far as the nearer
+     * end.
+     */
+    readonly slack?: readonly [least: number | null, most: number | null];
   }
 
   /** Resolved latch/brake coupling locking a joint when a channel lies outside its free range. */

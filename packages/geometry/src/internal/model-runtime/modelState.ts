@@ -6,6 +6,7 @@ import type {
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import { lawLeaders } from "../articulated-rig/lawLeaders";
 import { prepareInterpolateCoupling } from "../articulated-rig/prepareInterpolateCoupling";
+import { prepareRepeatCoupling } from "../articulated-rig/prepareRepeatCoupling";
 import type { ILineDrive } from "./ILineDrive";
 import type { IStatedPoseCoupling } from "./IStatedPoseCoupling";
 import { lineTurn } from "./lineTurn";
@@ -290,15 +291,8 @@ function prepareStatedCoupling(extra: IStatedPoseCoupling): ILaw {
   const low: number = xs[0]!;
   const high: number = xs.at(-1)!;
   let read: (x: number) => number = interp;
-  if (repeats) {
-    const period: number = high - low;
-    const deltaY: number = ys.at(-1)! - ys[0]!;
-    read = (x: number): number => {
-      const laps: number = Math.floor((x - low) / period);
-      const wrapped: number = x - laps * period;
-      return interp(wrapped) + laps * deltaY;
-    };
-  } else if (oneWay === "greater") {
+  if (repeats) read = prepareRepeatCoupling(xs, ys);
+  else if (oneWay === "greater") {
     read = (x: number): number => Math.max(0, interp(x));
   } else if (oneWay === "smaller") {
     read = (x: number): number => Math.min(0, interp(x));

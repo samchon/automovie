@@ -16,6 +16,7 @@ import type {
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import type { IAutoMovieGeometryPartPoseReader } from "../../model/IAutoMovieGeometryPartPoseReader";
 import { prepareInterpolateCoupling } from "../articulated-rig/prepareInterpolateCoupling";
+import { prepareRepeatCoupling } from "../articulated-rig/prepareRepeatCoupling";
 import { familyFinding } from "../family/familyFinding";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { modelResult } from "../model-runtime/modelResult";
@@ -426,13 +427,30 @@ export function preparePartReader(
     }
 
     // Evaluate follower coupling laws in topological order.
+    /** The coordinates that a law has set, and leaves no room. */
+    const held: Set<string> = new Set();
     for (const law of preparedLaws) {
-      const value: number = law.evaluate(coords);
+      const asked: number = coords.get(law.id) ?? 0;
+      const [least, most] = law.evaluate(coords);
+      const value: number = Math.max(least, Math.min(most, asked));
+      if (
+        (held.has(law.id) || commanded.has(law.id)) &&
+        Math.abs(value - asked) > ROUNDING * Math.max(1, Math.abs(value))
+      )
+        told.tell(
+          "model.reader",
+          held.has(law.id) ? "conflict" : "range",
+          ["values", writtenTargets.get(law.id) ?? law.id],
+          `Coordinate "${law.id}" stands at ${value}, because a coupling leaves it [${least}, ${most}] and not ${asked}.`,
+          asked,
+        );
+      if (least === most) held.add(law.id);
       const joint: IAutoMovieModelProducts.IJoint | undefined = jointById.get(
         law.id,
       );
       const range = joint?.axes[0]?.range ?? null;
-      if (range !== null) {
+      // A value of its own is told already where it lies outside.
+      if (range !== null && value !== asked) {
         if (value >= range[0] && value <= range[1]) {
           // Follower inside limits.
         } else {
@@ -493,8 +511,15 @@ export function preparePartReader(
 
 interface IPreparedLaw {
   readonly id: string;
-  readonly evaluate: (coords: ReadonlyMap<string, number>) => number;
+
+  /** Least and greatest value that the law leaves its coordinate. */
+  readonly evaluate: (
+    coords: ReadonlyMap<string, number>,
+  ) => readonly [least: number, most: number];
 }
+
+/** The share of a value, or of 1, by which a coordinate may miss its bounds as rounding. */
+const ROUNDING: number = 1e-12;
 
 function prepareLaw(law: IAutoMovieGeometryPartCompiled.ILaw): IPreparedLaw {
   const readers: readonly ((coords: ReadonlyMap<string, number>) => number)[] =
@@ -502,7 +527,7 @@ function prepareLaw(law: IAutoMovieGeometryPartCompiled.ILaw): IPreparedLaw {
       const base: (x: number) => number =
         term.type === "ratio"
           ? (x: number): number => x * term.ratio
-          : prepareTableReader(term.table);
+          : prepareTableReader(term.table, term.repeats === true);
       return (coords: ReadonlyMap<string, number>): number => {
         const val: number = base(coords.get(term.id) ?? 0);
         return term.times === undefined
@@ -510,21 +535,30 @@ function prepareLaw(law: IAutoMovieGeometryPartCompiled.ILaw): IPreparedLaw {
           : val * (coords.get(term.times) ?? 0);
       };
     });
+  const [least, most]: readonly [number | null, number | null] = law.slack ??
+    [0, 0];
   return {
     id: law.id,
-    evaluate: (coords: ReadonlyMap<string, number>): number => {
+    evaluate: (
+      coords: ReadonlyMap<string, number>,
+    ): readonly [number, number] => {
       let sum: number = 0;
       for (const read of readers) sum += read(coords);
-      return sum;
+      return [
+        least === null ? -Infinity : sum + least,
+        most === null ? Infinity : sum + most,
+      ];
     },
   };
 }
 
 function prepareTableReader(
   table: readonly IAutoMovieGeometryPartCompiled.ILawRow[],
+  repeats: boolean,
 ): (x: number) => number {
   const xs: readonly number[] = table.map((r) => r.leader);
   const ys: readonly number[] = table.map((r) => r.follower);
+  if (repeats) return prepareRepeatCoupling(xs, ys);
   const interp = prepareInterpolateCoupling(xs, ys);
   const low: number = xs[0]!;
   const high: number = xs.at(-1)!;

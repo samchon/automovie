@@ -3,7 +3,6 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieMaterial,
   IAutoMovieModel,
-  IAutoMovieModelCoupling,
   IAutoMovieModelDrawing,
   IAutoMovieModelOutput,
   IAutoMovieModelPart,
@@ -27,6 +26,7 @@ import type {
   IAutoMoviePartUse,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
+  IAutoMovieRigCoupling,
   IAutoMovieRigMaterial,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
@@ -53,6 +53,7 @@ import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { scale } from "../vectors/vector3";
+import type { IAssemblyNames } from "./IAssemblyNames";
 import type { IPartMassContribution } from "./IPartMassContribution";
 import { aggregatePartMass } from "./aggregatePartMass";
 import { bindPartPayload } from "./bindPartPayload";
@@ -61,6 +62,7 @@ import { evaluatePartExpression } from "./evaluatePartExpression";
 import { partFrameToTransform } from "./partFrameToTransform";
 import { partSurface } from "./partSurface";
 import { resolvePartCouplings } from "./resolvePartCouplings";
+import { stateAssemblyCoupling } from "./stateAssemblyCoupling";
 import { stateAssemblyRig } from "./stateAssemblyRig";
 import { transformToPartFrame } from "./transformToPartFrame";
 import { validatePartBand } from "./validatePartBand";
@@ -220,6 +222,14 @@ export function assemblePartModel(
       joints.push(jointEntry);
     }
 
+    /** The link of each site that a coupling may name. */
+    const siteLinks: Map<string, string> = new Map(
+      [...rootTree.keyedSites].map(([id, { link }]) => [id, link]),
+    );
+    for (const { sites: stated } of rootTree.stated)
+      for (const { id, on } of stated ?? [])
+        if (on.type === "link") siteLinks.set(id, on.id);
+
     // Resolve rig couplings, follower cycles, conflicting drivers and latches.
     const { laws, latches, rigCouplings } = resolvePartCouplings(
       rootTree.couplings,
@@ -227,9 +237,15 @@ export function assemblePartModel(
       explicitDrivesMap,
       jointPathsMap,
       rootTree.channels,
+      (id) => siteLinks.get(id) ?? linkParentsMap.get(id) ?? null,
       issues,
     );
-    const followerTargets: ReadonlySet<string> = new Set(laws.map((law) => law.id));
+    // A coordinate that a law leaves some room keeps a value of its own.
+    const followerTargets: ReadonlySet<string> = new Set(
+      laws
+        .filter(({ slack }) => slack === undefined || slack[0] === slack[1])
+        .map((law) => law.id),
+    );
 
     // Transform each resolved mass contribution ONCE into model rest coordinates.
     const contributions: IPartMassContribution[] = rootTree.massItems.map(
@@ -295,11 +311,12 @@ export function assemblePartModel(
       } else {
         const channel: IAutoMovieGeometryPartCompiled.IChannel | undefined =
           rootTree.channels.get(control.target);
+        const isFollower: boolean = followerTargets.has(control.target);
         controls[name] = {
           kind: "channel",
           target: control.target,
-          drive: "independent",
-          writable: true,
+          drive: isFollower ? "follower" : "independent",
+          writable: !isFollower,
           unit: channel?.unit ?? control.unit,
           range: channel?.range ?? control.range,
           home: channel?.rest ?? control.home,
@@ -406,11 +423,12 @@ export function assemblePartModel(
     const materials: IAutoMovieMaterial[] = collectMaterials(rootTree.materials, parts);
     const channelsRecord: Record<string, IAutoMovieGeometryPartCompiled.IChannel> =
       Object.fromEntries(rootTree.channels);
-    const stated: IAutoMovieModelProducts.IStatedRig = publishStatedRig(rootTree);
+    const stated: IAutoMovieModelProducts.IStatedRig = publishStatedRig(
+      rootTree,
+      rigCouplings,
+    );
     const statedRig: IAutoMovieModelProducts.IStatedRig | null =
-      rootTree.channels.size > 0 ||
-      rigCouplings.length > 0 ||
-      Object.keys(stated).length > 0
+      rootTree.channels.size > 0 || Object.keys(stated).length > 0
         ? {
             ...stated,
             ...(rootTree.channels.size > 0
@@ -428,7 +446,6 @@ export function assemblePartModel(
                   })),
                 }
               : {}),
-            ...(rigCouplings.length > 0 ? { couplings: rigCouplings } : {}),
           }
         : null;
 
@@ -1949,6 +1966,26 @@ export function assemblePartModel(
             frame: mapFrame(site.link, site.frame),
           });
         }
+        const nest = (
+          stated: IAutoMovieModelProducts.IStatedRig,
+        ): IAutoMovieModelProducts.IStatedRig =>
+          nestStatedRig(
+            {
+              stated,
+              root: sub.rootLink,
+              rename: (id, space) =>
+                space === "member"
+                  ? (rigNames.get(id) ?? id)
+                  : space === "part"
+                    ? (partIdMap.get(id) ?? id)
+                    : `${placedChild.child.label}:${id}`,
+            },
+            placedChild.mountLink,
+            rigidFrame(rootToMount),
+            rigidFrame(
+              compose(localLinkFrames.get(placedChild.mountLink)!, rootToMount),
+            ),
+          );
         for (const stated of sub.stated) {
           for (const { id } of [
             ...(stated.shares ?? []),
@@ -1956,42 +1993,14 @@ export function assemblePartModel(
             ...(stated.sites ?? []),
           ])
             rigNames.set(id, allocateId(usedNames, `${placedChild.child.label}:${id}`));
-          tree.stated.push(
-            nestStatedRig(
-              {
-                stated,
-                root: sub.rootLink,
-                rename: (id, space) =>
-                  space === "member"
-                    ? (rigNames.get(id) ?? id)
-                    : space === "part"
-                      ? (partIdMap.get(id) ?? id)
-                      : `${placedChild.child.label}:${id}`,
-              },
-              placedChild.mountLink,
-              rigidFrame(rootToMount),
-              rigidFrame(
-                compose(localLinkFrames.get(placedChild.mountLink)!, rootToMount),
-              ),
-            ),
-          );
+          tree.stated.push(nest(stated));
         }
+        const rows: readonly IAutoMovieRigCoupling[] =
+          nest({ couplings: sub.couplings.map(({ row }) => row) }).couplings!;
+        for (const [index, { path }] of sub.couplings.entries())
+          tree.couplings.push({ row: rows[index]!, path });
         for (const { row, path } of sub.rigMaterials.values())
           addRigMaterial(tree, row, path, issues);
-
-        for (const c of sub.couplings) {
-          tree.couplings.push({
-            coupling: c.coupling,
-            path: c.path,
-            mapId: (local: string): string | null => {
-              const prev: string | null = c.mapId(local);
-              if (prev === null) return null;
-              return (
-                placedChild.linkMap.get(prev) ?? channelMap.get(prev) ?? null
-              );
-            },
-          });
-        }
 
         for (const out of sub.outputs) {
           tree.outputs.push({
@@ -2293,25 +2302,6 @@ export function assemblePartModel(
         }
       }
 
-      // Register local rig couplings mapping local join, channel and control names to internal ids.
-      for (const [index, coupling] of (assembly.rig?.couplings ?? []).entries()) {
-        const cPath: readonly (string | number)[] = [
-          ...sourcePath,
-          "rig",
-          "couplings",
-          index,
-        ];
-        tree.couplings.push({
-          coupling,
-          path: cPath,
-          mapId: (local: string): string | null =>
-            localJoinLinkIds.get(local) ??
-            localChannelIds.get(local) ??
-            localControlTarget.get(local) ??
-            null,
-        });
-      }
-
       // Collect local outputs mapped to internal channel ids.
       for (const [index, output] of (assembly.outputs ?? []).entries()) {
         const outputPath: readonly (string | number)[] = [...sourcePath, "outputs", index];
@@ -2380,41 +2370,82 @@ export function assemblePartModel(
           return localJoinLinkIds.get(name) ??
             (control?.kind === "joint" ? control.target : null);
         };
-        const { stated } = stateAssemblyRig(
-          assembly.rig,
-          {
-            coordinate: (name) =>
-              jointOf(name) ??
-              localChannelIds.get(name) ??
-              localControlTarget.get(name) ??
-              null,
-            link: (name) =>
-              jointOf(name) ?? (name === tree.rootLink ? tree.rootLink : null),
-            site: (name) => {
-              const site: ISubtreeSite | undefined = tree.sites.get(name);
-              if (site === undefined) return null;
-              if (site.key !== undefined) return site.key;
-              const key: string = allocateId(usedNames, name);
-              const keyed: ISubtreeSite = { ...site, key };
-              tree.keyedSites.set(key, keyed);
-              // Another public name of the same site keeps standing for the same one.
-              for (const [other, one] of tree.sites)
-                if (one === site) tree.sites.set(other, keyed);
-              return key;
-            },
-            parts: (use) => childParts.get(use) ?? [],
-            frame: (id) => {
-              const site: ISubtreeSite | undefined = tree.keyedSites.get(id);
-              return site === undefined
-                ? localLinkFrames.get(id)!
-                : compose(localLinkFrames.get(site.link)!, site.frame);
-            },
-            add: (name) => allocateId(usedNames, name),
+        let origin: string | undefined;
+        const names: IAssemblyNames = {
+          coordinate: (name) =>
+            localJoinLinkIds.get(name) ??
+            localChannelIds.get(name) ??
+            localControlTarget.get(name) ??
+            null,
+          link: (name) =>
+            jointOf(name) ?? (name === tree.rootLink ? tree.rootLink : null),
+          site: (name) => {
+            const site: ISubtreeSite | undefined = tree.sites.get(name);
+            if (site === undefined) return null;
+            if (site.key !== undefined) return site.key;
+            const key: string = allocateId(usedNames, name);
+            const keyed: ISubtreeSite = { ...site, key };
+            tree.keyedSites.set(key, keyed);
+            // Another public name of the same site keeps standing for the same one.
+            for (const [other, one] of tree.sites)
+              if (one === site) tree.sites.set(other, keyed);
+            return key;
           },
+          end: (name) => {
+            const own: string | null = jointOf(name) ?? names.site(name);
+            if (own !== null || name !== tree.rootLink) return own;
+            if (origin === undefined) {
+              origin = allocateId(usedNames, name);
+              tree.keyedSites.set(origin, {
+                key: origin,
+                link: tree.rootLink,
+                frame: identity(),
+                surface: { type: "point" },
+                touches: { type: "point" },
+                occurrence: occPath,
+              });
+            }
+            return origin;
+          },
+          range: (id) =>
+            tree.links.get(id)?.joint?.range ??
+            tree.channels.get(id)?.range ??
+            null,
+          parts: (use) => childParts.get(use) ?? [],
+          frame: (id) => {
+            const site: ISubtreeSite | undefined = tree.keyedSites.get(id);
+            return site === undefined
+              ? localLinkFrames.get(id)!
+              : compose(localLinkFrames.get(site.link)!, site.frame);
+          },
+          add: (name) => allocateId(usedNames, name),
+        };
+        const { stated, shares } = stateAssemblyRig(
+          assembly.rig,
+          names,
           rigPath,
           issues,
         );
         tree.stated.push(stated);
+        for (const [index, coupling] of (assembly.rig.couplings ?? []).entries()) {
+          const path: readonly (string | number)[] = [...rigPath, "couplings", index];
+          const row: IAutoMovieRigCoupling | null | undefined = issues.attempt(
+            "model.assembly",
+            path,
+            () =>
+              stateAssemblyCoupling(
+                coupling,
+                {
+                  ...names,
+                  coordinate: (name) =>
+                    shares.get(name) ?? names.coordinate(name),
+                },
+                path,
+                issues,
+              ),
+          );
+          if (row) tree.couplings.push({ row, path });
+        }
       }
 
       // Export public boundaries.
@@ -2836,9 +2867,8 @@ interface ISubtree {
   readonly occurrences: ISubtreeOccurrence[];
   readonly channels: Map<string, IAutoMovieGeometryPartCompiled.IChannel>;
   readonly couplings: {
-    readonly coupling: IAutoMovieModelCoupling;
+    readonly row: IAutoMovieRigCoupling;
     readonly path: readonly (string | number)[];
-    readonly mapId: (local: string) => string | null;
   }[];
   readonly outputs: IAutoMovieModelOutput[];
   readonly materials: IAutoMovieMaterial[];
@@ -2955,7 +2985,10 @@ function addRigMaterial(
 }
 
 /** What the whole model states for its rig, with each named site under its public name. */
-function publishStatedRig(tree: ISubtree): IAutoMovieModelProducts.IStatedRig {
+function publishStatedRig(
+  tree: ISubtree,
+  couplings: readonly IAutoMovieRigCoupling[],
+): IAutoMovieModelProducts.IStatedRig {
   const sites: IAutoMovieModelProducts.IStatedSite[] = [];
   /** A link keeps a name that a site has too, so that site goes by its other name. */
   const open: readonly (readonly [string, ISubtreeSite])[] =
@@ -2970,6 +3003,7 @@ function publishStatedRig(tree: ISubtree): IAutoMovieModelProducts.IStatedRig {
   const still = rigidFrame(identity());
   const joined: IAutoMovieModelProducts.IStatedRig | null = joinStatedRigs([
     ...(sites.length > 0 ? [{ sites }] : []),
+    ...(couplings.length > 0 ? [{ couplings }] : []),
     ...tree.stated,
   ]);
   return {
@@ -3119,7 +3153,7 @@ function subtreeFromCompiled(
   }
   const {
     channels: _channels,
-    couplings: _couplings,
+    couplings,
     materials,
     sites,
     ...others
@@ -3128,6 +3162,8 @@ function subtreeFromCompiled(
   // Sites stand by themselves only where the rig names one that is not public.
   const named: ReadonlySet<string> = new Set([
     ...(others.ends ?? []).map(({ site }) => site),
+    ...(couplings ?? []).flatMap((row) =>
+      row.type === "loop" ? [row.a, row.b] : []),
     ...(others.relations ?? []).flatMap((row) =>
       row.type === "covered" ? [row.of, row.on] : []),
     ...(others.symmetries ?? []).flatMap(({ parts }) =>
@@ -3204,13 +3240,8 @@ function subtreeFromCompiled(
   for (const [chId, ch] of Object.entries(compiled.channels)) {
     tree.channels.set(chId, ch);
   }
-  for (const coupling of compiled.statedRig?.couplings ?? []) {
-    tree.couplings.push({
-      coupling,
-      path: sourcePath,
-      mapId: (local: string): string | null => local,
-    });
-  }
+  for (const row of couplings ?? [])
+    tree.couplings.push({ row, path: sourcePath });
   tree.outputs.push(...(compiled.scene.outputs ?? []));
   tree.materials.push(...compiled.model.materials);
   return { ...tree, rootLink };
