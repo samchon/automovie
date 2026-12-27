@@ -48,16 +48,7 @@ test("lofts an unlisted column through symbolic cross sections at two aspect rat
 });
 
 function columnDrawings(): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.IForm, Dimension>[] {
-  const outline = (value: number) => ({ knots: [
-    { site: "base", station: -0.5, value }, { site: "top", station: 0.5, value },
-  ] });
-  const pair = { positive: outline(0.5), negative: outline(-0.5) };
   return [
-    Sketch.views({
-      name: "shaft", axis: { type: "level", origin: null }, stations: [-0.5, 0.5],
-      front: pair, side: pair, pole: "open",
-      fullness: { type: "shoulder", shoulder: outline(Math.sqrt(2) - 1), departures: null },
-    }),
     Sketch.sweep({
       correspondence: "parameter",
       spine: { points: [{ x: 0, y: -0.5, z: 0 }, { x: 0, y: 0.5, z: 0 }], normal: { x: 1, y: 0, z: 0 } },

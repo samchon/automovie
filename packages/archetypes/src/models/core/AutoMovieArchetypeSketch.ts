@@ -35,13 +35,6 @@ export namespace AutoMovieArchetypeSketch {
     return declareProfileLoft(sections, axis);
   }
 
-  /** Draw from the front and side outlines with the stated fullness between their extremes. */
-  export function views<D extends string = never>(
-    view: Bound<Omit<IAutoMovieModelDrawing.IView, "type">, D>,
-  ): Bound<IAutoMovieModelDrawing.IView, D> {
-    return { type: "view", ...view };
-  }
-
   /** Carry the sections along a spine given in local metres. */
   export function sweep<D extends string = never>(
     sweep: Bound<IAutoMovieSweep, D>,

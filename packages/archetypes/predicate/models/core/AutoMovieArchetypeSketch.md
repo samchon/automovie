@@ -38,26 +38,6 @@ The declaration leaves tessellation, placement, collision shapes and mass proper
 
 - satisfied: true
 
-# src/models/core/AutoMovieArchetypeSketch.ts#AutoMovieArchetypeSketch.views
-
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
-
-The view keeps both outlines, their fullness and station annotations.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-The declaration leaves tessellation, placement, collision shapes and mass properties to the compiler.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/models.md#feature-promise-test
-
-`src/models/core/AutoMovieArchetypeSketch.test.ts` checks the column surface, unchanged mass, collision shapes and top frame. The shared checks compare independent compilations, projected extents, winding and closure.
-
-- satisfied: true
-
 # src/models/core/AutoMovieArchetypeSketch.ts#AutoMovieArchetypeSketch.sweep
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
