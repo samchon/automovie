@@ -32,7 +32,7 @@ export function garmentWearerRows(
   for (let i: number = 0; i < vertices.length; ++i) {
     const ref: number | null = vertices[i]!;
     if (ref === null) continue;
-    if (!Number.isInteger(ref) || ref < 0 || ref >= count)
+    if (!Number.isInteger(ref) || ref < 0 || count === null || ref >= count)
       throw new RangeError("Invalid wearer seam reference.");
     references.push(ref);
     rows.push(i);

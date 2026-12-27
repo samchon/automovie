@@ -59,20 +59,18 @@ export function suppliedWearer(
   if (physicalVertices) {
     if (physicalVertices.vertices.length !== count)
       invalid("physicalVertices", "one reference per vertex");
-    for (const [i, source] of physicalVertices.sources.entries())
-      if (
-        !source.domain.trim() ||
-        !Number.isSafeInteger(source.id) ||
-        source.id < 0
-      )
-        invalid("physicalVertices", "a named source with a nonnegative integer id", i);
-    const points: number = AutoMovieGeometryMeshTopologyOperations.preparePhysicalSources(physicalVertices.sources).count;
+    const points = AutoMovieGeometryMeshTopologyOperations.countPhysicalSources(
+      physicalVertices.sources, (i, issue) => invalid("physicalVertices", {
+        source: "a named source with a nonnegative integer id",
+        count: "a positive safe integer source count",
+        range: "safe integer ids throughout the source run",
+        total: "a safe integer number of source points",
+      }[issue], i),
+    );
     for (const [i, ref] of physicalVertices.vertices.entries())
       if (
         ref !== null &&
-        (!Number.isInteger(ref) ||
-        ref < 0 ||
-        ref >= points)
+        (!Number.isSafeInteger(ref) || ref < 0 || (points !== null && ref >= points))
       )
         invalid("physicalVertices", "an in-range seam reference", i);
   }
