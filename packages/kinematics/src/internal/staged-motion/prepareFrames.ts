@@ -66,7 +66,7 @@ export function prepareFrames(
       Reading.findRigCoordinate(layout, report, segments, coordinate);
     if (number === null) return null;
     const { least, most } = motion.bodies[body]!.rig.coordinates[number]!;
-    if (Number.isFinite(least) && Number.isFinite(most)) return [least, most];
+    if (least > -Infinity && most < Infinity && least <= most) return [least, most];
     Reading.addFinding(report, {
       kind: "missing",
       segments,

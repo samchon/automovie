@@ -190,12 +190,10 @@ function orderInterval(
   stated: IAutoMovieMotionInterval,
 ): IAutoMovieMotionInterval {
   if (stated.start <= stated.end) return stated;
-  const ends: readonly number[] = [stated.start, stated.end].filter(
-    (second) => !Number.isNaN(second),
-  );
-  return ends.length > 0
-    ? { start: Math.min(...ends), end: Math.max(...ends) }
-    : { start: 0, end: 0 };
+  if (stated.end <= stated.start) return { start: stated.end, end: stated.start };
+  // If only one endpoint falls on the clock, read a single pose there.
+  const second = stated.start >= 0 ? stated.start : stated.end >= 0 ? stated.end : 0;
+  return { start: second, end: second };
 }
 
 function curvesOf(

@@ -16,9 +16,20 @@ export function admitWriting(
 ): IAdmitted {
   const { staging, schedule, pieces, loose, events, opened, end } = props;
   const first: number = schedule.seconds[0]!;
-  let last: number = schedule.seconds[1]!;
+  const last: number = schedule.seconds[1]!;
   let timed: IAutoMovieResolvedSchedule = schedule;
-  if ((first <= last) === false) {
+  let stop: number;
+  if (first <= last) {
+    if (end === undefined) stop = last;
+    else if (first <= end && end <= last) stop = end;
+    else {
+      report({
+        kind: "range", segments: ["end"], value: end, expected: `A second from ${first} to ${last}`,
+        reason: `The motion shall end at ${end} s, outside the time of its staging.`, fix: "Name a second of the staging, or none.",
+      });
+      stop = end < first ? first : last;
+    }
+  } else {
     report({
       kind: "range",
       segments: ["end"],
@@ -27,14 +38,10 @@ export function admitWriting(
       reason: `The staging ends at ${last} s and begins at ${first} s, so it has no length.`,
       fix: "Let the staging end behind its begin.",
     });
-    last = first;
+    stop = first;
     timed =
       { ...schedule, seconds: schedule.seconds.map((second, moment) => (moment === 1 ? first : second)) };
-  } else if (end !== undefined && (end >= first && end <= last) === false)
-    report({
-      kind: "range", segments: ["end"], value: end, expected: `A second from ${first} to ${last}`,
-      reason: `The motion shall end at ${end} s, outside the time of its staging.`, fix: "Name a second of the staging, or none.",
-    });
+  }
   const { bodies } = staging;
   const names = (
     segments: readonly (string | number)[],
@@ -52,7 +59,7 @@ export function admitWriting(
     return false;
   };
   return {
-    ...props, schedule: timed, end: end === undefined || Number.isNaN(end) ? last : Math.min(Math.max(end, first), last),
+    ...props, schedule: timed, end: stop,
     pieces: pieces.filter(({ body }, index) => names(["pieces", index, "body"], body)),
     loose: loose.filter(({ body }, index) => names(["loose", index, "body"], body)),
     ...(opened && { opened: opened.filter(({ body }, index) => names(["opened", index, "body"], body)) }),
