@@ -1,8 +1,8 @@
-import type { IPhotoDetectorSpec } from "../../photo/runtime/structures/IPhotoDetectorSpec";
-import type { IPhotoModelSet } from "../../photo/runtime/structures/IPhotoModelSet";
-import type { IPhotoSegmenterSpec } from "../../photo/runtime/structures/IPhotoSegmenterSpec";
-import type { IPhotoModelFile } from "../photo-runtime/photo-model/IPhotoModelFile";
-import type { IPhotoModelGraph } from "../photo-runtime/photo-model/IPhotoModelGraph";
+import type { IPhotoModelFile } from "../../src/internal/photo-runtime/photo-model/IPhotoModelFile";
+import type { IPhotoModelGraph } from "../../src/internal/photo-runtime/photo-model/IPhotoModelGraph";
+import type { IPhotoDetectorSpec } from "../../src/photo/runtime/structures/IPhotoDetectorSpec";
+import type { IPhotoModelSet } from "../../src/photo/runtime/structures/IPhotoModelSet";
+import type { IPhotoSegmenterSpec } from "../../src/photo/runtime/structures/IPhotoSegmenterSpec";
 import type { IPhotoModelSource } from "./IPhotoModelSource";
 
 /**

@@ -1,4 +1,4 @@
-import { centralProfileWidth } from "../photo-runtime/photo-fit/centralProfileWidth";
+import { centralProfileWidth } from "../../src/internal/photo-runtime/photo-fit/centralProfileWidth";
 
 /**
  * Measure orthographic silhouette runs as fractions of standing height.

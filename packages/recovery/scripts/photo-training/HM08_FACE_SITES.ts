@@ -1,4 +1,4 @@
-import type { IFaceSiteTable } from "../photo-runtime/face-fit/IFaceSiteTable";
+import type { IFaceSiteTable } from "../../src/internal/photo-runtime/face-fit/IFaceSiteTable";
 
 /**
  * The sites of the face chords on the CC0 HM08 base mesh, by vertex.

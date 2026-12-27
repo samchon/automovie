@@ -4,16 +4,16 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "vitest";
 
+import { loadFaceFit } from "../../src/internal/photo-runtime/face-fit/loadFaceFit";
+import { verifyPhotoModelFile } from "../../src/internal/photo-runtime/photo-model/verifyPhotoModelFile";
 import { faceModelSource } from "./faceModelSource";
 import { prepareFaceAsset } from "./prepareFaceAsset";
-import { loadFaceFit } from "../photo-runtime/face-fit/loadFaceFit";
 import {
   type IPhotoModelNotice,
   type IPhotoModelProvision,
   type IPhotoModelSource,
   provisionPhotoModels,
 } from "./provisionPhotoModels";
-import { verifyPhotoModelFile } from "../photo-runtime/photo-model/verifyPhotoModelFile";
 
 // FIPS 180-2, appendices B.1 and B.2: SHA-256 of a one-block and a
 // two-block message.

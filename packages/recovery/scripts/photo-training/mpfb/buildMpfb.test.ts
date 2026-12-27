@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import type { IMpfb } from "../../photo-training/mpfb/IMpfb";
-import { HM08_BODY_DESIGN } from "../../photo-training/mpfb/HM08_BODY_DESIGN";
-import type { IMpfbTarget } from "../../photo-training/mpfb/IMpfbTarget";
-import { buildMpfb } from "../../photo-training/mpfb/buildMpfb";
+import { HM08_BODY_DESIGN } from "./HM08_BODY_DESIGN";
+import type { IMpfb } from "./IMpfb";
+import type { IMpfbTarget } from "./IMpfbTarget";
+import { buildMpfb } from "./buildMpfb";
 
 // A one-metre body quad plus a helper below the feet.
 const OBJ: string = [

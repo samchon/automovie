@@ -5,22 +5,22 @@ import { gunzipSync } from "node:zlib";
 
 import { FACE_FIT_PIN } from "../src/internal/photo-runtime/face-fit/FACE_FIT_PIN";
 import { verifyPhotoModelFile } from "../src/internal/photo-runtime/photo-model/verifyPhotoModelFile";
-import { BODY_CONTROL_DESIGN } from "../src/internal/photo-training/BODY_CONTROL_DESIGN";
-import { HM08_FACE_DESIGN } from "../src/internal/photo-training/HM08_FACE_DESIGN";
-import type { IFaceSample } from "../src/internal/photo-training/IFaceSample";
-import { trainFaceFit } from "../src/internal/photo-training/trainFaceFit";
-import { FACE_TRAINING_REVISION } from "../src/internal/photo-install/FACE_TRAINING_REVISION";
-import { faceModelSource } from "../src/internal/photo-install/faceModelSource";
-import { HM08_BODY_DESIGN } from "../src/internal/photo-training/mpfb/HM08_BODY_DESIGN";
-import { loadMpfb } from "../src/internal/photo-training/mpfb/loadMpfb";
-import { prepareFaceSampler } from "../src/internal/photo-training/prepareFaceSampler";
-import { samplePhotoControls } from "../src/internal/photo-training/samplePhotoControls";
+import { FACE_TRAINING_REVISION } from "./photo-install/FACE_TRAINING_REVISION";
+import { faceModelSource } from "./photo-install/faceModelSource";
+import { BODY_CONTROL_DESIGN } from "./photo-training/BODY_CONTROL_DESIGN";
+import { HM08_FACE_DESIGN } from "./photo-training/HM08_FACE_DESIGN";
+import type { IFaceSample } from "./photo-training/IFaceSample";
+import { HM08_BODY_DESIGN } from "./photo-training/mpfb/HM08_BODY_DESIGN";
+import { loadMpfb } from "./photo-training/mpfb/loadMpfb";
+import { prepareFaceSampler } from "./photo-training/prepareFaceSampler";
+import { samplePhotoControls } from "./photo-training/samplePhotoControls";
+import { trainFaceFit } from "./photo-training/trainFaceFit";
 
 /** Replay the full synthetic design without publishing or replacing the shipped file. */
 async function main(): Promise<void> {
   const root: string | undefined = process.argv[2];
   assert.ok(root, "Supply the pinned CC0 HM08 asset directory.");
-  const source = faceModelSource(path.resolve("src/internal/photo-install"));
+  const source = faceModelSource(path.resolve("scripts/photo-install"));
   assert.ok(source.read);
   const bytes: ArrayBuffer = source.read();
   assert.ok(await verifyPhotoModelFile(FACE_FIT_PIN, bytes));

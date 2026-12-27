@@ -1,8 +1,8 @@
-import { FACE_FIT_VERSION } from "../photo-runtime/face-fit/FACE_FIT_VERSION";
-import type { IFaceCoefficients } from "../photo-runtime/face-fit/IFaceCoefficients";
-import type { IPhotoModel } from "../photo-runtime/photo-fit/tensor/IPhotoModel";
-import { fitProjectionStatistics } from "../photo-runtime/photo-fit/tensor/fitProjectionStatistics";
-import { solveWeights } from "../photo-runtime/photo-fit/tensor/solveWeights";
+import { FACE_FIT_VERSION } from "../../src/internal/photo-runtime/face-fit/FACE_FIT_VERSION";
+import type { IFaceCoefficients } from "../../src/internal/photo-runtime/face-fit/IFaceCoefficients";
+import type { IPhotoModel } from "../../src/internal/photo-runtime/photo-fit/tensor/IPhotoModel";
+import { fitProjectionStatistics } from "../../src/internal/photo-runtime/photo-fit/tensor/fitProjectionStatistics";
+import { solveWeights } from "../../src/internal/photo-runtime/photo-fit/tensor/solveWeights";
 import type { IFaceSample } from "./IFaceSample";
 import type { IFaceScore } from "./IFaceScore";
 import type { IFaceTrained } from "./IFaceTrained";

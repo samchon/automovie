@@ -1,9 +1,9 @@
-import { FACE_SPANS } from "../photo-runtime/face-fit/FACE_SPANS";
-import type { IFaceSiteTable } from "../photo-runtime/face-fit/IFaceSiteTable";
-import type { IPoint } from "../photo-runtime/face-fit/IPoint";
-import type { IProjection } from "../photo-runtime/face-fit/IProjection";
-import { faceProjection } from "../photo-runtime/face-fit/faceProjection";
-import { readFaceSites } from "../photo-runtime/face-fit/readFaceSites";
+import { FACE_SPANS } from "../../src/internal/photo-runtime/face-fit/FACE_SPANS";
+import type { IFaceSiteTable } from "../../src/internal/photo-runtime/face-fit/IFaceSiteTable";
+import type { IPoint } from "../../src/internal/photo-runtime/face-fit/IPoint";
+import type { IProjection } from "../../src/internal/photo-runtime/face-fit/IProjection";
+import { faceProjection } from "../../src/internal/photo-runtime/face-fit/faceProjection";
+import { readFaceSites } from "../../src/internal/photo-runtime/face-fit/readFaceSites";
 import type { IFaceSample } from "./IFaceSample";
 
 /**

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IPhotoDetectorSpec } from "../../photo/runtime/structures/IPhotoDetectorSpec";
-import type { IPhotoModelGraph } from "../photo-runtime/photo-model/IPhotoModelGraph";
+import type { IPhotoModelGraph } from "../../src/internal/photo-runtime/photo-model/IPhotoModelGraph";
+import type { IPhotoDetectorSpec } from "../../src/photo/runtime/structures/IPhotoDetectorSpec";
 import { detectorModelSources } from "./detectorModelSources";
 
 const GRAPH: IPhotoModelGraph = {

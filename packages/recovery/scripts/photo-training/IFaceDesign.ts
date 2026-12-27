@@ -1,4 +1,4 @@
-import type { IFaceSiteTable } from "../photo-runtime/face-fit/IFaceSiteTable";
+import type { IFaceSiteTable } from "../../src/internal/photo-runtime/face-fit/IFaceSiteTable";
 import type { IFaceTraining } from "./IFaceTraining";
 
 /** How synthetic faces of one mesh are varied, measured and learned from. */

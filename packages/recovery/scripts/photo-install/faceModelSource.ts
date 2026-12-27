@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { FACE_FIT_PIN } from "../photo-runtime/face-fit/FACE_FIT_PIN";
+import { FACE_FIT_PIN } from "../../src/internal/photo-runtime/face-fit/FACE_FIT_PIN";
 import { FACE_TRAINING_REVISION } from "./FACE_TRAINING_REVISION";
 import type { IPhotoModelSource } from "./IPhotoModelSource";
 

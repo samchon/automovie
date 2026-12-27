@@ -1,6 +1,6 @@
-import type { IFaceModel } from "../photo-runtime/face-fit/IFaceModel";
-import { correctFaceSpans } from "../photo-runtime/face-fit/correctFaceSpans";
-import { MILLIMETRES_PER_METRE } from "../units/MILLIMETRES_PER_METRE";
+import type { IFaceModel } from "../../src/internal/photo-runtime/face-fit/IFaceModel";
+import { correctFaceSpans } from "../../src/internal/photo-runtime/face-fit/correctFaceSpans";
+import { MILLIMETRES_PER_METRE } from "../../src/internal/units/MILLIMETRES_PER_METRE";
 import type { IFaceSample } from "./IFaceSample";
 import type { IFaceScore } from "./IFaceScore";
 

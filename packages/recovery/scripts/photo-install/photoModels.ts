@@ -16,17 +16,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import type { IPhotoModelSet } from "../../photo/runtime/structures/IPhotoModelSet";
-import type { IPhotoSegmenterSpec } from "../../photo/runtime/structures/IPhotoSegmenterSpec";
-import { FACE_FIT_FILE } from "../photo-runtime/face-fit/FACE_FIT_FILE";
-import { BODY_FIT_DESCRIPTION } from "../photo-runtime/photo-fit/BODY_FIT_DESCRIPTION";
-import { BODY_FIT_PIN } from "../photo-runtime/photo-fit/BODY_FIT_PIN";
-import { decodePhotoFit } from "../photo-runtime/photo-fit/decodePhotoFit";
-import { PHOTO_MODEL_SET } from "../photo-runtime/photo-model/PHOTO_MODEL_SET";
-import { downloadPhotoModel } from "../photo-runtime/photo-model/downloadPhotoModel";
-import { readPhotoModelSet } from "../photo-runtime/photo-model/readPhotoModelSet";
-import { verifyPhotoModelFile } from "../photo-runtime/photo-model/verifyPhotoModelFile";
-import { photoSegmenters } from "../photo-runtime/photo-segment/photoSegmenters";
+import { FACE_FIT_FILE } from "../../src/internal/photo-runtime/face-fit/FACE_FIT_FILE";
+import { BODY_FIT_DESCRIPTION } from "../../src/internal/photo-runtime/photo-fit/BODY_FIT_DESCRIPTION";
+import { BODY_FIT_PIN } from "../../src/internal/photo-runtime/photo-fit/BODY_FIT_PIN";
+import { decodePhotoFit } from "../../src/internal/photo-runtime/photo-fit/decodePhotoFit";
+import { PHOTO_MODEL_SET } from "../../src/internal/photo-runtime/photo-model/PHOTO_MODEL_SET";
+import { downloadPhotoModel } from "../../src/internal/photo-runtime/photo-model/downloadPhotoModel";
+import { readPhotoModelSet } from "../../src/internal/photo-runtime/photo-model/readPhotoModelSet";
+import { verifyPhotoModelFile } from "../../src/internal/photo-runtime/photo-model/verifyPhotoModelFile";
+import { photoSegmenters } from "../../src/internal/photo-runtime/photo-segment/photoSegmenters";
+import type { IPhotoModelSet } from "../../src/photo/runtime/structures/IPhotoModelSet";
+import type { IPhotoSegmenterSpec } from "../../src/photo/runtime/structures/IPhotoSegmenterSpec";
 import { detectorModelSources } from "./detectorModelSources";
 import { faceModelSource } from "./faceModelSource";
 import {

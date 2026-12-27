@@ -1,4 +1,4 @@
-import type { IFaceCoefficients } from "../photo-runtime/face-fit/IFaceCoefficients";
+import type { IFaceCoefficients } from "../../src/internal/photo-runtime/face-fit/IFaceCoefficients";
 import type { IFaceScore } from "./IFaceScore";
 
 /** A trained face document before the stage and sources of its publication. */

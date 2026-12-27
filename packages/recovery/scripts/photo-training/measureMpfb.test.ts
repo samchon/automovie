@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { measureMpfb } from "../../photo-training/measureMpfb";
+import { measureMpfb } from "./measureMpfb";
 
 /** A tapered column four metres tall, twice as broad at the base and twice as deep at the top. */
 const column: Float64Array = new Float64Array([

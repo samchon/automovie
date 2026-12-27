@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { BODY_CONTROL_DESIGN } from "../../photo-training/BODY_CONTROL_DESIGN";
-import { samplePhotoControls } from "../../photo-training/samplePhotoControls";
+import { BODY_CONTROL_DESIGN } from "./BODY_CONTROL_DESIGN";
+import { samplePhotoControls } from "./samplePhotoControls";
 
 describe("synthetic photo controls", () => {
   const { training, boundary, validation } = samplePhotoControls(BODY_CONTROL_DESIGN);

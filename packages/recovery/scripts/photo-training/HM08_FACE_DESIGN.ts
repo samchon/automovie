@@ -1,4 +1,4 @@
-import { FACE_SPANS } from "../photo-runtime/face-fit/FACE_SPANS";
+import { FACE_SPANS } from "../../src/internal/photo-runtime/face-fit/FACE_SPANS";
 import { HM08_FACE_SITES } from "./HM08_FACE_SITES";
 import type { IFaceDesign } from "./IFaceDesign";
 

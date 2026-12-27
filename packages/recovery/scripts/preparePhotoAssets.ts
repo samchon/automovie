@@ -2,7 +2,7 @@ import { build } from "esbuild";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 
-import { prepareFaceAsset } from "../src/internal/photo-install/prepareFaceAsset";
+import { prepareFaceAsset } from "./photo-install/prepareFaceAsset";
 
 // Package two module workers and a Node installer. The installer is self-contained
 // so an application can provision static assets without installing a bundler.
@@ -23,7 +23,7 @@ async function main(): Promise<void> {
     outdir,
   });
   await build({
-    entryPoints: [path.resolve("src/internal/photo-install/photoModels.ts")],
+    entryPoints: [path.resolve("scripts/photo-install/photoModels.ts")],
     bundle: true,
     platform: "node",
     target: "node22",
