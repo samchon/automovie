@@ -67,6 +67,23 @@ test("tusk opening follows the local crossing even when there is no intermediate
       continue;
     }
     assert.deepEqual(notes, []);
+    // A separate patch in front of the opening lies at the same height
+    // and lateral position. It belongs to the head, not the lip wall.
+    const extra = fixture();
+    const start = extra.positions.length / 3;
+    const patch = [0.16, 1.501, -0.006, 0.16, 1.499, -0.006, 0.16, 1.501, -0.005];
+    const separate = {
+      ...extra, parts: ["lips", "head"],
+      positions: Float64Array.from([...extra.positions, ...patch]),
+      owners: Int32Array.from([...extra.owners, 1, 1, 1]),
+      indices: Uint32Array.from([...extra.indices, start, start + 1, start + 2]),
+      normals: new Float64Array(extra.positions.length + 9),
+      charts: new Float64Array(extra.charts.length + 6),
+    };
+    checkHumanTuskSpace(selected, [crowns], separate, notes);
+    assert.deepEqual(notes, []);
+    assert.deepEqual(separate.positions.subarray(0, extra.positions.length), surface.positions);
+    assert.deepEqual(Array.from(separate.positions.subarray(extra.positions.length)), patch);
     const blanks = { normals: null, uvs: null, skin: null };
     const crown = AutoMovieGeometryMeshCrossingQuery.prepare({ ...blanks, ...crowns });
     const intersects = (sheet: typeof surface): boolean => crown.crosses({

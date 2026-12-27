@@ -1,6 +1,7 @@
 import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { IAutoMovieHumanTusk, IAutoMovieMesh, IAutoMovieMeshCrossing } from "@automovie/interface";
 
+import type { IHumanSurface } from "../../profile-loft/IHumanSurface";
 import type { IHumanMouth } from "../../profile-loft/face/IHumanMouth";
 
 /** Extents of the crossing in millimetres, rightward from the midline and away from the seam. */
@@ -58,7 +59,7 @@ function contactSpan(
  */
 export function prepareHumanTuskOpening(
   mouth: IHumanMouth,
-  positions: Float64Array,
+  { positions, parts, owners }: Pick<IHumanSurface, "positions" | "parts" | "owners">,
   skin: { mesh: IAutoMovieMesh; owners: string[][] },
   requests: readonly { tusk: IAutoMovieHumanTusk; hits: readonly IAutoMovieMeshCrossing[] }[],
 ): ReadonlySet<IAutoMovieHumanTusk> {
@@ -80,6 +81,8 @@ export function prepareHumanTuskOpening(
   for (let i = 0; i < positions.length; i += 3) {
     const z = 1000 * positions[i + 2]!;
     if (z <= low || z >= high || Math.abs(z) >= half) continue;
+    const part = parts[owners[i / 3]!]!;
+    if (part !== "lips" && part !== "lipSlit") continue;
     const side = Math.abs(z) / half;
     const off = 1000 * positions[i + 1]! - mouth.middle(side);
     if (Math.abs(off) >= breadth) continue;

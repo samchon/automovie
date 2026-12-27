@@ -103,7 +103,9 @@ test("tusk space checks both sides of the arch and distinguishes an intended ope
     positions: [x - reach, y - reach, z, x + reach, y - reach, z, x + reach, y + reach, z, x - reach, y + reach, z],
     indices: [0, 1, 2, 2, 3, 0],
   };
-  checkHumanTuskSpace(selected, [crowns, upper], undefined, notes);
+  const gum = { ...upper, name: "mouth.gum.lower", joint: crowns.joint };
+  checkHumanTuskSpace(selected, [crowns, upper, gum], undefined, notes);
+  assert.ok(notes.some(({ detail }) => detail.includes(gum.name)));
   assert.ok(notes.some(({ detail }) => detail.includes(upper.name)));
   assert.ok(notes.some(({ contract }) => contract.includes("between the lips")));
   const skin = {

@@ -46,7 +46,7 @@ export function checkHumanTuskSpace(
     const positions = crowns.positions.slice(3 * base, 3 * (last + 1));
     for (let i = 0; i < indices.length; ++i) indices[i] -= base;
     const query = AutoMovieGeometryMeshCrossingQuery.prepare(mesh(positions, indices));
-    return { tusk, crowns, start, end, positions, query };
+    return { tusk, crowns, start, end, positions, indices, query };
   });
   let nearby = surface && surroundingSkin(surface, targets);
   const requests = surface?.mouth && nearby?.mesh.indices?.length
@@ -54,16 +54,22 @@ export function checkHumanTuskSpace(
       ? [{ tusk, hits: query.measure(nearby!.mesh) }] : [])
     : [];
   const opened = surface?.mouth && nearby && requests.length
-    ? prepareHumanTuskOpening(surface.mouth, surface.positions, nearby, requests)
+    ? prepareHumanTuskOpening(surface.mouth, surface, nearby, requests)
     : undefined;
   // Re-read the changed geometry only. If no wall could move, the first
   // witnesses remain valid and each selected crown is queried just once.
   if (opened?.size && surface) nearby = surroundingSkin(surface, targets);
-  for (const { tusk, crowns, start, end, query } of targets) {
+  for (const { tusk, crowns, start, end, indices, query } of targets) {
     const node: string = "mouth.teeth." + tusk.root;
     const blocked: string[] = [];
     for (const piece of pieces) {
-      if (piece.joint === crowns.joint && piece.name.startsWith("mouth.gum.")) continue;
+      if (piece.joint === crowns.joint && piece.name.startsWith("mouth.gum.")) {
+        // Only the fan from the buried pole to the cervical ring belongs
+        // inside the gum. A long crown can turn into the same jaw again.
+        const hits = query.measure(mesh(piece.positions, piece.indices), { allPairs: true });
+        if (hits.some(({ other }) => indices[3 * other] !== 0)) blocked.push(piece.name);
+        continue;
+      }
       const other = piece === crowns
         ? [...piece.indices.slice(0, start), ...piece.indices.slice(end)]
         : piece.indices;
