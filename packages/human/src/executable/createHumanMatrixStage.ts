@@ -102,7 +102,7 @@ export function createHumanMatrixStage(
     response: {
       optics: (): IAutoMovieFilmOptics => ({
         // The response divides light by 1.2 × 2^EV100, so this EV keeps it.
-        ev100: -Math.log2(1.2),
+        ev100: -AutoMovieGeometryMath.log(1.2) / Math.LN2,
         toneMapping: "neutral",
       }),
       shading: (): IAutoMovieFilmShading => ({ occlusion: { radius: HOLLOW } }),

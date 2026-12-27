@@ -67,7 +67,12 @@ function main([person]: readonly string[]): void {
   const [lengths, edges]: [Float64Array, Uint16Array] = [new Float64Array(owners.length), new Uint16Array(owners.length)];
   for (let i: number = 0; i < indices.length; ++i) {
     const [a, b]: [number, number] = [indices[i]!, indices[i % 3 === 2 ? i - 2 : i + 1]!];
-    const way: number = 1000 * Math.sqrt([0, 1, 2].reduce((sum, axis) => sum + (positions[3 * a + axis]! - positions[3 * b + axis]!) ** 2, 0));
+    let squared: number = 0;
+    for (let axis: number = 0; axis < 3; ++axis) {
+      const delta: number = positions[3 * a + axis]! - positions[3 * b + axis]!;
+      squared += delta * delta;
+    }
+    const way: number = 1000 * Math.sqrt(squared);
     for (const v of [a, b]) { lengths[v] = lengths[v]! + way; edges[v] = edges[v]! + 1; }
   }
   const rows: Map<string, { all: number; looked: number; joined: number; divided: number; dividedAlone: number; edge: number }> = new Map();
