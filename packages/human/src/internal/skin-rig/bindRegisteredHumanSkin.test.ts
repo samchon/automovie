@@ -263,9 +263,33 @@ describe("a registered woman with unequal sides, with material coordinates and n
   let bytes: Uint8Array;
 
   beforeAll((): void => {
+    const start = performance.now();
     const survey = createRegisteredHumanSurvey(HUMAN_TEST_PEOPLE.unequalWoman);
+    const surveyed = performance.now();
     identity = humanSkinIdentity({ digest: AutoMovieGeometryPlainContentOperations.digestPlainContent }, survey);
-    const result = prepareHumanSkinSurface({ ...survey, identity });
+    const identified = performance.now();
+    const reads: number[] = [];
+    // On this tusk-free input each consumer takes the stated precision once:
+    // sketch, face registration, oral lining before contouring, surface registration.
+    const result = prepareHumanSkinSurface({
+      ...survey, identity,
+      construction: {
+        ...survey.construction,
+        get accuracy() {
+          reads.push(performance.now() - start);
+          return survey.construction.accuracy;
+        },
+      },
+    });
+    const elapsed = performance.now() - start;
+    console.log("Unequal skin preparation", JSON.stringify({
+      elapsedMs: { surveyed: surveyed - start, identified: identified - start, precisionReads: reads, finished: elapsed },
+      paths: survey.bind!.length, bones: survey.skeleton.bones.length,
+      ...(result.success && {
+        vertices: result.value.mesh.positions.length / 3, indices: result.value.mesh.indices.length,
+        frames: result.value.frames.size, leftFrames: result.value.leftFrames.size,
+      }),
+    }));
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     surface = result.value;
   }, 120_000);

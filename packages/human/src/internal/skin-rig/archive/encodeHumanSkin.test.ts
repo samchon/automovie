@@ -95,8 +95,20 @@ describe("prepared skin archive", (): void => {
   let prepared: IAutoMovieHumanPreparedSkin;
   let bytes: Uint8Array<ArrayBuffer>;
   beforeAll((): void => {
+    // Keep the unwatched baseline. Preparation already reports the individual
+    // stages, including contact. The byte comparison below observes the writer.
+    const start = performance.now();
     prepared = Skin.prepare(construction);
+    const ready = performance.now();
     bytes = Skin.encode(prepared, identity, maximumBytes);
+    const stored = performance.now();
+    console.log("Tube archive preparation", JSON.stringify({
+      prepareMs: ready - start, encodeMs: stored - ready, stages: prepared.stages,
+      inputVertices: construction.mesh.positions.length / 3,
+      vertices: prepared.bodyMesh.positions.length / 3, indices: prepared.bodyMesh.indices!.length,
+      pairs: prepared.bodyMesh.contact?.pairs.length, targets: prepared.bodyMesh.targets?.length,
+      meshes: prepared.model.parts.length, bytes: bytes.length,
+    }));
   });
 
   test("the storage verifier rejects stale identities and damaged envelopes", (): void => {
@@ -242,6 +254,11 @@ describe("prepared skin archive", (): void => {
     const onSubStage = (entry: Skin.ISubStageProfile): void => { seen.push(entry); };
     const watched: IAutoMovieHumanPreparedSkin = Skin.prepare({ ...construction, options: { ...options, onSubStage } });
     assert.deepEqual(Skin.encode(watched, identity, maximumBytes, { onSubStage }), bytes);
+    const vertices = prepared.bodyMesh.positions.length / 3;
+    const indices = prepared.bodyMesh.indices!.length;
+    assert.deepEqual(seen.filter(({ subStage }) => subStage === "heat").map(({ counts }) => counts?.vertices), [vertices]);
+    assert.deepEqual(seen.filter(({ subStage }) => subStage === "targetShapeFan")
+      .map(({ counts }) => [counts?.fanVertices, counts?.fanIndices]), [[vertices, indices]]);
     assert.deepEqual(seen.filter(({ stage }) => stage === "encode").map(({ subStage, counts }) => [subStage, counts]), [
       ["store", { meshes: 1 + watched.eyeMeshes.length + watched.mouthMeshes.length }],
       ["write", { bytes: bytes.length }],
