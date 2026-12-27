@@ -18,8 +18,9 @@ import { buildBeatCaptions } from "./buildBeatCaptions";
  */
 export function planCaptionSidecar(
   props: IAutoMoviePlanCaptionSidecarProps,
+  readSchedule: typeof productionSchedule = productionSchedule,
 ): IAutoMovieCaptionSidecar {
-  const schedule: IAutoMovieCompilerFilm.ISchedule = productionSchedule(
+  const schedule: IAutoMovieCompilerFilm.ISchedule = readSchedule(
     props.production,
   );
   const fps: number = schedule.rate.numerator / schedule.rate.denominator;
