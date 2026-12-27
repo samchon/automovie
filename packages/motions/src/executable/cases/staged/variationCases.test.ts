@@ -8,6 +8,7 @@ import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { onPart } from "../../../internal/statement/onPart";
+import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
@@ -187,6 +188,45 @@ test("a combat blow varies delivery by skill table and aim by seed without chang
   const otherA = noviceSeed7A.frame("other", "tip", 0.5).position;
   assert.deepEqual(noviceSeed19.frame("other", "tip", 0.5).position, otherA);
   assert.deepEqual(eliteSeed7.frame("other", "tip", 0.5).position, otherA);
+});
+
+test("a manner says how high a blow lands and how far a gait steps", (): void => {
+  const tabled = (by: string, low: number, high: number) => ({ type: "table" as const, by, rows: [{ at: 0, value: low }, { at: 1, value: high }] });
+  const played = (value: number): IPlayedActs => playActs({
+    bodies: [
+      placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 6 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }),
+      placeReacher({ id: "arm", length: 0.5, at: { x: 2, y: 0, z: 0 } }),
+      placeBox({ id: "pad", half: { x: 0.03, y: 0.03, z: 0.03 }, mass: null, at: { x: 3, y: 1, z: 5 } }),
+      placeWalker({ id: "walker", legs: 6, height: 0.52, speed: 0.08 }),
+    ],
+    statements: [
+      AutoMovieMotionStriking.blow({
+        id: "hits", from: STAGE_START, end: onPart("arm", "tip"),
+        target: shifted(worldAt({ x: 2, y: 0.7, z: 0.7 }), { y: tabled("height", -0.05, 0.1) }),
+        speed: { along: { x: 0, y: 0, z: 1 }, value: 1, tolerance: 0.05 },
+        windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
+        between: { a: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, b: { bodies: ["pad"] } },
+        law: { type: "pass" }, preparation: 0.6, delivery: 0.4, finish: 0.3,
+        grips: [], holds: null, goes: null, raises: [], returns: [], bearings: [], balanced: [], root: null, named: [], free: [],
+      }),
+      AutoMovieMotionLegs.go({
+        id: "walks", from: STAGE_START, body: "walker", trunk: onPart("walker"),
+        feet: { foot0: 0, foot1: 0.5, foot2: 0.5, foot3: 0, foot4: 0, foot5: 0.5 }, passes: 1,
+        stride: { z: tabled("stride", 0.12, 0.16) }, period: 2, duty: 0.75, lift: 0.02, sinks: 0.03, near: 0.015,
+      }),
+      AutoMovieMotionVariation.manner({ id: "arm way", location: here(), body: "arm", during: during(STAGE_START, null), values: [{ name: "height", value }] }),
+      AutoMovieMotionVariation.manner({ id: "leg way", location: here(), body: "walker", during: during(STAGE_START, null), values: [{ name: "stride", value }] }),
+    ],
+  });
+  // Between two rows a table goes straight. The trunk is over a foot half way through its stand of
+  // 0.75 passes, so in one pass a foot that leaves at the begin comes 1 - 0.375 strides on.
+  for (const [value, height, stride] of [[0, 0.65, 0.12], [0.5, 0.725, 0.14], [1, 0.8, 0.16]] as const) {
+    const one = played(value);
+    const landed: number = one.frame("arm", "tip", one.second("hits/contact")).position.y;
+    assert.ok(Math.abs(landed - height) <= TOLERANCE, `the blow of ${value} lands at ${landed} m`);
+    const [start, end] = [0, one.second("walks/end")].map((second) => one.frame("walker", "foot0", second).position.z) as [number, number];
+    assert.ok(Math.abs(end - start - 0.625 * stride) <= TOLERANCE, `the first foot of ${value} steps ${end - start} m`);
+  }
 });
 
 test("a locomotion gait varies pass period by skill table and by seed without changing statements outside manner.of", (): void => {
