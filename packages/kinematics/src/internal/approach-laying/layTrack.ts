@@ -141,7 +141,11 @@ export function layTrack(
   let sizes: readonly Float64Array[] = ways;
   let extra: (Float64Array | null)[] = every.map(() => null);
   let terms: ICurveTerm[] = [];
-  for (let round: number = 0; round < ROUNDS; ++round) {
+  // Without a turn, a requested rate or an early start, no solved size changes the next system.
+  const rounds: number = turns.length === 0 && asked.every((rate) => rate === null) && leads.every((lead) => lead === 0)
+    ? 1
+    : ROUNDS;
+  for (let round: number = 0; round < rounds; ++round) {
     for (const k of every) {
       const { second, step, time } = targets[k]!;
       const seconds: number = second - begins[k]!;
