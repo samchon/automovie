@@ -4,12 +4,14 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { readTerm } from "../approach-laying/readTerm";
+import { placeRests } from "../contact-resting/placeRests";
 import { activeAt } from "../frame-moving/activeAt";
 import { frameOfLink } from "../frame-moving/frameOfLink";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { velocityOfLink } from "../frame-moving/velocityOfLink";
 import { firstWay } from "../leg-solving/firstWay";
 import type { ITimed } from "../leg-solving/ITimed";
+import { playMovement } from "../leg-solving/playMovement";
 import { layBase } from "../root-carrying/layBase";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { acceptStaged } from "../test/acceptStaged";
@@ -22,7 +24,14 @@ import { withTimed } from "../test/trial/withTimed";
 import { solveSecond } from "./solveSecond";
 
 /** Ask the original joint and contact graph only at the boundaries under test. */
-function walk(timed: ITimed, name: string, count: number) {
+function walk(declared: ITimed, name: string, count: number) {
+  const first = acceptStaged(firstWay(declared, {
+    ...acceptStaged(layBase(declared)), led: [], corrections: [], masses: [],
+  }, 0));
+  // A resting axis becomes a held number only after the initial way has
+  // put the contact on the ground. Use the same preparation as playSteps.
+  const timed = acceptStaged(placeRests(declared, first, 0));
+  const movement = timed === declared ? first : acceptStaged(playMovement(timed, first));
   const { staging, schedule: { seconds }, passes } = timed;
   const body = staging.bodies.findIndex((one) => one.id === name);
   const { rig } = staging.bodies[body]!;
@@ -31,19 +40,22 @@ function walk(timed: ITimed, name: string, count: number) {
       name: one.address.path.at(-1)!, number, ...statementInterval(staging, seconds, number),
     }]);
   assert.equal(contacts.length, count);
-  const movement = acceptStaged(firstWay(timed, {
-    ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [],
-  }, 0));
   const { pieces } = movement;
   const base = pieces.find((one) => one.body === body)!;
   const open = [{ body, root: true, coordinates: Int32Array.from(rig.coordinates.keys()) }];
   const stated = (_: number, freedom: number | "root") => freedom === "root" || base.coordinates[freedom] != null;
   let calls = 0;
   let rounds = 0;
+  const work: unknown[] = [];
   const counted = { ...timed, passes: { ...passes, solvePose: (...args: Parameters<typeof passes.solvePose>) => {
     ++calls;
     const answer = passes.solvePose(...args);
     if (answer.value) rounds += answer.value.rounds;
+    work.push({
+      unit: args[0], side: args[1].side, success: answer.success,
+      rounds: answer.value?.rounds, stopped: answer.value?.stopped,
+      yields: answer.value?.yields, misses: answer.value?.answers.filter(({ outcome }) => outcome.type !== "met"),
+    });
     return answer;
   } } };
   const solve = (second: number) => {
@@ -60,7 +72,7 @@ function walk(timed: ITimed, name: string, count: number) {
     const at = frameOfLink(swept.frames, link);
     const arm = Q.rotateVector(at.rotation, on.frame.position);
     const speed = speedOfPoint(velocityOfLink(swept.velocities!, link), arm);
-    return { position: V.add(at.position, arm), speed: V.length(speed), joints: one.rates! };
+    return { position: V.add(at.position, arm), speed: V.length(speed), velocity: speed, joints: one.rates! };
   };
   const border = (id: string, site: string, end: "start" | "end", interior?: number) => {
     const contact = contacts.find((one) => one.name === id)!;
@@ -75,19 +87,21 @@ function walk(timed: ITimed, name: string, count: number) {
     const knot = solve(second);
     const held = sample(knot.rates(end === "start" ? "right" : "left"), site);
     const other = sample(knot.rates(end === "start" ? "left" : "right"), site);
-    const detail = JSON.stringify({ id, second, calls, rounds, speed: held.speed, height: held.position.y });
+    const detail = JSON.stringify({ id, second, calls, rounds, speed: held.speed, height: held.position.y, velocity: held.velocity, work });
     assert.ok(calls > 0 && held.joints.length === rig.coordinates.length && other.joints.length === held.joints.length, detail);
     assert.ok(V.distance(held.position, other.position) < 1e-8, detail);
     assert.ok(Math.abs(held.position.y) <= staging.staging.tolerance.distance && held.speed <= 1e-8, detail);
     if (interior !== undefined) {
       assert.ok(contact.start < interior && interior < contact.end);
       const inside = sample(solve(interior).pose, site);
-      assert.ok(V.distance(inside.position, held.position) <= staging.staging.tolerance.distance, detail);
-      assert.ok(inside.speed <= 1e-8, detail);
+      const reading = JSON.stringify({ id, second, interior, calls, rounds, velocity: inside.velocity, speed: inside.speed,
+        position: inside.position, held: held.position, work });
+      assert.ok(V.distance(inside.position, held.position) <= staging.staging.tolerance.distance, reading);
+      assert.ok(inside.speed <= 1e-8, reading);
     }
     return { second, held, other };
   };
-  return { base, border, rig, contacts, solve, sample };
+  return { base, border, rig, contacts, solve, sample, work };
 }
 
 // These are seconds, not shares of a stride. In the shorter walk the
@@ -97,7 +111,7 @@ for (const [h, mass] of [[1.75, 70], [1.55, 52]] as const)
   for (const variant of ["base", "bare"] as const)
     test(`the planted frames stay still across the pressure windows at ${h} m with ${variant}`, () => {
       withTimed(createPersonWalk(h, mass, variant), (timed) => {
-        const { contacts, solve, sample } = walk(timed, "person", 11);
+        const { contacts, solve, sample, work } = walk(timed, "person", 11);
         const { step } = readWalkFigures(h);
         const heel = 0.62 * step - 0.25 * 0.152 * h;
         const toes = heel + 0.73 * 0.152 * h;
@@ -115,9 +129,9 @@ for (const [h, mass] of [[1.75, 70], [1.55, 52]] as const)
           for (const side of ["left", "right"] as const) {
             const pose = knot.rates(side);
             for (const { site, z } of wanted) {
-              const { position, speed } = sample(pose, site);
+              const { position, speed, velocity } = sample(pose, site);
               const x = (site.startsWith("left") ? 1 : -1) * 0.0955 * h;
-              const detail = JSON.stringify({ site, second, side, position, speed, x, z });
+              const detail = JSON.stringify({ site, second, side, position, speed, velocity, x, z, work });
               assert.ok(V.distance(position, { x, y: 0, z }) <= timed.staging.staging.tolerance.distance, detail);
               assert.ok(speed <= 1e-8, detail);
             }

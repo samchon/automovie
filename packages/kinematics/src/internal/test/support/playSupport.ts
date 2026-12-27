@@ -69,7 +69,8 @@ export function playSupport(
       ++calls.solvePose;
       if (trace) {
         const { second, side, part, near, guess, rounds, rates, masses, reach, solids } = asked;
-        trace("solve-in", { unit, second, side, part, near, guess, rounds, rates, masses, reach, solids });
+        const { former, kept, costs, habits } = asked;
+        trace("solve-in", { unit, second, side, part, near, guess, former, kept, costs, habits, rounds, rates, masses, reach, solids });
       }
       const solved = timed.passes.solvePose(unit, asked);
       trace?.("solve-out", {
