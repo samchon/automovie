@@ -23,6 +23,7 @@ import { arrivesAt } from "../target-solving/arrivesAt";
 import type { IImpactBody } from "./IImpactBody";
 import type { IPushed } from "./IPushed";
 import type { IStrike } from "./IStrike";
+import { impactGroup } from "./impactGroup";
 import { pushOfStrike } from "./pushOfStrike";
 import { writeImpact } from "./writeImpact";
 
@@ -74,7 +75,8 @@ export function impactsAt(
   // Where no strike gets to its target nothing is pushed.
   const [first] = near;
   if (first !== undefined) {
-    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readBefore();
+    const group = impactGroup(timed, near);
+    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readBefore(group.reached);
     if (!pose.success) return { ...pose, value: result };
     const written: ReturnType<typeof writeImpact> = writeImpact(
       timed,
@@ -82,6 +84,7 @@ export function impactsAt(
       pose.value,
       near,
       near.map((strike) => wanted.get(strike)?.normal ?? null),
+      group,
     );
     if (!written.success)
       return { ...written, value: result };
@@ -138,19 +141,20 @@ export function impactsAt(
   return answerWith(result, findings);
 
   /** The state just before. A body that begins there has only that behind it. */
-  function readBefore(): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
+  function readBefore(reached: ReadonlySet<number>): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
+    const asked = [...reached].sort((a, b) => a - b);
     const left: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
       staging,
       pieces,
-      bodies: staging.bodies.keys(),
+      bodies: asked,
       second,
       side: "left",
     });
     if (!left.success) return left;
-    const others: readonly number[] = [...staging.bodies.keys()].filter(
-      (body) => !left.value.bodies.some((one) => one.body === body),
-    );
+    if (left.value.bodies.length === asked.length) return left;
+    const found = new Set(left.value.bodies.map(({ body }) => body));
+    const others = asked.filter((body) => !found.has(body));
     const right: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
       staging,

@@ -10,6 +10,11 @@ import { describe, test } from "vitest";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { readDeclaration } from "../staging-opening/readDeclaration";
 import { bindPasses } from "../test/bindPasses";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { momentAt } from "../test/trial/momentAt";
+import { placeBody } from "../test/trial/placeBody";
+import { timeStaging } from "../test/trial/timeStaging";
 import { impactBody } from "./impactBody";
 
 const ORIGIN = { x: 0, y: 0, z: 0 } as const;
@@ -23,6 +28,49 @@ const NO_MASS: IAutoMovieRigMass = {
 };
 
 describe("impactBody", (): void => {
+  test.each([32, 64])("an impact reads %d link declarations once along a chain", (count) => {
+    const links = Array.from({ length: count }, (_, i) => ({
+      id: `link${i}`, mass: i === 0 ? { ...NO_MASS, mass: 1 } : NO_MASS, solids: [],
+    }));
+    const rig: IAutoMovieRig = {
+      type: "rig", id: "chain", links,
+      joints: links.slice(1).map(({ id }, i) => ({
+        id, parent: links[i]!.id, child: id, frame: { position: ORIGIN, rotation: STILL },
+        motion: { type: "axes", axes: [{
+          id: "turn", motion: "turn", direction: { ...ORIGIN, x: 1 }, range: { least: -90, most: 90 }, rest: 0,
+        }] },
+      })),
+    };
+    const { staging, passes } = timeStaging({
+      ...TRIAL_SETTING, id: "chain", end: atMoment("end"),
+      bodies: [placeBody("chain", rig, {}, true)], statements: [momentAt("begin", 0), momentAt("end", 1)],
+    });
+    const pose = {
+      body: 0, root: { position: ORIGIN, rotation: STILL }, values: new Float64Array(count - 1),
+      velocity: null, rates: null,
+    };
+    const body = staging.bodies[0]!;
+    let reads = 0;
+    const counted = links.map((link) => ({ ...link, get id() { ++reads; return link.id; } }));
+    const watched = { ...body, rig: { ...body.rig, rig: { ...rig, links: counted } } };
+    const result = impactBody({ passes, staging: { ...staging, bodies: [watched] } }, pose, () => false);
+    assert.ok(result.success);
+    assert.deepEqual(result, impactBody({ staging, passes }, pose, () => false));
+    assert.equal(result.value.body.freedoms.length, count - 1);
+    assert.ok(result.value.body.freedoms.every(({ state }) => state === "stiff"));
+    assert.equal(reads, count);
+    // A small mass at the very last link frees every ancestor, except a held joint.
+    const loaded = links.map((link, i) => i === count - 1
+      ? { ...link, mass: { ...NO_MASS, mass: 0.125 } } : link);
+    const changed = { ...body, rig: { ...body.rig, rig: { ...rig, links: loaded } } };
+    const released = impactBody({ passes, staging: { ...staging, bodies: [changed] } }, pose, (axis) => axis === 0);
+    assert.ok(released.success);
+    assert.equal(released.value.links.at(-1)!.mass, 0.125);
+    assert.deepEqual(released.value.body.freedoms.map(({ state }) => state),
+      ["stiff", ...Array.from({ length: count - 2 }, () => "free")]);
+    assert.deepEqual(impactBody({ staging, passes }, pose, () => false), result);
+  });
+
   test("stiffens zero-mass leaf subtrees while keeping massive subtrees free under impact", (): void => {
     const rig: IAutoMovieRig = {
       type: "rig",

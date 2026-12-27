@@ -6,6 +6,7 @@ import {
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedPose,
+  IAutoMovieRigLink,
   IAutoMovieRigMass,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
@@ -59,9 +60,13 @@ export function impactBody(
     velocity: one.velocity ?? WORLD.velocity,
     rates: one.rates ?? new Float64Array(one.values.length),
   };
-  const jointed: readonly number[] = rig.links.flatMap(
-    ({ count }, link) => (count > 0 ? [link] : []),
-  );
+  const jointed: number[] = [];
+  const derivative = new Int32Array(rig.links.length);
+  for (const [link, { count }] of rig.links.entries())
+    if (count > 0) {
+      derivative[link] = jointed.length;
+      jointed.push(link);
+    }
   const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = passes.sweepTree(
     {
       rig,
@@ -81,10 +86,15 @@ export function impactBody(
     z: list[at + 2 * step]!,
   });
 
+  const declarations = new Map<string, IAutoMovieRigLink>();
+  for (const link of rig.rig.links) {
+    const { id } = link;
+    if (!declarations.has(id)) declarations.set(id, link);
+  }
   const masses: readonly IAutoMovieRigMass[] = AutoMoviePhysicsContentsWeighing.weigh({
     rig,
     masses: rig.links.map(({ id }) => {
-      const declared = rig.rig.links.find((own) => own.id === id);
+      const declared = declarations.get(id);
       return declared === undefined ? NOTHING : AutoMoviePhysicsImpact.weigh(declared);
     }),
     read: (coordinate) => pose.values[coordinate]!,
@@ -103,17 +113,12 @@ export function impactBody(
   const followers: ReadonlySet<number> = new Set(
     rig.couplings.flatMap((one) => ("follower" in one ? [one.follower] : [])),
   );
-  const hasSubtreeMass = (start: number, end: number): boolean => {
-    for (let at: number = start; at <= end; ++at) {
-      const own: IImpactBody.ILink = links[at]!;
-      if ((own.mass ?? 0) > 0) return true;
-      for (let k: number = 0; k < own.inertia.length; ++k) {
-        const entry: number = own.inertia[k]!;
-        if (entry !== 0) return true;
-      }
-    }
-    return false;
-  };
+  // Subtrees occupy consecutive links. Count the links with mass or inertia
+  // after weighing the contents in this pose, once for all axes.
+  const massive = new Int32Array(links.length + 1);
+  for (const [index, own] of links.entries())
+    massive[index + 1] = massive[index]! +
+      Number((own.mass ?? 0) > 0 || own.inertia.some((entry) => entry !== 0));
   const width: number = 6 + rig.coordinates.length;
   const joints: IImpactBody.IJoint[] = [];
   const freedoms: AutoMoviePhysicsImpact.IFreedom[] = [];
@@ -122,7 +127,7 @@ export function impactBody(
     rig.coordinates.entries()
   ) {
     if (link === -1) continue;
-    const matrix: Float64Array = derivatives![jointed.indexOf(link)]!;
+    const matrix: Float64Array = derivatives![derivative[link]!]!;
     const way: IAutoMovieVector3 = vectorAt(matrix, 6 + coordinate, width);
     // The rows of a turn are in degrees, so its length is the share of the coordinate in the turn.
     const turn: IAutoMovieVector3 = vectorAt(
@@ -141,7 +146,7 @@ export function impactBody(
     const isStiff: boolean = least === most ||
       followers.has(coordinate) ||
       isFirm(coordinate) ||
-      !hasSubtreeMass(link, last);
+      massive[link] === massive[last + 1];
     joints.push({ coordinate, scale });
     freedoms.push({
       link,

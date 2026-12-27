@@ -28,6 +28,7 @@ import { createBlockRig } from "../test/trial/createBlockRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
 import { playBlow } from "../test/trial/playBlow";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
@@ -89,6 +90,34 @@ const gainsOf = (law: IAutoMovieStagingMeetingLaw, short: number = 0): { readonl
   });
 
 describe("An impact between two bodies that are led", (): void => {
+  test("an unrelated body is never posed for an impact, even when it begins at the impact", () => {
+    const other = createBlockRig({
+      id: "other", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [],
+    });
+    playBlow({ law: ELASTIC }, (timed, pieces) => {
+      const answer = impactsAt(timed, pieces, strikesAt(timed).get(1)!);
+      assert.equal(answer.value.met.length, 1);
+      const { staging } = timed.staging;
+      withTimed({
+        ...staging, bodies: [...staging.bodies, placeBody("other", other)],
+      }, (input) => {
+        for (const start of [0, 1]) {
+          let reads = 0;
+          const extra: IAutoMovieResolvedPieces = {
+            ...pieces[1]!, body: 2, interval: { start, end: 3 },
+            get place() {
+              ++reads;
+              return pieces[1]!.place;
+            },
+          };
+          const actual = impactsAt(input, [...pieces, extra], strikesAt(input).get(1)!);
+          assert.deepEqual(actual, answer);
+          assert.equal(reads, 0);
+        }
+      });
+    });
+  });
+
   test("a world target delivers an impulse only to a surface that the motion actually reaches", (): void => {
     const half: IAutoMovieVector3 = { x: 0.1, y: 0.1, z: 0.1 };
     const top: ISite = { id: "top", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.1, z: 0 } } };
