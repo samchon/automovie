@@ -66,6 +66,16 @@ describe("AutoMovieKinematicsMotionWriting.draft and AutoMovieKinematicsMotionPl
       const sW = playW.read({ second: 1, side: "right" });
       const sD = playD.read({ second: 1, side: "right" });
       assert.deepEqual(sD.bodies, sW.bodies);
+      for (const motion of [written, drafted]) {
+        const selected = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion, bodies: Int32Array.of(0) }));
+        for (const second of [0, 0.5, 1, 1.5, 2])
+          for (const side of ["left", "right"] as const) {
+            const read = { second, side, rates: true };
+            const actual = selected.read(read).bodies;
+            assert.deepEqual(actual[0], playW.read(read).bodies[0]);
+            for (const other of actual.slice(1)) assert.equal(other.type, "absent");
+          }
+      }
       // When no rig lacks a link, whole returns the same motion object.
       assert.equal(AutoMovieKinematicsMotionPlaying.whole({ motion: written }), written);
     }
@@ -140,6 +150,24 @@ describe("AutoMovieKinematicsMotionWriting.draft and AutoMovieKinematicsMotionPl
         still: Float64Array.of(40),
       }];
       const compact = acceptStaged(AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces, loose: [], events: [] }));
+      const cycle: IAutoMovieStagedCurve = {
+        kind: "scalar", width: 1, times: Float64Array.of(0, 1),
+        coefficients: Float64Array.of(40, 4, -4, 0), repeats: { count: 2, rise: Float64Array.of(0) },
+      };
+      const props = { staging, schedule, pieces: [{ ...pieces[0]!, coordinates: [cycle] }], loose: [], events: [] };
+      const full = acceptStaged(AutoMovieKinematicsMotionWriting.write(props));
+      const draft = acceptStaged(AutoMovieKinematicsMotionWriting.draft(props));
+      for (const motion of [full, draft]) {
+        const reader = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion, bodies: Int32Array.of(0) }));
+        for (const side of ["left", "right"] as const)
+          for (const second of [0.25, 1, 1.25, 1.75]) {
+            const actual = reader.read({ second, side, rates: true }).bodies[0]!;
+            assert.ok(actual.type === "present");
+            const t = second === 1 && side === "left" ? 1 : second % 1;
+            assert.equal(actual.values[0], 40 + 4 * t * (1 - t));
+            assert.equal(actual.rates?.[0], 4 - 8 * t);
+          }
+      }
       const expanded = AutoMovieKinematicsMotionPlaying.whole({ motion: compact });
       assert.equal(expanded.bodies[0]!.rig.links.length, 3);
       const sample = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion: expanded })).read({ second: 1, side: "right" });

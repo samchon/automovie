@@ -100,6 +100,29 @@ describe("AutoMovieKinematicsMovementJoining", (): void => {
       };
       const overlaid = AutoMovieKinematicsMovementJoining.layRuns([joined], [{ pieces: [runPiece] }]);
       assert.ok(overlaid.length >= 2);
+      assert.deepEqual(overlaid.map(({ interval }) => [interval.start, interval.end]), [
+        [0, timeScale], [timeScale, 2 * timeScale], [2 * timeScale, 4 * timeScale],
+      ]);
+      for (const [index, part] of overlaid.entries()) {
+        const factor = index === 1 ? 10 : 1;
+        for (const side of ["left", "right"] as const) {
+          const at = side === "left" ? part.interval.end : part.interval.start;
+          const value = new Float64Array(3);
+          const rate = new Float64Array(3);
+          AutoMovieGeometryCubicPieceOperations.readStagedCurve(part.place!, at, side, value, rate);
+          assert.ok(Math.abs(value[0]! - factor * at * valScale * invT) <= 1e-9 * valScale);
+          assert.ok(Math.abs(rate[0]! - factor * valScale * invT) <= 1e-9 * valScale * invT);
+          for (const [axis, below] of joined.coordinates.entries()) {
+            const retained = part.coordinates[axis]!;
+            const expected = new Float64Array(1);
+            const speed = new Float64Array(1);
+            AutoMovieGeometryCubicPieceOperations.readStagedCurve(below!, at, side, expected, speed);
+            AutoMovieGeometryCubicPieceOperations.readStagedCurve(retained, at, side, value, rate);
+            assert.ok(Math.abs(value[0]! - expected[0]!) <= 1e-9 * valScale);
+            assert.ok(Math.abs(rate[0]! - speed[0]!) <= 1e-9 * valScale * invT);
+          }
+        }
+      }
       const mid = overlaid.find((p) => p.interval.start <= 1.5 * timeScale && p.interval.end >= 1.5 * timeScale);
       assert.ok(mid && mid.place !== null);
       assert.ok(Math.abs(readPlace(mid.place, 1.5 * timeScale)[0] - 15 * valScale) <= 1e-9 * valScale);
