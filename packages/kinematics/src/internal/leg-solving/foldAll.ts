@@ -25,25 +25,22 @@ export function foldAll(
     success: true,
     value: skip ? pieces.filter((piece) => !finished.has(piece)) : pieces,
   };
-  for (
-    let rest: readonly IAutoMovieResolvedPieces[] = corrections;
-    sum.success && rest.length > 0;
-  ) {
-    const now: IAutoMovieResolvedPieces[] = [];
-    const later: IAutoMovieResolvedPieces[] = [];
-    const current = new Map<number, IAutoMovieResolvedPieces[]>();
-    for (const one of rest) {
-      let same = current.get(one.body);
-      if (same === undefined) current.set(one.body, same = []);
-      if (same.some((other) => meetsCorrection(one, other))) later.push(one);
-      else {
-        same.push(one);
-        now.push(one);
-      }
-    }
-    sum =
-      passes.foldMotion({ pieces: sum.value, corrections: now, demand: demand ?? null, tolerance, ...(replay && { replay }) });
-    rest = later;
+  // A deferred correction still precedes every later one it overlaps.
+  // Assign each pair once, including chains that span several folds.
+  const folds: IAutoMovieResolvedPieces[][] = [];
+  const earlier = new Map<number, { piece: IAutoMovieResolvedPieces; fold: number }[]>();
+  for (const piece of corrections) {
+    let same = earlier.get(piece.body);
+    if (same === undefined) earlier.set(piece.body, same = []);
+    let fold = 0;
+    for (const prior of same)
+      if (prior.fold >= fold && meetsCorrection(piece, prior.piece)) fold = prior.fold + 1;
+    same.push({ piece, fold });
+    (folds[fold] ??= []).push(piece);
+  }
+  for (const now of folds) {
+    if (!sum.success) return sum;
+    sum = passes.foldMotion({ pieces: sum.value, corrections: now, demand: demand ?? null, tolerance, ...(replay && { replay }) });
   }
   if (!skip || !sum.success) return sum;
   const folded = sum.value;

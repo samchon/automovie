@@ -131,7 +131,43 @@ describe("The movement as it is played", (): void => {
       );
       const afterResumed: number = cartAt(resumedTimed, secondLeg, 2)[1];
       near(afterResumed, beforeResumed, 1e-6, "prior root correction counted once at resumed boundary");
+      const ended = { ...timed, begin: timed.schedule.seconds.indexOf(4) };
+      const restored = valueOf(playMovement(ended, { ...firstLeg, resumed: firstLeg.pieces }));
+      const replaced = valueOf(playMovement(ended, { ...restored, resumed: start.pieces }));
+      const cleared = valueOf(playMovement(ended, { ...restored, resumed: undefined }));
+      for (const current of [restored, replaced, cleared]) {
+        const fresh = valueOf(playMovement(ended, { ...current, made: undefined }));
+        assert.deepEqual(current.made!.carried.pieces, fresh.made!.carried.pieces);
+        assert.deepEqual(cartAt(ended, current, 2), cartAt(ended, fresh, 2));
+      }
+      near(cartAt(ended, replaced, 2)[1], cartAt(timed, start, 2)[1], 1e-6, "the replacement supplies its own root");
+      near(cartAt(ended, cleared, 2)[1], beforeResumed, 1e-6, "without a restored piece the correction applies again");
     });
+  });
+});
+
+test("a chain of overlapping corrections keeps the order of every pair", () => {
+  withTimed(stage([]), (timed) => {
+    const piece = (start: number, end: number, turn: number) => {
+      const interval = { start, end };
+      return {
+        body: CART, interval, holder: -1, still: Float64Array.of(0),
+        place: null, attitude: null, coordinates: [standCurve("scalar", [turn], interval)],
+      };
+    };
+    const base = [piece(0, 4, 0)];
+    const changes = [piece(0, 2, 1), piece(1, 3, 2), piece(2, 4, 3)];
+    const calls: number[][] = [];
+    const folded = valueOf(foldAll({ ...timed, passes: {
+      ...timed.passes, foldMotion: (props) => {
+        calls.push(props.corrections.map((one) => one.interval.start));
+        return timed.passes.foldMotion(props);
+      },
+    } }, base, changes));
+    assert.deepEqual(calls, [[0], [1], [2]]);
+    let expected: typeof folded = base;
+    for (const one of changes) expected = valueOf(foldAll(timed, expected, [one]));
+    assert.deepEqual(folded, expected);
   });
 });
 

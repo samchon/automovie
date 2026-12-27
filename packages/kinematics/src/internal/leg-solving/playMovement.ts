@@ -60,6 +60,7 @@ export function playMovement(
   const { staging } = timed;
   const of: readonly unknown[] = [
     staging, timed.schedule, timed.reads, timed.demand, timed.opened, timed.ways, timed.holders,
+    timed.begin, timed.requests,
   ];
   const made: IMadeMovement | undefined =
     movement.made !== undefined && isSameList(movement.made.of, of)

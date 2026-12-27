@@ -167,7 +167,7 @@ export function carryRoots(
     const isMoved = (one: Parameters<typeof isMovedOtherwise>[3]): boolean =>
       isMovedOtherwise(staging, changes, done, one);
     const isKept: boolean =
-      old !== undefined && late.length === 0 && !asked.some(isMoved);
+      old !== undefined && !old.resumed && late.length === 0 && !asked.some(isMoved);
     const resumedSecond: number = timed.begin === 0
       ? -Infinity
       : timed.schedule.seconds[timed.begin]!;
@@ -206,7 +206,6 @@ export function carryRoots(
       isResumedSection = true;
     } else if (isKept) {
       ({ root, told } = old!);
-      isResumedSection = old!.resumed === true;
       told.forEach((one) => passes.tell(...one));
     } else {
       const heard: Parameters<IPasses["tell"]>[] = [];
@@ -231,12 +230,14 @@ export function carryRoots(
       if (!answer.success) return blame(timed, section, answer);
       root = answer.value;
       told = heard;
-      if (before !== undefined)
-        changes.set(section.body, [
-          ...(changes.get(section.body) ?? []),
-          ...compareRoots(old?.root ?? null, root, section.interval),
-        ]);
     }
+    // A restored root can differ from the one fitted on the preceding pass.
+    // Its followers and the joined body pieces must see the same change.
+    if (before !== undefined && root !== old?.root)
+      changes.set(section.body, [
+        ...(changes.get(section.body) ?? []),
+        ...compareRoots(old?.root ?? null, root, section.interval),
+      ]);
     found.push({ section, root, told, resumed: isResumedSection });
     done.push({
       ...cutPieces(entry, section.interval),
