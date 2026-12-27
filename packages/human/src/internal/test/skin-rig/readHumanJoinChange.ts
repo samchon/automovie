@@ -3,7 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 type Skin = Pick<Assembly.IMesh, "positions" | "normals">;
 type Net = Pick<Assembly.INet, "owners" | "parts" | "near" | "starts">;
-type Hit = Pick<Assembly.IAddedJoin, "vertex" | "other" | "unchanged" | "originalReach" | "distance">;
+type Hit = Pick<Assembly.IAddedJoin, "vertex" | "other" | "unchanged" | "originalReach" | "distance" | "original" | "reach">;
 
 interface IPlace {
   readonly point: AutoMovieVector3Tuple;
@@ -17,6 +17,12 @@ interface IChange {
   readonly carried: IPlace;
   readonly travel: number;
   readonly originalDistanceBounds: readonly [number, number] | null;
+  readonly margins: {
+    readonly before: number;
+    readonly after: number;
+    readonly movedOnly: number;
+    readonly reachOnly: number;
+  } | null;
 }
 
 /**
@@ -27,7 +33,7 @@ interface IChange {
  * search also gives a lower bound. Keep both bounds even if they disagree.
  */
 export function readHumanJoinChange(
-  net: Net, source: Skin, target: Skin, { vertex, other, unchanged, originalReach, distance }: Hit,
+  net: Net, source: Skin, target: Skin, { vertex, other, unchanged, originalReach, distance, original, reach }: Hit,
 ): IChange {
   const owner: number = net.owners[vertex]!;
   const near: boolean = net.near.subarray(net.starts[vertex]!, net.starts[vertex + 1]!).includes(other);
@@ -42,5 +48,11 @@ export function readHumanJoinChange(
     pair: [net.parts[Math.min(owner, other)]!, net.parts[Math.max(owner, other)]!],
     near, cut, carried, travel,
     originalDistanceBounds: unchanged ? [Math.max(lower, distance - travel), distance + travel] : null,
+    // Negative means the search reaches the other part. Exchange one
+    // measurement at a time only when the other solid stayed in place.
+    margins: unchanged && original ? {
+      before: original.distance - original.reach, after: distance - reach,
+      movedOnly: distance - original.reach, reachOnly: original.distance - reach,
+    } : null,
   };
 }

@@ -20,11 +20,18 @@ test("a vertex outside the saved neighbourhood bounds the old distance only on t
     normals: Float64Array.of(0, 0, 1, 0, 1, 0, 1, 0, 0),
   };
   const hit: Parameters<typeof readHumanJoinChange>[3] = {
-    vertex: 1, other: 1, unchanged: true, originalReach: 10, distance: 8,
+    vertex: 1, other: 1, unchanged: true, originalReach: 10, distance: 8, reach: 11,
+    original: { triangle: 9, distance: 12, radius: 4, reach: 9 },
   };
   const change: ReturnType<typeof readHumanJoinChange> = readHumanJoinChange(net, cut, carried, hit);
   assert.deepEqual(change.pair, ["leg", "leg.right"]);
   assert.equal(change.near, false);
+  assert.deepEqual(change.margins, { before: 3, after: -3, movedOnly: -1, reachOnly: 1 });
+  // The same movement cannot explain a candidate when the old radius is smaller.
+  const wider = readHumanJoinChange(net, cut, carried, {
+    ...hit, reach: 13, original: { triangle: 9, distance: 12, radius: 2, reach: 7 },
+  });
+  assert.deepEqual(wider.margins, { before: 5, after: -5, movedOnly: 1, reachOnly: -1 });
   assert.deepEqual(change.cut, { point: [-7, 1, 2], normal: [-1, 0, 0] });
   assert.deepEqual(change.carried, { point: [-4, 5, 2], normal: [0, 1, 0] });
   // The 3-4-5 displacement gives 3 to 13 mm. The original search excludes the first 10 mm.
@@ -44,4 +51,5 @@ test("a vertex outside the saved neighbourhood bounds the old distance only on t
   assert.equal(known.near, true);
   assert.deepEqual(known.pair, ["trunk", "leg"]);
   assert.equal(known.originalDistanceBounds, null);
+  assert.equal(known.margins, null);
 });

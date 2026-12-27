@@ -11,6 +11,7 @@ import { compareHumanNetFaces } from "../../test/skin-rig/compareHumanNetFaces";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import { keepHumanSkinParts } from "../../test/skin-rig/keepHumanSkinParts";
 import { readHumanJoinChange } from "../../test/skin-rig/readHumanJoinChange";
+import { traceHumanNetLanding } from "../../test/skin-rig/traceHumanNetLanding";
 import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { composeHumanSkin } from "../composeHumanSkin";
@@ -142,8 +143,10 @@ describe("the net of an average woman fits her and other adults", () => {
       test(`${join} of ${name}`, () => {
         const { net, mesh, indices, reference } = cut(WEARERS.averageWoman!);
         const own = compose(params);
-        const carried = AutoMovieGeometryLoftAssembly.carry(net, own.tree, own.mirror);
+        const landing = traceHumanNetLanding(net, mesh.positions);
+        const carried = AutoMovieGeometryLoftAssembly.carry(net, own.tree, own.mirror, landing.trace);
         if (carried.incompatible !== null) assert.fail(carried.incompatible.join("; "));
+        assert.equal(landing.count(), net.count);
         const { positions, normals, charts, residual, lost, added, addedWitnesses, outsideWitnesses } = carried;
         assert.equal(net.indices.length, indices.length);
         const changed: number = indices.findIndex((id, i) => id !== net.indices[i]);
@@ -184,12 +187,21 @@ describe("the net of an average woman fits her and other adults", () => {
         // An opposite edge can reach farther than either edge from this vertex.
         // Keep that evidence separate, even when the same pair has a later hit.
         if (failures.length) {
+          if (turned.length) {
+            const offset = changes?.first?.offset ?? turned[0]!;
+            const corners = Array.from(indices.subarray(offset, offset + 3));
+            failures.push(`landing at offset ${offset} (mm and mm²) ${JSON.stringify(landing.face(corners, positions))}`);
+          }
+          if (residual.distance > 1000 * HUMAN_SKIN_ACCURACY)
+            failures.push(`landing at the largest residual (mm) ${JSON.stringify(landing.read(residual.vertex, positions))}`);
           const tell = (hit: AutoMovieGeometryLoftAssembly.IAddedJoin, label: string, pair?: readonly string[]): void => {
             const change: ReturnType<typeof readHumanJoinChange> = readHumanJoinChange(net, mesh, carried, hit);
             if (hit.owner !== net.owners[hit.vertex] || hit.near !== change.near ||
               (pair && (change.pair[0] !== pair[0] || change.pair[1] !== pair[1])))
               failures.push(`${label} disagrees with the saved owner, neighbourhood or pair`);
-            failures.push(`${label} (mm) ${JSON.stringify({ hit, change })}`);
+            if (hit.unchanged !== Boolean(hit.original)) failures.push(`${label} has inconsistent cut measurements`);
+            const path = landing.read(hit.vertex, positions);
+            failures.push(`${label} (mm) ${JSON.stringify({ hit, change, path })}`);
           };
           addedWitnesses.forEach((hit, i) => tell(hit, `first hit for candidate ${i}`, added[i]));
           outsideWitnesses.forEach((hit) => tell(hit, "outside the vertex radius"));
