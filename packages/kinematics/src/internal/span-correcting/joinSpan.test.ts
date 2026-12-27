@@ -214,11 +214,14 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
     assert.ok(section);
     const source = movement.pieces.find((part) => part.body === 1 && part.holder === holdIndex)!;
     const other = movement.pieces.find((part) => part.body === 2)!;
+    // The attachment is at the tip, half a metre above the last link's
+    // origin. The joint positions in makeKnot put that tip at world y = 1.
+    const tip = 0.5;
     const pieces = Array.from({ length: count }, (_, i) => {
       const interval = { start: 2 + i / count, end: 2 + (i + 1) / count };
-      return { ...source, interval, place: standCurve("place", [0, 0.25, 0], interval) };
+      return { ...source, interval, place: standCurve("place", [0, tip + 0.25, 0], interval) };
     });
-    const given = pieces.map((part) => ({ ...part, place: standCurve("place", [0, 0, 0], part.interval) }));
+    const given = pieces.map((part) => ({ ...part, place: standCurve("place", [0, tip, 0], part.interval) }));
     const knots = Array.from({ length: count + 1 }, (_, i) => makeKnot(2 + i / count, 0, 0, 1));
     const span = {
       interval: { start: 0, end: 3 }, violated: { start: 2, end: 3 },

@@ -13,6 +13,7 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { knotCurve } from "../least-work/knotCurve";
 import { layBase } from "../root-carrying/layBase";
+import { nameSecond } from "../staging-opening/nameSecond";
 import { drawChain } from "../test/drawChain";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -142,12 +143,18 @@ describe("A way that is straight in space", (): void => {
       ],
     }, (timed) => {
       const told: IPasses.IFinding[] = [];
-      const calls: number[] = [];
+      const calls: string[] = [];
+      const passages: number[] = [];
       const observed = { ...timed, passes: {
         ...timed.passes,
         tell: (finding: IPasses.IFinding) => { told.push(finding); },
+        layApproach: (unit: string, request: Parameters<IPasses["layApproach"]>[1]) => {
+          for (const target of request.targets)
+            for (const pose of target.through) passages.push(pose.second);
+          return timed.passes.layApproach(unit, request);
+        },
         solvePose: (unit: string, request: Parameters<typeof timed.passes.solvePose>[1]) => {
-          if (unit.includes("/straight/")) calls.push(request.second);
+          if (unit.includes("/straight/")) calls.push(unit);
           return timed.passes.solvePose(unit, request);
         },
       } };
@@ -162,7 +169,10 @@ describe("A way that is straight in space", (): void => {
         assert.ok(Math.abs(where(1 / 16).y - amount) < 1e-9);
         return;
       }
-      assert.ok(calls.includes(1 / 16));
+      // The solver orders clock-independent requests about zero. Check the
+      // original unit and the exact time passed on to the curve writer.
+      assert.ok(calls.some((unit) => unit.includes(`/${nameSecond(timed, 1 / 16)}/straight/`)), JSON.stringify(calls));
+      assert.ok(passages.includes(1 / 16), JSON.stringify(passages));
       assert.deepEqual(told.filter(({ segments }) => segments.includes("straight")), []);
       for (let index = 1; index <= 32; ++index)
         assert.ok(Math.abs(where(index / 256).y) <= 0.001);

@@ -104,7 +104,13 @@ test("both ends of a hold on what stands still ask for one pose", (): void => {
       const result = leadTargets({
         ...timed, replay, passes: record ? { ...passes, ...recallPoses(passes, replay) } : passes,
       }, first, 0);
-      assert.deepEqual(result.targets, targets);
+      // The closures belong to separate plays. Compare their entire domain.
+      const read = ({ starts, ...target }: (typeof targets)[number]) => ({
+        ...target,
+        starts: timed.staging.bodies.map(({ rig }, body) =>
+          [starts(body, "root"), ...rig.coordinates.map((_, axis) => starts(body, axis))]),
+      });
+      assert.deepEqual(result.targets.map(read), targets.map(read));
       return { calls, history: replay.now };
     };
     const cold = run(true);
