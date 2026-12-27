@@ -1,4 +1,3 @@
-import { AutoMovieFilmRenderSemanticMask } from "@automovie/film";
 import type {
   IAutoMovieMark,
   IAutoMovieModel,
@@ -95,7 +94,7 @@ function attachPartMask(
     cameras: [],
     lights: [],
   };
-  const derived = AutoMovieFilmRenderSemanticMask.deriveAutoMovieSemanticMask({
+  const derived = AutoMovieRenderSemanticMask.deriveAutoMovieSemanticMask({
     scene: design,
     drawables,
   });
