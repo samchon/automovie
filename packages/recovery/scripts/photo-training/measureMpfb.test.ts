@@ -66,7 +66,7 @@ describe("measureMpfb", () => {
 
   it("refuses missing sections, unusable heights and invalid indices", () => {
     assert.throws(() => measureMpfb(column, faces.slice(0, 2), [0.5]), /silhouette/);
-    assert.throws(() => measureMpfb(column, [[0, 1, 8]], [0.5]), /vertex index/);
+    assert.throws(() => measureMpfb(column, [[0, 1, 8]], [0.5]), /Vertex index 8 out of bounds/);
     assert.throws(() => measureMpfb(new Float64Array(9), [[0, 1, 2]], [0.5]), /stature/);
     for (const levels of [[0], [1], [0.5, 0.5], [0.6, 0.5]])
       assert.throws(() => measureMpfb(column, faces, levels), /ascending levels/);
