@@ -6,6 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IFinding } from "../findings/IFinding";
+import { answerWith } from "../findings/answerWith";
+import { takeAnswer } from "../findings/takeAnswer";
 import { settleLooseRest } from "../loose-simulation/settleLooseRest";
 import { GARMENT_STEP } from "./GARMENT_STEP";
 import type { IGarmentLevel } from "./IGarmentLevel";
@@ -50,9 +53,9 @@ export function settleGarment(
     cut,
     topology,
     fabric,
-    topology.particles.flatMap((particle) => [...start.subarray(3 * particle, 3 * particle + 3)]),
+    start,
     cut.name,
-    topology.masses.map((_, particle) => particle),
+    undefined,
     [],
     measured,
   );
@@ -65,8 +68,11 @@ export function settleGarment(
       sheet, extension, GARMENT_STEP, seconds, readGarmentNear(fabric.thickness),
       Math.sqrt(gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z),
     );
-    const first = falls > 0 ? move(sheet.rest, 1, falls) : null;
-    return move(first?.value.length ? first.value : sheet.rest, times, seconds - falls);
+    if (falls === 0) return move(sheet.rest, times, seconds);
+    const findings: IFinding[] = [];
+    const first = takeAnswer(move(sheet.rest, 1, falls), findings);
+    const last = move(first.length ? first : sheet.rest, times, seconds - falls);
+    return { ...answerWith(takeAnswer(last, findings), findings), rests: last.rests };
   }
 
   /** Move it on with so many times its mass and the same weight. */

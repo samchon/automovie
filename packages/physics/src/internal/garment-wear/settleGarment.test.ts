@@ -15,6 +15,7 @@ import { readGarmentNear } from "./readGarmentNear";
 import { settleGarment } from "./settleGarment";
 import { suspendGarment } from "./suspendGarment";
 import { visitGarmentStrain } from "./visitGarmentStrain";
+import { writeGarmentSheet } from "./writeGarmentSheet";
 
 /** A knit without damping, so only the solve itself can bring it to rest. */
 const knit: IAutoMovieGarmentFabric = {
@@ -114,6 +115,63 @@ function bar(radius: number, sides: number, half: number): IGarmentObstacle {
   }).flat();
   return { positions, indices, clearance: knit.thickness };
 }
+
+test("a welded particle keeps its mean and its pieces read the grain only once each", (): void => {
+  const piece = strip("front", 1, 1, 1, [0, 0, 0]);
+  const reads = [0, 0];
+  const pattern = {
+    panels: ["front", "back"].map((id, side) => ({
+      id, edges: [],
+      get grain(): IAutoMovieVector2 {
+        ++reads[side]!;
+        return side ? { x: 3, y: 4 } : { x: 0, y: 2 };
+      },
+    })),
+  };
+  const topology: IAutoMovieGarmentTopology = {
+    flat: [...piece.flat, ...piece.flat],
+    panels: pattern.panels.flatMap(({ id }) => piece.flat.map(() => id)),
+    indices: [...piece.indices, ...piece.indices.map((i) => i + 4)],
+    particles: [2, 0, 3, 1, 2, 4, 3, 5], masses: Array(6).fill(1), seams: [], rims: [],
+  };
+  const positions = Float64Array.from({ length: 18 }, (_, i) => i / 7);
+  const drawn = topology.particles.flatMap((p) => [...positions.subarray(3 * p, 3 * p + 3)]);
+  const sheet = writeGarmentSheet({ pattern }, topology, knit, drawn, "cloth", topology.masses.map((_, i) => i), []);
+  assert.deepEqual(reads, [1, 1]);
+  assert.deepEqual(sheet.rest, positions);
+  assert.deepEqual(sheet.thread, Float64Array.of(0, 1, 0, 0, 1, 0, 0.6, 0.8, 0, 0.6, 0.8, 0));
+  assert.deepEqual(writeGarmentSheet({ pattern }, topology, knit, positions, "cloth", undefined, []), sheet);
+  drawn[0]! += 2;
+  const apart = writeGarmentSheet({ pattern }, topology, knit, drawn, "cloth", topology.masses.map((_, i) => i), []);
+  assert.equal(apart.rest[6], (drawn[0]! + drawn[12]!) / 2);
+  // Three equal shares need not sum back to the stored coordinate.
+  const three = { ...topology, particles: [2, 0, 3, 1, 2, 4, 3, 2] };
+  positions[6] = 0.007;
+  const shared = writeGarmentSheet({ pattern }, three, knit, positions, "cloth", undefined, []);
+  assert.equal(shared.rest[6], 0.007 / 3 + 0.007 / 3 + 0.007 / 3);
+  assert.notEqual(shared.rest[6], positions[6]);
+});
+
+test("a timed fall reports motion both at the change of mass and at the end", (): void => {
+  const { flat, indices, places } = strip("cloth", 0.05, 0.05, 1, [0, 0, 0]);
+  const pattern = { panels: [{ id: "cloth", grain: { x: 0, y: 1 }, edges: [] }] };
+  const topology = {
+    flat, indices, panels: flat.map(() => "cloth"), particles: [0, 1, 2, 3],
+    masses: flat.map(() => knit.density * 0.05 * 0.05 / 4), seams: [], rims: [],
+  };
+  const fall = (extension: number): ReturnType<typeof settleGarment> => settleGarment(
+    { name: "cloth", pattern }, topology, knit, Float64Array.from(places.flat()),
+    [], [], [], { x: 0, y: -9.81, z: 0 }, 1 / 60, extension,
+  );
+  // A small extension asks for the original mass throughout. With the greater one each part lasts one frame.
+  const single = fall(0.001);
+  const split = fall(0.5);
+  assert.ok(!single.success && !split.success);
+  assert.deepEqual(single.errors.map(({ kind }) => kind), ["undecided"]);
+  assert.deepEqual(split.errors.map(({ kind }) => kind), ["undecided", "undecided"]);
+  assert.equal(split.errors[0]!.value, single.errors[0]!.value);
+  assert.equal(split.errors[0]!.reason, single.errors[0]!.reason);
+});
 
 test("every pair of copies meets where several pieces share one sewn corner", (): void => {
   const gaps: Record<number, number> = {};
