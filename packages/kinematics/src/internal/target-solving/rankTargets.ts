@@ -40,7 +40,7 @@ export function rankTargets(
         const joints = new Set(reads.statements[number]!.may.flatMap(({ body, coordinates }) =>
           Array.from(coordinates, (coordinate) => `${body}/${coordinate}`),
         ));
-        const key = [...joints].sort().join(",");
+        const key = [...joints].sort((a, b) => a < b ? -1 : a > b ? 1 : 0).join(",");
         group = groups.get(key);
         if (group === undefined) {
           group = { joints, times: new Map(), first: Infinity, last: -Infinity, firstKey: Infinity, pass: 0 };

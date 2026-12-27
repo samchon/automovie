@@ -33,7 +33,7 @@ test("opposed sites on coupled branches agree at the solve, target knot and both
     const rig: IAutoMovieRig = {
       ...arm,
       links: [...arm.links, { id: "head", mass: null, solids: [] }],
-      joints: [...arm.joints, {
+      joints: [...arm.joints!, {
         id: "neck", parent: "root", child: "head",
         frame: { position: { x: sign / 4, y: 0, z: Math.sqrt(3) / 4 }, rotation: turnBy("y", sign * 15) },
         motion: { type: "axes", axes: [{
