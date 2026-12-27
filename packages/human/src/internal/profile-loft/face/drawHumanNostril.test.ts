@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { AutoMovieGeometryMath as M } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanNose } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -25,7 +26,7 @@ function rim(stated: Partial<IAutoMovieHumanNose> = {}): (readonly [left: number
 /** Distance and direction from one point of the rim to the one across from it. */
 function axis(points: ReturnType<typeof rim>, from: number): readonly [length: number, angle: number] {
   const [a, b] = [points[from]!, points[from + points.length / 2]!];
-  return [Math.hypot(a[0] - b[0], a[1] - b[1]), Math.atan2(b[0] - a[0], a[1] - b[1]) * 180 / Math.PI];
+  return [M.hypot(a[0] - b[0], a[1] - b[1]), M.atan2(b[0] - a[0], a[1] - b[1]) * 180 / Math.PI];
 }
 
 describe("drawHumanNostril", () => {
@@ -53,6 +54,15 @@ describe("drawHumanNostril", () => {
       const [[length, angle], [longer, same]] = [axis(own, from), axis(large, from)];
       assert.ok(Math.abs(longer - 1.2 * length) < 1e-6, `${length} and ${longer}`);
       assert.ok(Math.abs(same - angle) < 1e-6, `${angle} and ${same}`);
+    }
+  });
+
+  test("takes both diameters from the same population as the width before the tip limits them", () => {
+    const sites: typeof LANDMARKS = { ...LANDMARKS, pronasale: [0, 1548, 156] };
+    for (const [sex, width, length, breadth] of [["female", 37.2, 10.8, 6], ["male", 40.7, 12.05, 6.6]] as const) {
+      const { nostril } = layHumanNose(sites, sex, { width, height: 50, protrusion: 30 }, () => sites.subnasale[2]);
+      assert.ok(Math.abs(nostril.length - length) < 1e-9);
+      assert.ok(Math.abs(nostril.breadth - breadth) < 1e-9);
     }
   });
 

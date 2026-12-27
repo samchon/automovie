@@ -48,6 +48,10 @@ test.each(["smallWoman", "largeMan"] as const)("external ear profiles draw both 
     { left: selection, right: selection }, { ears: { studio } }, 0.00025);
   assert.deepEqual(calls, ["left", "right"]);
   assert.deepEqual(result.landmarks, baseline.landmarks);
+  assert.deepEqual(Object.keys(result.sketches), [
+    "head", "ear", "earHollow", "ear.right", "earHollow.right", "lids", "globe",
+    "nose", "noseWing", "columella", "nostril", "lips", "lipSlit",
+  ]);
   assert.deepEqual(notes.filter((note) => note.contract === "rim").map((note) => note.node), ["ear.right"]);
   for (const [id, sketch] of Object.entries(baseline.sketches))
     assert.deepEqual(result.sketches[id], sketch);

@@ -26,6 +26,7 @@ import { readHumanJoint } from "../readHumanJoint";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanNose } from "./IHumanNose";
 import { closeHumanHead } from "./closeHumanHead";
+import { indexHumanHeadSamples } from "./indexHumanHeadSamples";
 import { layHumanNose } from "./layHumanNose";
 import { layHumanSkull } from "./layHumanSkull";
 import { measureHumanHead } from "./measureHumanHead";
@@ -51,7 +52,7 @@ const CHIN: { readonly place: number; readonly drop: number } = { place: 1.38, d
  * the forehead, and a ring halfway between the widest place and the vertex. The opisthocranion closes it behind.
  */
 const STAY: readonly (readonly [turn: number, places: readonly number[]])[] = [
-  [90, [0, 0.35, 0.7, 2.306, 2.45, 2.6]], [69, [2.306]], [60, [0, 0.35, 0.7]], [45, [2.306, 2.6]], [30, [0, 0.5, 1, 1.2]],
+  [90, [0, 0.7, 2.306, 2.45, 2.6]], [69, [2.306]], [60, [0, 0.35, 0.7]], [45, [2.306, 2.6]], [30, [0, 0.5, 1, 1.2]],
   [0, [0, 0.5, 1, 1.2, 1.98, 2.1, 2.2, 2.26, 2.4, 2.6]],
   ...[-30, -60].map((turn) => [turn, [0, 0.5, 1, 1.3, 1.6, 1.9, 2.2]] as const), [-45, [2.6]], [-90, [0, 0.3, 0.6, 0.9, 1.2, 1.52]],
 ];
@@ -79,6 +80,10 @@ interface INet {
 /** Most rounds of a look, and the way in millimetres to which it is exact, a hundredth of what the eye sees on a face. */
 const ROUNDS: number = 12;
 const CLOSE: number = 1e-3;
+/** Squared millimetres within which the last step may follow the tangent of the skin. */
+const TANGENT_SQUARED: number = 1e-3;
+/** Precision in bones of a section at a given height. */
+const SECTION: number = 1e-6;
 /** Half the way over which the slope of the face is read at the reference head height, and the steepest one that counts: the side of the nose. */
 const REF_HEIGHT: number = 220;
 const SPAN_SHARE: number = 0.5 / REF_HEIGHT;
@@ -118,7 +123,7 @@ export function layHumanHead(
   const ear: AutoMovieVector3Tuple = [
     humanBitragionBreadth(measures.sex, head) / 2, brow[1] + points.tragion[1] - points.glabella[1], brow[2] + points.tragion[0] - points.glabella[0],
   ];
-  const { laid, vault, back }: ReturnType<typeof layHumanSkull> = layHumanSkull(form, bones, brow, eye[1] + above, head, neck, measures.sex, {
+  const { laid, vault, back, widest }: ReturnType<typeof layHumanSkull> = layHumanSkull(form, bones, brow, eye[1] + above, head, neck, measures.sex, {
     ...(deepBelow !== undefined && { up: ear[1] - deepBelow }), ...(deepBehind !== undefined && { ahead: ear[2] - deepBehind }),
   }, ear, arc === undefined ? undefined : arc - HAIR[measures.sex === "female" ? 0 : 1]);
   const sections: IHumanLimbTube = prepareHumanLimbTube(
@@ -134,7 +139,7 @@ export function layHumanHead(
   const { goals, stomion, pronasale, tragion } = measureHumanHead(
     sitesOn(skin), eye, skeleton, points, neck, measures, head, notes,
   );
-  const closed: ReturnType<typeof closeHumanHead> = closeHumanHead(skin, back, { tragion, gonion: goals.gonion!, cervical: goals.cervical! });
+  const closed: ReturnType<typeof closeHumanHead> = closeHumanHead(skin, back, { tragion, gonion: goals.gonion!, menton: goals.menton!, cervical: goals.cervical! });
   const tube: IHumanLimbTube = { ...sections, at: closed((point) => point) };
   const own: ISites = sitesOn(tube.at);
   const along = (place: number, turn: number): number | undefined =>
@@ -149,6 +154,13 @@ export function layHumanHead(
     const at: AutoMovieVector3Tuple = median(tube.at(place, turn), turn);
     pairs.push([at, at, along(place, turn)]);
   }
+  // Half a bone need not mean half the height on the throat. In a
+  // child's short neck two fixed places can then almost coincide.
+  const throat = (place: number): number => tube.at(place, 90)[1];
+  const middle: number = (throat(0) + throat(0.7)) / 2;
+  const held: number = AutoMovieGeometryMath.bracketedRoot((place) => throat(place) - middle, 0, 0.7, SECTION);
+  const point = median(tube.at(held, 90), 90);
+  pairs.push([point, point, held]);
   // The chin turns from the pogonion to the menton in a quarter circle.
   const [, chinUp, chinAhead] = goals.pogonion!;
   const radius: number = chinUp - goals.menton![1];
@@ -167,7 +179,13 @@ export function layHumanHead(
   const at: IHumanHead["at"] = closed(carry);
   const span: number = Math.max(SPAN_BOUNDS[0], Math.min(SPAN_BOUNDS[1], SPAN_SHARE * head.height));
   const front: IHumanHead["front"] = prepareLook(at, NET, [0, 1, 2]);
-  const landmarks: ISites = Object.fromEntries(Object.entries(own).map(([name, place]) => [name, carry(place)])) as ISites;
+  // Keep the support of the form at the base of the vault. The eurion
+  // itself lies on the finished side at the height used by the skull,
+  // which changes with the height of the ear on this person.
+  const level = (place: number): number => at(place, 0)[1] - widest;
+  const side: number = AutoMovieGeometryMath.bracketedRoot(level, 2, tube.reach.to, SECTION);
+  const heldSites: ISites = Object.fromEntries(Object.entries(own).map(([name, place]) => [name, carry(place)])) as ISites;
+  const landmarks: ISites = { ...heldSites, eurion: at(side, 0) };
   const nose: IHumanNose = layHumanNose({ ...landmarks, pronasale }, measures.sex, head.face.nose, front);
   return {
     tube, carry, at, stomion, tragion, front, nose, landmarks: { ...landmarks, pronasale, alare: nose.alare },
@@ -221,31 +239,23 @@ function prepareLook(
   // samples its own section grid once when a surface point is requested.
   type INode = { readonly place: number; readonly turn: number; readonly at: AutoMovieVector3Tuple };
   type ISlopes = { readonly byPlace: AutoMovieVector3Tuple; readonly byTurn: AutoMovieVector3Tuple };
-  function sample(): INode[] {
+  function sample(): (first: number, second: number) => INode {
     const grid: INode[] = [];
     for (let place: number = net.from; place < net.to; place += net.step)
       for (let turn: number = net.turns[0]; turn <= net.turns[1]; turn += net.turn)
         grid.push({ place, turn, at: skin(place, turn) });
-    return grid;
+    const find = indexHumanHeadSamples(grid.map(({ at }) => at), a, b);
+    return (first, second) => grid[find(first, second)]!;
   }
-  let grid: INode[] | undefined;
+  let find: ReturnType<typeof sample> | undefined;
   return (first, second) => {
-    grid ??= sample();
-    const nodes: INode[] = grid;
+    find ??= sample();
     const away = (at: AutoMovieVector3Tuple): number => {
       const [x, y]: [number, number] = [at[a] - first, at[b] - second];
       return x * x + y * y;
     };
-    let nearest: INode = nodes[0]!;
+    let nearest: INode = find(first, second);
     let nearestAway: number = away(nearest.at);
-    for (let i: number = 1; i < nodes.length; ++i) {
-      const node: INode = nodes[i]!;
-      const dist: number = away(node.at);
-      if (dist < nearestAway) {
-        nearest = node;
-        nearestAway = dist;
-      }
-    }
     const slopesAt = ({ place, turn, at }: INode): ISlopes => ({
       byPlace: V.scale(V.sub(skin(place + 1e-4, turn), at), 1e4), byTurn: V.scale(V.sub(skin(place, turn + 1e-2), at), 1e2),
     });
@@ -278,7 +288,7 @@ function prepareLook(
       else [slopes, fresh] = [slopesAt(nearest), true];
     }
     // The short way that is left goes along the slope of the skin.
-    const rest: readonly [number, number] | undefined = nearestAway < CLOSE ? wayFrom(nearest, slopes) : undefined;
+    const rest: readonly [number, number] | undefined = nearestAway < TANGENT_SQUARED ? wayFrom(nearest, slopes) : undefined;
     return nearest.at[along] + (rest ? rest[0] * slopes.byPlace[along] + rest[1] * slopes.byTurn[along] : 0);
   };
 }

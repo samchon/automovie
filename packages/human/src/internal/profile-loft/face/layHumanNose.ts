@@ -26,10 +26,19 @@ const BLADE: readonly [women: number, men: number] = [0.145, 0.138];
  * The opening where the person states none: its length and its breadth as shares of the width of the nose, the angle in
  * degrees by which its front end leans to the midline, and its middle as a share of the way from the subnasale to the tip.
  *
- * ESTIMATE: 10.8 by 6.3 mm in Korean women and 12.0 by 7.3 in men (PMID 12725444), over the mean widths of the nose of this package.
- * Their axes stand 38 and 42 degrees from the midline, those of Europeans less. No survey states the middle.
+ * Use the same sample for both diameters and the alar breadth. ESTIMATE: the
+ * ratios of these adult means also size other noses. The inclination of
+ * one opening and its position remain estimates. The survey gives the
+ * angle between two openings.
+ *
+ * @reference https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE00556011
+ *   Korean adults, 265 subjects. The two male lengths are 12.0 and 12.1 mm.
  */
-const NOSTRIL = { length: 0.332, breadth: 0.197, angle: 33, ahead: 0.28 } as const;
+const NOSTRIL = {
+  length: [10.8 / 37.2, (12 + 12.1) / (2 * 40.7)],
+  breadth: [6 / 37.2, 6.6 / 40.7],
+  angle: 33, ahead: 0.28,
+} as const;
 /** The rear end of the opening stays this share of that way before the subnasale, where the upper lip begins. */
 const SILL: number = 0.05;
 /**
@@ -70,8 +79,8 @@ export function layHumanNose(
   /** How far a turned ellipse reaches back from its middle. */
   const reach = (length: number, breadth: number): number =>
     AutoMovieGeometryMath.hypot(length / 2 * AutoMovieGeometryMath.cos(turned), breadth / 2 * AutoMovieGeometryMath.sin(turned));
-  const size: number = width * Math.min(1, ROOM * long / (2 * reach(NOSTRIL.length * width, NOSTRIL.breadth * width)));
-  const [length, breadth]: [number, number] = [nostrilLength ?? NOSTRIL.length * size, nostrilBreadth ?? NOSTRIL.breadth * size];
+  const size: number = width * Math.min(1, ROOM * long / (2 * reach(NOSTRIL.length[own] * width, NOSTRIL.breadth[own] * width)));
+  const [length, breadth]: [number, number] = [nostrilLength ?? NOSTRIL.length[own] * size, nostrilBreadth ?? NOSTRIL.breadth[own] * size];
   const deep: number = reach(length, breadth);
   const middle: number = Math.max(NOSTRIL.ahead * long, SILL * long + deep);
   const fall: number = rise - OPENING * Math.PI / 180;

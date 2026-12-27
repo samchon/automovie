@@ -27,8 +27,6 @@ const PLATES: readonly IAutoMovieHumanEarPlate[] = [
 
 // Subtracting metre-scale positions and projecting back onto millimetre axes.
 const ROUND_OFF_MM: number = 1e-9;
-/** The skin of the head is looked for along the plate until it is this near, which is not round-off but the end of a search. */
-const FOUND_MM: number = 1e-3;
 
 test.each(["smallWoman", "largeMan"] as const)("ear plate keeps the tragion and couples the shell and hollow on %s", (name) => {
   const { params } = HUMAN_TEST_PEOPLE[name];
@@ -61,7 +59,7 @@ test.each(["smallWoman", "largeMan"] as const)("ear plate keeps the tragion and 
     // The fitted head uses the same coordinates as the drawn root.
     const join = shaped.place([back, up, shaped.head(back, up)]);
     const apart = join[0] - head.side(join[1], join[2]);
-    assert.ok(Math.abs(apart) < FOUND_MM, `${apart}`);
+    assert.ok(Math.abs(apart) < ROUND_OFF_MM, `${apart}`);
     // Both the hollow and the shell stay on their own side and within one head of the ear.
     for (const { rows } of Object.values(drawHumanEar(shaped)))
       for (const row of rows)
@@ -70,6 +68,31 @@ test.each(["smallWoman", "largeMan"] as const)("ear plate keeps the tragion and 
           assert.ok(V.norm(V.sub(point, head.tragion)) < identity.height);
         }
   }
+});
+
+test("a plate meets the inclined side of the head at the root", (): void => {
+  const { params } = HUMAN_TEST_PEOPLE.smallWoman;
+  const measurements = humanHeadAnatomyResolve(params).earPair.left;
+  for (const slope of [0, 0.14, -0.06]) {
+    const side = (height: number, ahead: number): number => 65 + slope * (height - 1500) + 0.001 * ahead * ahead;
+    const ear = shapeHumanEar({ tragion: [65, 1500, 0], side }, measurements);
+    const shaped = applyHumanEarPlate(ear, PLATES[1]!);
+    const [back, up] = ear.middle;
+    const [x, y, z] = shaped.place([back, up, shaped.head(back, up)]);
+    assert.ok(Math.abs(x - side(y, z)) < ROUND_OFF_MM, `${slope}: ${x - side(y, z)}`);
+  }
+});
+
+test("a plate parallel to the side reports the unresolved gap in millimetres", (): void => {
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const measurements = humanHeadAnatomyResolve(HUMAN_TEST_PEOPLE.smallWoman.params).earPair.left;
+  const ear = shapeHumanEar({ tragion: [65, 1500, 0], side: () => 65 }, measurements,
+    undefined, undefined, 0, (note) => notes.push(note));
+  assert.equal(ear.head(0, 10, ([, up, out]) => [67, up, out]), 0);
+  assert.deepEqual(notes, [{
+    node: "ear", contract: "plate on the head",
+    detail: "The closest projection at (0, 10) mm misses the head by 2 mm.",
+  }]);
 });
 
 test("a face with one shaped ear keeps its landmarks and its other ear", (): void => {

@@ -5,7 +5,7 @@ import {
   AutoMovieGeometryUnitStepOperations as U,
   type IAutoMoviePeriodicCubic,
 } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanEar } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanEar } from "@automovie/interface";
 
 import { HUMAN_EAR_FORM } from "./HUMAN_EAR_FORM";
 import type { IHumanEar } from "./IHumanEar";
@@ -39,6 +39,8 @@ const CLOSE: number = 1e-3;
 const ROUNDS: number = 10;
 /** Step in millimetres under which another round moves nothing that is seen. */
 const SEEN: number = 1e-3;
+/** A transformed plate must meet the head to the precision of its other projections, in millimetres. */
+const PLATE_GAP: number = 1e-9;
 /** Way from the edge to the furrow in breadths of the helix, at least. */
 const BESIDE: number = 1.6;
 /** Turn of the back of the ear, where breadths of its lines are measured. */
@@ -57,6 +59,7 @@ export function shapeHumanEar(
   form: IHumanEarForm = HUMAN_EAR_FORM,
   outline?: Line,
   knots: number = 0,
+  report?: (note: IAutoMovieConstructionDiagnostic) => void,
 ): IHumanEar {
   const lines = ({ reach, height }: Readonly<Record<keyof ILines, IRing>>): ILines =>
     ({ reach: prepareRing(reach), height: prepareRing(height) });
@@ -187,17 +190,19 @@ export function shapeHumanEar(
           least = Math.abs(gap);
           best = out;
         }
-        if (Math.abs(gap) < SEEN) break;
+        if (Math.abs(gap) < PLATE_GAP) break;
         const step: number = i && gap !== prior
           ? gap * (previous - out) / (gap - prior)
           : gap * cos;
         previous = out;
         prior = gap;
         out += step;
-        // Detect overflow of the secant step before projecting another point.
-        if (out !== previous && Math.abs(out) < Infinity) continue;
-        break;
+        if (out === previous) break;
       }
+      if (least >= PLATE_GAP) report?.({
+        node: "ear", contract: "plate on the head",
+        detail: `The closest projection at (${back}, ${up}) mm misses the head by ${least} mm.`,
+      });
       return best;
     }
     for (let i: number = 0; i < ROUNDS; ++i) {

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
@@ -20,8 +21,8 @@ test("runs the floor back and down from the menton at the stated inclination", (
     const { menton, shortest, end }: IHumanChinFloor = floorHumanChin(EYE, measures, { ...head, submentalInclination });
     const [down, back]: [number, number] = [menton[1] - end[1], menton[2] - end[2]];
     assert.ok(shortest > 0 && back > 0);
-    assert.ok(Math.abs(Math.hypot(down, back) - shortest) < 1e-6);
-    assert.ok(Math.abs(Math.atan2(down, back) * 180 / Math.PI - submentalInclination) < 1e-3);
+    assert.ok(Math.abs(AutoMovieGeometryMath.hypot(down, back) - shortest) < 1e-6);
+    assert.ok(Math.abs(AutoMovieGeometryMath.atan2(down, back) * 180 / Math.PI - submentalInclination) < 1e-3);
   }
 });
 

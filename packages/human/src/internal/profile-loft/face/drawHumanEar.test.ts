@@ -19,7 +19,7 @@ import { shapeHumanEar } from "./shapeHumanEar";
 /** Differences and quotients of places a few centimetres from the origin. */
 const ROUND_OFF: number = 1e-9;
 /** A corner turns within half a helix, and its last point lies an eighth of the curve before its end. */
-const ROUNDING: number = 0.5 / 8 ** 2;
+const ROUNDING: number = 0.5 / (8 * 8);
 
 test.each(["smallWoman", "largeMan"] as const)("an ear follows each knot of its authored outline on %s", (name) => {
   const { params } = HUMAN_TEST_PEOPLE[name];
@@ -38,7 +38,15 @@ test.each(["smallWoman", "largeMan"] as const)("an ear follows each knot of its 
       report,
     });
     // On the axes of the plate a column of the drawing lies in one plane through the middle.
-    const drawn = drawHumanEar({ ...ear, place: (point) => point }, reach.length, report);
+    let centre = 0;
+    const drawn = drawHumanEar({
+      ...ear, place: (point) => point,
+      head: (back, up, place) => {
+        if (back === ear.middle[0] && up === ear.middle[1]) ++centre;
+        return ear.head(back, up, place);
+      },
+    }, reach.length, report);
+    assert.equal(centre, 1);
     const turns: readonly number[] = [...new Set([72, reach.length].flatMap((n) =>
       Array.from({ length: n }, (_, i) => i / n)))].sort((a, b) => a - b);
     const requested = (turn: number): AutoMovieVector3Tuple => [...ear.requestedEdge!(turn), 0];

@@ -41,14 +41,34 @@ function cutBy(name: string, node: IHumanSkinNode = HUMAN_SKIN_ASSEMBLY): IHuman
 }
 
 /** The node of the whole skin that joins the named part. */
-function withPart(name: string, node: IHumanSkinNode = HUMAN_SKIN_ASSEMBLY): IHumanSkinNode | undefined {
+function withPart(name: string, node: IHumanSkinNode = HUMAN_SKIN_ASSEMBLY): IHumanSkinNode.IBlend | undefined {
   if (typeof node === "string") return undefined;
   const children: readonly IHumanSkinNode[] = node.type === "pair" ? [node.child] : node.children;
-  return children.includes(name) ? node : children.reduce<IHumanSkinNode | undefined>((found, child) => found ?? withPart(name, child), undefined);
+  return node.type !== "pair" && children.includes(name) ? node : children.reduce<IHumanSkinNode.IBlend | undefined>((found, child) => found ?? withPart(name, child), undefined);
 }
 
+/** Preserve winding and give every cyclic ordering the same first corner. */
+function corners(a: number, b: number, c: number): [number, number, number] {
+  return a <= b && a <= c ? [a, b, c] : b <= c ? [b, c, a] : [c, a, b];
+}
+
+/** Heights in metres, level of the menton in millimetres. */
+function region(a: number, b: number, c: number, lowest: number): "below" | "across" | "above" {
+  return 1000 * Math.max(a, b, c) < lowest ? "below" : 1000 * Math.min(a, b, c) < lowest ? "across" : "above";
+}
+
+test("a face meeting the menton counts whichever corner comes first", (): void => {
+  for (const [a, b, c] of [[1, 2, 3], [2, 3, 1], [3, 1, 2]] as const) {
+    assert.deepEqual(corners(a, b, c), [1, 2, 3]);
+    assert.equal(region(a, b, c, 3000), "across");
+    assert.equal(region(a, b, c, 3001), "below");
+    assert.equal(region(a, b, c, 1000), "above");
+  }
+  assert.deepEqual(corners(3, 2, 1), [1, 3, 2]);
+});
+
 /**
- * Places at which faces lie turned over:the part and the centimetre forward, up and to the right, those with the most faces first.
+ * Places at which faces lie turned over: the part and the centimetre forward, up and to the right, those with the most faces first.
  *
  * The normals are those of the surface itself, not of the faces beside a face, which turn over at a sharp edge.
  *
@@ -57,22 +77,28 @@ function withPart(name: string, node: IHumanSkinNode = HUMAN_SKIN_ASSEMBLY): IHu
  */
 function turnedOver(
   node: IHumanSkinNode, sketches: Sketches, lowest: number = 0,
-): { readonly sites: readonly (readonly [site: string, count: number])[]; readonly loose: readonly string[]; readonly first?: string } {
+): { readonly sites: readonly (readonly [site: string, count: number])[]; readonly loose: readonly string[]; readonly first: string | undefined; readonly total: number } {
+  let total: number = 0;
   let first: string | undefined;
   const { positions, normals, indices, owners, parts, notes } = buildHumanSurface(node, sketches);
   const read = (from: Float64Array, id: number): AutoMovieVector3Tuple => [from[3 * id]!, from[3 * id + 1]!, from[3 * id + 2]!];
   const turned: Map<string, number> = new Map();
   for (let i: number = 0; i < indices.length; i += 3) {
-    const ids: number[] = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
-    const [a, b, c]: AutoMovieVector3Tuple[] = ids.map((id) => read(positions, id));
-    if (1000 * a![1] < lowest || V.dot(V.cross(V.sub(b!, a!), V.sub(c!, a!)), V.combine(ids.map((id) => [1, read(normals, id)]))) > 0) continue;
-    const site: string = `${parts[owners[ids[0]!]!]} ${a!.map((one) => Math.round(100 * one)).join(",")}`;
-    // The places in millimetres and the normals of the first face there.
-    first ??=ids.map((id, k) => `${[a!, b!, c!][k]!.map((one) => (1000 * one).toFixed(3)).join()} faces ${read(normals, id).map((one) => one.toFixed(3)).join()}`).join("; ");
+    const ids = corners(indices[i]!, indices[i + 1]!, indices[i + 2]!);
+    const points = ids.map((id) => read(positions, id));
+    const [a, b, c] = points as [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
+    if (V.dot(V.cross(V.sub(b, a), V.sub(c, a)), V.combine(ids.map((id) => [1, read(normals, id)]))) > 0) continue;
+    ++total;
+    const band = region(a[1], b[1], c[1], lowest);
+    if (band === "below") continue;
+    const centre = V.scale(V.add(a, V.add(b, c)), 1 / 3);
+    const names = [...new Set(ids.map((id) => parts[owners[id]!]))].sort();
+    const site: string = `${names.join("+")} ${band} ${centre.map((one) => Math.round(100 * one)).join(",")}`;
+    first ??= ids.map((id, k) => `${points[k]!.map((one) => (1000 * one).toFixed(3)).join()} faces ${read(normals, id).map((one) => one.toFixed(3)).join()}`).join("; ");
     turned.set(site, (turned.get(site) ?? 0) + 1);
   }
   return {
-    sites: [...turned].sort(([, a], [, b]) => b - a), first,
+    sites: [...turned].sort(([, a], [, b]) => b - a), first, total,
     loose: notes.filter(({ contract }) => contract === "one piece of skin").map(({ node: part, detail }) => `${part}: ${detail}`),
   };
 }
@@ -84,15 +110,18 @@ test("no face at the corners of the opened mouth of averageWoman lies turned ove
   const identity: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(params, measures);
   const { sketches, ...face } = drawHumanFace(joints, measures, identity, layHumanTestNeck(joints, measures, identity), []);
   const { mouth } = registerHumanSkinFace(face, joints, measures.sex, HUMAN_SKIN_ACCURACY, identity.face.mouth.dentition);
-  const found: string[] = [["lipSlit", "mouth.sac"], ["lipSlit"]].flatMap((cuts): string[] => {
-    const { sites, first } = turnedOver(
-      { ...cutBy("globe")!, children: [withPart("lips")!, ...cuts] },
-      { ...sketches, "mouth.sac": sketchHumanOralLining(mouth, HUMAN_SKIN_ACCURACY) },
+  const joined = withPart("lips")!;
+  const lips = { ...joined, children: ["head", "lips"] };
+  const sac = sketchHumanOralLining(mouth, HUMAN_SKIN_ACCURACY);
+  const found: string[] = [joined, lips].flatMap((base) => [["lipSlit", "mouth.sac"], ["lipSlit"]].flatMap((cuts): string[] => {
+    const { sites, first, total } = turnedOver(
+      { ...cutBy("globe")!, children: [base, ...cuts] },
+      { ...sketches, "mouth.sac": sac },
       // The end of the head lies in the trunk, which is not joined here.
       face.landmarks.menton[1],
     );
-    return sites.length === 0 ? [] : [`${cuts.join()}: ${sites.map(([site, count]) => `${site} x${count}`).join("; ")}, one of them ${first}`];
-  });
+    return sites.length === 0 ? [] : [`${base === lips ? "lips" : "lips and lids"} ${cuts.join()} (${total} including neck): ${sites.map(([site, count]) => `${site} x${count}`).join("; ")}, one of them ${first}`];
+  }));
   assert.deepEqual(found, []);
 });
 
@@ -101,7 +130,6 @@ test.each(PEOPLE)("the joined head of %s is one skin, and no face of it lies tur
   // The head without the trunk, in which its end lies, and the lining of the mouth.
   const whole: IHumanSkinNode.IBlend = cutBy("globe")!;
   const { sketches, landmarks: { menton } } = draw(params);
-  const { sites, loose, first } = turnedOver({ ...whole, children: [cutBy("nostril")!, ...whole.children.slice(1, 3)] }, sketches, menton[1]);
-  assert.deepEqual(loose, []);
-  assert.equal(sites.length, 0, `${sites.reduce((sum, [, count]) => sum + count, 0)}: ${sites.slice(0, 30).map(([site, count]) => `${site} x${count}`).join("; ")}\none of them: ${first}`);
+  const { sites, loose, first, total } = turnedOver({ ...whole, children: [cutBy("nostril")!, ...whole.children.slice(1, 3)] }, sketches, menton[1]);
+  assert.ok(!loose.length && !sites.length, `Loose: ${loose.join("; ")}. Turned: ${total} including neck, ${sites.reduce((sum, [, count]) => sum + count, 0)}: ${sites.slice(0, 30).map(([site, count]) => `${site} x${count}`).join("; ")}\none of them: ${first}`);
 });

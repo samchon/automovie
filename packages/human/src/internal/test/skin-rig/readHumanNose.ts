@@ -1,33 +1,92 @@
+import assert from "node:assert/strict";
+
 import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import type { IHumanNose } from "../../profile-loft/face/IHumanNose";
+import { HUMAN_SKIN_ASSEMBLY } from "../../profile-loft/HUMAN_SKIN_ASSEMBLY";
+import type { IHumanSkinNode } from "../../profile-loft/IHumanSkinNode";
+import type { IHumanSkinSketch } from "../../profile-loft/IHumanSkinSketch";
+import { composeHumanSkin } from "../../profile-loft/composeHumanSkin";
+import { drawHumanHead } from "../../profile-loft/face/drawHumanHead";
+import { drawHumanLids } from "../../profile-loft/face/drawHumanLids";
+import { drawHumanLips } from "../../profile-loft/face/drawHumanLips";
 import { drawHumanNose } from "../../profile-loft/face/drawHumanNose";
+import { drawHumanNostril } from "../../profile-loft/face/drawHumanNostril";
+import type { layHumanFace } from "../../profile-loft/face/layHumanFace";
 
-/** Radius of the valley between two bodies of a nose as a share of half its width, as `HUMAN_SKIN_ASSEMBLY` states it. */
-const VALLEY: number = 0.3;
+type IDistance = (point: AutoMovieVector3Tuple) => number;
+
+/** The join or cut that includes both sides of this part. */
+function parent(name: string, node: IHumanSkinNode = HUMAN_SKIN_ASSEMBLY): IHumanSkinNode.IBlend | undefined {
+  if (typeof node === "string") return undefined;
+  if (node.type === "pair") return parent(name, node.child);
+  if (node.children.some((child) => typeof child !== "string" && child.type === "pair" && child.child === name)) return node;
+  for (const child of node.children) {
+    const found: IHumanSkinNode.IBlend | undefined = parent(name, child);
+    if (found) return found;
+  }
+  return undefined;
+}
 
 /**
- * Read the bodies of a nose on the left side with the round valleys in which the skin joins them.
+ * Read the nose on its face in millimetres. Keep the production order,
+ * radii and plane of reflection. Omit only the remote joins of the ears
+ * between the wing and the cut. Each query is prepared on first use.
  *
- * @returns `body` is the distance of a place from them, less than nothing in one of them. `side` is how far aside the nose reaches at
- *   shares of its length ahead of the subnasale and over the underside.
+ * @returns The joined surface before and after cutting both nostrils,
+ *   the bare ridge for locating its junction with the cheek, and the
+ *   outermost crossing at shares of the length ahead and above the base.
  */
-export function readHumanNose(nose: IHumanNose): { readonly body: (at: AutoMovieVector3Tuple) => number; readonly side: (ahead: number, over: number) => number } {
-  const bodies = Object.values(drawHumanNose(nose)).map((sketch) => AutoMovieGeometryLoftAssembly.prepareDistance(sketch)!);
-  const round: number = VALLEY * nose.half;
-  const body = (at: AutoMovieVector3Tuple): number => {
-    const [first, second] = bodies.map((one) => one(at)).sort((a, b) => a - b) as [number, number];
-    // A ball of that radius rests on both skins.
-    return first < round && second < round ? Math.min(first, round - AutoMovieGeometryMath.hypot(round - first, round - second)) : first;
+export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanFace>): {
+  readonly node: IHumanSkinNode.IBlend;
+  readonly sketches: Readonly<Record<string, IHumanSkinSketch>>;
+  readonly body: IDistance;
+  readonly cut: IDistance;
+  readonly ridge: IDistance;
+  readonly side: (ahead: number, over: number) => number;
+} {
+  const { nose } = head;
+  const [left, right] = lids;
+  const node = parent("noseWing")!;
+  const opening = parent("nostril")!;
+  assert.equal(node.type, "union");
+  assert.equal(opening.type, "difference");
+  const sketches = {
+    head: drawHumanHead(head, lids, mouth),
+    lids: { ...drawHumanLids(head, left), half: left.half[0] },
+    ...(right && { "lids.right": { ...drawHumanLids(head, right), half: right.half[0] } }),
+    lips: drawHumanLips(head, mouth), ...drawHumanNose(nose),
+    nostril: { ...drawHumanNostril(nose), half: nose.half },
   };
+  function prepare(part: IHumanSkinNode): IDistance {
+    const { tree, mirror } = composeHumanSkin(part, sketches);
+    return AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
+  }
+  let joined: IDistance | undefined;
+  let opened: IDistance | undefined;
+  let ridge: IDistance | undefined;
+  const body: IDistance = (point) => (joined ??= prepare(node))(point);
   return {
-    body,
+    node, sketches, body,
+    cut: (point) => (opened ??= prepare({ ...opening, children: [node, ...opening.children.slice(1)] }))(point),
+    ridge: (point) => (ridge ??= AutoMovieGeometryLoftAssembly.prepareDistance(sketches.nose))(point),
     side: (ahead, over) => {
-      const at = (left: number): number => body(nose.place(left, ahead * nose.long, -over * nose.long));
-      let left: number = nose.half + 4;
-      while (left > 0.25 && at(left - 0.25) > 0) left -= 0.25;
-      return left > 0.25 ? AutoMovieGeometryMath.bracketedRoot(at, left - 0.25, left, 0.01) : 0;
+      const at = (x: number): number => body(nose.place(x, ahead * nose.long, -over * nose.long));
+      // A ray through the cheek can begin inside the head. Walk out of
+      // it before looking back for the first crossing at 0.25 mm steps.
+      let x: number = nose.half + 4;
+      while (x < head.tragion[0] * 2 && at(x) <= 0) x += 1;
+      assert.ok(at(x) > 0, `No exterior at ${ahead}, ${over}`);
+      // Bracket a change of sign. A tangency alone does not cross the skin.
+      let outside: number = x;
+      while (x > 0) {
+        const next: number = Math.max(0, x - 0.25);
+        const distance: number = at(next);
+        if (distance < 0) return AutoMovieGeometryMath.bracketedRoot(at, next, outside, 0.01);
+        if (distance > 0) outside = next;
+        x = next;
+      }
+      throw new Error(`No nose at ${ahead}, ${over}`);
     },
   };
 }

@@ -74,6 +74,7 @@ export function traceHumanEar(
   ear: IHumanEar,
   turn: number,
   neighbours: readonly [number, number] = [turn - 1 / 72, turn + 1 / 72],
+  atMiddle: number = ear.head(ear.middle[0], ear.middle[1]),
 ): {
   readonly section: readonly AutoMovieVector3Tuple[];
   readonly outward: AutoMovieVector3Tuple;
@@ -95,7 +96,7 @@ export function traceHumanEar(
   const foot: AutoMovieVector3Tuple = floor(start, base![2]);
   const root: number = ear.rooted(turn);
   const outward: AutoMovieVector3Tuple = outwardAt(middle, edge!);
-  const low: number = Math.min(middle[2], base![2], ear.head(middle[0], middle[1])) - DEEP * wide;
+  const low: number = Math.min(middle[2], base![2], atMiddle) - DEEP * wide;
   const end = (from: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
     const adjacent = neighbours.map((other) => ({ at: ear.behind(other), out: outwardAt(middle, ear.edge(other)) }));
     const [back, up] = V.sub(from, V.scale(outward, limitHumanOffset({ at: from, out: outward }, adjacent, narrow * (from[2] - low))));

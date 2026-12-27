@@ -81,24 +81,27 @@ const BEHIND: number = 0.2524;
 export function drawHumanLids(head: IHumanHead, opening: IHumanLidOpening): AutoMovieGeometryLoftAssembly.ISketch {
   const length: number = 2 * opening.half[0];
   const detail: number = Math.max(DETAIL_BOUNDS[0], Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * length));
+  const ends = (lid: "upper" | "lower") => [opening.margin(0, lid), opening.margin(1, lid)] as const;
+  const corners = { lower: ends("lower"), upper: ends("upper") };
+  const outside = opening.inner(1, "upper")[0];
   // From the outer corner under the eye to the inner one and back over it.
   const stations: (readonly [share: number, lid: "upper" | "lower"])[] = Array.from({ length: 2 * ALONG }, (_, i) => {
     const share: number = (1 + AutoMovieGeometryMath.cos(Math.PI * (i % ALONG + 0.5) / ALONG)) / 2;
     return i < ALONG ? [share, "lower"] : [1 - share, "upper"];
   });
   // The back edge of a margin is round, as the skin there is. A sharp one is finer than the cells and breaks into teeth in the inner corner.
-  return { detail, rows: stations.map(([share, lid]) => sketch(head, opening, share, lid)) };
+  return { detail, rows: stations.map(([share, lid]) => sketch(head, opening, share, lid, corners[lid], outside)) };
 }
 
 /** One sketch from the back edge of the margin over the skin to the body of the lid. */
 function sketch(
   head: IHumanHead, { eye, radius, axial, margin, inner, shell, cornea, breadth, lap, crease, middle, half }: IHumanLidOpening, share: number, lid: "upper" | "lower",
+  [from, to]: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple], outside: number,
 ): AutoMovieVector3Tuple[] {
   const length: number = 2 * half[0];
   const edge: AutoMovieVector3Tuple = margin(share, lid);
   const back: AutoMovieVector3Tuple = inner(share, lid);
   // Way out of the opening, square to an ellipse of its length and height on the line between the corners.
-  const [from, to]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [margin(0, lid), margin(1, lid)];
   const line: number = from[1] + (to[1] - from[1]) * (edge[0] - from[0]) / (to[0] - from[0]);
   const [x, y]: [number, number] = [(edge[0] - middle[0]) / (half[0] * half[0]), (edge[1] - line) / (half[1] * half[1])];
   const size: number = AutoMovieGeometryMath.hypot(x, y) || 1;
@@ -125,7 +128,7 @@ function sketch(
   // hard cliff or infraorbital trough forms on deep-set eyes.
   const pocketR: number = radius + HUMAN_EYE_POCKET_FILM;
   const pocketAxial: number = axial + HUMAN_EYE_POCKET_FILM;
-  const pocketOutside: number = Math.max(pocketR, inner(1, "upper")[0]);
+  const pocketOutside: number = Math.max(pocketR, outside);
   const cover: number = COVER_SHARE * length;
   const softFloor: number = SOFT_FLOOR_SHARE * length;
   const coverR: number = pocketR + cover;

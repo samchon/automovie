@@ -44,25 +44,36 @@ const CORNER_FLOOR: number = 0.0002;
 /** The body of the lips lies this far behind their border, as a share of the mouth's width. Past the corners it closes round with the skin. */
 const BEHIND: number = 0.2471;
 
+type ISkin = (x: number, up: number) => number;
+
 /** Draw both lips from one corner of the mouth to the other. */
-export function drawHumanLips(head: IHumanHead, mouth: IHumanMouth): AutoMovieGeometryLoftAssembly.ISketch {
+export function drawHumanLips(head: Pick<IHumanHead, "front" | "steep">, mouth: IHumanMouth): AutoMovieGeometryLoftAssembly.ISketch {
   const width: number = 2 * mouth.half;
   const detail: number = Math.max(DETAIL_BOUNDS[0], Math.min(DETAIL_BOUNDS[1], Math.min(DETAIL_SHARE * width, mouth.slit.cut / 1.8)));
   const low: number = LOW_CELLS * detail;
   const reach: readonly number[] = [...SIDES.map((side) => side * mouth.half), ...PAST.map((share) => mouth.half + share * mouth.breadth)];
+  // Every row meets the same dimple. Its depth is measured once on this head.
+  const { half, lap, breadth, beside } = mouth;
+  const [corner, ahead] = mouth.contact(1);
+  const depth: number = head.front(half, corner) - ahead;
+  const skinAt: ISkin = (x, up) => {
+    const under: number = lapHumanSkin((beside(x, up) - lap) / (breadth - lap));
+    const dimple: number = depth * (1 - U.smoothstepBetween(0, 1, AutoMovieGeometryMath.hypot(x - half, up - corner) / lap));
+    return head.front(x, up) - dimple - (under > 0 ? under * head.steep(x, up) : 0);
+  };
   const left: AutoMovieVector3Tuple[][] = reach.map((x) => {
-    const upper: AutoMovieVector2Tuple[] = lip(head, mouth, x, "upper", low);
-    const lower: AutoMovieVector2Tuple[] = lip(head, mouth, x, "lower", low);
+    const contact: readonly [number, number] = x <= half ? mouth.contact(x / half) : [corner, skinAt(x, corner)];
+    const upper: AutoMovieVector2Tuple[] = lip(skinAt, mouth, contact, x, "upper", low);
+    const lower: AutoMovieVector2Tuple[] = lip(skinAt, mouth, contact, x, "lower", low);
     const [[top, over], [bottom, under]]: [AutoMovieVector2Tuple, AutoMovieVector2Tuple] = [upper[0]!, lower[0]!];
     const deep: number = behind(mouth, x);
     const body: AutoMovieVector2Tuple[] = [
       [bottom, under - deep], [(top + bottom) / 2, (over + under) / 2 - deep], [top, over - deep],
     ];
-    return [...upper, contactAt(head, mouth, x), ...lower.reverse(), ...body].map(([up, ahead]): AutoMovieVector3Tuple => [x, up, ahead]);
+    return [...upper, contact, ...lower.reverse(), ...body].map(([up, ahead]): AutoMovieVector3Tuple => [x, up, ahead]);
   });
   const far: number = mouth.half + mouth.breadth;
-  const [corner] = mouth.contact(1);
-  const end: AutoMovieVector3Tuple = [far, corner, skinAt(head, mouth, far, corner) - behind(mouth, reach.at(-1)!) / 2];
+  const end: AutoMovieVector3Tuple = [far, corner, skinAt(far, corner) - behind(mouth, reach.at(-1)!) / 2];
   return { detail, start: reflectHumanPoint(end), end, rows: [...left.slice(1).reverse().map((row) => row.map(reflectHumanPoint)), ...left] };
 }
 
@@ -72,31 +83,15 @@ function behind({ half, breadth }: IHumanMouth, x: number): number {
   return BEHIND * 2 * half * Math.sqrt(Math.max(0, 1 - ratio * ratio));
 }
 
-/** Line where the lips meet, and the skin past its end. */
-function contactAt(head: IHumanHead, mouth: IHumanMouth, x: number): readonly [number, number] {
-  if (x <= mouth.half) return mouth.contact(x / mouth.half);
-  const [corner] = mouth.contact(1);
-  return [corner, skinAt(head, mouth, x, corner)];
-}
-
-/** Skin round the red, which goes under the skin of the head. The end of the line where the lips meet lies in a round dimple. */
-function skinAt(head: IHumanHead, { beside, breadth, lap, half, contact }: IHumanMouth, x: number, up: number): number {
-  const under: number = lapHumanSkin((beside(x, up) - lap) / (breadth - lap));
-  const [corner, ahead] = contact(1);
-  const dimple: number = (head.front(half, corner) - ahead) * (1 - U.smoothstepBetween(0, 1, AutoMovieGeometryMath.hypot(x - half, up - corner) / lap));
-  return head.front(x, up) - dimple - (under > 0 ? under * head.steep(x, up) : 0);
-}
-
 /** Skin of one lip from outside the red to the line where the lips meet, up and forward. */
-function lip(head: IHumanHead, mouth: IHumanMouth, x: number, name: "upper" | "lower", low: number): AutoMovieVector2Tuple[] {
+function lip(skinAt: ISkin, mouth: IHumanMouth, contact: readonly [number, number], x: number, name: "upper" | "lower", low: number): AutoMovieVector2Tuple[] {
   const { over, stand } = name === "upper" ? UPPER : LOWER;
   const away: number = name === "upper" ? 1 : -1;
-  const contact: readonly [number, number] = contactAt(head, mouth, x);
   const [height] = mouth.border(Math.min(1, x / mouth.half), name);
   const top: number = away * Math.max(away * height, away * contact[0] + low);
   const flat: number = 1 - AutoMovieGeometryMath.pow(Math.min(1, x / mouth.half), FLAT);
   const roll: number = flat * ROLL * 2 * mouth.half * Math.min(1, Math.max(0, Math.abs(top - contact[0]) / low - 1) / 3);
-  const border: readonly [number, number] = [top, skinAt(head, mouth, x, top)];
+  const border: readonly [number, number] = [top, skinAt(x, top)];
   const high: number = Math.abs(top - contact[0]);
   const past: number = Math.max(0, x - mouth.half);
   const full: number = flat * high;
@@ -115,7 +110,7 @@ function lip(head: IHumanHead, mouth: IHumanMouth, x: number, name: "upper" | "l
     ...BESIDE.map((share): AutoMovieVector2Tuple => {
       // Past the corner the breadth lies on a circle round it.
       const up: number = top + away * share * Math.sqrt(Math.max(floorSq, mouth.breadth * mouth.breadth - past * past));
-      return [up, skinAt(head, mouth, x, up)];
+      return [up, skinAt(x, up)];
     }),
     // A ridge of the philtrum runs into the roll. One on top of the other would stand as a point on the red.
     [border[0], ridge > 0 ? arch + AutoMovieGeometryMath.hypot(ridge, roll) : border[1] + roll],

@@ -86,7 +86,13 @@ test("traits of every kind on one person keep their own dimensions and attachmen
 
   const human: IAutoMovieGeneratorInputs["human"] = { type: "human", id: "actor", parameters, prior } as const;
   const skin: IAutoMovieGeneratorInputs["skin"] = { type: "skin", id: "drawing", detail: "draw", human } as const;
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler({ modelFactories: { human: factories } });
+  let admissions: number = 0;
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler({
+    modelFactories: { human: factories },
+    observe: (event) => {
+      if (event.name === "human.admittedParameters" && event.type === "execute") ++admissions;
+    },
+  });
   try {
     const result: ReturnType<typeof compiler.model.product<[typeof skin, { type: "skinPreparation" }]>> = compiler.model.product(skin, { type: "skinPreparation" });
     assert.ok(result.success);
@@ -96,6 +102,24 @@ test("traits of every kind on one person keep their own dimensions and attachmen
     assert.ok(!AutoMovieHumanModel.verifyPreparation(preparation, AutoMovieCompiler.digest, { features: { ridge: factories.features!.ridge! } }));
     assert.deepEqual(preparation.parameters.design?.parts, design.parts);
     assert.equal(preparation.parameters.head.mandibularWidth, effective.head.mandibularWidth);
+
+    // A different ear plate changes the drawing even after the jaw profile
+    // was consumed. Both preparations keep the same body stations.
+    const again = () => compiler.model.product(skin, { type: "skinPreparation" });
+    assert.equal(admissions, 1);
+    assert.deepEqual(again(), result);
+    assert.equal(admissions, 1);
+    const partsWithEar = { ...design.parts, ears: { ...design.parts!.ears, right: ear(69, 18, 39) } };
+    const changed = compiler.model.product({
+      ...skin, human: { ...human, parameters: { ...parameters, design: { ...design, parts: partsWithEar } } },
+    }, { type: "skinPreparation" });
+    assert.ok(changed.success);
+    assert.equal(admissions, 2);
+    assert.notEqual(changed.value.identity, preparation.identity);
+    assert.deepEqual(changed.value.parameters.design?.parts, partsWithEar);
+    assert.deepEqual(changed.value.bind, preparation.bind);
+    assert.deepEqual(again(), result);
+    assert.equal(admissions, 2);
 
     const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(effective);
     const identity: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(effective, measures);

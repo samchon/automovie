@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanEye, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -26,10 +27,12 @@ function skin(eye: Partial<IAutoMovieHumanEye>): readonly (readonly [over: numbe
 }
 
 /** How far the skin goes back at the height nearest to one over the margin, against a lid without a crease of the same height. */
-function dent(eye: Partial<IAutoMovieHumanEye>, over: number): number {
+function dent(eye: Partial<IAutoMovieHumanEye>): (over: number) => number {
   const [creased, plain] = [skin(eye), skin({ ...eye, creaseDepth: 0 })];
-  const at: number = plain.reduce((best, [height], i) => (Math.abs(height - over) < Math.abs(plain[best]![0] - over) ? i : best), 0);
-  return plain[at]![1] - creased[at]![1];
+  return (over) => {
+    const at: number = plain.reduce((best, [height], i) => (Math.abs(height - over) < Math.abs(plain[best]![0] - over) ? i : best), 0);
+    return plain[at]![1] - creased[at]![1];
+  };
 }
 
 describe("openHumanLids", () => {
@@ -37,7 +40,7 @@ describe("openHumanLids", () => {
     const own: IHumanLidOpening = open();
     for (const [tilt, opening] of [0, -5, 15].map((angle): [number, IHumanLidOpening] => [angle, open({ canthalTilt: angle })])) {
       const [inner, outer] = [opening.margin(0, "upper"), opening.margin(1, "upper")];
-      assert.ok(Math.abs(outer[1] - inner[1] - (outer[0] - inner[0]) * Math.tan(tilt * Math.PI / 180)) < 1e-9, `${tilt}`);
+      assert.ok(Math.abs(outer[1] - inner[1] - (outer[0] - inner[0]) * AutoMovieGeometryMath.tan(tilt * Math.PI / 180)) < 1e-9, `${tilt}`);
       assert.ok(Math.abs(inner[1] + outer[1] - 2 * own.middle[1]) < 1e-9, `${tilt}`);
     }
   });
@@ -49,7 +52,7 @@ describe("openHumanLids", () => {
     const { tilt, crease } = sex === "female" ? women : men;
     const { margin, crease: { height } }: IHumanLidOpening = open({}, sex);
     const [inner, outer] = [margin(0, "upper"), margin(1, "upper")];
-    const drawn: number = Math.atan2(outer[1] - inner[1], outer[0] - inner[0]) * 180 / Math.PI;
+    const drawn: number = AutoMovieGeometryMath.atan2(outer[1] - inner[1], outer[0] - inner[0]) * 180 / Math.PI;
     // Gao et al. 2025, table 2: the mean of the sex and its spread.
     assert.ok(Math.abs(drawn - tilt[0]) < tilt[1], `tilt ${drawn}`);
     assert.ok(Math.abs(height / LENGTH - crease[0]) < crease[1], `crease ${height}`);
@@ -59,7 +62,7 @@ describe("openHumanLids", () => {
     for (const eye of [{}, { canthalTilt: 15 }, { palpebralFissureLength: 24 }, { palpebralFissureLength: 34 }]) {
       const { margin } = open(eye);
       const [inner, outer] = [margin(0, "upper"), margin(1, "upper")];
-      const length: number = Math.hypot(outer[0] - inner[0], outer[1] - inner[1], outer[2] - inner[2]);
+      const length: number = AutoMovieGeometryMath.hypot(outer[0] - inner[0], outer[1] - inner[1], outer[2] - inner[2]);
       // A thousandth of a millimetre lies far below the finest cell of the lids, 0.28 mm.
       assert.ok(Math.abs(length - (eye.palpebralFissureLength ?? LENGTH)) < 1e-3, `${JSON.stringify(eye)}: ${length}`);
     }
@@ -67,10 +70,33 @@ describe("openHumanLids", () => {
 
   test("creases the skin as deep and as high as the person states", () => {
     for (const creaseHeight of [3.2, 7, 11]) {
-      const deep: number = dent({ creaseHeight, creaseDepth: 1.5 }, creaseHeight);
+      const at = dent({ creaseHeight, creaseDepth: 1.5 });
+      const deep: number = at(creaseHeight);
       assert.ok(deep > 0.7 && deep < 1.6, `${creaseHeight}: ${deep}`);
-      assert.ok(Math.abs(dent({ creaseHeight, creaseDepth: 1.5 }, creaseHeight + 6)) < 0.2, `${creaseHeight}`);
+      assert.ok(Math.abs(at(creaseHeight + 6)) < 0.2, `${creaseHeight}`);
     }
+  });
+
+  test("draws each distinct pair of corners once and reads the outer pocket edge once", () => {
+    const head = { front: () => 92, steep: () => 1 } as IHumanHead;
+    const own = open({ canthalTilt: -5, creaseHeight: 7 });
+    const requests: string[] = [];
+    let outside = 0;
+    const drawn = drawHumanLids(head, {
+      ...own,
+      margin: (share, lid) => {
+        if (share === 0 || share === 1) requests.push(lid + share);
+        return own.margin(share, lid);
+      },
+      inner: (share, lid) => {
+        if (share === 1 && lid === "upper") ++outside;
+        return own.inner(share, lid);
+      },
+    });
+    assert.deepEqual(requests.sort(), ["lower0", "lower1", "upper0", "upper1"]);
+    assert.equal(outside, 1);
+    assert.deepEqual(drawn, drawHumanLids(head, own));
+    assert.notDeepEqual(drawn.rows, drawHumanLids(head, open({ canthalTilt: 10 })).rows);
   });
 
   test("grows and shrinks whole with the length of the opening", () => {
@@ -115,9 +141,10 @@ describe("openHumanLids", () => {
       if (dz <= 0) continue;
       const upper: number = wideCornea.shell(radius, dx, dy);
       assert.ok(dz <= upper + 1e-9);
-      const off: number = Math.hypot(dx, dy);
+      const off: number = AutoMovieGeometryMath.hypot(dx, dy);
       if (off > 0.5 && off < radius) {
-        const scleraZ: number = axialRadius * Math.sqrt(Math.max(0, 1 - (off / radius) ** 2));
+        const ratio: number = off / radius;
+        const scleraZ: number = axialRadius * Math.sqrt(Math.max(0, 1 - ratio * ratio));
         const corneaZ: number = off < corneaRadius ? derived.cornealCentre + Math.sqrt(corneaRadius * corneaRadius - off * off) : -Infinity;
         const lower: number = Math.min(Math.max(scleraZ, corneaZ), upper);
         // Medial hemisphere (dx <= 0) stays on the globe radius directly; lateral stretches toward outer corner.

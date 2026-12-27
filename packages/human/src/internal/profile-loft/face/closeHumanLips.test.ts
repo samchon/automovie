@@ -25,7 +25,8 @@ function below(mouth: IHumanMouth, side: number): number {
 
 /** Heights of the upper border over its middle from there to halfway out. */
 function bow(mouth: IHumanMouth): number[] {
-  return Array.from({ length: 51 }, (_, i) => mouth.border(i / 100, "upper")[0] - mouth.border(0, "upper")[0]);
+  const middle = mouth.border(0, "upper")[0];
+  return Array.from({ length: 51 }, (_, i) => mouth.border(i / 100, "upper")[0] - middle);
 }
 
 describe("closeHumanLips", () => {

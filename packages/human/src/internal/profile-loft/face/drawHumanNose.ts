@@ -30,7 +30,7 @@ interface ISection {
  */
 const RIDGE: readonly ISection[] = [
   { at: 0, base: 0.58, crest: 0.42, tip: 0 }, { at: 0.1, base: 0.61, crest: 0.4, tip: 0 }, { at: 0.25, base: 0.7, crest: 0.36, tip: 0 },
-  { at: 0.48, base: 0.8, crest: 0.31, tip: 0 }, { at: 0.7, base: 0.88, crest: 0.49, tip: 0.2 }, { at: 0.85, base: 0.93, crest: 0.63, tip: 0.6 },
+  { at: 0.48, base: 0.8, crest: 0.31, tip: 0 }, { at: 0.7, base: 0.88, crest: 0.55, tip: 0.2 }, { at: 0.85, base: 0.93, crest: 0.7, tip: 0.6 },
   { at: 1, base: 0.94, crest: 0.55, tip: 1 },
 ];
 /** Millimetres of the radius in which the forehead goes over into the ridge under the root. ESTIMATE: the bend between both looks round on a face. */
@@ -61,7 +61,7 @@ const BEHIND = { beside: 0.35, middle: 0.5 } as const;
  *
  * ESTIMATE: a lobule half as broad as the wings.
  */
-const TIP = { round: 0.4, half: 0.47 } as const;
+const TIP = { round: 0.4, half: 0.455 } as const;
 const POINTS: number = 24;
 
 /** An oval across a body that runs from behind to the front. All ways ahead and out are shares of the length, all ways aside of half the width. */

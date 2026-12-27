@@ -39,10 +39,12 @@ export function drawHumanEar(
   }
   let missed: number = 0;
   let worst: number = 0;
+  const [back, up] = ear.middle;
+  const atMiddle: number = ear.head(back, up);
   const traced = turns.map((turn, index) => {
     const trace = traceHumanEar(ear, turn, knots ? [
       turns.at(index - 1)!, turns[(index + 1) % turns.length]!,
-    ] : undefined);
+    ] : undefined, atMiddle);
     if (ear.requestedEdge) {
       const [x, y] = ear.requestedEdge(turn);
       const delta = V.norm([trace.edge[0] - x, trace.edge[1] - y, 0]);
@@ -58,7 +60,6 @@ export function drawHumanEar(
     detail: `Moved the outline outward by up to ${missed} mm at turn ${worst} to fit the helix.`,
   });
   const columns: readonly (readonly AutoMovieVector3Tuple[])[] = traced.map(({ section }) => section);
-  const [back, up] = ear.middle;
   // The middle keeps under the rims as the ring round it does. Without that it would stand over the ring as a tip.
   const middle: number = traced.reduce((sum, { middleHeight }) => sum + middleHeight, 0) / traced.length;
   const detail: number = Math.max(

@@ -85,8 +85,7 @@ export function closeHumanLips(head: Pick<IHumanHead, "front" | "stomion" | "lan
   const bend: number = mouth.cupidsBowHeight === undefined ? BOW.rise
     : ((above + mouth.cupidsBowHeight + stomion - middle(BOW.side)) / (above * course(BOW.side, UPPER)) - 1) / peak(BOW.side);
   const borderHeight = (side: number, lip: "upper" | "lower"): number => {
-    const bow: number = bend * peak(side);
-    const up: number = lip === "upper" ? above * (1 + bow) * course(side, UPPER) : below * course(side, LOWER);
+    const up: number = lip === "upper" ? above * (1 + bend * peak(side)) * course(side, UPPER) : below * course(side, LOWER);
     return middle(side) + up;
   };
   const border: IHumanMouth["border"] = (side, lip) => {

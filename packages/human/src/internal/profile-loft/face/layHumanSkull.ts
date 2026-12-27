@@ -89,6 +89,8 @@ export function layHumanSkull(
   head: { readonly length: number; readonly cephalicIndex: number; readonly circumference: number }, neck: IHumanNeck,
   sex: IAutoMovieHumanBodyMeasures["sex"], apex: IApex, ear: AutoMovieVector3Tuple, arc: number | undefined,
 ): {
+  /** Height of the widest side of the vault in millimetres. */
+  readonly widest: number;
   readonly laid: IHumanLimbForm; readonly vault: (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple; readonly back: IHumanHeadBack;
 } {
   const frame: (place: number) => IHumanRigFrame = frameHumanLimb(joints, [0, 0, 1]);
@@ -162,6 +164,7 @@ export function layHumanSkull(
     return { on: V.add(heart, V.scale(off, share)), high, before };
   };
   return {
+    widest,
     vault: (point) => {
       if ((point[1] - up) / vault.high <= RISE.from) return point;
       const { on, high, before } = close(point);

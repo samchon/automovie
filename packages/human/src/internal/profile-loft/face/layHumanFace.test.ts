@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 
 import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanHeadIdentity, IAutoMovieHumanParameters } from "@automovie/interface";
@@ -15,6 +16,7 @@ import { readHumanNose } from "../../test/skin-rig/readHumanNose";
 import { HUMAN_HEAD_FORM } from "../limb/HUMAN_HEAD_FORM";
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import type { IHumanNeck } from "../limb/IHumanNeck";
+import { layHumanTrunk } from "../limb/layHumanTrunk";
 import { reflectHumanPoint } from "../reflectHumanPoint";
 import { besideHumanNeck } from "./besideHumanNeck";
 import { drawHumanHead } from "./drawHumanHead";
@@ -22,6 +24,7 @@ import { drawHumanLids } from "./drawHumanLids";
 import { drawHumanLips } from "./drawHumanLips";
 import { drawHumanNose } from "./drawHumanNose";
 import { drawHumanNostril } from "./drawHumanNostril";
+import { floorHumanChin } from "./floorHumanChin";
 import { layHumanFace } from "./layHumanFace";
 import { shapeHumanEar } from "./shapeHumanEar";
 
@@ -103,21 +106,21 @@ const UNDERSIDE = { averageWoman: { rise: 25.2, spread: 13.6 }, averageMan: { ri
 
 test.each(["averageWoman", "averageMan"] as const)("the nose of %s has an underside with the nostrils in it, between two wings", (name: "averageWoman" | "averageMan"): void => {
   const params: IAutoMovieHumanParameters = person(name);
-  const { head } = lay(params);
-  const { nose, landmarks: { alare, subnasale, pronasale } } = head;
-  const cut = drawHumanNostril(nose);
-  const { body, side: aside }: ReturnType<typeof readHumanNose> = readHumanNose(nose);
+  const face: Laid = lay(params);
+  const { nose, landmarks: { alare, subnasale, pronasale } } = face.head;
+  const { body, side: aside, cut: opened, sketches } = readHumanNose(face);
+  const cut = sketches.nostril!;
   const passage = AutoMovieGeometryLoftAssembly.prepareDistance(cut);
   /** Whether a place left of the midline, over and before the subnasale lies in the flesh of the face or the nose. */
   const flesh = (left: number, up: number, ahead: number): boolean => {
     const at: AutoMovieVector3Tuple = [left, subnasale[1] + up, subnasale[2] + ahead];
-    return passage!(at) > 0 && (body(at) < 0 || at[2] < head.front(left, at[1]));
+    return opened(at) < 0;
   };
   /** The first place of a line at which the flesh begins. */
   const meet = (from: number, to: number, at: (way: number) => boolean): number => {
     const step: number = to > from ? 0.25 : -0.25;
     for (let way: number = from; step > 0 ? way <= to : way >= to; way += step) if (at(way)) return way;
-    return Number.NaN;
+    throw new Error(`The ray from ${from} to ${to} mm missed the face.`);
   };
   const front = (left: number, up: number): number => meet(20, -25, (ahead) => flesh(left, up, ahead));
   const under = (left: number, ahead: number): number => meet(-6, 24, (up) => flesh(left, up, ahead));
@@ -167,7 +170,7 @@ test.each(["averageWoman", "averageMan"] as const)("the nose of %s has an unders
   // One hardly looks into a nose from straight ahead. ESTIMATE: 2.5 mm of an opening that is 9 mm long and rises by 15 degrees.
   const open: number = 0.25 * Math.max(...[-2, 0, 2].map((beside) => Array.from({ length: 48 }, (_, i) => -2 + 0.25 * i).filter((up) => {
     const left: number = nose.nostril.left + beside;
-    return Math.abs(passage!([left, subnasale[1] + up, subnasale[2] + front(left, up)])) < 0.3;
+    return Math.abs(passage([left, subnasale[1] + up, subnasale[2] + front(left, up)])) < 0.3;
   }).length));
   assert.ok(open <= 2.5, `the opening is ${open} high from the front`);
   const tip: number = Math.max(...[0, 2, 4, 6].flatMap((left) => [8, 10, 12, 14, 16].map((up) => front(left, up))));
@@ -362,10 +365,10 @@ test.each(["averageWoman", "averageMan"] as const)("the ear of %s stands off the
   // The front is attached down to 0.82 of the ear's length, by the same survey as its form. The lobe hangs free under that.
   const low: number = Math.min(...edge.map(({ up }) => up));
   const loose = edge.filter(({ up, back, off }) => back < -4 && off > 2 && up > top.up - 0.82 * (top.up - low));
-  assert.equal(loose.length, 0, told);
+  assert.deepEqual(loose, [], told);
   // The front of the lobe lies on the cheek with its own thickness. ESTIMATE: a lobe is 4 to 5 mm thick, and one that stands farther off is a plate beside the face.
   const plate = edge.filter(({ up, back, off }) => up < -20 && back < 2 && off > 5);
-  assert.equal(plate.length, 0, told);
+  assert.deepEqual(plate, [], told);
 });
 
 test.each(["averageWoman", "averageMan"] as const)("no notch runs round the lids of %s where their skin goes under the head's", (name: "averageWoman" | "averageMan"): void => {
@@ -419,6 +422,11 @@ test.for(VAULTS)("the vault of %s is half an ellipse over the glabella and over 
   const sides: Flat[] = over(face, eurion.place, 0, eurion.place, 180, 0);
   const top: number = Math.max(...sides.map(([, y]) => y));
   const [, level]: AutoMovieVector3Tuple = landmarks.eurion;
+  // IS 7692:1993, table 2. Read the widest level from the ear and
+  // vertex, independently of the stations chosen to draw the vault.
+  const ear = face.head.tragion[1];
+  const levelOfVault = Math.max(landmarks.glabella[1], ear + 0.365 * (landmarks.vertex[1] - ear));
+  assert.ok(Math.abs(level - levelOfVault) < 0.001, `${level} mm at the eurion, expected ${levelOfVault}`);
   // The published surface of a small woman departs from the two ellipses by as much, in millimetres (Robbins 1983, UMTRI-83-53-2 tables 4 and 9).
   // ESTIMATE: that is one head and no spread over people. For men and children the bound is borrowed until more surfaces are read.
   // The head forms of helmets have an oval of the power 2.1 (IS 7692:1993, table 2), which stands 1.7 % outside halfway between side and vertex.
@@ -581,7 +589,18 @@ test("the nape is deepest where it was measured to be", (): void => {
 test("every stated measure of the head moves the face, the ears or the eyes", (): void => {
   const { params } = HUMAN_TEST_PEOPLE.smallWoman;
   const full: IAutoMovieHumanHeadIdentity = complete(params);
-  const base: ReturnType<typeof parts> = parts(params, full, true);
+  const original = inputs({ ...params, head: full });
+  const neck = layHumanTrunk(original.joints, original.measures, [], undefined, original.floor).neck;
+  const face = layHumanFace(original.joints, original.measures, original.identity, neck, []);
+  const base = parts(face, full, true);
+  function edited(head: IAutoMovieHumanHeadIdentity): Laid {
+    const change = inputs({ ...params, head });
+    // The neck belongs to this comparison only. A changed chin floor or
+    // cervical station requires a new fit even on the same body.
+    const own = isDeepStrictEqual(change.trunk, original.trunk)
+      ? neck : layHumanTrunk(change.joints, change.measures, [], undefined, change.floor).neck;
+    return layHumanFace(change.joints, change.measures, change.identity, own, []);
+  }
   const still: string[] = [];
   for (const path of leaves(full)) {
     if (path.join(".") in UNSEEN) continue;
@@ -590,15 +609,57 @@ test("every stated measure of the head moves the face, the ears or the eyes", ()
     const twin: "subnasaleAheadOfGlabella" | "pogonionAheadOfGlabella" | undefined = TWIN[path.join(".")];
     if (twin) delete head[twin];
     const nostril: boolean = path.some((key) => /nose|nasal/iu.test(key));
-    const from: ReturnType<typeof parts> = twin ? parts(params, head, nostril) : base;
+    const from = twin ? parts(edited(head), head, nostril) : base;
     const node = path.slice(0, -1).reduce((at, key) => at[key] as Record<string, unknown>, head as unknown as Record<string, unknown>);
     const key: string = path.at(-1)!;
     const before: number = node[key] as number;
     // A larger step of one chord would contradict the others, which stay as they were read. The nose follows the midline of the face.
     node[key] = before + 0.0005 * Math.max(Math.abs(before), 20);
-    const now: ReturnType<typeof parts> = parts(params, head, nostril);
-    const far: number = Math.max(...Object.entries(now).flatMap(([name, points]) => points.map((point, i) => apart(point, from[name]![i]!))));
-    if (far < 1e-6) still.push(path.join("."));
+    const field: string = path.join(".");
+    if (path[0] === "earPair") {
+      const own = humanHeadAnatomyResolve({ ...params, head }, original.measures);
+      assert.deepEqual(own.earPair.right, original.identity.earPair.right);
+      const ear = shapeHumanEar(face.head, own.earPair.left);
+      if (!moves(earPoints(ear), base.ear)) still.push(field);
+      if (key === "helixWidth") assert.equal(ear.helix, node[key]);
+      if (key === "breadth" || key === "protrusion")
+        assert.ok(ear.wide > shapeHumanEar(face.head, full.earPair.left).wide);
+      continue;
+    }
+    const changed = edited(head);
+    if (path[1] === "eyeGlobe" || path[1] === "eyePair" || path[1] === "intercanthalWidth") {
+      const [lid, other] = changed.lids;
+      if (!moves(lidPoints(lid), base.lids)) still.push(field);
+      if (path[2] === "left") {
+        assert.ok(other, field);
+        assert.deepEqual(lidPoints(other), lidPoints(face.lids[1] ?? face.lids[0]), field);
+      }
+      if (key === "creaseDepth") assert.equal(lid.crease.depth, node[key]);
+      if (key === "creaseHeight") assert.equal(lid.crease.height, node[key]);
+      if (key === "palpebralFissureHeight") assert.equal(2 * lid.half[1], node[key]);
+      continue;
+    }
+    if (path[1] === "mouth") {
+      if (!moves(lipPoints(changed), base.lips)) still.push(field);
+      if (key === "width") assert.equal(2 * changed.mouth.half, node[key]);
+      continue;
+    }
+    if (path[1] === "nose") {
+      const { nose } = changed.head;
+      if (key === "width") assert.equal(2 * nose.half, node[key]);
+      if (key === "nostrilLength") assert.equal(nose.nostril.length, node[key]);
+      if (key === "nostrilBreadth") assert.equal(nose.nostril.breadth, node[key]);
+      if (key === "nostrilAngle") assert.ok(nose.nostril.turned > face.head.nose.nostril.turned);
+      const open = moves(drawHumanNostril(nose).rows.flat(), base.nostril);
+      if (!open && (key.startsWith("nostril") || !moves(nosePoints(changed), base.nose))) still.push(field);
+      continue;
+    }
+    if (moves(lidPoints(changed.lids[0]), from.lids) || moves(lipPoints(changed), from.lips)) continue;
+    if (moves(regions(changed), from.skin)) continue;
+    if (moves(earPoints(shapeHumanEar(changed.head, head.earPair.left)), from.ear)) continue;
+    if (nostril && (moves(nosePoints(changed), from.nose) ||
+      moves(drawHumanNostril(changed.head.nose).rows.flat(), from.nostril))) continue;
+    still.push(field);
   }
   assert.deepEqual(still, []);
 });
@@ -650,35 +711,60 @@ function leaves(node: object, path: readonly string[] = []): string[][] {
     key === "right" ? [] : typeof value === "number" ? [[...path, key]] : value && typeof value === "object" ? leaves(value, [...path, key]) : []);
 }
 
-/** Points of the skin of the head, the lids, the lips, the ear and, if asked, the nostril. */
-function parts(params: IAutoMovieHumanParameters, head: IAutoMovieHumanHeadIdentity, nostril: boolean): Record<string, readonly AutoMovieVector3Tuple[]> {
-  const face: Laid = lay({ ...params, head });
-  const [lid] = face.lids;
-  const ear: ReturnType<typeof shapeHumanEar> = shapeHumanEar(face.head, head.earPair.left);
-  const turns: number[] = Array.from({ length: 24 }, (_, i): number => i / 24);
+/** Inputs shared by two readings of the same head, in millimetres. */
+function inputs(params: IAutoMovieHumanParameters) {
+  const measures = humanBodyAnatomyResolve(params);
+  const joints = humanCanonicalJointsOf(params);
+  const identity = humanHeadAnatomyResolve(params, measures);
+  const { end, way } = floorHumanChin(joints.leftEye!, measures, identity);
+  const { hips, neck, atlas, leftFoot } = joints;
+  const floor = { end, way };
+  return { measures, joints, identity, floor, trunk: { measures, hips, neck, atlas, leftFoot, floor } };
+}
+
+function moves(points: readonly AutoMovieVector3Tuple[], original: readonly AutoMovieVector3Tuple[]): boolean {
+  assert.equal(points.length, original.length);
+  return points.some((point, i) => apart(point, original[i]!) >= 1e-6);
+}
+
+function parts(face: Laid, head: IAutoMovieHumanHeadIdentity, nostril: boolean) {
   return {
-    ...regions(face),
-    lids: [
-      ...(["upper", "lower"] as const).flatMap((side) => [0, 0.25, 0.5, 0.75, 1].map((share): AutoMovieVector3Tuple => V.add(lid.eye, lid.margin(share, side)))),
-      [lid.crease.height, lid.crease.depth, lid.axial],
-    ],
-    lips: [...face.vermilion.upper, ...face.vermilion.lower, face.landmarks.stomion, face.landmarks.cheilion],
-    ear: turns.flatMap((turn): AutoMovieVector3Tuple[] => [
-      ...[ear.edge, ear.rim, ear.foot, ear.furrow, ear.behind].map((line): AutoMovieVector3Tuple => ear.place(line(turn))), [ear.rooted(turn), ear.helix, ear.wide],
-    ]),
-    ...(nostril && {
-      nose: Object.values(drawHumanNose(face.head.nose)).flatMap(({ rows }) => rows.flat()), nostril: drawHumanNostril(face.head.nose).rows.flat(),
-    }),
+    skin: regions(face),
+    lids: lidPoints(face.lids[0]),
+    lips: lipPoints(face),
+    ear: earPoints(shapeHumanEar(face.head, head.earPair.left)),
+    nose: nostril ? nosePoints(face) : [],
+    nostril: nostril ? drawHumanNostril(face.head.nose).rows.flat() : [],
   };
 }
 
-/** Points of the skin of the head without its parts, by region. */
-function regions({ head }: Laid): Record<string, AutoMovieVector3Tuple[]> {
-  const found: Record<string, AutoMovieVector3Tuple[]> = {};
-  for (let i: number = 0; i <= 19; ++i) for (let turn: number = -90; turn <= 90; turn += 15) {
-    const place: number = 1 + i / 10;
-    (found[`${place.toFixed(1)}/${turn}`] ??= []).push(head.at(place, turn));
-  }
+function nosePoints(face: Laid): AutoMovieVector3Tuple[] {
+  return Object.values(drawHumanNose(face.head.nose)).flatMap(({ rows }) => rows.flat());
+}
+
+function earPoints(ear: ReturnType<typeof shapeHumanEar>): AutoMovieVector3Tuple[] {
+  return Array.from({ length: 24 }, (_, i) => i / 24).flatMap((turn): AutoMovieVector3Tuple[] => [
+    ...[ear.edge, ear.rim, ear.foot, ear.furrow, ear.behind].map((line): AutoMovieVector3Tuple => ear.place(line(turn))), [ear.rooted(turn), ear.helix, ear.wide],
+  ]);
+}
+
+function lidPoints(lid: Laid["lids"][0]): AutoMovieVector3Tuple[] {
+  return [
+    ...(["upper", "lower"] as const).flatMap((side) => [0, 0.25, 0.5, 0.75, 1].map((share): AutoMovieVector3Tuple => V.add(lid.eye, lid.margin(share, side)))),
+    [lid.crease.height, lid.crease.depth, lid.axial],
+  ];
+}
+
+function lipPoints(face: Laid): AutoMovieVector3Tuple[] {
+  return [...face.vermilion.upper, ...face.vermilion.lower, face.landmarks.stomion, face.landmarks.cheilion];
+}
+
+/** The same 260 skin sites on each head in station order. */
+function regions({ head }: Laid): AutoMovieVector3Tuple[] {
+  const found: AutoMovieVector3Tuple[] = [];
+  for (let i: number = 0; i <= 19; ++i)
+    for (let turn: number = -90; turn <= 90; turn += 15)
+      found.push(head.at(1 + i / 10, turn));
   return found;
 }
 
@@ -687,9 +773,9 @@ function person(name: keyof typeof HUMAN_TEST_PEOPLE | "eli" | "alex"): IAutoMov
 }
 
 function lay(params: IAutoMovieHumanParameters, notes: IAutoMovieConstructionDiagnostic[] = []): Laid {
-  const measures: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(params);
-  const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(params);
-  const identity: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(params, measures);
+  const measures = humanBodyAnatomyResolve(params);
+  const joints = humanCanonicalJointsOf(params);
+  const identity = humanHeadAnatomyResolve(params, measures);
   return layHumanFace(joints, measures, identity, layHumanTestNeck(joints, measures, identity), notes);
 }
 
