@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -11,6 +12,8 @@ import { MOUSE_COLORS } from "../../../internal/computer-mouse/MOUSE_COLORS";
 import { MOUSE_UNITS } from "../../../internal/computer-mouse/MOUSE_UNITS";
 import { createMouseArchetype } from "../../../internal/computer-mouse/createMouseArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareMousePart } from "../../../internal/device-forms/declareMousePart";
+import { declareMousepadPart } from "../../../internal/device-forms/declareMousepadPart";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -35,6 +38,35 @@ export namespace AutoMovieArchetypeComputerMouse {
       detail,
       PROP_DETAILS.mouse,
     );
+  }
+
+  /**
+   * A mouse or its pad as a composable part, at the sizes of {@link REFERENCE} where the
+   * author states no other.
+   *
+   * Both buttons and the endless wheel are controls and sites by the names of
+   * {@link Affordance}, and each moves by itself. A reference mass holds for the reference
+   * sizes, and any other thing weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    const build: IBuild = { ...BUILD, ...params.build };
+    return params.kind === "mousepad"
+      ? declareMousepadPart(params, REFERENCE.mousepad, build)
+      : declareMousePart(params, REFERENCE.mouse, build);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE} and {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** A `mouse` when absent. */
+    readonly kind?: Kind;
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole thing, kilograms. */
+    readonly kg?: number;
   }
 
   /** `mouse`, or the `mousepad` it rests on. */

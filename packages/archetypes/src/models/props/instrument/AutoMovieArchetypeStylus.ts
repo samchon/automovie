@@ -3,10 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareStylusPart } from "../../../internal/device-forms/declareStylusPart";
 import { STYLUS_BANDS } from "../../../internal/digital-stylus/STYLUS_BANDS";
 import { STYLUS_COLORS } from "../../../internal/digital-stylus/STYLUS_COLORS";
 import { STYLUS_MODELS } from "../../../internal/digital-stylus/STYLUS_MODELS";
@@ -45,6 +47,31 @@ export namespace AutoMovieArchetypeStylus {
       detail,
       PROP_DETAILS.stylus,
     );
+  }
+
+  /**
+   * A stylus as a composable part: the read pen `model`, or the author's own sizes, with the
+   * layout of {@link REFERENCE} where the author states no other.
+   *
+   * It lies as {@link create} lays it, and its places have the same names. A published mass
+   * holds for the published sizes, and any other pen weighs by its matter unless `kg`
+   * states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareStylusPart(params);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** The pen and what differs from it. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The read pen, `surfacePen` when absent. */
+    readonly model?: Model;
+
+    /** Mass of the whole pen, kilograms. */
+    readonly kg?: number;
   }
 
   /**

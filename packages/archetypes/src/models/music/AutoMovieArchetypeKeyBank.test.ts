@@ -131,7 +131,18 @@ test("depresses A0 and damperPedal while leaving B0 at rest and preserves bindin
     });
   readObjects(
     { ordered: bank(slots), reordered: bank([slots[2]!, slots[0]!, slots[1]!]) },
-    ({ site }) => {
+    ({ site, compiler }) => {
+      // Both default matters have a contact and a sound of their own.
+      const matters = requireArchetypeFixture(
+        compiler.model.product(
+          { type: "reference", target: "part-model", id: "ordered" },
+          { type: "substances" },
+        ),
+      );
+      assert.deepEqual(Object.keys(matters).sort(), ["plastic", "steel"]);
+      for (const [name, { acoustic }] of Object.entries(matters))
+        assert.ok(acoustic, `${name} is silent`);
+
       const played = { A0: 0.01, damperPedal: 30 };
       // The middle of the plate's top lies 6 mm above its hinge and 57.5 mm in front of it.
       const [sine, cosine] = [0.5, Math.sqrt(0.75)] as const;
