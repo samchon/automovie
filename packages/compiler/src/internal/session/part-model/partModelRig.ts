@@ -47,7 +47,7 @@ export function partModelRig(
     lines: [],
     beams: {},
     yields: {},
-    substances: {},
+    substances: compiled.substances,
     frictions: {},
     entity: null,
     drag: null,
