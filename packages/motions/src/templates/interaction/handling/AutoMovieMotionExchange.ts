@@ -245,7 +245,7 @@ export namespace AutoMovieMotionExchange {
       const parted = answer.type === "refuses" ? [follows("leaves", at("contact"), answer.dwell)] : [
         follows("closed", at("contact"), answer.loads), follows("shaken", at("closed"), shaken), follows("leaves", at("shaken"), answer.dwell),
       ];
-return {
+      return {
         moments: [comes("contact", at("begin"), arrives), ...parted, back.end],
         lasting: borne({ bearings, balanced }, at("end")),
         way: [

@@ -68,7 +68,7 @@ function checkLanding({ played, errors }: Pick<ReturnType<typeof drawActs>, "pla
   });
   // A scalar cubic's acceleration is affine. Its largest magnitude is at an end,
   // even for a piece shorter than the spacing of the displayed samples.
-  const excessive = [];
+  const excessive: { leg: number; start: number; end: number; left: number; right: number }[] = [];
   for (const leg of order) {
     const knee = walker.rig.coordinates.findIndex(({ of }) => of === "knee" + leg);
     const curve = played.motion.curves[walker.coordinates[knee]!]!;
