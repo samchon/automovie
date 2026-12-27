@@ -67,13 +67,18 @@ export function groupLoose(
     ),
     ...releasedMembers(timed),
   ];
-  const led: readonly ILooseRequest.IMember[] = whichever.filter(({ part }) => moverOfLoose(timed, part) === "pose");
-  const parts: readonly ILooseRequest.IMember[] = whichever.filter((one) => !led.includes(one));
+  const led: ILooseRequest.IMember[] = [];
+  const lagging: ILooseRequest.IMember[] = [];
+  const simulated: ILooseRequest.IMember[] = [];
+  for (const one of whichever) {
+    const by = moverOfLoose(timed, one.part);
+    if (by === "pose") led.push(one);
+    else if (by === "lag") lagging.push(one);
+    else simulated.push(one);
+  }
   const findings: IPasses.IFinding[] = [...tellLedJoints(timed, led)];
-  const lagging: readonly ILooseRequest.IMember[] = parts.filter(({ part }) => moverOfLoose(timed, part) === "lag");
-  const simulated: readonly ILooseRequest.IMember[] = parts.filter((one) => !lagging.includes(one));
   const members: readonly ILooseRequest.IMember[] = [...simulated, ...spans];
-  if (parts.length + spans.length === 0) return answerWith([], findings);
+  if (members.length + lagging.length === 0) return answerWith([], findings);
   /** What each member moves, asked by one statement after the other. */
   const moving: ReadonlyMap<ILooseRequest.IMember, ReturnType<typeof movesIn>> = new Map(
     [...members, ...lagging].map((one) => [one, movesIn(staging, [one])]),

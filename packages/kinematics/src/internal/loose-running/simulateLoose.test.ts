@@ -74,12 +74,42 @@ describe("Loose things over a time", (): void => {
   test("a cord that hangs stays where it hangs, whether it is simulated or only follows", (): void => {
     for (const simulates of [["line"], []]) {
       const cord = run({ ...placeBody("post", HANGER, {}, true), simulates }, (timed, pieces, request) => valueOf(simulateLoose(timed, { pieces }, request, 1, null)));
+      assert.deepEqual(cord.simulated, simulates.length
+        ? [{ body: 0, part: "line", interval: LIFE }]
+        : undefined);
       assert.deepEqual([cord.interval, cord.pieces.length, cord.loose.length, cord.events.length], [LIFE, 0, 1, 0]);
       for (const { places, points } of cord.loose[0]!.parts)
         for (let at: number = 0; at < places.length; at += 3 * points)
           [0, -0.1, 0, 0, -0.6, 0, 0, -1.1, 0].forEach((expected, number) => near(places[at + number]!, expected, distance, `number ${number}`));
       if (simulates.length === 0) assert.deepEqual(cord.loads, []);
     }
+  });
+
+  test("only returned simulation states count, even on a warning or partial result", (): void => {
+    run({ ...placeBody("post", HANGER, {}, true), simulates: ["line"] }, (timed, pieces, request) => {
+      const interval = { start: 0, end: 0.5 };
+      const error = stagingFinding({
+        kind: "undecided", segments: [], value: 1, expected: "A decision", reason: "No decision", fix: "Resolve it.",
+      });
+      for (const outcome of ["warning", "partial", "empty"]) {
+        const counted: ITimed = { ...timed, passes: {
+          ...timed.passes,
+          followLoose: () => assert.fail("The cord was selected for simulation."),
+          simulateLoose: (unit, props) => {
+            const result = timed.passes.simulateLoose(unit, props);
+            assert.ok(result.success);
+            if (outcome === "warning")
+              return { ...result, warnings: [{ ...error, severity: "warning", kind: "missing" }] };
+            const value = outcome === "partial" ? result.value : { ...result.value, end: [], loose: [] };
+            return { success: false, value, errors: [error] };
+          },
+        } };
+        const answer = simulateLoose(counted, { pieces }, request, interval.end, null);
+        assert.equal(answer.success, outcome === "warning");
+        assert.deepEqual(answer.value.simulated, outcome === "empty" ? undefined : [{ body: 0, part: "line", interval }]);
+        assert.deepEqual(findingsOf(answer).map(({ severity }) => severity), [outcome === "warning" ? "warning" : "error"]);
+      }
+    });
   });
 
   test("a simulated part begins as its rig lays it, and comes to rest first only where its body asks", (): void => {
@@ -96,6 +126,7 @@ describe("Loose things over a time", (): void => {
       const whole = valueOf(simulateLoose(timed, { pieces }, request, 1, null));
       const first = valueOf(simulateLoose(timed, { pieces }, request, 0.5, null));
       const second = valueOf(simulateLoose(timed, { pieces }, request, 1, first));
+      assert.equal(whole.simulated, undefined);
       assert.deepEqual([first.interval, second.interval], [{ start: 0, end: 0.5 }, { start: 0.5, end: 1 }]);
       for (const [one, seconds] of [[whole, 0.5], [first, 0.5], [whole, 1], [second, 1]] as const)
         near(heightAt(one, seconds), 5 - (G * seconds * seconds) / 2, distance, `the height at ${seconds} s`);
