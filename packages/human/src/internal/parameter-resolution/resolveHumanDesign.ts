@@ -73,7 +73,10 @@ function incompatibility(
   parameters: IAutoMovieHumanParameters,
   trunk: number,
 ): string | undefined {
-  if (!(trunk > 0)) return "Cervicale must lie above the crotch.";
+  return trunk > 0 ? checkStandingPose(parameters) : "Cervicale must lie above the crotch.";
+}
+
+function checkStandingPose(parameters: IAutoMovieHumanParameters): string | undefined {
   try {
     const sources = humanBodySourcesCreate(humanBodyAnatomyPrepare(parameters));
     humanHeadLandmarksOf(sources.measures, sources.head, sources.headJoints);

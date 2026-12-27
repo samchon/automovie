@@ -118,7 +118,7 @@ function convertLegacyMark(
   if (Object.hasOwn(raw, spec.amountKey)) {
     const value: unknown = raw[spec.amountKey];
     if (typeof value === "number") {
-      if (Number.isFinite(value) && value >= 0 && value <= spec.maxV1) {
+      if (value >= 0 && value <= spec.maxV1) {
         if (value > full) {
           converted.amount = 1;
           findings.push(
@@ -133,7 +133,7 @@ function convertLegacyMark(
         } else {
           converted.amount = value / full;
         }
-      } else if (Number.isFinite(value) && value > spec.maxV1) {
+      } else if (value > spec.maxV1) {
         converted.amount = Math.max(value / full, value / spec.maxV1);
       } else {
         converted.amount = value / full;

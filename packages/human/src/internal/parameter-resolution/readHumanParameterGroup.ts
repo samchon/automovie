@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanError } from "@automovie/interface";
 
 import type { IHumanParameterGroup } from "./IHumanParameterGroup";
@@ -180,7 +181,9 @@ function readField(
       const number: number = value as number;
       const { admits, expected, nearest }: ReturnType<typeof humanParameterDomain> =
         humanParameterDomain(rule);
-      if (admits(number)) return alike(number === 0 ? 0 : number);
+      // JSON.parse can overflow binary64 while converting a decimal exponent, before the field is read.
+      const overflow: boolean = external && AutoMovieGeometryMath.overflowsBinary64(number);
+      if (!overflow && admits(number)) return alike(number === 0 ? 0 : number);
       errors.push(humanParameterError(
         "measurement",
         field,
@@ -188,7 +191,7 @@ function readField(
         "Observation outside its declared domain.",
         number,
       ));
-      return { stated: undefined, mended: nearest(number) };
+      return overflow ? UNREAD : { stated: undefined, mended: nearest(number) };
     }
     case "choice":
     case "variant":
