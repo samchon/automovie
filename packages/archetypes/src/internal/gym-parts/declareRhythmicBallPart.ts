@@ -1,0 +1,27 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
+import type { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
+import { bandMiddle } from "../authored-measures/bandMiddle";
+import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { declareRestingBall } from "../sport-parts/declareRestingBall";
+import { RHYTHMIC_BALL_BANDS } from "../training-apparatus/RHYTHMIC_BALL_BANDS";
+
+/** The rubber ball of rhythmic gymnastics, which also lies on an open palm at `push`. */
+export function declareRhythmicBallPart({
+  diameter = bandMiddle(RHYTHMIC_BALL_BANDS.diameter),
+  // The least that the norm admits is 0.4 kg.
+  massKg = 0.41,
+  material = "rubber",
+  drawing,
+}: AutoMovieArchetypeRhythmicBall.IPartParams = {}): IAutoMoviePartAssembly {
+  return declareRestingBall({
+    shape: "sphere",
+    diameter,
+    massKg,
+    material,
+    drawing,
+    sites: {
+      push: { turn: PART_FRAMES.Y_TO_NEG_Y, surface: { type: "point" } },
+    },
+  });
+}

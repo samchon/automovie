@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareTrapBarPart } from "../../internal/gym-parts/declareTrapBarPart";
 import type { BarSleeveAffordance } from "../../internal/strength-equipment/BarSleeveAffordance";
 import type { BarSleeveDimension } from "../../internal/strength-equipment/BarSleeveDimension";
 import type { IBarSleeveParams } from "../../internal/strength-equipment/IBarSleeveParams";
@@ -13,6 +16,7 @@ import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRE
 import { TRAP_BAR_UNITS } from "../../internal/strength-equipment/TRAP_BAR_UNITS";
 import { createTrapBar } from "../../internal/strength-equipment/createTrapBar";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeSleeve } from "./AutoMovieArchetypeSleeve";
 
 /** A hexagonal bar that a lifter stands inside: the trap or hex bar. */
 export namespace AutoMovieArchetypeTrapBar {
@@ -132,4 +136,46 @@ export namespace AutoMovieArchetypeTrapBar {
     handleDiameter: 0.034,
     raise: 0.1,
   } as const;
+
+  /** A trap bar that is one part, each size as {@link IParams} describes it, with its plates. */
+  export interface IPartParams
+    extends
+      AutoMovieArchetypeSleeve.ILoading,
+      Readonly<
+        Partial<
+          Record<
+            | "between" | "collar" | "loadable" | "sleeve"
+            | "width" | "flat" | "tube" | "spacing" | "handleDiameter",
+            PartMeasure
+          >
+        >
+      > {
+    /** Height of the raised handles over the low ones; `false` leaves them out. */
+    readonly raise?: PartMeasure | false;
+
+    /** The whole bar without plates, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /**
+     * The hexagon with its handles, kilograms; the two sleeves share the rest. An estimate for
+     * the bar of {@link REFERENCE} when absent.
+     */
+    readonly frameKg?: PartMeasure;
+
+    /** Matter of the frame; `steel` when absent. */
+    readonly material?: string;
+  }
+
+  /**
+   * Declare a trap bar as one part in the level plane of its sleeves, whose axis runs along `X`
+   * through `base`.
+   *
+   * The sites and the bearings are those of the bar that {@link create} makes, and the ends of
+   * the sleeves, `leftEnd` and `rightEnd`.
+   *
+   * @param params The sizes and the plates; an empty bar of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTrapBarPart(params);
+  }
 }

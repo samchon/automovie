@@ -4,10 +4,14 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { EXERCISE_BALL_DRESSES } from "../../internal/ball-equipment/EXERCISE_BALL_DRESSES";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareExerciseBallPart } from "../../internal/gym-parts/declareExerciseBallPart";
 import { EXERCISE_BALL_UNITS } from "../../internal/strength-equipment/EXERCISE_BALL_UNITS";
 import { createExerciseBall } from "../../internal/strength-equipment/createExerciseBall";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
@@ -110,4 +114,29 @@ export namespace AutoMovieArchetypeExerciseBall {
     mass: 1.2,
     material: "plastic",
   } as const;
+
+  /** A ball that is one part, metres and kilograms. */
+  export interface IPartParams {
+    /** What fills the ball, by which its surface is drawn; `air` when absent. */
+    readonly fill?: "air" | "solid";
+    readonly diameter?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly material?: string;
+
+    /** Surface of the ball in high detail. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /**
+   * Declare a ball to train with as one part that rests with its lowest point on `base`.
+   *
+   * The sites are those of the ball that {@link create} makes. `seat` begins at the middle of
+   * its front edge, half the ball's radius ahead of the crown. The ball does not give under a
+   * body.
+   *
+   * @param params What fills it and the sizes; those of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareExerciseBallPart(params);
+  }
 }

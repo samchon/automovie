@@ -4,155 +4,166 @@ import type {
   IAutoMoviePartAssembly,
   IAutoMoviePartAxis,
   IAutoMoviePartLeaf,
-  IAutoMoviePartPort,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { declareLoadedBarPart } from "../../internal/part-templates/declareLoadedBarPart";
-import { declareSleevePart } from "../../internal/part-templates/declareSleevePart";
-import { declareSleevePlatePart } from "../../internal/part-templates/declareSleevePlatePart";
+import { declareLoadedBarPart } from "../../internal/gym-parts/declareLoadedBarPart";
+import { declareSleevePart } from "../../internal/gym-parts/declareSleevePart";
+import { declareSleevePlatePart } from "../../internal/gym-parts/declareSleevePlatePart";
 
 /**
- * Pure part templates for rotating barbell sleeves, installable weight plates and loaded bars.
+ * The pieces of a bar that takes weight plates: a turning sleeve, a plate for it and a straight
+ * bar between two sleeves. Metres and kilograms.
  */
 export namespace AutoMovieArchetypeSleeve {
-  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  /** A number, or an expression over the quantities of an enclosing draw. */
   export type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
 
-  /** Bound weight specification for a bar, sleeve or plate leaf. */
+  /** What a plate weighs and by which rule. */
   export type Weight = IAutoMovieModelDeclaration.IBind<
     IAutoMoviePartLeaf.Weight,
     string
   >;
 
-  /** Parameters declaring one circular weight plate leaf. */
-  export interface IPlateParams {
-    /** Outer diameter of the plate in metres. */
+  /** The standard by which plates and sleeves fit. */
+  export interface IFitting {
+    /** Name of the standard, alike on both; `olympic-sleeve` when absent. */
+    readonly fitSpec?: string;
+
+    /** Least and most that a bore's radius exceeds the sleeve's; from 0 to 2 mm when absent. */
+    readonly clearance?: readonly [Measure, Measure];
+  }
+
+  /** One round plate. */
+  export interface IPlateParams extends IFitting {
+    /** Across the rim. */
     readonly outerDiameter: Measure;
 
-    /** Central bore diameter mating the sleeve in metres. */
+    /** Across the hole. */
     readonly boreDiameter: Measure;
 
-    /** Axial thickness of the plate in metres. */
+    /** Between the two faces. */
     readonly thickness: Measure;
 
-    /** Measured mass of the plate in kilograms when `weight` is omitted. */
+    /** What it weighs where no `weight` is stated. */
     readonly kg: Measure;
 
-    /** Named surface material; defaults to `"cast-iron"`. */
+    /** Across the sleeve that it goes on, which the next plate meets too; 50 mm when absent. */
+    readonly sleeveDiameter?: Measure;
+
+    /** `iron` when absent. */
     readonly material?: string;
 
-    /** Explicit weight rule overriding measured `kg`. */
+    /** A rule for its weight in place of `kg`. */
     readonly weight?: Weight;
 
-    /** Fit specification identifier; defaults to `"olympic-sleeve"`. */
-    readonly fitSpec?: string;
-
-    /** Closed `[minimum, maximum]` radial clearance in metres; defaults to `[0, 0.002]`. */
-    readonly clearance?: readonly [Measure, Measure];
-
-    /** Explicit radial fit overriding `fitSpec` and `clearance`. */
-    readonly fit?: IAutoMoviePartPort["fit"];
-
-    /** Optional high-detail replacement form in the plate's local frame. */
+    /** Surface of the plate in high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
-  /** One fixed plate occurrence installed on a sleeve. */
+  /** One plate fixed on a sleeve. */
   export interface IPlateInstall {
-    /** Stable local occurrence key identifying this installed plate. */
+    /** Its name on this sleeve, which stays when the others change. */
     readonly key: string;
 
-    /** Plate part declaration or part use exposing `base` and `next` ports. */
+    /** A plate with the port and the site `next`, such as that of {@link plate}. */
     readonly part: IAutoMoviePart | IAutoMoviePartUse;
+
+    /** Its port that goes on the sleeve: `bore` of a weight plate; `base` when absent. */
+    readonly port?: string;
   }
 
-  /** Parameters declaring a rotating sleeve assembly accepting fixed plates. */
-  export interface ISleeveParams {
-    /** Total loadable length of the sleeve in metres. */
+  /** What a bar of any form carries on its two sleeves, each side from its collar out. */
+  export interface ILoading extends IFitting {
+    /** The plates of the sleeve toward `+X`; an empty sleeve when absent. */
+    readonly leftPlates?: readonly IPlateInstall[];
+
+    /** The plates of the sleeve toward `-X`. */
+    readonly rightPlates?: readonly IPlateInstall[];
+  }
+
+  /** A sleeve with the plates that belong to it. */
+  export interface ISleeveParams extends IFitting {
+    /** From the bearing to the outer end. */
     readonly length: Measure;
 
-    /** Outer sleeve pilot diameter in metres. */
+    /** Across the sleeve. */
     readonly diameter: Measure;
 
-    /** Axial width of the inner collar shoulder in metres. */
+    /** From the bearing to the face that the first plate goes on against. */
     readonly collarWidth: Measure;
 
-    /** Measured mass of the sleeve alone in kilograms when `weight` is omitted. */
+    /** The sleeve without its plates. */
     readonly kg: Measure;
 
-    /** Named surface material; defaults to `"steel"`. */
+    /** `steel` when absent. */
     readonly material?: string;
 
-    /** Explicit weight rule overriding measured `kg`. */
-    readonly weight?: Weight;
-
-    /** Fit specification identifier; defaults to `"olympic-sleeve"`. */
-    readonly fitSpec?: string;
-
-    /** Closed `[minimum, maximum]` radial clearance in metres; defaults to `[0, 0.002]`. */
-    readonly clearance?: readonly [Measure, Measure];
-
-    /** Explicit radial fit overriding `fitSpec` and `clearance`. */
-    readonly fit?: IAutoMoviePartPort["fit"];
-
-    /** Permanently installed plates stacked along the sleeve; omit loose staged plates. */
+    /** The plates from the collar out. A plate that comes off is a model of its own instead. */
     readonly plates?: readonly IPlateInstall[];
 
-    /** Spin joint limits in degrees or `"endless"`; defaults to `"endless"`. */
+    /** How far the sleeve turns on the bar, degrees; without limit when absent. */
     readonly spinRange?: IAutoMoviePartAxis["range"];
 
-    /** Optional high-detail replacement form for the sleeve body. */
+    /** Surface of the sleeve in high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
-
-    /** Optional assembly total mass budget in kilograms for allocated children. */
-    readonly totalKg?: number;
   }
 
-  /** Parameters composing a barbell shaft with left and right sleeve assemblies. */
+  /** A straight bar between two sleeves. */
   export interface IBarParams {
-    /** Shaft length between the two inner sleeve shoulders in metres. */
+    /** From one sleeve's bearing to the other's. */
     readonly between: Measure;
 
-    /** Shaft diameter where gripped in metres. */
+    /** Across the shaft where it is held. */
     readonly shaftDiameter: Measure;
 
-    /** Distance between left and right hand grip centres in metres. */
+    /** Between the middles of the two hands. */
     readonly grip: Measure;
 
-    /** Axial grip span per hand in metres. */
+    /** Length of shaft that one hand closes on. */
     readonly hand: Measure;
 
-    /** Measured mass of the shaft alone in kilograms when `weight` is omitted. */
+    /** The shaft without its sleeves. */
     readonly shaftKg: Measure;
 
-    /** Left sleeve assembly mounted at `+X`. */
+    /** The sleeve toward `+X`, such as that of {@link create}. */
     readonly leftSleeve: IAutoMoviePart | IAutoMoviePartUse;
 
-    /** Right sleeve assembly mounted at `-X`. */
+    /** The sleeve toward `-X`. */
     readonly rightSleeve: IAutoMoviePart | IAutoMoviePartUse;
 
-    /** Named shaft material; defaults to `"steel"`. */
+    /** `steel` when absent. */
     readonly material?: string;
 
-    /** Explicit shaft weight rule overriding measured `shaftKg`. */
-    readonly weight?: Weight;
-
-    /** Optional assembly total mass budget in kilograms for allocated children. */
-    readonly totalKg?: number;
+    /** Surface of the shaft in high detail. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
-  /** Declare one weight plate leaf exposing `base`, `next` and `grip`. */
+  /**
+   * Declare a round plate, whose back face goes on a sleeve at `base`.
+   *
+   * `next` is where the plate after it goes on, and `grip` the plate held by its rim.
+   */
   export function plate(params: IPlateParams): IAutoMoviePartLeaf {
     return declareSleevePlatePart(params);
   }
 
-  /** Declare a rotating sleeve exposing `base`, `mount`, `end` and `spin`. */
+  /**
+   * Declare a sleeve from its bearing at `base` along `+Y`.
+   *
+   * `mount` is where the next loose plate goes on, against the collar or the last plate, and
+   * turns with `spin`. `end` is the far end of the bar, which does not turn.
+   */
   export function create(params: ISleeveParams): IAutoMoviePartAssembly {
     return declareSleevePart(params);
   }
 
-  /** Compose a barbell shaft with independent left and right rotating sleeves. */
+  /**
+   * Declare a straight bar along `X` with its middle on `base`.
+   *
+   * `leftGrip`, toward `+X`, and `rightGrip` are held from the `-Z` side. `leftSleeveMount`,
+   * `leftEnd`, `spinLeft` and those of the right are the places and the bearings of the sleeves.
+   */
   export function bar(params: IBarParams): IAutoMoviePartAssembly {
     return declareLoadedBarPart(params);
   }

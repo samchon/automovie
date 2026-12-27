@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareDumbbellPart } from "../../internal/gym-parts/declareDumbbellPart";
 import { DUMBBELL_UNITS } from "../../internal/load-models/DUMBBELL_UNITS";
 import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../../internal/load-models/LOAD_DRESSES";
@@ -93,4 +96,37 @@ export namespace AutoMovieArchetypeDumbbell {
     squat: 0.8,
     mass: 8,
   } as const;
+
+  /** A dumbbell that is one part, metres and kilograms. */
+  export interface IPartParams {
+    /** Length of the handle between the heads. */
+    readonly handle?: PartMeasure;
+
+    /** Thickness of the handle. */
+    readonly diameter?: PartMeasure;
+
+    /** Across a head, which its weight does not set; that of 8 kg in steel when absent. */
+    readonly headDiameter?: PartMeasure;
+
+    /** Thickness of a head along the handle. */
+    readonly headWidth?: PartMeasure;
+
+    /** The whole dumbbell, of which the steel handle takes its own weight. */
+    readonly massKg?: PartMeasure;
+
+    /** Matter of the heads; `steel` when absent. */
+    readonly material?: string;
+  }
+
+  /**
+   * Declare a dumbbell as one part along `X` that lies on the floor on its heads, `base` under
+   * the middle of its handle.
+   *
+   * `grip` is the handle, taken from the `-Z` side.
+   *
+   * @param params The handle, the heads and the weight; those of 8 kg when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareDumbbellPart(params);
+  }
 }

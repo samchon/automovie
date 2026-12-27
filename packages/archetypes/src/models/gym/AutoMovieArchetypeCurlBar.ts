@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareCurlBarPart } from "../../internal/gym-parts/declareCurlBarPart";
 import type { BarSleeveAffordance } from "../../internal/strength-equipment/BarSleeveAffordance";
 import type { BarSleeveDimension } from "../../internal/strength-equipment/BarSleeveDimension";
 import { CURL_BAR_UNITS } from "../../internal/strength-equipment/CURL_BAR_UNITS";
@@ -13,6 +16,7 @@ import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLO
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
 import { createCurlBar } from "../../internal/strength-equipment/createCurlBar";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeSleeve } from "./AutoMovieArchetypeSleeve";
 
 /** A short bar with slanted grips: the EZ curl bar. */
 export namespace AutoMovieArchetypeCurlBar {
@@ -125,4 +129,39 @@ export namespace AutoMovieArchetypeCurlBar {
     outer: 0.13,
     camber: 0.045,
   } as const;
+
+  /** A curl bar that is one part, each size as {@link IParams} describes it, with its plates. */
+  export interface IPartParams
+    extends
+      AutoMovieArchetypeSleeve.ILoading,
+      Readonly<
+        Partial<
+          Record<
+            | "between" | "collar" | "loadable" | "sleeve"
+            | "diameter" | "middle" | "inner" | "outer" | "camber",
+            PartMeasure
+          >
+        >
+      > {
+    /** The whole bar without plates, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** The bent bar between the two sleeves, which share the rest; an estimate when absent. */
+    readonly frameKg?: PartMeasure;
+
+    /** Matter of the bent bar; `steel` when absent. */
+    readonly material?: string;
+  }
+
+  /**
+   * Declare a curl bar as one part along `X`, its sleeves' axis through `base`.
+   *
+   * `leftInnerGrip`, `leftOuterGrip` and those of the right are the four slanted grips, taken
+   * from the `-Z` side. The sleeves and the plates on them are those of the barbell's part.
+   *
+   * @param params The sizes and the plates; an empty bar of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCurlBarPart(params);
+  }
 }

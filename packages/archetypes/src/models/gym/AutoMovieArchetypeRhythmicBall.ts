@@ -4,8 +4,12 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
+import { declareRhythmicBallPart } from "../../internal/gym-parts/declareRhythmicBallPart";
 import { RHYTHMIC_BALL_BANDS } from "../../internal/training-apparatus/RHYTHMIC_BALL_BANDS";
 import { RHYTHMIC_BALL_UNITS } from "../../internal/training-apparatus/RHYTHMIC_BALL_UNITS";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
@@ -99,4 +103,26 @@ export namespace AutoMovieArchetypeRhythmicBall {
 
   /** Reference ball mass in kilograms. */
   export const REFERENCE = { mass: 0.41 } as const;
+
+  /** A ball that is one part, metres and kilograms. */
+  export interface IPartParams {
+    readonly diameter?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly material?: string;
+
+    /** Surface of the ball in high detail. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /**
+   * Declare a rhythmic gymnastics ball as one part that rests with its lowest point on `base`.
+   *
+   * A hand closes on it at `grip`, its centre, or bears it from below at `push`, its lowest
+   * point, whose `+Y` runs down out of the ball. `top` is its highest point.
+   *
+   * @param params The sizes; the diameter is the middle of the norm's range when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRhythmicBallPart(params);
+  }
 }

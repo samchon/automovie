@@ -1,0 +1,72 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeSleeve } from "../../models/gym/AutoMovieArchetypeSleeve";
+import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
+import { MEASURE as M } from "../authored-measures/MEASURE";
+import type { IStandingBodies } from "../part-templates/IStandingBodies";
+import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { SLEEVE_PAIRS } from "./SLEEVE_PAIRS";
+import { SLEEVE_SPINS } from "./SLEEVE_SPINS";
+import { barSleeves } from "./barSleeves";
+import { sleevedBar } from "./sleevedBar";
+
+/**
+ * A bent or welded frame between two turning sleeves, whose axis runs along `X` through the
+ * origin.
+ *
+ * The frame weighs what is stated of it, and the sleeves share what it leaves of the bar.
+ *
+ * @param frame Its rods, with their shares, and the places where it is held.
+ * @param pairs The held places that change sides in a mirror.
+ * @param bar The sizes and the weights that every such bar states, metres and kilograms.
+ */
+export function sleevedFrame(
+  frame: Required<Pick<IStandingBodies.IBody, "solids" | "sites">>,
+  pairs: readonly (readonly [left: string, right: string])[],
+  bar: AutoMovieArchetypeSleeve.ILoading &
+    Readonly<
+      Record<
+        | "between" | "collar" | "loadable" | "sleeve"
+        | "massKg" | "frameKg",
+        IStandingBodies.Measure
+      >
+    >,
+): IAutoMoviePartAssembly {
+  const { leftSleeve, rightSleeve } = barSleeves(
+    {
+      length: M.plus(bar.collar, bar.loadable),
+      diameter: bar.sleeve,
+      collarWidth: bar.collar,
+      kg: M.times(0.5, M.less(bar.massKg, bar.frameKg)),
+    },
+    bar,
+  );
+  const { mounts, exports } = sleevedBar(bar.between, leftSleeve, rightSleeve);
+  const held = Object.fromEntries(
+    Object.keys(frame.sites).map((name) => [name, A.ref("frame", name)]),
+  );
+  return declareStandingBodies({
+    base: "bar",
+    bodies: { bar: {} },
+    mounts: {
+      ...mounts,
+      frame: {
+        body: "bar",
+        part: declareStandingBodies({
+          base: "rods",
+          bodies: { rods: frame },
+          totalKg: bar.frameKg,
+        }),
+      },
+    },
+    exports: {
+      ...exports,
+      ports: { ...held, ...exports?.ports },
+      sites: { ...held, ...exports?.sites },
+    },
+    rig: {
+      symmetries: [declareMirrorSymmetry([...pairs, ...SLEEVE_PAIRS], SLEEVE_SPINS)],
+    },
+  });
+}

@@ -3,16 +3,20 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareBarbellPart } from "../../internal/gym-parts/declareBarbellPart";
 import { BARBELL_BANDS } from "../../internal/load-models/BARBELL_BANDS";
 import { BARBELL_UNITS } from "../../internal/load-models/BARBELL_UNITS";
 import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../../internal/load-models/LOAD_DRESSES";
 import { createBarbellArchetype } from "../../internal/load-models/createBarbellArchetype";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeSleeve } from "./AutoMovieArchetypeSleeve";
 
 /** A weightlifting barbell: the long steel bar that weight plates slide onto. */
 export namespace AutoMovieArchetypeBarbell {
@@ -152,4 +156,40 @@ export namespace AutoMovieArchetypeBarbell {
 
   /** Reference grip spacing, hand width and load in metres and kilograms. */
   export const REFERENCE = { grip: 0.6, hand: 0.1, load: 0 } as const;
+
+  /** A straight bar that is one part, metres and kilograms, with the plates on it. */
+  export interface IPartParams
+    extends
+      AutoMovieArchetypeSleeve.ILoading,
+      Readonly<
+        Partial<
+          Record<
+            | "length" | "diameter" | "between" | "shoulder" | "sleeve"
+            | "grip" | "hand",
+            PartMeasure
+          >
+        >
+      > {
+    /** Which of the rules' bars gives the sizes that are not stated; `mens` when absent. */
+    readonly kind?: Kind;
+
+    /** The whole bar without plates. */
+    readonly massKg?: PartMeasure;
+
+    /** The shaft of it between the two sleeves, which share the rest; an estimate when absent. */
+    readonly shaftKg?: PartMeasure;
+  }
+
+  /**
+   * Declare a barbell as one part along `X` with the middle of its axis on `base`.
+   *
+   * The sites and the bearings are those of the bar that {@link create} makes. The plates of
+   * either side are parts of their own, fixed on the sleeve from its collar out. The shaft does
+   * not bend.
+   *
+   * @param params The kind, the sizes, the hands and the plates; an empty men's bar when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareBarbellPart(params);
+  }
 }
