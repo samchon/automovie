@@ -7,6 +7,7 @@ import type { AutoMovieKinematicsBaseLaying } from "../../services/AutoMovieKine
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import { stagedFinding } from "../staged-motion/stagedFinding";
+import type { IKeyedCurves } from "./IKeyedCurves";
 import { layBody } from "./layBody";
 import { rootBodies } from "./rootBodies";
 
@@ -18,6 +19,7 @@ import { rootBodies } from "./rootBodies";
  */
 export function layBases(
   { staging, schedule, carried, tracks = [] }: AutoMovieKinematicsBaseLaying.IProps,
+  curves?: IKeyedCurves,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
   const findings: StagedFinding[] = [];
   const bases: number[][] = staging.bodies.map((): number[] => []);
@@ -56,6 +58,7 @@ export function layBases(
       bases[body]!,
       ways[body]![0] ?? null,
       findings,
+      curves,
     ));
   }
   return answerWith(

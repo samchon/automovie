@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import type { IKeyedCurves } from "./IKeyedCurves";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseTrack } from "./IBaseTrack";
@@ -32,6 +33,7 @@ export function layRoot(
   axes: IRootAxes,
   way: IAutoMovieResolvedPieces | null,
   findings: StagedFinding[],
+  curves?: IKeyedCurves,
 ): IRoot {
   if (bases.place.length === 0)
     return { holder: way?.holder ?? -1, place: way?.place ?? null, attitude: way?.attitude ?? null };
@@ -61,6 +63,7 @@ export function layRoot(
       const own: IAutoMovieStagedCurve | Float64Array | null = layTrack(
         track,
         findings,
+        curves,
       );
       if (own === null) return null;
       const curve: IAutoMovieStagedCurve = own instanceof Float64Array

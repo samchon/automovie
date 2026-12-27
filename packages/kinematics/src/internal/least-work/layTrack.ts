@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { coverTime } from "../curve-writing/coverTime";
+import type { IKeyedCurves } from "./IKeyedCurves";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseTrack } from "./IBaseTrack";
@@ -55,6 +56,7 @@ const STANDING: IPlaceState = {
 export function layTrack(
   track: IBaseTrack,
   findings: StagedFinding[],
+  curves?: IKeyedCurves,
 ): IAutoMovieStagedCurve | Float64Array | null {
   const { kind, life, limits, tolerance } = track;
   const uses: readonly IBaseUse[] = joinUses(
@@ -115,6 +117,7 @@ export function layTrack(
       // A base that takes over by a ramp keeps its own form, and the ramp takes up the rate that is there.
       there === null || use.ramp > 0 ? use.keys[0]!.value.map(zero) : there.rate,
       findings,
+      curves,
     );
     const tail: IAutoMovieStagedCurve | null = goOn(
       kind,

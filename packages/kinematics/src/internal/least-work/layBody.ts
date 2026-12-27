@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import type { IKeyedCurves } from "./IKeyedCurves";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IBaseUse } from "./IBaseUse";
 import type { IBodyBases } from "./IBodyBases";
@@ -42,6 +43,7 @@ export function layBody(
   stated: readonly number[],
   way: IAutoMovieResolvedPieces | null,
   findings: StagedFinding[],
+  curves?: IKeyedCurves,
 ): IAutoMovieResolvedPieces {
   const { staging, schedule } = ground;
   const { id, rig, start, from, to } = staging.bodies[body]!;
@@ -80,6 +82,7 @@ export function layBody(
           uses: bases.coordinates[index]!,
         },
         findings,
+        curves,
       );
       if (laid === null) return null;
       if (laid instanceof Float64Array) {
@@ -90,7 +93,7 @@ export function layBody(
       return laid;
     },
   );
-  const root = layRoot(staging, body, life, bases, axes, way, findings);
+  const root = layRoot(staging, body, life, bases, axes, way, findings, curves);
 
   const named: ReadonlySet<number> = new Set(
     bases.coordinates.flatMap(

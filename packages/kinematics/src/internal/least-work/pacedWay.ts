@@ -1,3 +1,4 @@
+import type { IKeyedCurves } from "./IKeyedCurves";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import type { IBaseKey } from "./IBaseKey";
@@ -18,10 +19,11 @@ import { timedWay } from "./timedWay";
  * @param findings What is told is added here.
  */
 export function pacedWay(
-  track: Pick<IBaseTrack, "kind" | "limits" | "tolerance" | "time">,
+  track: Pick<IBaseTrack, "kind" | "limits" | "tolerance" | "time"> & Partial<Pick<IBaseTrack, "name">>,
   use: IBaseUse,
   from: readonly number[],
   findings: StagedFinding[],
+  curves?: IKeyedCurves,
 ): IPacedWay {
   const { name, interval, pace } = use;
   let keys: readonly IBaseKey[] = use.keys;
@@ -44,5 +46,6 @@ export function pacedWay(
     : pace.type === "eased"
       ? easedWay(track.kind, keys, pace, start, findings)
       : timedWay(track, { name, keys }, pace, start, findings);
-  return paced ?? keyedWay(track.kind, keys, start);
+  return paced ?? keyedWay(track.kind, keys, start, curves,
+    curves && JSON.stringify([track.name, name, track.kind]));
 }
