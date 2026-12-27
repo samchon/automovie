@@ -1,10 +1,10 @@
 import type {
   IAutoMovieExportObservation,
+  IAutoMovieFilmDeliveryCapture,
   IAutoMovieFilmDeliveryGeneration,
   IAutoMovieFilmDeliveryPlan,
 } from "@automovie/interface";
 
-import type { IDeliveryCapture } from "./IDeliveryCapture";
 import type { IDeliveryReduction } from "./IDeliveryReduction";
 import { deliveryNodes } from "./deliveryNodes";
 import { farthestPoint } from "./farthestPoint";
@@ -14,7 +14,7 @@ import { prepareDeliveryWeightDifferences } from "./prepareDeliveryWeightDiffere
 export function measureDeliveryInfluences(
   inputs: readonly IAutoMovieFilmDeliveryGeneration.IInfluence[],
   resources: readonly IAutoMovieFilmDeliveryPlan.IResource[],
-  captures: readonly IDeliveryCapture[],
+  captures: readonly IAutoMovieFilmDeliveryCapture.ITake[],
 ): IAutoMovieExportObservation[] | null {
   const groups: Map<string, IDeliveryReduction[]> = new Map();
   const ordered: IDeliveryReduction[] = [];

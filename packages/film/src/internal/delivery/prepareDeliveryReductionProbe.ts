@@ -1,7 +1,8 @@
-import type { IAutoMovieFilmDeliveryPlan } from "@automovie/interface";
+import type {
+  IAutoMovieFilmDeliveryCapture,
+  IAutoMovieFilmDeliveryPlan,
+} from "@automovie/interface";
 
-import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
-import type { IDeliveryCapture } from "./IDeliveryCapture";
 import type { IDeliveryNode } from "./IDeliveryNode";
 import type { IDeliveryReduction } from "./IDeliveryReduction";
 import { measureDeliveryReduction } from "./measureDeliveryReduction";
@@ -9,7 +10,7 @@ import { measureDeliveryReduction } from "./measureDeliveryReduction";
 // Compile only joint ancestors. Each clip starts from the document defaults.
 export function prepareDeliveryReductionProbe(
   defaults: readonly IDeliveryNode[], parents: Int32Array, studies: readonly IDeliveryReduction[],
-): (capture: IDeliveryCapture) => boolean {
+): (capture: IAutoMovieFilmDeliveryCapture.ITake) => boolean {
   const needed: Uint8Array = new Uint8Array(defaults.length);
   let length: number = 0;
   for (const study of studies) {
@@ -28,15 +29,11 @@ export function prepareDeliveryReductionProbe(
     }
   const localBuf: Float64Array = new Float64Array(16);
   const scratch: Float64Array = new Float64Array(length);
-  return function evaluate(capture: IDeliveryCapture): boolean {
+  return function evaluate(capture: IAutoMovieFilmDeliveryCapture.ITake): boolean {
     const nodes: IDeliveryNode[] = defaults.slice();
     const targets: { node: IDeliveryNode; property: "translation" | "rotation" | "scale" | "weights"; slot: number }[] = [];
-    let cursor: number = 0;
-    const laws = capture.laws;
-    for (let slot: number = 0; slot < laws.length; ++slot) {
-      const law = laws[slot]!;
-      const binding: IAutoMovieFilmDeliveryPlan.IChannel = capture.channels[cursor]!;
-      cursor += DELIVERY_PROPERTIES[law.path].streams.length;
+    for (const [slot, { channels }] of capture.tracks.entries()) {
+      const binding: IAutoMovieFilmDeliveryPlan.IChannel = channels[0]!;
       if (binding.type !== "node") continue;
       const index: number = binding.node;
       if (

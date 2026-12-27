@@ -4,7 +4,6 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import type { IDeliveryTrack } from "./IDeliveryTrack";
 import { prepareDeliveryArc } from "./prepareDeliveryArc";
 import { trackResidual } from "./trackResidual";
@@ -44,15 +43,14 @@ export function shareDeliveryRefinement(
     );
     const width: number = track.width;
     const estimate: number[] = new Array<number>(width);
-    const isRotation: boolean = DELIVERY_PROPERTIES[track.channel.path].measure ===
-      "turn";
+    const { measure } = track;
+    const isRotation: boolean = measure === "turn";
     const aFround: Float64Array | null = isRotation
       ? null
       : new Float64Array(width);
     const dFround: Float64Array | null = isRotation
       ? null
       : new Float64Array(width);
-    const trackPath: IDeliveryTrack["channel"]["path"] = track.channel.path;
     const tolerance: number = track.tolerance!;
     let cursor: number = 0;
     for (let i: number = 1; i < keys.length; ++i) {
@@ -94,7 +92,7 @@ export function shareDeliveryRefinement(
             estimate[k] = aFround![k]! + u * dFround![k]!;
         }
         if (
-          trackResidual(trackPath, estimate, gridRows[cursor]![slot]!) <=
+          trackResidual(measure, estimate, gridRows[cursor]![slot]!) <=
           tolerance
         ) {
           previous = false;

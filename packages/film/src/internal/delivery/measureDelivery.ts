@@ -6,12 +6,11 @@ import type {
   IAutoMovieExportError,
   IAutoMovieExportOptions,
   IAutoMovieExportOutcome,
+  IAutoMovieFilmDeliveryCapture,
   IAutoMovieFilmDeliveryPlan,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
-import type { IDeliveryCapture } from "./IDeliveryCapture";
 import { deliveryFailure } from "./deliveryFailure";
 import { deliveryTrackError } from "./deliveryTrackError";
 import { measureDeliveryTrack } from "./measureDeliveryTrack";
@@ -26,7 +25,7 @@ import { reportDeliveryDisplacement } from "./reportDeliveryDisplacement";
  */
 export function measureDelivery(
   resources: readonly IAutoMovieFilmDeliveryPlan.IResource[],
-  captures: readonly IDeliveryCapture[],
+  captures: readonly IAutoMovieFilmDeliveryCapture.ITake[],
   policy: Pick<IAutoMovieExportOptions, "budgets" | "allow">,
   prior: readonly IAutoMovieExportOutcome[],
 ): IAutoMovieResult<
@@ -109,12 +108,7 @@ export function measureDelivery(
   }
   for (const capture of captures) {
     const rotations: Map<number, number> = new Map();
-    let stream: number = 0;
-    for (const [i, law] of capture.laws.entries()) {
-      const references: readonly IAutoMovieFilmDeliveryPlan.IChannel[] = capture.channels.slice(
-        stream,
-        stream += DELIVERY_PROPERTIES[law.path].streams.length,
-      );
+    for (const [i, { channels: references, measure }] of capture.tracks.entries()) {
       const channels: readonly IAutoMovieFilmDeliveryPlan.IChannel[] = capture.snapshot
         ? references
         : references.map(
@@ -139,7 +133,7 @@ export function measureDelivery(
       if (
         outcomes.length > first &&
         channels[0]!.type === "node" &&
-        DELIVERY_PROPERTIES[law.path].measure === "turn" &&
+        measure === "turn" &&
         !capture.snapshot
       )
         rotations.set(channels[0]!.node, outcomes.length - 1);

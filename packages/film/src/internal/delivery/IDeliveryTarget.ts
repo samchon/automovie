@@ -1,6 +1,7 @@
 import type {
   AutoMovieExportMetric,
   IAutoMovieExportSource,
+  IAutoMovieFilmDeliveryCapture,
   IAutoMovieFilmDeliveryPlan,
 } from "@automovie/interface";
 
@@ -13,4 +14,5 @@ export interface IDeliveryTarget {
   /** Position of the channel among the values the clip answers with. */
   readonly slot: number;
   readonly metric: AutoMovieExportMetric;
+  readonly measure: IAutoMovieFilmDeliveryCapture.Measure;
 }

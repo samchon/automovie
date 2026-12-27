@@ -9,7 +9,6 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import type { IDeliveryTrack } from "./IDeliveryTrack";
 import { deliveryTrackError } from "./deliveryTrackError";
 import { prepareDeliveryArc } from "./prepareDeliveryArc";
@@ -34,8 +33,8 @@ export function verifyDeliveryObservations(
   adaptive: number,
   spline: IAutoMovieFilmDeliveryPlan.IChannel | null,
 ): IAutoMovieExportError | null {
-  const { width, observations, channel } = track;
-  const turns: boolean = DELIVERY_PROPERTIES[channel.path].measure === "turn";
+  const { width, observations, channel, measure } = track;
+  const turns: boolean = measure === "turn";
   if (!observations && adaptive < 0) return null;
   const outcome: IAutoMovieExportOutcome = outcomes[index]!;
   const evidence: IAutoMovieExportOutcome["evidence"][number] = outcome.evidence[0]!;
@@ -90,7 +89,7 @@ export function verifyDeliveryObservations(
     let scale: number = 0;
     if (channel.interpolation === "STEP") {
       const held: number[] = track.keys.get(ordered[floorKey(ordered, time)]!)!;
-      if (trackResidual(track.channel.path, held, observed) !== 0)
+      if (trackResidual(measure, held, observed) !== 0)
         contradiction ??= time;
       for (let k: number = 0; k < width; ++k)
         actual[k] = data[width * left +
@@ -144,10 +143,10 @@ export function verifyDeliveryObservations(
     // orders and a three-component norm motivate this conservative screen.
     // It never discounts the measured residual or certifies an error bound.
     if (adaptive < 0 && channel.interpolation !== "STEP" &&
-      trackResidual(track.channel.path, declared, observed) > 64 * Number.EPSILON * scale)
+      trackResidual(measure, declared, observed) > 64 * Number.EPSILON * scale)
       contradiction ??= time;
     const residual: number = trackResidual(
-      track.channel.path,
+      measure,
       actual,
       observed,
     );

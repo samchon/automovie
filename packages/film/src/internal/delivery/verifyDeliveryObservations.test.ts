@@ -45,6 +45,7 @@ function fixture(props: IChannelInput): IFixture {
     channel: { source: ["model", "m", "part", "p"], path: props.path, interpolation: props.interpolation, times: ordered },
     width,
     metric: props.path === "translation" ? "position-m" : props.path === "rotation" ? "angle-rad" : "weight",
+    measure: props.path === "translation" ? "distance" : props.path === "rotation" ? "turn" : "component",
     keys,
     ...(props.observations ? { observations: Float64Array.from(rows), observed: rows.length } : {}),
   };

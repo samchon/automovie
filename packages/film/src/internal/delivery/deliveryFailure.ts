@@ -4,7 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { deliveryTrackError } from "./deliveryTrackError";
+import { deliveryProblem } from "./deliveryProblem";
 
 export function deliveryFailure(
   problem: string | IAutoMovieExportError,
@@ -13,14 +13,7 @@ export function deliveryFailure(
   value: IAutoMovieExportError["value"] = null,
 ): IAutoMovieResult.IFailure<null, IAutoMovieCompilerLocated<IAutoMovieExportError>> {
   const error: IAutoMovieExportError = typeof problem === "string"
-    ? deliveryTrackError(
-        kind,
-        segments.length === 1 ? String(segments[0]) : JSON.stringify(segments),
-        value,
-        "One reproducible transfer within the declared budgets",
-        problem,
-        "Check the acquired revision, bindings, source observations and conversion budgets.",
-      )
+    ? deliveryProblem(problem, segments, kind, value)
     : problem;
   return {
     success: false,

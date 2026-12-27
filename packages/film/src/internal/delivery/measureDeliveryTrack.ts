@@ -1,11 +1,10 @@
 import type {
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
-  IAutoMovieExportSource,
+  IAutoMovieFilmDeliveryCapture,
   IAutoMovieFilmDeliveryPlan,
 } from "@automovie/interface";
 
-import type { IDeliveryCapture } from "./IDeliveryCapture";
 import type { IDeliveryTrack } from "./IDeliveryTrack";
 import { deliveryTrackError } from "./deliveryTrackError";
 import { measureDeliveryRetiming } from "./measureDeliveryRetiming";
@@ -20,15 +19,14 @@ import { verifyDeliveryObservations } from "./verifyDeliveryObservations";
  * @param declared The same streams before they were rounded for the file.
  */
 export function measureDeliveryTrack(
-  capture: IDeliveryCapture, slot: number, streams: readonly IAutoMovieFilmDeliveryPlan.IChannel[],
+  capture: IAutoMovieFilmDeliveryCapture.ITake, slot: number, streams: readonly IAutoMovieFilmDeliveryPlan.IChannel[],
   declared: readonly IAutoMovieFilmDeliveryPlan.IChannel[],
   outcomes: IAutoMovieExportOutcome[],
 ): IAutoMovieExportError | null {
-  const channel: IAutoMovieExportSource.IChannel = capture.laws[slot]!;
+  const { law: channel, metric, measure }: IAutoMovieFilmDeliveryCapture.ITrack = capture.tracks[slot]!;
   const { start } = capture;
   const source: string[] = [...capture.prefix, ...channel.source, channel.path];
   const sampled: boolean = channel.interpolation === "sampled";
-  const metric: IDeliveryTrack["metric"] = capture.metrics[slot]!;
   if (capture.snapshot) {
     outcomes.push({
       feature: "animation",
@@ -85,6 +83,7 @@ export function measureDeliveryTrack(
     channel,
     width,
     metric,
+    measure,
     keys,
     ...(observations ? { observations, observed: observedCount } : {}),
   };
@@ -113,7 +112,7 @@ export function measureDeliveryTrack(
     }
     const first: number = offset + (cubic ? width : 0);
     const distance: number = trackResidual(
-      channel.path,
+      measure,
       data.subarray(first, first + width),
       keys.get(time)!,
     );

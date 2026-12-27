@@ -4,7 +4,6 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import type { IDeliveryTrack } from "./IDeliveryTrack";
 import { deliveryTrackError } from "./deliveryTrackError";
 import { prepareDeliveryArc } from "./prepareDeliveryArc";
@@ -37,8 +36,7 @@ export function refineDeliveryTrack(
   // Recomputing its seconds via the rounded pivot can differ by an ulp.
   const stack: [number, number, number, number[] | undefined][] = [];
   const width: number = track.width;
-  const isRotation: boolean = DELIVERY_PROPERTIES[track.channel.path].measure ===
-    "turn";
+  const isRotation: boolean = track.measure === "turn";
   const estimate: number[] = new Array<number>(width);
   const a32: Float64Array = new Float64Array(width);
   const d32: Float64Array = new Float64Array(width);
@@ -57,7 +55,7 @@ export function refineDeliveryTrack(
       for (let i: number = 0; i < width; ++i)
         estimate[i] = a32[i]! + ratio * d32[i]!;
     }
-    return trackResidual(track.channel.path, estimate, value);
+    return trackResidual(track.measure, estimate, value);
   }
   if (borrowed) {
     // The parent passed its own probes but failed a sibling's observation.
@@ -180,7 +178,7 @@ export function refineDeliveryTrack(
           for (let i: number = 0; i < track.width; ++i)
             estimate[i] = Math.fround(key[i]!);
           const distance: number = trackResidual(
-            track.channel.path,
+            track.measure,
             estimate,
             reference,
           );

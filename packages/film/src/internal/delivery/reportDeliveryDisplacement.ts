@@ -1,11 +1,10 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieExportOutcome,
+  IAutoMovieFilmDeliveryCapture,
   IAutoMovieFilmDeliveryPlan,
 } from "@automovie/interface";
 
-import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
-import type { IDeliveryCapture } from "./IDeliveryCapture";
 import { deliveryNodes } from "./deliveryNodes";
 
 /**
@@ -15,7 +14,7 @@ import { deliveryNodes } from "./deliveryNodes";
  * @reference [ACL](https://github.com/nfrechette/acl): the error of a rigid shell
  */
 export function reportDeliveryDisplacement(
-  resources: readonly IAutoMovieFilmDeliveryPlan.IResource[], document: string, capture: IDeliveryCapture,
+  resources: readonly IAutoMovieFilmDeliveryPlan.IResource[], document: string, capture: IAutoMovieFilmDeliveryCapture.ITake,
   rotations: ReadonlyMap<number, number>, outcomes: IAutoMovieExportOutcome[],
 ): boolean {
   const children: (readonly number[])[] = [];
@@ -49,10 +48,8 @@ export function reportDeliveryDisplacement(
     children.push(node.children ?? []);
   }
   if (!children.length) return true;
-  let slot: number = 0;
-  for (const [i, law] of capture.laws.entries()) {
-    const channel: IAutoMovieFilmDeliveryPlan.IChannel = capture.channels[slot]!;
-    slot += DELIVERY_PROPERTIES[law.path].streams.length;
+  for (const [i, { law, channels }] of capture.tracks.entries()) {
+    const channel: IAutoMovieFilmDeliveryPlan.IChannel = channels[0]!;
     if (
       channel.type !== "node" ||
       (law.path !== "translation" &&

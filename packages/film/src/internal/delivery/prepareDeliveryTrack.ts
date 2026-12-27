@@ -1,16 +1,13 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  AutoMovieExportMetric,
   IAutoMovieCamera,
-  IAutoMovieExportOptions,
-  IAutoMovieExportSource,
-  IAutoMovieFilmDeliveryPlan,
+  IAutoMovieFilmDeliveryCapture,
   IAutoMovieLight,
 } from "@automovie/interface";
 
-import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
-import type { IDeliveryProperty } from "./IDeliveryProperty";
-import type { IDeliverySpan } from "./IDeliverySpan";
+import { DELIVERY_STREAMS } from "./DELIVERY_STREAMS";
+import type { IDeliveryStreams } from "./IDeliveryStreams";
+import { deliveryProblem } from "./deliveryProblem";
 
 /** Length error of a unit quaternion whose four numbers are rounded to binary32. */
 const UNIT_ROUNDING: number = 1 / 0x800000;
@@ -23,23 +20,19 @@ const UNIT_ROUNDING: number = 1 / 0x800000;
  * readGltfSample through the compiler handoff.
  */
 export function prepareDeliveryTrack(
-  span: IDeliverySpan, track: IAutoMovieExportSource.IChannel, binding: IAutoMovieFilmDeliveryPlan.IBinding,
-  target: IAutoMovieExportOptions.ITarget,
-  tell: (reason: string) => void,
-): { metric: AutoMovieExportMetric; read(
-  row: ArrayLike<number>,
-): Float64Array | null
-} | null {
-  const { path, source, interpolation } = track;
-  const { scene } = span;
-  const property: IDeliveryProperty = DELIVERY_PROPERTIES[path];
+  { channel, binding, target, snapshot, scene, aspect: ratio, tell: report }: IAutoMovieFilmDeliveryCapture.IPrepareProps,
+): ReturnType<IAutoMovieFilmDeliveryCapture.IWriter["prepareTrack"]> {
+  const { path, source, interpolation } = channel;
+  const property: IDeliveryStreams = DELIVERY_STREAMS[path];
+  function tell(reason: string): void {
+    report(deliveryProblem(reason, binding.path));
+  }
   if (
     interpolation === "CUBICSPLINE" &&
-    (!track.derivative ||
+    (!channel.derivative ||
     binding.type === "pointer")
   )
     return null;
-  let metric: AutoMovieExportMetric = property.metrics[0];
   let accepts: (tuple: Float64Array) => boolean = (): boolean => true;
   const width: number | null = property.components;
   if (binding.type === "node") {
@@ -81,19 +74,19 @@ export function prepareDeliveryTrack(
     };
   } else {
     if (!scene || source.length !== 4 || source[0] !== "scene" || source[1] !== scene.id ||
-      (span.localStart !== span.localEnd &&
+      (!snapshot &&
         !target.extensions.includes("KHR_animation_pointer"))) return null;
     if (path === "yfov") {
       const cameras: IAutoMovieCamera[] = scene.cameras.filter(
         (item): boolean => item.id === source[3],
       );
-      if (source[2] !== "camera" || cameras.length !== 1 || !span.aspect ||
+      if (source[2] !== "camera" || cameras.length !== 1 || !ratio ||
         // Only a perspective camera has an angle of view.
         (cameras[0]!.projection?.type ?? "perspective") !== "perspective" ||
         !/^\/cameras\/(0|[1-9]\d*)\/perspective\/yfov$/u.test(binding.pointer)) return null;
       const near: number = Math.fround(cameras[0]!.near);
       const far: number = Math.fround(cameras[0]!.far);
-      const aspect: number = Math.fround(span.aspect);
+      const aspect: number = Math.fround(ratio);
       const depth: number = 2 * near / (1 - near / far);
       const encodedDepth: number = Math.fround(depth);
       const depthValid: boolean = encodedDepth > 0 && encodedDepth < Infinity;
@@ -147,13 +140,11 @@ export function prepareDeliveryTrack(
           }
           return true;
         };
-      } else if (path === "intensity") {
-        if (light.type === "directional")
-          metric = property.metrics[1] ?? metric;
+      } else if (path === "intensity")
         accepts =
           (tuple): boolean => tuple[0] === 0 ||
           Math.fround(tuple[0]!) > 0;
-      } else if (
+      else if (
         path === "range" &&
         "range" in light &&
         light.range !== null &&
@@ -163,7 +154,7 @@ export function prepareDeliveryTrack(
       else return null;
     }
   }
-  return { metric, read(row: ArrayLike<number>): Float64Array | null {
+  return (row: ArrayLike<number>): Float64Array | null => {
     const len: number = row.length;
     if (!len || (width !== null && len !== width)) return null;
     const tuple: Float64Array = new Float64Array(len * property.streams.length);
@@ -173,5 +164,5 @@ export function prepareDeliveryTrack(
       if (Math.abs(Math.fround(tuple[i]!)) < Infinity) continue;
       else return null;
     return accepts(tuple) ? tuple : null;
-  } };
+  };
 }

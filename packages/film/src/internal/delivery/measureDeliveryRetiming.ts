@@ -4,7 +4,6 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import type { IDeliveryTrack } from "./IDeliveryTrack";
 import { prepareDeliveryArc } from "./prepareDeliveryArc";
 import { trackResidual } from "./trackResidual";
@@ -23,8 +22,7 @@ export function measureDeliveryRetiming(
   sample: (time: number) => number[] | IAutoMovieExportError,
 ): IAutoMovieExportError | null {
   const width: number = track.width;
-  const turns: boolean = DELIVERY_PROPERTIES[track.channel.path].measure ===
-    "turn";
+  const turns: boolean = track.measure === "turn";
   const actual: number[] = new Array<number>(width);
   const expected: number[] | undefined = track.channel.interpolation === "sampled"
     ? undefined
@@ -70,7 +68,7 @@ export function measureDeliveryRetiming(
       sample(start + instant);
     if (!Array.isArray(reference)) return reference;
     const residual: number = trackResidual(
-      track.channel.path,
+      track.measure,
       actual,
       reference,
     );

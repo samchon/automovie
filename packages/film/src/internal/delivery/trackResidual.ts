@@ -2,14 +2,12 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
-import type { IAutoMovieExportSource } from "@automovie/interface";
+import type { IAutoMovieFilmDeliveryCapture } from "@automovie/interface";
 
-import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
-
+/** Difference of two values of one property, or infinity where they cannot be compared. */
 export function trackResidual(
-  property: IAutoMovieExportSource.IChannel["path"], a: ArrayLike<number>, b: ArrayLike<number>,
+  measure: IAutoMovieFilmDeliveryCapture.Measure, a: ArrayLike<number>, b: ArrayLike<number>,
 ): number {
-  const { measure } = DELIVERY_PROPERTIES[property];
   if (!a.length || a.length !== b.length) return Infinity;
   if (measure === "distance") {
     const dx: number = a[0]! - b[0]!;
