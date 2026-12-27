@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -62,6 +63,24 @@ export function layFreeEnd(
   // The way goes on along this direction at each clearance.
   const first = leaves && leaves.distance > 0 ? list(leaves.direction) : null;
   const last = arrives && arrives.distance > 0 ? list(arrives.direction) : null;
+  if (seconds !== null) {
+    const V = AutoMovieGeometryVector3;
+    for (const [field, leg, rate] of [
+      ["leaves", leaves, from.rate],
+      ["arrives", arrives, to.rate],
+    ] as const) {
+      if (!leg || leg.distance <= 0 || !rate) continue;
+      const across = V.length(V.cross(rate, leg.direction));
+      if (V.dot(rate, leg.direction) >= 0 && across <= 8 * Number.EPSILON * V.length(rate)) continue;
+      findings.push(tellWay({
+        kind: "conflict",
+        value: V.length(rate),
+        expected: "A velocity along the stated straight segment",
+        reason: "The end velocity points away from the straight segment. The curve keeps the velocity and leaves the segment.",
+        fix: "Align the velocity with the direction or omit the straight segment.",
+      }, ["course", field]));
+    }
+  }
   const clear: readonly number[] = first
     ? begin.value.map((value, c) => value + leaves!.distance * first[c]!)
     : begin.value;

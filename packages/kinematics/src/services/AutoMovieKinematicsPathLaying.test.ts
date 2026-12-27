@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieQuaternion,
@@ -149,6 +150,49 @@ describe("Ways of every kind", (): void => {
     return Math.max(0, ...list(curve.times.length - 2, (piece) =>
       Math.max(...list(curve.width, (axis) => Math.abs(read(piece, axis, (curve.times[piece + 1] ?? 0) - (curve.times[piece] ?? 0)) - read(piece + 1, axis, 0))))));
   };
+
+  test("a short turn keeps its direction and an unwritable route reports its size", () => {
+    const laid = acceptStaged(lay(along([
+      { kind: "straight", length: 1 },
+      { kind: "turn", radius: 1e-10, angle: 90 },
+      { kind: "straight", length: 1 },
+    ])));
+    near(place(laid.place, 1)[0], 1, TOLERANCE);
+    near(place(laid.place, 1)[2], 1, TOLERANCE);
+    assert.equal(kind(along([{ kind: "turn", radius: 1, angle: 360 * 4294967296 }])), "range");
+    for (const rate of [{ x: 1, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }]) {
+      const failed = lay({
+        type: "free", from: { ...end(0, 0, 0), rate }, to: end(1, 1, 0), seconds: 1,
+        leaves: { direction: { x: 0, y: 1, z: 0 }, distance: 0.1 }, arrives: null,
+      });
+      assert.ok(!failed.success && failed.value);
+      assert.equal(failed.errors[0]!.kind, "conflict");
+      assert.deepEqual(place(failed.value.place, 0, 1), [rate.x, rate.y, rate.z]);
+    }
+  });
+
+  test("a reversal stops at its waypoint and explicit speed retains the whole distance", () => {
+    const zero = { x: 0, y: 0, z: 0 };
+    const stopped = acceptStaged(lay(through([onLine(1), onLine(-1, { velocity: zero })], [1, 2], { ...end(0, 0, 0), rate: zero })));
+    near(place(stopped.place, 0.5, 1)[0], 0, 1e-12);
+    near(stopped.length, 3, 1e-10);
+    const back = acceptStaged(lay(through([onLine(9.8, { velocity: { ...zero, x: 19.8 } })], [1], { ...end(0, 0, 0), rate: { ...zero, x: -0.2 } })));
+    near(place(back.place, 0.01)[0], -0.001, 1e-12);
+    near(back.length, 9.802, 1e-10);
+  });
+
+  test("a symmetric change of heading keeps both flanks of the turn", () => {
+    for (const side of [-1, 1]) {
+      const attitude = { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } as const;
+      const laid = acceptStaged(lay(through([{
+        place: { x: 0, y: 0, z: 0.1 }, velocity: { x: side, y: 0, z: 0.1 },
+      }], [1], { ...end(0, 0, 0), rate: { x: -side, y: 0, z: 0.1 } }, attitude)));
+      for (const at of [0.25, 0.5, 0.75]) {
+        const [, y, , w] = evaluateStagedCurve(laid.attitude, at);
+        near(2 * AutoMovieGeometryMath.atan2(y!, w!), AutoMovieGeometryMath.atan2(side * (2 * at - 1), 0.1), Math.PI / 1800);
+      }
+    }
+  });
 
   test("evenly spaced points at even moments are passed without a halt", (): void => {
     const velocity = { x: 2, y: 0, z: 0 };
@@ -550,6 +594,19 @@ describe("Ways of every kind", (): void => {
     const of: Surface = { type: "solid", solid: "shape" };
     const held = { id: "shape", material: "any" };
     const follow: Course["attitude"] = { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } };
+
+    for (const side of [-1, 1]) {
+      const start = { x: 0, y: 0, z: 0 };
+      const line = { type: "line", closed: false, radius: 0, points: [start, start, { ...start, y: 2 * side }] } as const;
+      const vertical = acceptStaged(lay(over(line, null, [[1, 0]], follow)));
+      whole(vertical);
+      near(place(vertical.place, 1)[1], side, 1e-9);
+      for (const at of [0, 0.5, 1]) {
+        const [x, y, z, w] = evaluateStagedCurve(vertical.attitude, at);
+        near(2 * (y! * z! - x! * w!), side, 1e-6);
+      }
+      assert.equal(kind(over({ ...line, points: [start, start] }, null, [[1, 0]])), "conflict");
+    }
 
     const patch: Surface = { type: "patch", outline: [{ x: -1, z: -1 }, { x: 1, z: -1 }, { x: 1, z: 1 }, { x: -1, z: 1 }] };
     const wiped = acceptStaged(lay(over(patch, null, [[0.5, 0], [0.5, 0.5], [0, 0.5], [0.5, 0.5]])));

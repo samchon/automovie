@@ -127,6 +127,7 @@ function slopeShare(
     }
     const most: number =
       (STEEPEST * distSq) / (points[near + 1]!.at - points[near]!.at);
+    if (along < 0) return 0;
     if (along > most) share = Math.min(share, most / along);
   }
   return share;

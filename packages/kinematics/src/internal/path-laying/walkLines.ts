@@ -35,12 +35,7 @@ export function walkLines(
     const cut of
     [...bends, ...slopes].map(({ from }) => from).sort((a, b) => a - b)
   )
-    if (
-      (cuts.length === 0 ||
-      cut - cuts.at(-1)! > ROUNDING * whole) &&
-      whole - cut > ROUNDING * whole
-    )
-      cuts.push(cut);
+    if (cut !== cuts.at(-1) && cut < whole) cuts.push(cut);
   cuts.push(whole);
   const [bending, rising]: readonly [Float64Array, Float64Array] = [
     new Float64Array(4),
@@ -49,9 +44,9 @@ export function walkLines(
   let [bend, slope] = [0, 0];
   for (let cut: number = 1; cut < cuts.length; ++cut) {
     const [from, to] = [cuts[cut - 1]!, cuts[cut]!];
-    const [length, middle] = [to - from, (from + to) / 2];
-    while (bends[bend]!.to < middle) ++bend;
-    while (slopes[slope]!.to < middle) ++slope;
+    const length: number = to - from;
+    while (bend + 1 < bends.length && bends[bend]!.to <= from) ++bend;
+    while (slope + 1 < slopes.length && slopes[slope]!.to <= from) ++slope;
     restartCubicPiece(
       bending,
       0,
@@ -90,6 +85,8 @@ export function walkLines(
       Math.ceil(length / interval),
       Math.ceil((steepest * length) / EXACT_TURN),
     );
+    if (!Number.isSafeInteger(count) || spots.length + count > 0xffff_ffff)
+      return [];
     const begin: IRouteSpot = spots.at(-1)!;
     const sum = ([a, b, c, d]: Float64Array, ahead: number): number => ahead *
       (a! +
@@ -109,8 +106,10 @@ export function walkLines(
         x += ((far - near) / 2) * weight * AutoMovieGeometryMath.sin(at);
         z += ((far - near) / 2) * weight * AutoMovieGeometryMath.cos(at);
       }
+      const ground = start.ground + (part === count ? to : from + far);
+      if (!(ground > spots.at(-1)!.ground)) return [];
       spots.push({
-        ground: start.ground + (part === count ? to : from + far),
+        ground,
         x,
         z,
         y: begin.y + sum(rising, far),
@@ -124,6 +123,3 @@ export function walkLines(
 
 /** Turn within which the sum over ten places is exact to rounding, radians. */
 const EXACT_TURN = 0.5;
-
-/** Share of the whole walk below which two places are one. */
-const ROUNDING = 1e-9;

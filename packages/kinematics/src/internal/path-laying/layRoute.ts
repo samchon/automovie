@@ -166,7 +166,7 @@ export function layRoute(
         reach(Math.abs(jump) * count, atBegin),
       );
     };
-    const round: number = course.round || tolerance / 2;
+    const round: number = course.round ?? tolerance / 2;
     const bends: readonly ILine[] = ease(
       (leg) => leg.bend,
       bend,
@@ -189,9 +189,11 @@ export function layRoute(
         (value) => value * whole,
       );
     const end: number = spots.length - 1;
-    const share = (one: IRouteSpot): number => (one.ground >= whole * (1 - LAST_ROUNDING)
+    const share = (one: IRouteSpot): number => last + 1 === legs.length && one === spots[end]
       ? 1
-      : one.ground / whole);
+      : one.ground / whole;
+    if (end < 1 || spots.some((one, i) => i > 0 && !(share(one) > share(spots[i - 1]!))))
+      return tooLarge();
     const part = fitSpline(
       spots.map((one, index) => ({
         at: share(one),
@@ -205,20 +207,24 @@ export function layRoute(
           : null,
       })),
     );
-    times.push(...part.times.slice(1));
-    coefficients.push(...part.coefficients);
+    for (let i = 1; i < part.times.length; ++i) times.push(part.times[i]!);
+    for (const value of part.coefficients) coefficients.push(value);
+    let cursor: number = 0;
     let ground: number = spot.ground;
     for (const leg of run) {
       ground += leg.length;
       const line = { from: 0, to: leg.length };
-      const [next, laid] = [
-        walkLines(ideal, [{ ...line, coefficients: leg.bend }], [{ ...line, coefficients: Float64Array.of(leg.slope, 0, 0, 0) }], Infinity).at(-1)!,
-        spots.reduce(
-          (near, one) => (Math.abs(one.ground - ground) < Math.abs(near.ground - ground)
-            ? one
-            : near),
-        ),
-      ];
+      const next = walkLines(
+        ideal,
+        [{ ...line, coefficients: leg.bend }],
+        [{ ...line, coefficients: Float64Array.of(leg.slope, 0, 0, 0) }],
+        Infinity,
+      ).at(-1);
+      if (!next) return tooLarge();
+      while (cursor < end &&
+        Math.abs(spots[cursor + 1]!.ground - ground) < Math.abs(spots[cursor]!.ground - ground))
+        ++cursor;
+      const laid = spots[cursor]!;
       farthest = Math.max(farthest, AutoMovieGeometryVector3.distance(next, laid));
       ideal = next;
       passes.push(share(laid));
@@ -244,6 +250,18 @@ export function layRoute(
     passes: ends.map((count) => (count === 0 ? 0 : passes[count - 1]!)),
     backward: (at) => parts.find((part) => at <= part.to)?.backward ?? parts.at(-1)!.backward,
   };
+
+  /** Keep a usable result beside the diagnostic when the route cannot be sampled. */
+  function tooLarge(): IWayShape {
+    findings.push(tellWay({
+      kind: "range",
+      value: whole,
+      expected: "A route whose steps fit in one array at distinct distances",
+      reason: "The route needs more steps than can be represented, so it stays at its start.",
+      fix: "Split the route into shorter runs.",
+    }, ["course", "pieces"]));
+    return standAt([x, y, z], ends.length);
+  }
 
   /** The direction over the ground in which a frame on a steep way sets off. */
   function comeDown(): IAutoMovieVector3 {
@@ -275,6 +293,3 @@ export function layRoute(
 
 /** Least share of a direction that lies over the ground. */
 const LEVEL = 1e-6;
-
-/** Share of the whole length by which the sum of its pieces may miss it: a few roundings. */
-const LAST_ROUNDING = 1e-15;

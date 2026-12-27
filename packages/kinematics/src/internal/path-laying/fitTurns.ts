@@ -6,15 +6,15 @@ import { turnBetween } from "./turnBetween";
 /**
  * Join exact attitudes by a spline of their four numbers.
  *
- * An interval is halved while its middle is off by more than the tolerance. Neighbours keep
- * the side of the four numbers on which they are nearer.
+ * Halve each interval that misses at its middle or either quarter point. Keep neighbouring
+ * quaternions on the nearer side.
  *
  * @param face The exact attitude at a parameter, on either side.
  * @param knots Parameters in rising order at which it is met.
  * @param slopes Its rate at the first and at the last one on the side of `face`, or `null`
  *   where the spline chooses it.
  * @param before The attitude from which this stretch goes on, or `null`.
- * @returns The spline, and what it misses at the middles of its intervals when the tolerance
+ * @returns The spline, and what it misses at the sampled points when the tolerance
  *   needs too many knots, or else 0.
  *
  * @reference [K. Shoemake, Animating Rotation with Quaternion Curves, SIGGRAPH 1985, pp. 245–254](https://doi.org/10.1145/325334.325242): antipode-aligned quaternion spline interpolation on `S³`.
@@ -57,21 +57,25 @@ export function fitTurns(
       };
     });
     const part: IWayPart = fitSpline(points);
-    const middles: readonly number[] = spots.slice(1).map(
-      (at, index) => (at + spots[index]!) / 2,
-    );
-    const misses: readonly number[] = middles.map((at) =>
-      turnBetween(read(at), readPart(part, 4, at)),
-    );
-    const added: readonly number[] = middles.filter(
-      (_, index) => misses[index]! > allowed,
-    );
-    if (added.length === 0) return { part, missed: 0 };
-    if (spots.length + added.length > MOST_KNOTS)
-      return { part, missed: misses.reduce((
-      most,
-      one,
-    ) => Math.max(most, one), 0) };
+    // A symmetric turn can agree at its midpoint while both flanks miss.
+    // Split once per offending piece and reuse its samples on the next fit.
+    const added: number[] = [];
+    let missed = 0;
+    for (let i = 1; i < spots.length; ++i) {
+      const from = spots[i - 1]!;
+      const to = spots[i]!;
+      const middle = from + (to - from) / 2;
+      let worst = 0;
+      for (const fraction of [0.25, 0.5, 0.75]) {
+        const at = from + (to - from) * fraction;
+        if (from < at && at < to)
+          worst = Math.max(worst, turnBetween(read(at), readPart(part, 4, at)));
+      }
+      if (worst <= allowed) continue;
+      missed = Math.max(missed, worst);
+      if (from < middle && middle < to) added.push(middle);
+    }
+    if (!added.length || spots.length + added.length > MOST_KNOTS) return { part, missed };
     spots = [...spots, ...added].sort((a, b) => a - b);
   }
 }
