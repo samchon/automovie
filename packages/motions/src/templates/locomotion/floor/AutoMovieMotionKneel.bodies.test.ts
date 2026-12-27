@@ -24,6 +24,9 @@ describe("Crouching and kneeling of a person", (): void => {
       })],
     });
     assertNear(stayDown.second("crouches/still"), 0.3, "still");
+    // It stands for that time, and sets out only then.
+    for (const second of [0.1, 0.2, 0.3])
+      assertNear(distanceOf(stayDown.frame("a", null, second, "left").position, stayDown.frame("a", null, 0).position), 0, `still at ${second} s`, 0.001);
     assertNear(stayDown.second("crouches/lowest"), 0.9, "lowest");
     assertNear(stayDown.second("crouches/end"), 0.9, "holds: 0 and rises: null ends at lowest");
     const bracedPalm = stayDown.frame("a", "rightPalm", 0.9).position;
