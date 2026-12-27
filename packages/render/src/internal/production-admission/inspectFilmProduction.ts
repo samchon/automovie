@@ -138,6 +138,7 @@ export function inspectFilmProduction(
       checks,
     });
   const cache: IFilmProductionCollisionCache = props.collisions;
+  cache.readings.begin?.();
   const sweep: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps | undefined =
     asked !== "motion" ? undefined : prepareFilmCollisionMotion(props, (seconds: number) =>
       seconds === sample.time.filmTime ? layers : prepareLayers(layersAt(seconds)),

@@ -1,3 +1,5 @@
+import { createFrameReadings } from "../scene-assembly/createFrameReadings";
+import type { IJoinedTopology } from "./IJoinedTopology";
 import type * as THREE from "three";
 
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
@@ -26,8 +28,8 @@ import { readTopologyInput } from "./readTopologyInput";
  * kept for a body
  */
 export function createVersionedGeometryReadings(): ICollisionGeometryReadings {
-  const entries: WeakMap<THREE.BufferGeometry, IVersionedRigidGeometry> =
-    new WeakMap();
+  const entries = createFrameReadings<THREE.BufferGeometry, IVersionedRigidGeometry>();
+  const joined = createFrameReadings<THREE.BufferGeometry, IJoinedTopology>();
   function readRigid(geometry: THREE.BufferGeometry): IRigidGeometry {
     const hasMorphTargets: boolean = hasGeometryMorphTargets(geometry);
     const previous: IVersionedRigidGeometry | undefined = entries.get(geometry);
@@ -46,7 +48,11 @@ export function createVersionedGeometryReadings(): ICollisionGeometryReadings {
   return {
     boxes: new Map(),
     rigid: new Map(),
-    joined: new WeakMap(),
+    joined,
+    begin: (): void => {
+      entries.begin();
+      joined.begin();
+    },
     readRigid,
     readBox: (geometry: THREE.BufferGeometry): THREE.Box3 | null =>
       readRigid(geometry).localBox,

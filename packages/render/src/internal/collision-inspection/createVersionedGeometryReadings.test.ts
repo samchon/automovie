@@ -5,6 +5,22 @@ import { describe, test } from "vitest";
 import { createVersionedGeometryReadings } from "./createVersionedGeometryReadings";
 
 describe("createVersionedGeometryReadings", (): void => {
+  test("renews a resident geometry and forgets it after an absent placement", () => {
+    const mesh = new THREE.BoxGeometry();
+    const readings = createVersionedGeometryReadings();
+    const first = readings.readRigid!(mesh);
+    for (let i: number = 0; i < 8; ++i) {
+      readings.begin!();
+      assert.equal(readings.readRigid!(mesh), first);
+    }
+    readings.begin!();
+    readings.begin!();
+    const again = readings.readRigid!(mesh);
+    assert.notEqual(again, first);
+    assert.deepEqual(again.topology?.triangles, first.topology?.triangles);
+    mesh.dispose();
+  });
+
   test("caches unbound rigid geometry across reads until buffer version or draw range changes", (): void => {
     const geometry: THREE.IcosahedronGeometry = new THREE.IcosahedronGeometry(
       0.2,
