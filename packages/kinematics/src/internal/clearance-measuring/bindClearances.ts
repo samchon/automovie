@@ -1,5 +1,6 @@
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IPasses } from "../leg-solving/IPasses";
+import { sameInput } from "../span-recalling/sameInput";
 import { isSameStage } from "../staged-motion/isSameStage";
 import type { IMovementGround } from "./IMovementGround";
 import { prepareMovementGround } from "./prepareMovementGround";
@@ -14,16 +15,21 @@ export function bindClearances(
   { measureClearances, readClearances }: Pick<IPasses, "measureClearances" | "readClearances">,
 ): Pick<IPasses, "measureClearances" | "readClearances"> {
   let known: { readonly ground: IMovementGround; readonly rules: Movement["prepared"]["rules"] } | null = null;
+  let search: AutoMovieKinematicsClearanceMeasuring.ILast | undefined;
   const on = <Props extends Movement>(props: Props): Props => {
     if (props.ground !== undefined) return props;
     const { prepared, schedule, staging } = props;
     if (
       known === null ||
-      known.rules !== prepared.rules ||
       known.ground.schedule !== schedule ||
-      !isSameStage(known.ground.staging, staging)
-    )
+      !isSameStage(known.ground.staging, staging) ||
+      // Joining the rig answers can give each step a fresh outer array.
+      // Its order, parts and signed distances must all agree.
+      !sameInput(known.rules, prepared.rules)
+    ) {
       known = { ground: prepareMovementGround(props), rules: prepared.rules };
+      search = undefined;
+    }
     return { ...props, ground: known.ground };
   };
   function read(
@@ -40,7 +46,21 @@ export function bindClearances(
       : readClearances(on(props), need);
   }
   return {
-    measureClearances: (unit, props) => measureClearances(unit, on(props)),
+    measureClearances: (unit, props) => {
+      const input = on(props);
+      const { staging, schedule, pieces, moving, later, last } = input;
+      // A caller supplying its own ground also owns its replay history.
+      if (props.ground !== undefined) return measureClearances(unit, input);
+      if (search && (search.staging !== staging || search.schedule !== schedule || last?.findings))
+        search = undefined;
+      const result = measureClearances(unit, search && search.measured !== last?.measured
+        ? { ...input, lastSearch: search }
+        : input);
+      if (!result.success || result.warnings?.length) search = undefined;
+      else if (result.value.searches?.size)
+        search = { staging, schedule, pieces, moving, later, measured: result.value };
+      return result;
+    },
     readClearances: read,
   };
 }

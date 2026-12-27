@@ -3,6 +3,7 @@ import type { IAutoMovieMotionInterval } from "@automovie/interface";
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IKnownPair } from "../clearance-measuring/IKnownPair";
 import { matchesPairProof } from "../clearance-measuring/matchesPairProof";
+import { preparePairHistory } from "../clearance-measuring/preparePairHistory";
 import { wholePairReadings } from "../clearance-measuring/wholePairReadings";
 import type { IPairLaw } from "./IPairLaw";
 import type { IPairReading } from "./IPairReading";
@@ -14,59 +15,44 @@ import type { ISolidUnit } from "./ISolidUnit";
  * says nothing about the minimum inside it, even when its bracket crosses the cut.
  */
 export function preparePairRecall(
-  measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[],
+  measured: AutoMovieKinematicsClearanceMeasuring.IMeasurements,
   resolution: number,
 ): (
   law: IPairLaw,
   one: ISolidUnit,
   other: ISolidUnit,
   interval: IAutoMovieMotionInterval,
-  accepts?: (proof: AutoMovieKinematicsClearanceMeasuring.IPairProof) => boolean,
+  accepts?: (
+    proof: AutoMovieKinematicsClearanceMeasuring.IPairProof,
+    entry: AutoMovieKinematicsClearanceMeasuring.ISearchEntry | undefined,
+  ) => boolean,
 ) => readonly IPairReading[] | null {
   if (measured.length === 0) return () => null;
-  const byPair: Map<string, AutoMovieKinematicsClearanceMeasuring.IMeasured[]> =
-    new Map();
-  const index = (entry: AutoMovieKinematicsClearanceMeasuring.IMeasured): void => {
-    const { a, b, statement, gap } = entry.clearance;
-    const key: string = linkPairKey(
-      a.body,
-      a.link,
-      b.body,
-      b.link,
-      statement,
-      gap,
-    );
-    let bucket = byPair.get(key);
-    if (bucket === undefined) {
-      bucket = [];
-      byPair.set(key, bucket);
-    }
-    bucket.push(entry);
-  };
-  for (const entry of measured) {
-    if (entry.parts) entry.parts.forEach(index);
-    else index(entry);
-  }
+  const byPair = preparePairHistory(measured, ({ a, b, statement, gap }) =>
+    linkPairKey(a.body, a.link, b.body, b.link, statement, gap));
 
   return (
     law: IPairLaw,
     one: ISolidUnit,
     other: ISolidUnit,
     { start, end }: IAutoMovieMotionInterval,
-    accepts?: (proof: AutoMovieKinematicsClearanceMeasuring.IPairProof) => boolean,
+    accepts?: (
+      proof: AutoMovieKinematicsClearanceMeasuring.IPairProof,
+      entry: AutoMovieKinematicsClearanceMeasuring.ISearchEntry | undefined,
+    ) => boolean,
   ): readonly IPairReading[] | null => {
     // A point needs a fresh reading on its own side of the cut.
     if (one.split || other.split || start === end) return null;
     const { gap, statement } = law;
-    const own = byPair.get(
+    const own = byPair(
       linkPairKey(one.body, one.link, other.body, other.link, statement, gap),
+      start,
+      end,
     );
-    if (own === undefined) return null;
     let covered = start;
     let sparse: AutoMovieKinematicsClearanceMeasuring.IUnitMeasurement[] | undefined;
     const readings: IPairReading[] = [];
-    for (let i: number = 0; i < own.length; ++i) {
-      const entry: AutoMovieKinematicsClearanceMeasuring.IMeasured = own[i]!;
+    for (const entry of own) {
       const { clearance, proof } = entry;
       const { a, answer, interval, least, missing, worst, gap: asked } = clearance;
       const reversed: boolean = a.body !== one.body || a.link !== one.link;
@@ -77,13 +63,14 @@ export function preparePairRecall(
       if (interval.start === interval.end && start <= interval.start && interval.end < end)
         return null;
       if (proof.domain.end <= start || end <= proof.domain.start) continue;
-      if (accepts && !accepts(proof)) return null;
+      const placement = measured.searches?.get(proof);
+      if ((proof.budgeted && !placement) || (accepts && !accepts(proof, placement))) return null;
       // A search shares its placement cuts and pose allowance with every sibling.
       // Restricting even a single complete bracket can change the witnesses.
-      if (proof.search !== undefined) {
-        if (reversed || (!accepts && (proof.search.size !== 1 || proof.pair !== 0))) return null;
+      if (placement !== undefined) {
+        if (reversed || (!accepts && (placement.search.size !== 1 || placement.pair !== 0))) return null;
       } else if (answer !== "clear" && answer !== "below" && !proof.absent) return null;
-      if (proof.search !== undefined || proof.count !== 1 || proof.index !== 0 ||
+      if (placement !== undefined || proof.count !== 1 || proof.index !== 0 ||
           proof.domain.start !== interval.start || proof.domain.end !== interval.end) {
         if (proof.domain.start !== start || proof.domain.end !== end) return null;
         if (interval.start === interval.end) return null;
@@ -111,7 +98,7 @@ export function preparePairRecall(
     }
     if (sparse !== undefined) {
       if (covered > start || readings.length > 0) return null;
-      const whole = wholePairReadings(sparse, { start, end });
+      const whole = wholePairReadings(sparse, { start, end }, measured.searches);
       return whole?.flatMap((one) => one.answer === "clear" ? [] : [readingOf(one, gap)]) ?? null;
     }
     return covered >= end ? readings : null;

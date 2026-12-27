@@ -50,10 +50,7 @@ export function reportLimits(
   const checked: readonly IHanded[] = [
     ...untested.map(({ of, interval, missing, local }): IHanded => ({
       of,
-      answer: local ? {
-        interval, part: null, worst: null,
-        outcome: { type: "undecided", termination: "stalled", reason: missing, local },
-      } : untestedAnswer(interval, null, missing),
+      answer: untestedAnswer(interval, null, missing, local),
     })),
     ...violations.map((
       { of, interval, worst, remains, against = [] },

@@ -25,10 +25,11 @@ export function markSessions() {
     [compiler + "createDatabase.ts", 2],
     [compiler + "lendAnswer.ts", 1],
     [passes, 3],
-    [movement + "target-solving/solveMoment.ts", 5],
+    [movement + "target-solving/solveMoment.ts", 8],
     [movement + "target-solving/bindPoses.ts", 3],
     [movement + "target-solving/recallPoses.ts", 1],
     [movement + "pose-solve/solvePose.ts", 2],
+    [movement + "pose-solve/readState.ts", 1],
     [movement + "pose-solve/holdPose.ts", 1],
     [movement + "least-work/prepareParts.ts", 2],
     [movement + "least-work/prepareWantedPlaces.ts", 4],
@@ -182,6 +183,15 @@ export function markSessions() {
         if (source.includes("options?.lists?.get(item)")) {
           expected.set(file, 6);
           expected.set(compiler + "shareLists.ts", 9);
+          if (source.includes("function copyPrefix(") || source.includes("Reflect.ownKeys(item)")) {
+            expected.set(file, 9);
+            tally("const result = new Array<unknown>(item.length);", "ownership.prefixSlots", "end");
+            for (const limit of ["present + 1", "names.length"]) {
+              const scan = "Reflect.ownKeys(item).length";
+              const test = " !== " + limit;
+              replace(scan + test, "(" + count("ownership.keyScans") + ", " + scan + ")" + test);
+            }
+          }
           for (const key of ["i", "name"]) {
             const site = "Object.getOwnPropertyDescriptor(item, " + key + ")";
             replace(site, "(" + count("ownership.descriptors") + ", " + site + ")");
@@ -248,9 +258,21 @@ export function markSessions() {
             note("component-hit", "unit, asked, answer: prior.answer") + hit);
         }
         break;
-      case movement + "pose-solve/holdPose.ts":
-        tally("const gram: Float64Array = new Float64Array(m * m);", "pose.gramElements", "m * m");
+      case movement + "pose-solve/readState.ts": {
+        const result = "return {\n    pose,\n    scene,\n    rows,\n    misses,";
+        replace(result, "const rowCount = rows.reduce((total, group) => total + group.length, 0);\n" +
+          count("pose.evaluations") + "; " + count("pose.rows", "rowCount") + "; " +
+          count("pose.columns", "freedoms.length") + "; " +
+          note("pose-state", "rows: rowCount, columns: freedoms.length") + "\n" + result);
         break;
+      }
+      case movement + "pose-solve/holdPose.ts": {
+        const allocation = "const gram: Float64Array = new Float64Array(m * m);";
+        replace(allocation, count("pose.blocks") + "; " + count("pose.activeRows", "m") + "; " +
+          count("pose.activeColumns", "columns.length") + "; " + count("pose.gramElements", "m * m") +
+          "; " + note("pose-block", "rows: m, columns: columns.length") + "\n" + allocation);
+        break;
+      }
       case movement + "least-work/prepareParts.ts":
         replace("??= rig(body);", "??= (" + count("requirements.rig") + ", rig(body));");
         replace("??= statement(n);", "??= (" + count("requirements.statement") + ", statement(n));");
@@ -336,10 +358,21 @@ export function markSessions() {
       case movement + "span-correcting/correctSpans.ts":
         tally("const until: number = lookUntil(timed, targets);", "corrections.spans");
         break;
-      case movement + "target-solving/solveMoment.ts":
+      case movement + "target-solving/solveMoment.ts": {
+        const visit = "const weights: ReturnType<typeof weighUnknowns> = weighUnknowns({";
+        replace(visit, count("components.visited") + "; " + note("component",
+          "unit: props.unit, second: props.second, side: props.side, " +
+          "bodies: bodies.map(body => staging.bodies[body].id), statements: part.statements.length") + "\n" + visit);
+        replace("if (!before.success) return before;",
+          "if (!before.success) { " + count("components.carryFailed") + "; return before; }");
+        const failed = "if (found === null)\n      return { success: false, value: null, errors: findingsOf(solved) };";
+        replace(failed, "if (found === null) { " + count("components.solveFailed") + "; " +
+          note("target-failed", "unit: props.unit, second: props.second, side: props.side") +
+          " return { success: false, value: null, errors: findingsOf(solved) }; }");
         replace("parts.push(known);", "parts.push((" + count("components.scalar") + ", known));");
         replace("parts.push(again);", "parts.push((" + count("components.repeated") + ", again));");
-        tally("return placeCarried({", "components.carried");
+        replace("return placeCarried({", count("components.carried") + "; " +
+          count("components.carriedBodies", "carried.length") + ";\nreturn placeCarried({");
         {
           const narrow = "const { props: asked, widen } = narrowPose({";
           replace(narrow, count("components.narrowed") + "; " + note("target",
@@ -352,6 +385,7 @@ export function markSessions() {
           "unit: props.unit, second: props.second, side: props.side, solved: parts[parts.length - 1]",
         );
         break;
+      }
       case movement + "mass-leading/weighPhase.ts":
         before(
           "return {\n    success: true,\n    value: {\n      phase,\n      interval,\n      mass: first.value.mass,",
@@ -426,8 +460,6 @@ export function markSessions() {
   }
   return {
     instrument,
-    // Iteration also reaches the optional owners identified by their callers.
-    sources: () => expected.keys(),
     finish() {
       const missing = [...expected.keys()].filter((file) => !files.has(file));
       assert.deepEqual(missing, [], "Missing session observation sites: " + missing.join(", "));

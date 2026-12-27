@@ -61,7 +61,7 @@ function countStrike(count: number, named: boolean, type: "solid" | "pass") {
   });
   const pieces = viewPieces(staging, motion);
   const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
-  let poses = 0;
+  const placed: number[] = [];
   // Each law reads the common clearance once. Exclude the reads to prepare the same goal.
   let decisions = 0;
   const observed = { ...staging, staging: { ...staging.staging, get clearance() {
@@ -70,6 +70,8 @@ function countStrike(count: number, named: boolean, type: "solid" | "pass") {
   } } };
   preparePairTable(openContext({ staging: observed, schedule, pieces }), prepared.rules);
   const setup = decisions;
+  // Check for common rules once, then for contact at the one goal.
+  assert.equal(setup, 2);
   decisions = 0;
   let proven = 0;
   const { prepare } = AutoMoviePhysicsClearanceProof;
@@ -82,7 +84,7 @@ function countStrike(count: number, named: boolean, type: "solid" | "pass") {
         return prove({
           ...asked,
           place: (at, out) => {
-            ++poses;
+            placed.push(at[0]!);
             return asked.place(at, out);
           },
         });
@@ -94,11 +96,15 @@ function countStrike(count: number, named: boolean, type: "solid" | "pass") {
     const measured = acceptStaged(measureClearances({
       staging: observed, schedule, pieces, prepared, moving: [{ body: 0, interval: motion.interval }], later: [], last: null,
     }));
+    assert.equal(decisions, 2 + (type === "pass" ? 0 : named ? 1 : count + 1));
     const candidates = decisions - setup;
+    // One continuous search must share the ends whenever it halves a span.
+    assert.equal(new Set(placed).size, placed.length);
+    if (type === "solid") assert.deepEqual(placed.slice(0, 2), [0, 1]);
     const hits = withTimed(staging.staging, (timed) => [...strikesAt(timed).values()].flatMap((at) =>
       acceptStaged(impactsAt(timed, pieces, at)).met));
     assert.equal(hits.length, Number(type === "solid"));
-    return [candidates, measured.length, proven, poses, impact.mock.calls.length];
+    return [candidates, measured.length, proven, placed.length, impact.mock.calls.length];
   } finally {
     impact.mockRestore();
     proof.mockRestore();

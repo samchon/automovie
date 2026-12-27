@@ -6,6 +6,7 @@ import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinemati
 import { acceptStaged } from "../test/acceptStaged";
 import { near } from "../test/trial/near";
 import { limitsOfLoad } from "./limitsOfLoad";
+import { measureFlatSupport } from "./measureFlatSupport";
 
 const at = (x: number, y: number, z: number): Vector => ({ x, y, z });
 const NAMED = { body: "one", part: "trunk" } as const;
@@ -80,6 +81,47 @@ test("a second supporting contact restores the required tangential force", (): v
     { force: tilted.normal, moment: zero }, tilted.corners[0]!, [level, tilted], NAMED,
   ), []);
   assert.deepEqual(tell(up, zero, [{ ...level, normal: at(-tilt, height, 0) }, tilted]), []);
+});
+
+test("a second supporting contact clips the pressure segment for either direction and order", () => {
+  const zero = at(0, 0, 0);
+  const supports = pair(at(0, 1, 0)).map((one, index) => ({
+    ...one, friction: index === 0 ? 0.5 : 0.75, corners: [at(index - 0.5, 0, 0)],
+  }));
+  for (const contacts of [supports, [...supports].reverse()])
+    for (const sign of [1, -1])
+      for (const [shear, reserve] of [[5, 0], [5.5, -0.25], [6, -0.5]] as const) {
+        const result = acceptStaged(AutoMovieKinematicsMassSupport.measure({
+          mass: 1, gravity: at(0, -8, 0), centre: zero, acceleration: at(sign * shear, 0, 0),
+          turning: zero, force: zero, moment: zero, contacts, tolerance: 0.001, loads: true,
+        }));
+        assert.equal(result.reserve, reserve);
+        if (reserve < 0) assert.equal(result.loads, null);
+        else {
+          assert.equal(result.loads?.length, 2);
+          for (const [index, one] of result.loads!.entries()) {
+            near(one.force.y, 4, 1e-9, "equal pressure");
+            near(one.force.x, sign * 4 * contacts[index]!.friction, 1e-9, "fully used friction");
+          }
+        }
+      }
+  const question = {
+    contacts: supports.map((one, index) => ({ ...one, corners: [at(index, 0, 0)] })),
+    force: at(5, 8, 0), height: 0, twist: 0, near: 64 * Number.EPSILON,
+  };
+  assert.ok(measureFlatSupport(question));
+  // Both shears round to 6 N. Only the axial one is within the
+  // strongest contact's capacity, even with exact collinearity.
+  for (const z of [0, 2 ** -100]) {
+    const aligned = {
+      ...question, force: at(6, 8, z), near: 1e-13,
+      contacts: question.contacts.map((one, i) => ({ ...one, corners: [at(i * 6, 0, i * z)] })),
+    };
+    assert.equal(measureFlatSupport(aligned) !== undefined, z === 0);
+  }
+  assert.equal(measureFlatSupport({ ...question, force: at(5, 8, Number.MIN_VALUE) }), undefined);
+  assert.equal(measureFlatSupport({ ...question, twist: Number.EPSILON }), undefined);
+  assert.equal(measureFlatSupport({ ...question, contacts: question.contacts.map((one) => ({ ...one, most: 4 })) }), undefined);
 });
 
 test("unilateral support and shear bounds include equality at each pressure scale", () => {

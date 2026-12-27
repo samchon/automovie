@@ -56,6 +56,8 @@ function prepareBound(
 ): IBoundaries {
   const inner: Set<number> = new Set();
   const borders: Set<number> = new Set();
+  const freeRates = new Set<number>();
+  const fixedRates = new Set<number>();
   const ranges = new Map<number, readonly [number, number]>();
   const repeated: IAutoMovieStagedCurve[] = [];
   const collect = (curve: IAutoMovieStagedCurve): void => {
@@ -81,8 +83,10 @@ function prepareBound(
       starts.add(curve.times[0]!);
       ends.add(curveEnd(curve));
     }
-    for (const at of starts) (ends.has(at) ? inner : borders).add(at);
-    for (const at of ends) if (!starts.has(at)) borders.add(at);
+    for (const at of starts)
+      (ends.has(at) || layer === movement.corrections ? inner : borders).add(at);
+    for (const at of ends)
+      if (!starts.has(at)) (layer === movement.corrections ? inner : borders).add(at);
   }
   const added: IAutoMovieStagedCurve[] = [];
   for (const part of movement.added.parts)
@@ -118,11 +122,14 @@ function prepareBound(
   })) return { every: null, keys: [] };
   const keys: IAccelerationKey[] = [];
   borders.add(seconds[begin]!);
+  if (seconds[begin]! > seconds[0]!) fixedRates.add(seconds[begin]!);
   for (const intervals of [movement.locks, rates])
     for (const one of intervals ?? [])
       if (one.body === body && one.coordinate === coordinate) {
         borders.add(one.interval.start);
         borders.add(one.interval.end);
+        fixedRates.add(one.interval.start);
+        fixedRates.add(one.interval.end);
       }
   for (const index of reads.bodies[body]!.coordinates[coordinate]!) {
     const resolved = staging.statements[index]!;
@@ -154,7 +161,10 @@ function prepareBound(
             time: tolerance.time,
           });
         }
-      for (const one of last.values()) keys.push(one);
+      for (const one of last.values()) {
+        keys.push(one);
+        (one.rate === null ? freeRates : fixedRates).add(one.second);
+      }
       continue;
     }
     // A key of another coordinate in the same base is joined across.
@@ -180,11 +190,16 @@ function prepareBound(
         (use.shares === null || (use.shares.length === 1 && use.shares[0] === 1)) &&
         seconds[from]! >= seconds[begin]! && statementInterval(resolved, { seconds }) !== null) {
         const { tolerance } = staging.staging;
+        freeRates.add(seconds[from]!);
         keys.push({
           statement: index, key: null, entry: 0, moment: from, second: seconds[from]!,
           value: low, rate: null, time: tolerance.time,
           tolerance: statement.aim.tolerance ?? coordinateTolerance(staging.bodies[body]!.rig, coordinate, tolerance),
         });
+      }
+      if (low === high && seconds[from]! < seconds[to]!) {
+        fixedRates.add(seconds[from]!);
+        fixedRates.add(seconds[to]!);
       }
       if (typeof low === "number" && typeof high === "number" && low < high) {
         for (const second of [seconds[from]!, seconds[to]!]) {
@@ -212,7 +227,9 @@ function prepareBound(
     borders.add(second);
     if (least >= most) ranges.delete(second);
   }
-  const every: IBoundaries["every"] = plain || (inner.size === 0 && added.length === 0 && ranges.size === 0)
+  for (const second of fixedRates) freeRates.delete(second);
+  const every: IBoundaries["every"] = freeRates.size === 0 &&
+    (plain || (inner.size === 0 && added.length === 0 && ranges.size === 0))
     ? null
     : certainBetweenPoses(
         movement.pieces,
@@ -222,6 +239,7 @@ function prepareBound(
         inner,
         [...borders],
         ranges,
+        freeRates,
       );
   return { every, keys: keys.sort((a, b) => a.second - b.second) };
 }

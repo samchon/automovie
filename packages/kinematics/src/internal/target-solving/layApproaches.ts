@@ -30,8 +30,10 @@ import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { holderLink } from "../frame-owners/holderLink";
 import type { IStated } from "../joint-keeping/IStated";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
+import { keepSolvedRest } from "../joint-keeping/keepSolvedRest";
 import { layKeys } from "../joint-keeping/layKeys";
 import { layRates } from "../joint-keeping/layRates";
+import { roundedArrival } from "../joint-keeping/roundedArrival";
 import { statedBy } from "../joint-keeping/statedBy";
 import { stopBehind } from "../joint-keeping/stopBehind";
 import { takeOver } from "../joint-keeping/takeOver";
@@ -748,6 +750,24 @@ function layOnce(
           laid?.coordinates[freedom] ?? null,
           now.values.slice(freedom, freedom + 1),
         );
+        const { least, most } = rig.coordinates[freedom]!;
+        // A hold can start a new plan at the preceding plan's last
+        // target. Its first value comes from the rounded left evaluation.
+        const arrival = targetAt.get(begin);
+        if (arrival && arrival.laid.some((one) => one.body === body && one.coordinates.includes(freedom))) {
+          const solved = arrival.knot.pose.bodies.find((one) => one.body === body);
+          const value = solved?.values[freedom];
+          if (value !== undefined && (value === least || value === most) && !solved?.rates?.[freedom])
+            ownedCoords[freedom] = keepSolvedRest(ownedCoords[freedom]!, begin, value, value === most);
+        }
+        for (const { target } of plan.meets) {
+          const goal = targets[target]!;
+          if (goal.second > time.end || goal.second >= life.end) continue;
+          const solved = comingTo(goal).bodies.find((one) => one.body === body);
+          const value = solved?.values[freedom];
+          if (value !== undefined && (value === least || value === most) && !solved?.rates?.[freedom])
+            ownedCoords[freedom] = keepSolvedRest(ownedCoords[freedom]!, goal.second, value, value === most);
+        }
         if (rollingOf(body, freedom).includes(begin))
           taken.push({ body, coordinate: freedom, second: begin });
       }
@@ -998,13 +1018,6 @@ function layOnce(
           one.interval.start === second && one.holder >= 0,
       );
     const values: Float64Array = own.values.slice();
-    // Before its first target a body has no way that could have led it to this pose.
-    if (posed !== undefined && second === life.start)
-      for (const { body: other, coordinates } of first!.laid)
-        if (other === body)
-          for (const coordinate of coordinates)
-          values[coordinate] =
-          posed.values[coordinate]!;
     const isRootPosed: boolean =
       posed !== undefined &&
         second === life.start &&
@@ -1024,6 +1037,25 @@ function layOnce(
       stands && (isTouched || !hasTargetRates)
         ? ((isTouched ? posed?.rates?.slice() : undefined) ?? new Float64Array(values.length))
         : ((begun ?? own).rates?.slice() ?? null);
+    // Begin a hold at the solved stop. Feeding the rounded incoming
+    // value into an eased approach would make a new movement back to it.
+    if (posed && (second === life.start || (stands && !isTouched && !hasTargetRates)))
+      for (const { body: other, coordinates } of first!.laid) {
+        if (other !== body) continue;
+        for (const coordinate of coordinates) {
+          const value = posed.values[coordinate]!;
+          if (second === life.start) {
+            values[coordinate] = value;
+            continue;
+          }
+          const curve = entry.coordinates[coordinate];
+          if (!curve || carriedCoords.includes(coordinate)) continue;
+          const { least, most } = staging.bodies[body]!.rig.coordinates[coordinate]!;
+          if ((value === least || value === most) &&
+            roundedArrival(curve, second, values[coordinate]!, value, value === most))
+            values[coordinate] = value;
+        }
+      }
     // Carry the incoming pose once, without adding the layer twice.
     if (carriedCoords.length > 0) {
       const played: IAutoMovieResolvedPose.IBody = beforeBody!;

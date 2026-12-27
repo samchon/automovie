@@ -26,6 +26,7 @@ import type { IApproachPlan } from "./IApproachPlan";
 import type { IArrival } from "./IArrival";
 import type { IPosedTarget } from "./IPosedTarget";
 import { arrivalRates } from "./arrivalRates";
+import { beforeLaunch } from "./beforeLaunch";
 import { earliestShare } from "./earliestShare";
 import { listArrivals } from "./listArrivals";
 import { listSliding } from "./listSliding";
@@ -69,10 +70,11 @@ export function fitRates(
   index: number,
   based: readonly IAutoMovieResolvedPieces[] = [],
 ): IAutoMovieStagingResult<IFitted> {
-  const { passes, staging } = timed;
   const { pieces, added } = movement;
   const target: IPosedTarget = targets[index]!;
   const { second, statements, knot } = target;
+  timed = beforeLaunch(timed, pieces, statements, second, knot.pose);
+  const { passes, staging } = timed;
   const hasStatedSpeed: boolean = statements.some(
     (statement) => speedAsked(timed, statement, second) !== null,
   );

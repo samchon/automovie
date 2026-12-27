@@ -101,7 +101,7 @@ test("session accounting requires the retained heap reading and a complete close
     const point = { second: 2, side: "right", value: 0 };
     closed.record("closed", { label: "fresh-a" });
     closed.record("closed", point);
-    const samples = [{ label: "fresh-a", hash: digest(point) }];
+    const samples = [{ label: "fresh-a", hash: digest([point.value]) }];
     const last = {
       ...item,
       case: "fresh-a", releaseMs: 0, throughReleaseMs: 5, closedReadMs: 0,

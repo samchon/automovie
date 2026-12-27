@@ -34,7 +34,7 @@ import { sumAppliedForces } from "./sumAppliedForces";
 export function writeMassRecords(
   bodies: Int32Array,
   stretches: readonly IMassStretch[],
-  { seconds, read }: Pick<IMassLaid, "seconds" | "read">,
+  { seconds, read, landings }: Pick<IMassLaid, "seconds" | "read" | "landings">,
   { frame: { leave }, gravity, near, tolerance, unresolvedMoment }:
     Pick<IMassWorld, "frame" | "gravity" | "near" | "tolerance" | "unresolvedMoment">,
   burdens: (
@@ -78,7 +78,27 @@ export function writeMassRecords(
       );
       const middle: number = from + (to - from) / 2;
       let middleRate: Vector | undefined;
-      for (const [axis, name] of AXES.entries()) {
+      // At a smooth landing gravity and both velocities determine the
+      // first cubic. Accept that representation only if the integrated
+      // displacement closes on every axis. Mixing it with a fitted shear
+      // on another axis can turn a finite reaction into infinite friction.
+      const landing = piece === 0 && landings?.has(from) && !applied.length && !holders.length &&
+        AXES.every((name, axis) => {
+          const h = to - from;
+          const a = first!.place[name];
+          const b = last!.place[name];
+          const u = first!.rate[name];
+          const v = last!.rate[name];
+          const g = gravity[name];
+          const cubic = ((v - u) / h - g) / (3 * h);
+          const travel = h * (u + h * (g / 2 + h * cubic));
+          const rounding = 8 * Number.EPSILON *
+            (Math.abs(a) + Math.abs(b) + h * (Math.abs(u) + Math.abs(v) + h * Math.abs(g)));
+          if (!(Math.abs(travel - (b - a)) <= Math.min(tolerance, rounding))) return false;
+          centre.coefficients.set([a, u, g / 2, cubic], 4 * axis);
+          return true;
+        });
+      if (!landing) for (const [axis, name] of AXES.entries()) {
         const a: number = first!.place[name];
         const b: number = last!.place[name];
         writeMotionPiece(

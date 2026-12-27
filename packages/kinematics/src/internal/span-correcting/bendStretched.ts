@@ -18,6 +18,7 @@ import { nameSecond } from "../staging-opening/nameSecond";
 import { solveSecond } from "../target-solving/solveSecond";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import { correctionRoots } from "./correctionRoots";
+import { solvedPrefix } from "./solvedPrefix";
 
 /**
  * Give a stretched chain the rate at which it bends towards the known seconds beside it.
@@ -61,6 +62,10 @@ export function bendStretched(
     knots.at(-1)!.second,
   );
   if (!ends.success) return ends;
+  // Both sides of every stretched limb read the same original knots.
+  // A distant kept frame may precede either neighbour and uses the first
+  // knot at its own second, even if a later knot there has a new rate.
+  const prefix = solvedPrefix(knots);
   const bent: ISolvedKnot[] = [];
   for (const [index, knot] of knots.entries()) {
     const others = {
@@ -246,11 +251,11 @@ export function bendStretched(
       unit: `${staging.staging.id}/${nameSecond(timed, second)}/bend/${side}`,
       second,
       pieces,
-        ...(plan && { plan }),
+      ...(plan && { plan }),
       open: permission.open(unknowns, second),
       near,
       stated: () => true,
-      solved: knots,
+      ...prefix,
       rated: side,
       silent: weakerOn(knot, rows),
       ...(locks === undefined ? {} : { locks }),

@@ -631,7 +631,11 @@ function translatesMass(
   { props, freedoms, ground, masses, bodies }: IPoseProblem,
   step: Float64Array,
 ): boolean {
-  if (masses.length === 0 || props.solids !== null || props.reach !== null ||
+  // A support edge can become binding inside a long step even if the
+  // initial pose has no active edge. Only extend centre equalities.
+  if (masses.length === 0 || props.masses.some(({ centre, edges }) =>
+    edges.length > 0 || centre.every((value) => value === null)) ||
+    props.solids !== null || props.reach !== null ||
     props.rates !== null || bodies.some(({ rig }) => rig.couplings.length > 0) ||
     freedoms.some(({ kind }, index) => kind !== "shift" && kind !== "slide" && step[index] !== 0))
     return false;

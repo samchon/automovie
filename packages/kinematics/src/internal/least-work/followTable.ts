@@ -8,9 +8,8 @@ import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { rowPlane } from "../staging-reporting/rowPlane";
 import { curveStretch } from "./curveStretch";
 import { firstTableRow } from "./firstTableRow";
-import { restartCubic } from "./restartCubic";
 import { roundCorners } from "./roundCorners";
-import { sumCubics } from "./sumCubics";
+import { tableCubic } from "./tableCubic";
 
 /**
  * Lay a coordinate as a table of another one, linear between its rows.
@@ -38,6 +37,7 @@ export function followTable(
       coefficients: Float64Array.of(base + slopes[0]! * (value - (origin?.[0] ?? value)), 0, 0, 0),
     };
   }
+  const bridges = new Map<number, number>();
   const times: number[] = [];
   const coefficients: number[] = [];
   for (let piece: number = 1; piece < seconds.length; ++piece) {
@@ -62,16 +62,6 @@ export function followTable(
     }
     // Keep both neighbouring rows for interpolating a value inside the hull.
     const nearby: Float64Array = rows.subarray(Math.max(0, firstRow - 2), row + 2);
-    // Form the intercept at the piece's origin. A large absolute intercept
-    // can lose the entire displacement when the leader is added back to it.
-    const lineAt = (change: number): { readonly base: number; readonly rise: number } => {
-      const high: number = firstTableRow(nearby, 2, origin, change, true);
-      if (high === 0) return { base: nearby[1]!, rise: 0 };
-      if (high === nearby.length) return { base: nearby[high - 1]!, rise: 0 };
-      const low: number = high - 2;
-      const rise: number = (nearby[high + 1]! - nearby[low + 1]!) / (nearby[high]! - nearby[low]!);
-      return { base: nearby[low + 1]! + rise * (origin - nearby[low]!), rise };
-    };
     const hidden: Map<number, number> = new Map();
     const candidates = new Set<number>([start, end]);
     for (const crossing of passed) {
@@ -84,11 +74,7 @@ export function followTable(
     }
     const cuts = [...candidates].sort((a, b) => a - b);
     let unresolved: number = start;
-    const at = (time: number): number => {
-      const change: number = AutoMovieGeometryCubicPieceOperations.cubicValue(local, 0, time);
-      const { base, rise } = lineAt(change);
-      return base + rise * change;
-    };
+    const at = (time: number): number => tableCubic(own, time, 0, nearby, 2, 1)[0]!;
     for (let index: number = 1; index < cuts.length; ++index) {
       const left: number = cuts[index - 1]!;
       const right: number = cuts[index]!;
@@ -99,12 +85,12 @@ export function followTable(
       unresolved = Math.max(unresolved, hidden.get(left) ?? left);
       if (left < unresolved || !(from < middle && middle < to)) {
         // A change of row has no writable knot. Preserve the two played values.
+        bridges.set(left, right);
         const first: number = at(from);
         coefficients.push(first, (at(to) - first) / (right - left), 0, 0);
         continue;
       }
-      const { base, rise } = lineAt(AutoMovieGeometryCubicPieceOperations.cubicValue(local, 0, middle));
-      coefficients.push(...restartCubic(sumCubics([local], [rise], base), from));
+      coefficients.push(...tableCubic(own, from, middle - from, nearby, 2, 1));
     }
   }
   const result: IAutoMovieStagedCurve = {
@@ -113,5 +99,5 @@ export function followTable(
     times: Float64Array.from([...times, seconds.at(-1)!]),
     coefficients: Float64Array.from(coefficients),
   };
-  return tolerance > 0 ? roundCorners(result, tolerance) : result;
+  return tolerance > 0 ? roundCorners(result, tolerance, bridges) : result;
 }

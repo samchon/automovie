@@ -2,6 +2,7 @@ import type { IAutoMovieResolvedPose } from "@automovie/interface";
 import { AutoMoviePhysicsClearance } from "@automovie/physics";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { keyedAt } from "../joint-keeping/keyedAt";
 import { statedUntil } from "../joint-keeping/statedUntil";
 import type { ITimed } from "../leg-solving/ITimed";
 import { statementInterval } from "../schedule-setting/statementInterval";
@@ -51,7 +52,7 @@ export function clearEntry(
   for (const i of coordinates) {
     if (
       written(body, i) ||
-      wishedValue(here, seconds, second, body, i) !== null
+      here.value(body, i) !== null
     )
       return null;
     let next: number = Infinity;
@@ -63,7 +64,7 @@ export function clearEntry(
         approach.own.length > 0) continue;
       const at: number = statementInterval(staging, seconds, number).start;
       if (at <= second || at > next) continue;
-      const target = wishedValue([wish], seconds, at, body, i);
+      const target = wishedValue([wish], (one) => keyedAt(one, seconds, at), body, i);
       if (target === null) continue;
       if (at === next && value !== target) return null;
       next = at;

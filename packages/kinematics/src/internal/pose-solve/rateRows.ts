@@ -32,9 +32,10 @@ export function rateRows(
   { rows: held, pressed, atLeast, atMost }: IPoseHold,
   speeds: readonly ISpeedRow[],
   direction?: Float64Array,
+  rates: IPoseProblem["props"]["rates"] = problem.props.rates,
 ): readonly (readonly IRateRow[])[] {
   const { props, ranks, freedoms, bodies } = problem;
-  const { staging, rates } = props;
+  const { staging } = props;
   const count: number = freedoms.length;
   const unit = (unknown: number): Float64Array => Float64Array.from(
     freedoms,

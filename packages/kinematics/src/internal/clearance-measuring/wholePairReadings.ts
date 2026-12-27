@@ -10,13 +10,17 @@ import type { IKnownPair } from "./IKnownPair";
 export function wholePairReadings(
   entries: readonly Measuring.IUnitMeasurement[],
   { start, end }: IAutoMovieMotionInterval,
+  searches: Measuring.IMeasurements["searches"],
 ): readonly IKnownPair[] | null {
   if (entries.length === 0) return null;
   const first = entries[0]!.proof;
-  if (entries.length > 1 && !first?.search) return null;
+  const origin = first && searches?.get(first);
+  if (entries.length > 1 && !origin) return null;
   const whole: IKnownPair[] = [];
   for (const { clearance, proof } of entries) {
-    if (proof === undefined || proof.search !== first?.search || proof.pair !== first?.pair ||
+    const entry = proof && searches?.get(proof);
+    if (proof === undefined || (proof.budgeted && !entry) ||
+        entry?.search !== origin?.search || entry?.pair !== origin?.pair ||
         !Object.is(proof.domain.start, start) ||
         !Object.is(proof.domain.end, end) || proof.count !== entries.length ||
         !Number.isInteger(proof.index) || proof.index < 0 || proof.index >= entries.length ||

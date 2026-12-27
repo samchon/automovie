@@ -1,6 +1,7 @@
 import type {
   IAutoMovieJudgement,
   IAutoMovieMotionInterval,
+  IAutoMovieStagingOutcomeUndecided,
 } from "@automovie/interface";
 
 import type { IJudgedLeaf } from "./IJudgedLeaf";
@@ -16,6 +17,38 @@ import { findWorst } from "./findWorst";
  * @param deciding Numbers of the deciding leaves.
  */
 export function writeOutcome(
+  windows: readonly IJudgedWindow[],
+  before: IJudgedWindow["parts"] | null,
+  leaves: readonly IJudgedLeaf[],
+  deciding: readonly number[],
+  shortest: number,
+): IAutoMovieJudgement.IWindow {
+  const answer = summarize(windows, before, leaves, deciding, shortest);
+  let hidden: IAutoMovieStagingOutcomeUndecided[] | undefined;
+  let seen: Set<NonNullable<ILeafPart["local"]>> | undefined;
+  for (const { parts, interval } of windows)
+    for (const index of deciding) {
+      const leaf = leaves[index]!;
+      const evidence = parts[index]?.hidden;
+      if (!evidence) continue;
+      for (const local of evidence) {
+        if (seen?.has(local)) continue;
+        seen ??= new Set();
+        seen.add(local);
+        (hidden ??= []).push({
+          type: "undecided", termination: "stalled", local,
+          reason: "The motion clock cannot represent another local violation.",
+          witness: {
+            task: `measure ${leaf.measure}`, interval, unit: leaf.unit, bound: leaf.tolerance,
+            ...(local.extreme === undefined ? {} : { measured: Math.abs(local.extreme[1]) }),
+          },
+        });
+      }
+    }
+  return hidden ? { ...answer, hidden } : answer;
+}
+
+function summarize(
   windows: readonly IJudgedWindow[],
   before: IJudgedWindow["parts"] | null,
   leaves: readonly IJudgedLeaf[],

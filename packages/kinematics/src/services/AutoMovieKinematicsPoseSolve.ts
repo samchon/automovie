@@ -213,8 +213,11 @@ export namespace AutoMovieKinematicsPoseSolve {
     /** Seconds between it and this moment. */
     readonly over: number;
 
+    /** Direction from this neighbour to the new knot, when its joint rates are kept for this solve. */
+    readonly direction?: 1 | -1;
+
     /** The solved pose on the opposite side and the seconds to it, when both bound the joints. */
-    readonly other?: Pick<IReach, "from" | "over">;
+    readonly other?: Pick<IReach, "from" | "over" | "direction">;
 
     /** Limit joint travel alone when the root follows a separate movement. */
     readonly jointsOnly?: boolean;

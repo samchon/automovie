@@ -23,6 +23,7 @@ import { isMovedAnew } from "../span-correcting/isMovedAnew";
 import { blowsAt } from "../strike-resolving/blowsAt";
 import { strikeBodies } from "../strike-resolving/strikeBodies";
 import { waysOfRoot } from "../way-playing/waysOfRoot";
+import { beforeLaunch } from "./beforeLaunch";
 import { solidsAt } from "./solidsAt";
 import { solveSecond } from "./solveSecond";
 import { withoutBlows } from "./withoutBlows";
@@ -163,11 +164,12 @@ export function rateSides(
     side: AutoMovieCompilerSide,
     bodies: ReadonlySet<number>,
     solids?: ReturnType<typeof solidsAt>,
+    at: ITimed = timed,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
     // A jump below can change the incoming rates even at the same pose.
-    if (props.replay?.rated === side && near === knot.pose)
+    if (at === timed && props.replay?.rated === side && near === knot.pose)
       return { success: true, value: near };
-    const one: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
+    const one: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(at, {
       ...props,
       unit: `${props.unit}/${side}`,
       second,
@@ -194,6 +196,7 @@ export function rateSides(
       "left",
       met,
       withoutBlows(props.solids ?? solidsAt(timed, props.pieces, []), blows),
+      beforeLaunch(timed, props.pieces, active, second, knot.pose, blows),
     );
     if (!comes.success) return comes;
     const goes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(

@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { cubicFrom } from "../internal/motion-measuring/cubicFrom";
 import { EXCAVATOR_RIG } from "../internal/test/EXCAVATOR_RIG";
 import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
 import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
@@ -130,6 +131,61 @@ describe("A movement with the fewest numbers", (): void => {
       checkSides(curve([1, 1 + step], [row]));
     checkSides(curve([1, 1 + step, 2], [[3, 2, 0, 0], [3 + 2 * step, 2, 1, 0]]));
     checkSides(curve([0, 1], [[1e13, 2, 0, 0]]));
+  });
+
+  test("folding retains acceleration and jerk on adjacent seconds after a continued cubic", (): void => {
+    for (const count of [16, 32]) {
+      const times = Array.from({ length: count + 1 }, (_, i) => i / count);
+      const end = 1 + Number.EPSILON;
+      for (const bend of [0, 1]) {
+        const rows = times.map((at) => [at + bend * at * at, 1 + 2 * bend * at, bend, 0]);
+        const fold = (last: number[]): IAutoMovieStagedCurve => {
+          const source = curve([...times, end], [...rows.slice(0, -1), last]);
+          const [body] = acceptStaged(AutoMovieKinematicsMotionFolding.fold({
+            pieces: [{
+              body: 0, holder: -1, interval: { start: 0, end }, place: null, attitude: null,
+              coordinates: [source], still: new Float64Array(1),
+            }],
+            corrections: [], demand: null, tolerance,
+          }));
+          const folded = body?.coordinates[0];
+          assert.ok(folded);
+          return folded;
+        };
+        const continued = rows[count]!;
+        assert.deepEqual(fold(continued).times, Float64Array.of(0, end));
+        const changed = [1 + bend, 1 + 2 * bend, 1, bend];
+        const result = fold(changed);
+        assert.deepEqual(result.times, Float64Array.of(0, 1, end));
+        const right = cubicFrom(result, 0, 1);
+        assert.deepEqual([2 * right[2]!, 6 * right[3]!], [2, 6 * bend]);
+        assert.deepEqual(cubicFrom(result, 0, 0), Float64Array.from(rows[0]!));
+        assert.deepEqual(fold(continued).times, Float64Array.of(0, end));
+      }
+    }
+  });
+
+  test("a distinct rest survives folding on either side of a joint stop", (): void => {
+    for (const sign of [1, -1]) {
+      const stop: number = sign * 5;
+      const beside: number = sign * (5 + 2 ** -50);
+      const held = [stop, 0, 0, 0];
+      // An endpoint evaluated one ULP beyond the solved stop must not
+      // replace the value of the neighbouring stationary interval.
+      checkSides(curve([0, 1, 2], [[0, beside, 0, 0], held]));
+      checkSides(curve([0, 1, 2], [held, [beside, -beside, 0, 0]]));
+      checkSides(curve([0, 1, 2], [[beside, 0, 0, 0], held]));
+      const approach = curve([0, 1, 2], [[0, stop, 0, 0], held]);
+      const [body] = acceptStaged(AutoMovieKinematicsMotionFolding.fold({
+        pieces: [{
+          body: 0, holder: -1, interval: { start: 0, end: 2 }, place: null, attitude: null,
+          coordinates: [approach], still: new Float64Array(1),
+        }],
+        corrections: [], demand: null, tolerance,
+      }));
+      assert.deepEqual(body?.coordinates[0]?.times, Float64Array.of(0, 1));
+      assert.deepEqual(evaluateStagedCurve(body?.coordinates[0], 1.5), [stop]);
+    }
   });
 
   test("a new rate distinguishes adjacent cubics through the last instant", (): void => {

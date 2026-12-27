@@ -37,6 +37,7 @@ import { solveSecond } from "../target-solving/solveSecond";
 import type { IEdgeLift } from "./IEdgeLift";
 import type { ILiftedKnot } from "./ILiftedKnot";
 import type { IOpenedLift } from "./IOpenedLift";
+import { brakeLift } from "./brakeLift";
 import { findEdgeLifts } from "./findEdgeLifts";
 import { findLowBetween } from "./findLowBetween";
 import { movesSame } from "./movesSame";
@@ -185,7 +186,10 @@ export function liftOverEdges(
 
     /** Join the solved seconds, led through all of them where a frame was low between two heights. */
     function join(): ReturnType<typeof joinSpan> {
-      const knots: readonly ISolvedKnot[] = passed.reduce<readonly ILiftedKnot[]>(
+      const only = own.length === 1 && solved.size === 1 && !told.has(own[0]!)
+        ? solved.get(own[0]!.second) : undefined;
+      const braking = only && brakeLift(timed, pieces, unknowns, own[0]!, only);
+      const knots: readonly ISolvedKnot[] = braking ?? passed.reduce<readonly ILiftedKnot[]>(
         (known, { between, moved }) => passLifted(known, between, interval, moved),
         [...solved.values()].sort((a, b) => a.knot.second - b.knot.second),
       ).map(({ knot }) => knot);

@@ -13,23 +13,56 @@ function source(file: string): string {
 
 test("session accounting instruments the complete physical owner set before accepting any work", () => {
   const markers = markSessions();
-  const files = new Set([...markers.sources(),
-    "packages/geometry/src/internal/exact-polynomials/encloseCubicLevel.ts",
-    "packages/physics/src/internal/clearance/sweptApart.ts",
-    "packages/compiler/src/internal/records/shareLists.ts",
-    "packages/kinematics/src/internal/motion-measuring/readCubicEvidence.ts",
-  ]);
-  for (const file of files) {
+  // Keep the expected owners independent of the marker's registry. Check
+  // runRecord first so an old marker fails at its actual reuse boundary.
+  const expected: Record<string, number> = {};
+  function include(folder: string, counts: Record<string, number>): void {
+    for (const [name, count] of Object.entries(counts))
+      expected["packages/" + folder + "/" + name + ".ts"] = count;
+  }
+  include("compiler/src/internal/records", {
+    runRecord: 5, workOf: 1, register: 1, keepAnswer: 1, testRecord: 2, inputHolds: 3,
+    measureValue: 9, ownInput: 1, charge: 2, createSharedStore: 2, createDatabase: 2,
+    lendAnswer: 1, shareLists: 9,
+  });
+  include("compiler/src/internal/staging-compilation", { registerPasses: 3 });
+  include("kinematics/src/internal", {
+    "target-solving/solveMoment": 8, "target-solving/bindPoses": 3, "target-solving/recallPoses": 2,
+    "pose-solve/solvePose": 2, "pose-solve/holdPose": 1, "pose-solve/readState": 1,
+    "least-work/prepareParts": 3, "least-work/prepareWantedPlaces": 5,
+    "piece-joining/groupPieces": 1, "piece-joining/isSameList": 1,
+    "motion-measuring/sourceCubics": 5, "motion-measuring/readCubicEvidence": 2,
+    "staging-reporting/coordinateLimits": 2, "schedule-setting/stretchTimes": 1,
+    "span-correcting/correctSpans": 1, "mass-leading/weighPhase": 1,
+    "mass-movement/leanMass": 4, "mass-movement/layMassCourse": 2,
+    "mass-movement/writeMassRecords": 1, "leg-solving/settleStep": 1, "leg-solving/runRounds": 3,
+  });
+  include("geometry/src/internal", { "cubic-piece/cubicRange": 1, "exact-polynomials/encloseCubicLevel": 2 });
+  include("physics/src/internal/clearance", {
+    readLinkDistance: 1, readSolidDistance: 1, proveOverTime: 3, sweptApart: 4,
+  });
+  for (const file of Object.keys(expected)) {
     const original = source(file);
     const marked = markers.instrument(file, original);
     assert.equal(marked.split("const ownerProbe = ").length, 2, file);
     assert.throws(() => markers.instrument(file, original), /Repeated session source/u);
   }
   const { sites } = markers.finish();
-  assert.equal(sites["packages/compiler/src/internal/records/runRecord.ts"], 5);
-  assert.equal(sites["packages/compiler/src/internal/records/shareLists.ts"], 9);
-  assert.equal(sites["packages/kinematics/src/internal/motion-measuring/readCubicEvidence.ts"], 2);
-  assert.equal(sites["packages/physics/src/internal/clearance/sweptApart.ts"], 4);
+  assert.deepEqual(sites, expected);
+});
+
+test("session accounting counts hidden field scans only on retained data and charges prefix copies at the loop", () => {
+  const file = "packages/compiler/src/internal/records/measureValue.ts";
+  const original = source(file);
+  const marked = markSessions().instrument(file, original);
+  assert.equal(marked.split('name: "ownership.keyScans"').length, 3);
+  assert.equal(marked.split('name: "ownership.descriptors"').length, 3);
+  assert.match(marked, /"ownership\.prefixSlots", amount: end,.*\nconst result = new Array/u);
+  for (const limit of ["present + 1", "names.length"]) {
+    const scan = "Reflect.ownKeys(item).length !== " + limit;
+    assert.throws(() => markSessions().instrument(file, original.replace(scan, "false")), /Unexpected site/u);
+    assert.throws(() => markSessions().instrument(file, original + "\n" + scan), /Unexpected site/u);
+  }
 });
 
 test("session accounting keeps both runRecord reuse paths inside their own exception boundaries", () => {
@@ -57,6 +90,41 @@ test("session accounting keeps both runRecord reuse paths inside their own excep
     assert.throws(() => markSessions().instrument(file,
       text.replace(/(if \(shared !== undefined\) \{\s*)try \{/u, "$1")), /sharedHit/u);
   }
+});
+
+test("session accounting reconciles component outcomes, pose evaluations and active Gram blocks independently", () => {
+  const root = "packages/kinematics/src/internal/";
+  const mark = (owner: string) => markSessions().instrument(root + owner, source(root + owner));
+  const parts = mark("target-solving/solveMoment.ts");
+  assert.match(parts, /for \(const part of order\.parts\)[^]*?"components\.visited"[^]*?bodies\.map\(body => staging.bodies\[body\]\.id\)[^]*?weighUnknowns\(\{/u);
+  assert.match(parts, /if \(!before\.success\) \{ .*"components\.carryFailed".*return before;/u);
+  assert.match(parts, /if \(found === null\) \{ .*"components\.solveFailed".*"target-failed".*return \{ success: false/u);
+  assert.match(mark("pose-solve/readState.ts"), /"pose\.evaluations".*"pose-state".*columns: freedoms\.length/u);
+  assert.match(mark("pose-solve/holdPose.ts"), /"pose\.blocks".*"pose-block".*columns: columns\.length.*\nconst gram:/u);
+
+  const trace = sessionTrace();
+  for (const unit of ["arm", "motor", "rig", "load", "other"]) trace.record("component", { unit });
+  trace.record("target", { unit: "arm" });
+  trace.record("pose-state", { rows: 7, columns: 5 });
+  trace.record("pose-state", { rows: 6, columns: 5 });
+  trace.record("pose-block", { rows: 2, columns: 3 });
+  trace.record("pose-block", { rows: 3, columns: 2 });
+  trace.record("wide", { unit: "arm" });
+  trace.record("target", { unit: "other" });
+  trace.record("target-failed", { unit: "other" });
+  const work = {
+    "components.visited": 5, "components.scalar": 1, "components.repeated": 1, "components.narrowed": 2,
+    "components.carryFailed": 1, "components.solveFailed": 1,
+    "pose.evaluations": 2, "pose.rows": 13, "pose.columns": 10,
+    "pose.blocks": 2, "pose.activeRows": 5, "pose.activeColumns": 5, "pose.gramElements": 13,
+  };
+  const finish = (counts: Record<string, number>) => trace.finish({}, digest({}), {}, counts);
+  finish(work);
+  for (const key of Object.keys(work))
+    assert.throws(() => finish({ ...work, [key]: 0 }), assert.AssertionError, key);
+  assert.throws(() => finish({ ...work, "pose.gramElements": 25 }), /gramElements/u);
+  trace.record("wide", { unit: "other" });
+  assert.throws(() => finish(work), /widened/u);
 });
 
 test("session accounting distinguishes reused cubic extrema, uncovered pieces, differences and endpoint reads", () => {

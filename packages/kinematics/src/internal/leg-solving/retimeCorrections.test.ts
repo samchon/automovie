@@ -6,12 +6,16 @@ import { readPose } from "../frame-moving/readPose";
 import { holdLocks } from "../joint-keeping/holdLocks";
 import { layBase } from "../root-carrying/layBase";
 import { stretchPhases } from "../schedule-setting/stretchPhases";
+import { stretchTimes } from "../schedule-setting/stretchTimes";
+import type { ISpanWork } from "../span-correcting/ISpanWork";
 import { correctSpans } from "../span-correcting/correctSpans";
 import { cutSpans } from "../span-correcting/cutSpans";
 import { easeInteriorNear } from "../span-correcting/easeInteriorNear";
 import { halveSpan } from "../span-correcting/halveSpan";
 import { planSpans } from "../span-correcting/planSpans";
 import { solveSpan } from "../span-correcting/solveSpan";
+import type { IReplay } from "../span-recalling/IReplay";
+import { recallPoses } from "../target-solving/recallPoses";
 import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { addOver } from "../test/trial/addOver";
@@ -88,16 +92,44 @@ function correctedAxis(timed: ITimed, times: number[], coefficients: number[]): 
   };
 }
 
-/** Exercise the complete correction pass with and without its local join reuse. */
-function correctAxis(timed: ITimed, whole: IMovement, complete: boolean) {
+/** Solve the one independent span from scratch at every look, without the owner's join shortcut. */
+function fullAxis(timed: ITimed, whole: IMovement) {
+  let movement = whole;
+  let works: readonly ISpanWork[] = [];
+  for (;;) {
+    const look = acceptStaged(checkMovement(timed, movement, 0, null));
+    const spans = cutSpans(timed, 0, look.checked);
+    const plan = planSpans(
+      works, spans, look.checked, false, ["rail"], [], [], timed.staging.staging.tolerance,
+      undefined, look.timing.splits,
+    );
+    if (plan.works === null) {
+      for (const work of works)
+        for (const finding of work.findings) timed.passes.tell(finding);
+      return { movement, look, rounds: plan.ended };
+    }
+    assert.equal(plan.works.length, 1);
+    const solved = acceptStaged(solveSpan(timed, whole, plan.works[0]!, []));
+    works = [solved];
+    movement = acceptStaged(playMovement(timed, {
+      ...whole, corrections: [...whole.corrections, ...solved.corrections],
+    }));
+  }
+}
+
+/** Compare complete solves, ordinary corrections and the compiler's actual pose history. */
+function correctAxis(timed: ITimed, whole: IMovement, complete: boolean, before?: IReplay.IHistory | null) {
   const calls: number[][] = [];
   const findings: Parameters<ITimed["passes"]["tell"]>[] = [];
+  const replay: IReplay | undefined = before === undefined ? undefined : {
+    now: { folds: [], targets: [], spans: [] }, ...(before === null ? {} : { before }),
+  };
   const measured: ITimed = {
     ...timed,
-    // Replay records an ordered history and must perform every join.
-    ...(complete ? { replay: { now: { folds: [], targets: [], spans: [] } } } : {}),
+    ...(replay ? { replay } : {}),
     passes: {
       ...timed.passes,
+      ...(replay ? recallPoses(timed.passes, replay) : {}),
       tell: (...args) => { findings.push(args); },
       joinPoses: (request) => {
         calls.push(request.knots.map(({ second }) => second));
@@ -105,9 +137,10 @@ function correctAxis(timed: ITimed, whole: IMovement, complete: boolean) {
       },
     },
   };
-  const corrected = acceptStaged(correctSpans(measured, whole, 0, [], { growths: 0, known: [] }));
+  const corrected = complete ? fullAxis(measured, whole)
+    : acceptStaged(correctSpans(measured, whole, 0, [], { growths: 0, known: [] }));
   const { movement, rounds, look: { timing, checked } } = corrected;
-  return { calls, movement, result: {
+  return { calls, movement, history: replay?.now, result: {
     pieces: movement.pieces, rounds, findings, timing: timing.findings, violations: checked.violations,
   } };
 }
@@ -212,6 +245,13 @@ for (const [direction, acceleration] of [[1, 2], [-1, 2], [1, 4]] as const)
       const reduced = correctAxis(timed, whole, false);
       assert.deepEqual(reduced.result, full.result);
       assert.ok(reduced.calls.length < full.calls.length);
+      const fresh = correctAxis(timed, whole, false, null);
+      assert.deepEqual(fresh.result, full.result);
+      assert.deepEqual(fresh.calls, reduced.calls);
+      assert.ok(fresh.history?.spans.length);
+      const restored = correctAxis(timed, whole, false, fresh.history);
+      assert.deepEqual(restored.result, full.result);
+      assert.deepEqual(restored.calls, []);
       assert.deepEqual(reduced.result.violations.map(({ remains }) => remains),
         next.checked.violations.map(({ remains }) => remains));
       // Every cubic of the final correction is fixed by the four
@@ -248,6 +288,73 @@ for (const [direction, acceleration] of [[1, 2], [-1, 2], [1, 4]] as const)
     }, undefined, "eased");
   });
 
+test("fixed endpoint acceleration rejects the old clock before solving and stops at the accepted tolerance", () => {
+  for (const count of [4, 8]) {
+    let checks = 0;
+    let clocks = 0;
+    let poses = 0;
+    let joins = 0;
+    let polynomials = 0;
+    const state = { durations: [], limits: new Map(), wanted: [], counts: new Map() };
+    for (let i = 0; i < count; ++i) {
+      const direction = i % 2 ? -1 : 1;
+      onAxis(2, 2, direction, 0, false, (long) => {
+        const observe = (timed: ITimed): ITimed => ({
+          ...timed,
+          passes: {
+            ...timed.passes,
+            solvePose: (...args) => { ++poses; return timed.passes.solvePose(...args); },
+            joinPoses: (props) => { ++joins; return timed.passes.joinPoses(props); },
+            checkBase: (...args) => {
+              ++checks;
+              const result = timed.passes.checkBase(...args);
+              if (!result.success) return result;
+              const ranges = result.value.ranges?.map((row) => ({
+                ...row, get coefficients(): Float64Array {
+                  ++polynomials;
+                  return row.coefficients;
+                },
+              }));
+              return { ...result, value: { ...result.value, ranges } };
+            },
+          },
+        });
+        const clock = (timed: ITimed, movement: IMovement) => acceptStaged(correctSpans(
+          observe(timed), movement, 0, [], {
+            growths: 0, known: [],
+            stretch: (misses) => stretchTimes(timed, state, 0, misses, (requested) => {
+              ++clocks;
+              assert.equal(requested.durations.length, 1);
+              const { least } = requested.durations[0]!.bound;
+              assert.ok(least > 1.4 && least <= Math.sqrt(2));
+              return { success: true, value: long };
+            }, "before"),
+          },
+        ));
+        onAxis(2, 1, direction, 0, false, (short) => {
+          const whole = correctedAxis(short, [0, 1], [0, 0, direction * 3, direction * -2]);
+          const rejected = clock(short, whole);
+          assert.equal(rejected.next?.timed, long);
+          assert.equal(rejected.movement, whole);
+          assert.deepEqual(rejected.works, []);
+          assert.equal(rejected.look.timing.findings.length, 2);
+          assert.deepEqual(rejected.look.checked.violations.map(({ remains }) => remains.value),
+            [4 * direction, -4 * direction]);
+        }, undefined, "eased");
+        const safe = correctedAxis(long, [0, 2], [0, 0, direction * 0.75, direction * -0.25]);
+        const accepted = clock(long, safe);
+        assert.equal(accepted.movement, safe);
+        assert.equal(accepted.next, undefined);
+        assert.deepEqual(accepted.works, []);
+        assert.deepEqual(accepted.look.checked.violations, []);
+        assert.deepEqual(accepted.look.timing.findings, []);
+      }, undefined, "eased");
+    }
+    assert.deepEqual({ checks, clocks, poses, joins, polynomials },
+      { checks: 2 * count, clocks: count, poses: 0, joins: 0, polynomials: count });
+  }
+});
+
 test("fixed endpoint acceleration keeps an authored keyed pace through the interior", () => {
   onAxis(2, 1, 1, 0, false, (timed) => {
     const whole = correctedAxis(timed, [0, 1], [0, 0, 3, -2]);
@@ -266,6 +373,7 @@ test("fixed endpoint acceleration keeps an authored keyed pace through the inter
 });
 
 test("fixed endpoint acceleration retries the new midpoint but joins identical failed endpoints once", () => {
+  let before: IReplay.IHistory | null = null;
   for (const [end, rate, coefficients] of [
     [1, 0, [0, 0, 3, -2]],
     [1, 0.25, [0, 0.25, 2.25, -1.5]],
@@ -279,9 +387,42 @@ test("fixed endpoint acceleration retries the new midpoint but joins identical f
       assert.deepEqual(narrowed.result, reference.result);
       assert.deepEqual(reference.calls, [[0, end], [0, end], [0, end / 2, end]]);
       assert.deepEqual(narrowed.calls, [[0, end], [0, end / 2, end]]);
+      const replayed = correctAxis(timed, whole, false, before);
+      assert.deepEqual(replayed.result, reference.result);
+      assert.deepEqual(replayed.calls, narrowed.calls);
+      assert.ok(replayed.history);
+      before = replayed.history;
       assert.deepEqual(narrowed.result.violations, []);
       assert.deepEqual(narrowed.result.pieces[0]!.coordinates[0]!.times, Float64Array.of(0, end / 2, end));
     }, undefined, "eased");
+  }
+});
+
+test("fixed endpoint acceleration joins only changed clocks across a sequence of compiler replays", () => {
+  for (const count of [4, 8]) {
+    let before: IReplay.IHistory | null = null;
+    let full = 0;
+    let changed = 0;
+    let unchanged = 0;
+    for (let i = 0; i < count; ++i) {
+      const end = i % 2 ? 0.5 : 1;
+      onAxis(4 / (end * end), end, 1, 0, false, (timed) => {
+        const movement = correctedAxis(timed, [0, end], [0, 0, 3 / (end * end), -2 / (end * end * end)]);
+        const reference = correctAxis(timed, movement, true);
+        const next = correctAxis(timed, movement, false, before);
+        assert.ok(next.history);
+        const same = correctAxis(timed, movement, false, next.history);
+        assert.ok(same.history);
+        before = same.history;
+        assert.deepEqual(next.result, reference.result);
+        assert.deepEqual(same.result, reference.result);
+        assert.deepEqual(next.calls, [[0, end], [0, end / 2, end]]);
+        full += reference.calls.length;
+        changed += next.calls.length;
+        unchanged += same.calls.length;
+      }, undefined, "eased");
+    }
+    assert.deepEqual({ full, changed, unchanged }, { full: 3 * count, changed: 2 * count, unchanged: 0 });
   }
 });
 
@@ -418,6 +559,29 @@ test("fixed endpoint acceleration keeps two distinct sources in clock order", ()
     });
 });
 
+test("instant position goals leave both guide tangents free on the original clock", () => {
+  const rig = createRowRig("disc", ["pivot"], { acceleration: 1 });
+  for (const sign of [1, -1]) {
+    const goal = (id: string, value: number) => goalOnValue({
+      id: `pose-${id}`, at: atMoment(id), body: "disc", of: "pivot", axis: "turn", value, spread: 0,
+    });
+    withTimed({
+      ...TRIAL_SETTING, id: "guides", end: atMoment("end"), bodies: [placeBody("disc", rig, {}, true)],
+      statements: [momentAt("begin", 0), momentAt("end", 1), goal("begin", 0), goal("end", sign)],
+    }, (timed) => {
+      const movement = correctedAxis(timed, [0, 1], [0, 0, 3 * sign, -2 * sign]);
+      const { checked, timing } = acceptStaged(checkMovement(timed, movement, null, null));
+      const misses = checked.violations.filter(({ of }) => of.type === "limit" && of.field === "acceleration");
+      assert.deepEqual(misses.map(({ remains }) => remains.value), [5 * sign, -5 * sign]);
+      assert.ok(misses.every(({ certain }) => certain === 0));
+      assert.deepEqual(stretchPhases(timed, timing.violations, TRIAL_SETTING.tolerance.time), []);
+      assert.deepEqual(timing.findings, []);
+      const constant = correctedAxis(timed, [0, 1], [0, sign, 0, 0]);
+      assert.deepEqual(acceptStaged(checkMovement(timed, constant, null, null)).checked.violations, []);
+    });
+  }
+});
+
 test("fixed endpoint acceleration spans an independent position pin without prescribing its velocity", () => {
   const rig = createRowRig("disc", ["pivot"], { acceleration: 20 });
   withTimed({
@@ -487,6 +651,37 @@ test("fixed endpoint acceleration keeps signed velocity changes even with zero t
       assert.equal(asked.length, 1);
       assert.ok(1.49 < asked[0]!.bound.least && asked[0]!.bound.least <= 1.5);
     });
+});
+
+test("fixed endpoint acceleration at a single rest cannot scale the other endpoint's prescribed speed", () => {
+  const rig = createRowRig("disc", ["pivot"], { acceleration: 1 });
+  for (const sign of [1, -1])
+    for (const end of [1, 1.25])
+      withTimed({
+        ...TRIAL_SETTING, id: "rest", end: atMoment("end"), bodies: [placeBody("disc", rig, {}, true)],
+        statements: [
+          momentAt("begin", 0), momentAt("end", end),
+          { type: "keys", id: "depart", body: "disc", pace: { type: "keyed" }, keys: [
+            { at: atMoment("begin"), values: [{ of: "pivot", axis: "turn", value: 0, rate: 0 }] },
+            { at: atMoment("end"), values: [{ of: "pivot", axis: "turn", value: sign * 1.25, rate: sign * 1.25 }] },
+          ] },
+        ],
+      }, (timed) => {
+        // At 1.25 s, t²/2 arrives with the required rate and a value
+        // within 0.46875 degrees of the requested position.
+        const coefficients = end === 1 ? [0, 0, 2.5, -1.25] : [0, 0, 0.5, 0];
+        const movement = correctedAxis(timed, [0, end], coefficients.map((value) => sign * value));
+        const { timing, checked } = acceptStaged(checkMovement(timed, movement, null, null));
+        const requests = stretchPhases(timed, timing.violations, TRIAL_SETTING.tolerance.time);
+        if (end === 1) {
+          assert.equal(timing.findings.length, 2);
+          assert.equal(requests.length, 1);
+          assert.ok(1.24 < requests[0]!.bound.least && requests[0]!.bound.least <= 1.25);
+        } else {
+          assert.deepEqual(checked.violations, []);
+          assert.deepEqual(requests, []);
+        }
+      });
 });
 
 test("fixed endpoint acceleration cannot demand more time when a shorter clock works", () => {
@@ -702,6 +897,7 @@ test("fixed endpoint acceleration follows independent position pins across corre
 test("fixed endpoint acceleration reads each polynomial once for overlapping pairs and triples", () => {
   for (const count of [4, 8]) {
     const times = Array.from({ length: count + 1 }, (_, i) => i);
+    const angle = (second: number) => second % 2 === 0 ? 0 : second === 3 ? 12 : 8;
     const rig = createRowRig("swivel", ["joint"], { acceleration: 4 });
     withTimed({
       ...TRIAL_SETTING, id: "turns", end: atMoment(`at-${count}`),
@@ -711,12 +907,14 @@ test("fixed endpoint acceleration reads each polynomial once for overlapping pai
         { type: "keys", id: "cycle", body: "swivel", pace: { type: "keyed" },
           keys: times.map((second) => ({
             at: atMoment(`at-${second}`),
-            values: [{ of: "joint", axis: "turn", value: second % 2 === 0 ? 0 : 8, rate: 0 }],
+            values: [{ of: "joint", axis: "turn", value: angle(second), rate: 0 }],
           })) },
       ],
     }, (timed) => {
-      const movement = correctedAxis(timed, times, times.slice(0, -1).flatMap((index) =>
-        index % 2 === 0 ? [0, 0, 24, -16] : [8, 0, -24, 16]));
+      const movement = correctedAxis(timed, times, times.slice(0, -1).flatMap((index) => {
+        const delta = angle(index + 1) - angle(index);
+        return [angle(index), 0, 3 * delta, -2 * delta];
+      }));
       const { checked, timing } = acceptStaged(checkMovement(timed, movement, null, null));
       const visits: number[] = [];
       const ranges = checked.ranges!.map((one) => ({
@@ -731,6 +929,8 @@ test("fixed endpoint acceleration reads each polynomial once for overlapping pai
       assert.deepEqual(counted.violations, timing.violations);
       assert.equal(counted.findings.length, 2 * count);
       const asked = stretchPhases(timed, counted.violations, TRIAL_SETTING.tolerance.time);
+      assert.ok(asked[2]!.bound.least > asked[0]!.bound.least);
+      assert.equal(asked[2]!.bound.least, asked[3]!.bound.least);
       assert.deepEqual(asked.map(({ bound }) => [
         timed.schedule.seconds[bound.from], timed.schedule.seconds[bound.to],
       ]), times.slice(0, -1).map((second) => [second, second + 1]));

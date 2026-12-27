@@ -113,6 +113,20 @@ describe("What the played motion does not reach", (): void => {
     assert.match(falls!.reason, /`support` of box, 0 m, is missed, and no amount would do\..* from 2 s to 3 s/);
   });
 
+  test("a rejected refinement reports the last attempt separately from the selected movement", (): void => {
+    const limit = { type: "limit", body: "second", part: "box", field: "support", limit: { value: 0, unit: "m" } } as const;
+    const [selected, last] = tell({
+      limits: [{ limit, answer: nearest(-0.002, 1, 2, 1.5) }],
+      rounds: [{ work: "refinement", bodies: ["second"], interval: { start: 1, end: 2 }, rounds: 3, remains: { value: -0.04, unit: "m" } }],
+    });
+    assert.equal(selected!.value, -0.002);
+    assert.equal(selected!.kind, "missed");
+    assert.equal(last!.kind, "undecided");
+    assert.equal(last!.value, 3);
+    assert.match(last!.reason, /refinement rounds.*-0\.04 m remaining in the last attempt/);
+    assert.doesNotMatch(selected!.reason, /0\.04/);
+  });
+
   test("rounds that stopped before a meeting settled are told as undecided at its first body", (): void => {
     const found = tell({ rounds: [{ work: "meeting", bodies: ["second", "first"], interval: { start: 0.25, end: 0.5 }, rounds: 4, remains: { value: 0.03, unit: "m" } }] });
     assert.deepEqual(found.map(({ severity, kind, segments, value }) => [severity, kind, segments, value]), [["warning", "undecided", ["bodies", 1], 4]]);

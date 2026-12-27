@@ -24,7 +24,7 @@ import { joinFaults } from "./joinFaults";
  * @param draft Writes that motion, once for all goals of a look.
  */
 export function measureFaults(
-  props: AutoMovieKinematicsBaseChecking.IProps,
+  props: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "tracks">,
   number: number,
   interval: IAutoMovieMotionInterval,
   draft: () => IAutoMovieStagedMotion,
@@ -50,19 +50,19 @@ export function measureFaults(
   const faults: IFault[] = [];
   let missing: string | null = null;
   for (
-    const { interval: part, miss, missing: lacks, value, local, stalled, worst } of
+    const { interval: part, miss, missing: lacks, value, local, hidden = [], stalled, worst } of
     judged.ask(interval)
   ) {
-    if (local || stalled) {
-      const remains: number = local?.extreme?.[1] ?? 0;
-      const weight: number = Math.abs(remains) / judged.tolerance;
+    for (const evidence of local || stalled ? [local, ...hidden] : hidden) {
+      const remains = evidence?.extreme?.[1] ?? 0;
+      const weight = Math.abs(remains) / judged.tolerance;
       faults.push({
-        interval: part, worst: null, ...(local ? { local } : {}),
+        interval: part, worst: null, ...(evidence ? { local: evidence } : {}),
         remains: { value: remains, unit: judged.unit }, weight,
         cells: fillCells(part, () => weight),
       });
-      continue;
     }
+    if (local || stalled) continue;
     if (lacks !== null || value === null) {
       missing ??= lacks;
       continue;

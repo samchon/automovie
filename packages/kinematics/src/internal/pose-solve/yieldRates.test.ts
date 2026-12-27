@@ -12,6 +12,7 @@ import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
 import { wishFrame } from "../test/wishFrame";
+import { hingeTurn } from "./hingeTurn";
 import { stateProblem } from "./stateProblem";
 import { yieldRates } from "./yieldRates";
 
@@ -38,6 +39,26 @@ const DEGREE: number = Math.PI / 180;
 
 /** Metres in a second. */
 const SPEED: number = 0.08;
+
+test("a planted hinge retains its bend across a wrap and meets the straight double root", () => {
+  for (const side of [-1, 1]) {
+    const upper = { x: 0, y: -0.375, z: 0 };
+    const lower = { x: 0, y: 0.3, z: side * 0.4 };
+    const axis = { x: 1, y: 0, z: 0 };
+    const angle = Math.atan2(lower.z, -lower.y);
+    const turn = (reach: number) =>
+      hingeTurn(upper, lower, axis, 0.375, 0.5, reach, -Math.PI, Math.PI, 0, true);
+    assert.ok(Math.abs(turn(0.875) - angle) < 1e-12);
+    const folded = turn(0.625);
+    assert.ok(Math.abs(folded - (angle - side * Math.PI / 2)) < 1e-12);
+    // The opposite solution alone fits after a full turn. It must
+    // not seed the held pose when the current branch reaches a stop.
+    const least = side > 0 ? -Math.PI : 0;
+    const most = side > 0 ? 0 : Math.PI;
+    assert.notEqual(hingeTurn(upper, lower, axis, 0.375, 0.5, 0.625, least, most, 0), 0);
+    assert.equal(hingeTurn(upper, lower, axis, 0.375, 0.5, 0.625, least, most, 0, true), 0);
+  }
+});
 /** Metres that the place of the tip may miss. */
 const TOLERANCE: number = 0.001;
 

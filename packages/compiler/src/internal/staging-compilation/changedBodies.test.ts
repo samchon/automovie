@@ -10,9 +10,12 @@ import { describe, test } from "vitest";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";
+import { createRowRig } from "../test/trial/createRowRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { changedBodies } from "./changedBodies";
 
@@ -97,6 +100,36 @@ describe("The bodies that a decision concerns", (): void => {
     assert.deepEqual(changed(original, later, 2), ["box"]);
     assert.deepEqual(changed(later, original, 2), ["box"]);
     assert.deepEqual(changed(later, original, 3), []);
+    const earlier = { ...original, schedule: { ...original.schedule, seconds: seconds.slice() } };
+    earlier.schedule.seconds[at] = 2 - Number.EPSILON;
+    assert.deepEqual(changed(earlier, original, 2), ["box"]);
+    assert.deepEqual(changed(original, earlier, 2), ["box"]);
+    assert.deepEqual(changed(earlier, original, 3), []);
+  });
+
+  test("a key crossing the decision or shaping the continuing segment reopens only its body", () => {
+    const drive = createDrive([{
+      type: "addition", id: "offset", during: spanOf(atMoment("begin"), atMoment("end")), ramp: 0,
+      on: [{ type: "coordinate", coordinate: { body: "row", of: "hinge", axis: "turn" }, factor: 1 }],
+      law: { type: "keys", curve: { keys: [
+        { at: atMoment("begin"), value: 0 }, { at: atMoment("half"), value: 1 }, { at: atMoment("end"), value: 0 },
+      ] } },
+    }]);
+    const plan = timeStaging({
+      ...drive, bodies: [...drive.bodies, placeBody("row", createRowRig("row", ["hinge"]), {}, true)],
+    });
+    const key = plan.staging.statements[1]!.from;
+    assert.equal(plan.schedule.seconds[key], 2);
+    for (const second of [2 - Number.EPSILON, 2.0000000000000004]) {
+      const seconds = plan.schedule.seconds.slice();
+      seconds[key] = second;
+      const moved = { ...plan, schedule: { ...plan.schedule, seconds } };
+      for (const decision of [2, 3]) {
+        assert.deepEqual(changed(plan, moved, decision), ["row"]);
+        assert.deepEqual(changed(moved, plan, decision), ["row"]);
+      }
+      assert.deepEqual(changed(moved, moved, 2), []);
+    }
   });
 
   test("a statement that comes or goes concerns its body as long as it lies behind the second", (): void => {

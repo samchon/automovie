@@ -1,6 +1,7 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
+import { findLoftInterval } from "./findLoftInterval";
 
 /**
  * Place the crossings of a rim on the rim that the parts have now.
@@ -29,6 +30,8 @@ export function stretchLoftRim({ rim: { ways, closed }, lines, leave, far, same 
   readonly same?: (met: IMeeting, i: number) => boolean;
 }): {
   readonly still: boolean;
+  /** Orientation of a closed rim that goes around the emerging part once. */
+  readonly winding: number;
   readonly places: readonly IMeeting[];
   /** The meetings beside a way along the rim before, and the share from the one to the other. */
   readonly at: (
@@ -143,21 +146,43 @@ export function stretchLoftRim({ rim: { ways, closed }, lines, leave, far, same 
       turn,
     };
   };
-  return {
-    still,
-    stretch,
-    at: (way) => {
-      const { low, high, share } = beside(way);
-      return { low: low.met, high: high.met, share };
-    },
-    places: still ? lines.map((_, i) => known[i]!.met) : ways.slice(0, lines.length).map((
-      way,
-    ) => {
+  const places = still ? lines.map((_, i) => known[i]!.met) : ways.slice(0, lines.length).map(
+    (way) => {
       const { low, high, share, turn } = beside(way);
       const closer: ILine = share < 0.5 ? low : high;
       return share < SAME || share > 1 - SAME ? closer.met
         : (leave(closer.along, turn, closer.met.places[1].cell, sharesBetween(low, high, share)) ?? closer.met);
-    }),
+    },
+  );
+  // The line through a crossing meets the actual curved rim. Its chord only
+  // locates the line. Include that meeting in the path followed by both skins,
+  // keeping the intermediate samples that describe bends between crossings.
+  const ends = Float64Array.from(ways);
+  const span = ends[ends.length - 1]!;
+  return {
+    still, stretch, places,
+    winding: closed && Math.abs(Math.round(round)) === 1 ? Math.sign(round) : 0,
+    at: (way) => {
+      if (span === 0 || whole === 0)
+        return { low: places[0]!, high: places[0]!, share: 0 };
+      const source = closed && span > 0
+        ? way - span * Math.floor(way / span)
+        : Math.min(span, Math.max(0, way));
+      const i = findLoftInterval(ends, source);
+      const { after, share } = lineAt(start + stretch * source);
+      const gap = reached[after + 1]! - reached[after]!;
+      const back = (source - ends[i]!) * stretch;
+      const forth = (ends[i + 1]! - source) * stretch;
+      const before = share * gap;
+      const beyond = (1 - share) * gap;
+      const left = Math.min(back, before);
+      const right = Math.min(forth, beyond);
+      return {
+        low: back <= before ? places[i]! : looked[after]!.met,
+        high: forth <= beyond ? places[(i + 1) % places.length]! : looked[after + 1]!.met,
+        share: left / (left + right || 1),
+      };
+    },
   };
 }
 

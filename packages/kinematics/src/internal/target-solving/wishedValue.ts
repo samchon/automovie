@@ -1,7 +1,7 @@
 import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import { middleOf } from "../curve-writing/middleOf";
-import { keyedAt } from "../joint-keeping/keyedAt";
+import type { keyedAt } from "../joint-keeping/keyedAt";
 
 /**
  * The value that the strongest wish for one coordinate alone states, or `null`.
@@ -10,16 +10,14 @@ import { keyedAt } from "../joint-keeping/keyedAt";
  */
 export function wishedValue(
   wishes: readonly IAutoMovieResolvedStatement[],
-  seconds: Float64Array,
-  second: number,
+  read: (wish: IAutoMovieResolvedStatement) => ReturnType<typeof keyedAt>,
   body: number,
   coordinate: number,
 ): number | null {
   for (const wish of wishes) {
     const { statement, coordinates, bodies } = wish;
     if (statement.type === "keys" && bodies[0] === body) {
-      const value: number | null = keyedAt(wish, seconds, second).get(coordinate)?.value ??
-        null;
+      const value: number | null = read(wish).get(coordinate)?.value ?? null;
       if (value !== null) return value;
     }
     if (statement.type !== "goal" || statement.aim.type !== "measure") continue;

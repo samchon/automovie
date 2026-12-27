@@ -7,10 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseJoining } from "../../services/AutoMovieKinematicsPoseJoining";
+import { curveStretch } from "../least-work/curveStretch";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IPoseHolder } from "./IPoseHolder";
 import type { IPoseState } from "./IPoseState";
+import { findPieces } from "./findPieces";
 import { findPoseHolder } from "./findPoseHolder";
 import { hasAttitudeBelow } from "./hasAttitudeBelow";
 import { holdParted } from "./holdParted";
@@ -112,8 +114,10 @@ export function joinPoses(
         if (earlier) faceAlike(before, earlier);
         faceAlike(after, before);
       }
-      first ??= knot.after.bodies.find((one) => one.body === unknown.body);
-      states.push({ second: knot.second, before, after });
+      const from = knot.after.bodies.find((one) => one.body === unknown.body);
+      first ??= from;
+      const to = earlier === knot.after ? from : earlier.bodies.find((one) => one.body === unknown.body);
+      states.push({ second: knot.second, before, after, from, to });
     }
     if (states.length === 0) continue;
 
@@ -161,6 +165,17 @@ export function joinPoses(
           if (still) coefficients[at] = start.values[from + c]!;
           else {
             const end: IPoseState = states[piece + 1]!.before;
+            if (base && kind === "scalar") {
+              const axis = unknown.coordinates[from - ahead]!;
+              const { least, most } = rig.coordinates[axis]!;
+              const left = states[piece]!.from;
+              const right = states[piece + 1]!.to;
+              const value = left?.values[axis];
+              if ((value === least || value === most) && left?.rates?.[axis] === 0 &&
+                right?.rates?.[axis] === 0 && Object.is(right.values[axis], value) &&
+                cancelBelow(coefficients, at, base, unknown.body, axis, value,
+                  times[0]!, times[piece]!, times[piece + 1]!)) continue;
+            }
             AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
               coefficients,
               at,
@@ -199,6 +214,46 @@ interface IBodyKnot {
   readonly second: number;
   readonly before: IPoseState;
   readonly after: IPoseState;
+  /** Original outgoing and incoming sides, absent at an introduced fade boundary. */
+  readonly from?: IAutoMovieResolvedPose.IBody;
+  readonly to?: IAutoMovieResolvedPose.IBody;
+}
+
+/**
+ * The Hermite difference on one cubic is the constant minus that cubic.
+ * Subtract its coefficients directly so a second fit cannot leave a small
+ * outward acceleration. Keep any intervening bend in the base.
+ */
+function cancelBelow(
+  out: Float64Array,
+  offset: number,
+  base: readonly IAutoMovieResolvedPieces[],
+  body: number,
+  axis: number,
+  value: number,
+  begin: number,
+  start: number,
+  end: number,
+): boolean {
+  const part = findPieces(base, body, start, "right");
+  const curve = part?.coordinates[axis];
+  if (!part || !curve || curve.repeats || end > part.interval.end ||
+    findPieces(base, body, end, "left") !== part ||
+    start < curve.times[0]! || end > curve.times.at(-1)!) return false;
+  // Folding cuts the base at the start of the correction before translating
+  // it to the knot. A second translation need not give the same coefficients.
+  const { piece } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(curve.times, start, "right");
+  if (begin < start && begin > curve.times[piece]!) return false;
+  const below = curveStretch(curve, { start, end });
+  if (!below) return false;
+  const c = below.coefficients;
+  const shift = value - c[0]!;
+  if (!Object.is(shift + c[0]!, value) || !c.every(Number.isFinite)) return false;
+  out[offset] = shift;
+  out[offset + 1] = -c[1]!;
+  out[offset + 2] = -c[2]!;
+  out[offset + 3] = -c[3]!;
+  return true;
 }
 
 /** Give an attitude the sign that is nearer to another one, so that the way between them is the short one. */

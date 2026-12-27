@@ -29,7 +29,7 @@ import { containsUnit } from "./containsUnit";
  * what it keeps.
  */
 export function pairLaw(
-  { drawn, meetings, rigs, second, staging, touches }: IPairRules,
+  { drawn, meetings, rigs, second, until = second, staging, touches }: IPairRules,
   a: ISolidUnit,
   b: ISolidUnit,
 ): IPairLaw | string | null {
@@ -134,7 +134,7 @@ export function pairLaw(
       ) {
         matched = true;
         if (one.depth > maxDepth) maxDepth = one.depth;
-        if (allAway && !leadsAway(one, second)) allAway = false;
+        if (allAway && !leadsAway(one, second, until)) allAway = false;
       }
     }
     if (matched) return solid(maxDepth, -1, allAway);
@@ -154,8 +154,8 @@ export function pairLaw(
 }
 
 /** Whether what is too near at a second may be led around. The touch itself stays, and so does what lies behind a goal. */
-function leadsAway({ by, core }: ITouch, second: number): boolean {
-  return second < core.start || (by === "relation" && second > core.end);
+function leadsAway({ by, core }: ITouch, second: number, until: number): boolean {
+  return second < core.start || (by === "relation" && until > core.end);
 }
 
 /** How far the drawn surfaces of both links stand out of their solids together, or 0 where one does not state it. */

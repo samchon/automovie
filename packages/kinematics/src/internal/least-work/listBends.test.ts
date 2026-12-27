@@ -6,6 +6,7 @@ import { test } from "vitest";
 import { chainCurves } from "../curve-writing/chainCurves";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
+import { halveSpan } from "../span-correcting/halveSpan";
 import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import { drawChain } from "../test/drawChain";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -35,6 +36,51 @@ test("a hinge bends as soon as what it carries leaves the tolerance of a place",
     });
   // That is within the angle, moves a tip at 0.3 m by 3.1 mm and one at 1 m by 10.3 mm.
   assert.deepEqual([bendsOf([0.3], 0), bendsOf([1], 0), bendsOf([0.7, 0.3], 0), bendsOf([0.7, 0.3], 1)], [[], [1], [1], []]);
+});
+
+test("a continuous acceleration can still need one solve at the bend of a carried tip", () => {
+  const interval = { start: 0, end: 2 };
+  withTimed({
+    ...TRIAL_SETTING, id: "tip", end: atMoment("end"),
+    bodies: [placeBody("arm", drawChain("arm", [{ length: 0.7 }, { length: 0.3 }]), { place: TRIAL_ORIGIN })],
+    statements: [momentAt("begin", 0), momentAt("end", 2)],
+  }, ({ staging }) => {
+    // The first cubic is t³. Continuing it exactly, or adding ±2(t−1)³,
+    // leaves position, velocity and acceleration identical across the join.
+    // The latter misses by half a degree, or 8.7 mm at 1 m and 2.6 mm at 0.3 m.
+    for (const change of [0, -2, 2]) {
+      const curve = {
+        kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, 1, 2),
+        coefficients: Float64Array.of(0, 0, 0, 1, 1, 3, 3, 1 + change),
+      };
+      const pieces: AutoMovieKinematicsBaseChecking.IProps["pieces"] = [{
+        body: 0, interval, holder: -1, still: new Float64Array(2),
+        place: standCurve("place", [0, 0, 0], interval), attitude: null,
+        coordinates: [curve, curve],
+      }];
+      for (const axes of [[0], [1], [0, 1], [1, 0]]) {
+        const bends = listBends({ staging, pieces }, numberUnknowns(staging),
+          new Set(axes.map((axis) => axis + 1)), interval);
+        const needed = change !== 0 && axes.includes(0);
+        assert.deepEqual(bends.map(({ second, rate, acceleration }) => [second, rate, acceleration]),
+          needed ? [[1, 0, 0]] : []);
+        const divided = halveSpan({
+          span: {
+            interval, violated: interval, violations: Int32Array.of(0), statements: Int32Array.of(0),
+            worst: 0.75, seconds: Float64Array.of(0, 2), bends,
+            unknowns: [{ body: 0, root: false, coordinates: Int32Array.from(axes) }],
+          },
+          between: [], corrections: [], swings: [], findings: [], halved: [], under: null,
+          knots: [0, 2].map((second) => ({ second, pose: { bodies: [] }, asked: [], parts: [] })),
+        }, [{
+          of: { type: "statement", statement: { path: ["held"], passes: [] } },
+          statement: 0, bodies: Int32Array.of(0), interval, worst: 0.75, remains: { value: 0.01, unit: "m" },
+        }], ["arm"]);
+        assert.deepEqual(divided.work.between, needed ? [1] : [0.75]);
+        assert.deepEqual(divided.work.halved, needed ? [] : [interval]);
+      }
+    }
+  });
 });
 
 test("two cuts resolve a straight release in space but exceed finite joint limits", (): void => {

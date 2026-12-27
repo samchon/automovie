@@ -37,7 +37,10 @@ export function checkMovement(
     (save) => { publish = save; },
     wantedOf,
   );
-  const clearances: readonly IFindings[] = [readClearances(props)];
+  // This evidence describes these pieces only. Every proposed correction
+  // comes back through measurement and gets its own set, even on the same graph.
+  const separated = new Set<number>();
+  const clearances: readonly IFindings[] = [readClearances(props, separated)];
   const found: readonly IFindings[] = [
     ...clearances,
     ...requirements,
@@ -46,7 +49,7 @@ export function checkMovement(
   const violations: readonly IFinding[] = found
     .flatMap((one: IFindings): readonly IFinding[] => one.violations)
     .sort((a: IFinding, b: IFinding): number => a.interval.start - b.interval.start || a.statement - b.statement);
-  const spans = chooseSpans(props, violations);
+  const spans = chooseSpans(props, violations, separated);
   if (!spans.success) return spans;
   // Both bounds read the same pieces, even when only one had a miss and
   // had to read them again. Keep one position series per coordinate.

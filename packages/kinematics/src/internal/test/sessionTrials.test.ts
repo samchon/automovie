@@ -41,6 +41,7 @@ test("the squat trial traces every check and solve in order without changing its
   const events: { kind: string; unit: string; rounds?: number }[] = [];
   const trial = sessionTrials("squat", (kind, value) => {
     assert.ok(value && typeof value === "object" && "unit" in value && typeof value.unit === "string");
+    if (kind === "rounds") assert.ok("rounds" in value && Array.isArray(value.rounds));
     events.push({ kind, unit: value.unit,
       ...("rounds" in value && typeof value.rounds === "number" && { rounds: value.rounds }) });
   });
@@ -49,7 +50,23 @@ test("the squat trial traces every check and solve in order without changing its
   assert.deepEqual(counted, sessionTrials("squat").run());
   const { checkBase, solvePose, rounds } = counted.calls;
   assert.ok(checkBase !== undefined && checkBase > 0 && solvePose !== undefined && solvePose > 0);
-  assert.equal(events.length, 2 * (checkBase + solvePose));
+  assert.equal(counted.calls.attempts, solvePose);
+  const calls = events.filter(({ kind }) => kind.endsWith("-in") || kind.endsWith("-out"));
+  assert.equal(calls.length, 2 * (checkBase + solvePose));
+  const solve = ["solve-in", "solve-context", "solve-out", "solved-context", "rate-links"];
+  const check = ["check-in", "check-out", "checked-context"];
+  assert.equal(events.length, solve.length * solvePose + check.length * checkBase + 1);
+  let index = 0;
+  while (index < events.length - 1) {
+    const { kind, unit } = events[index]!;
+    const group = kind === "solve-in" ? solve : check;
+    assert.deepEqual(
+      events.slice(index, index + group.length).map((event) => [event.kind, event.unit]),
+      group.map((name) => [name, unit]),
+    );
+    index += group.length;
+  }
+  assert.deepEqual(events.slice(index), [{ kind: "rounds", unit: "bear" }]);
   for (const [kind, count] of [["check", checkBase], ["solve", solvePose]] as const) {
     const inputs = events.filter((one) => one.kind === kind + "-in");
     const outputs = events.filter((one) => one.kind === kind + "-out");

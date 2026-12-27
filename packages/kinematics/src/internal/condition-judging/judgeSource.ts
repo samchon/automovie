@@ -53,14 +53,14 @@ export function judgeSource(
     }
     if (span.local !== undefined)
       return {
-        interval, local: span.local, by: value.by, missing: null, value,
+        interval, local: span.local, ...(span.hidden && { hidden: span.hidden }), by: value.by, missing: null, value,
         reached: Math.max(miss.first, miss.last),
         miss: { ...miss, least: 0, most: Infinity },
       };
     if (span.worst !== undefined && span.peak !== undefined) {
       const reached: number = span.peak / tolerance;
       return {
-        interval, worst: span.worst, by: value.by, missing: null, value, reached,
+        interval, worst: span.worst, ...(span.hidden && { hidden: span.hidden }), by: value.by, missing: null, value, reached,
         miss: { ...miss, least: reached, most: reached },
       };
     }

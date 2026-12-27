@@ -193,6 +193,46 @@ function makeCachedWork(seconds: readonly number[], getterCounter: { reads: numb
 }
 
 describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
+  test("a first split of a free root joins only the new knots and a changed rate invalidates the guide", () => {
+    const { timed, movement } = makeFixture();
+    for (const size of [2, 4]) {
+      const seconds = Array.from({ length: size + 1 }, (_, index) => 2 * index / size);
+      const prior = acceptStaged(solveSpan(timed, movement, makeCachedWork(seconds, { reads: 0 }), []));
+      const between = seconds.slice(1).map((second) => second - 1 / size);
+      const run = (work: ISpanWork, guide?: ISpanWork) => {
+        const joins: number[][] = [];
+        const measured: ITimed = { ...timed, passes: {
+          ...timed.passes,
+          joinPoses: (input) => {
+            joins.push(input.knots.map(({ second }) => second));
+            return timed.passes.joinPoses(input);
+          },
+        } };
+        const value = acceptStaged(solveSpan(measured, movement, { ...work, between }, [], undefined, guide));
+        return { joins, value };
+      };
+      const all = [...seconds, ...between].sort((a, b) => a - b);
+      const cold = run(prior);
+      const warm = run(prior, prior);
+      assert.deepEqual(cold.joins, [seconds, all]);
+      assert.deepEqual(warm.joins, [all]);
+      assert.deepEqual(warm.value, cold.value);
+      const changed = {
+        ...prior,
+        knots: prior.knots.map((knot, index) => index !== 1 ? knot : {
+          ...knot,
+          before: { bodies: knot.pose.bodies.map((body) => ({
+            ...body,
+            velocity: { linear: { x: 0.125, y: 0, z: 0 }, angular: TRIAL_ORIGIN.position },
+          })) },
+        }),
+      };
+      const fresh = run(changed);
+      assert.deepEqual(fresh.joins, [seconds, all]);
+      assert.deepEqual(run(changed, prior), fresh);
+      assert.notDeepEqual(fresh.value.corrections, warm.value.corrections);
+    }
+  });
   // At 101 and 102 degrees the outer pad is respectively inside and outside
   // the wall. One degree is within the staging's joint tolerance.
   for (const [gap, nearStop, farStop, freeAngle, stoppedAngle, label] of [

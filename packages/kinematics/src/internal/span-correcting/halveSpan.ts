@@ -89,6 +89,9 @@ export function halveSpan(
     }
   > = new Map();
   const ended: IAutoMovieStagingReportRound[] = [];
+  const requested = new Set(work.between);
+  const rateGaps = new Map<number, IAutoMovieMotionInterval>();
+  const rateLimits: { start: number; body: string; part: string }[] = [];
   let jointLimited: boolean = work.jointLimited === true;
   for (const violation of violations) {
     const around: IAutoMovieMotionInterval | null = gapAround(
@@ -160,7 +163,7 @@ export function halveSpan(
     const corners: readonly number[] = bend === null && !beside && violation.statement >= 0
       ? (cornersOf?.(violation.statement, gap, violation.worst) ?? [])
       : [];
-    const seconds: readonly number[] = bend !== null && asked > 2
+    const candidates: readonly number[] = bend !== null && asked > 2
       ? bendsWithin(bends, gap, violation.worst)
       : corners.length > 0
         ? corners
@@ -168,6 +171,23 @@ export function halveSpan(
           ? [second]
           : Array.from({ length: pieces - 1 }, (_, index) => start + ((index + 1) * (end - start)) / pieces)
               .filter((at, i, list) => start < at && at < end && at !== list[i - 1]);
+    // A requested second can disappear when a lock takes over. Asking
+    // for it again cannot change that solve, even for an uncharged bend.
+    const seconds = candidates.filter((at) =>
+      start < at && at < end && !requested.has(at),
+    );
+    if (seconds.length === 0) {
+      ended.push({
+        work: "refinement", bodies: Array.from(violation.bodies, (body) => ids[body]!),
+        interval: gap, rounds: divided, remains: violation.remains,
+      });
+      continue;
+    }
+    if (!keys && of.type === "limit" && of.field === "acceleration" &&
+      work.span.statements.length && (requested.has(start) || requested.has(end))) {
+      rateGaps.set(start, gap);
+      rateLimits.push({ start, body: of.body, part: of.part });
+    }
     // Of misses that ask for as many seconds the first one counts.
     if (
       existing !== undefined && (!existing.beside || beside) &&
@@ -195,12 +215,19 @@ export function halveSpan(
   const seconds: readonly number[] = [...chosen.values()].flatMap(
     (one) => one.seconds,
   );
+  const pair = violations.length > 0 ? splits?.get(violations[0]!) : undefined;
+  const acceleration = pair && violations.every((one) => splits!.get(one) === pair)
+    ? { start: pair.start, end: pair.end }
+    : undefined;
   return {
     work: seconds.length === 0
       ? work
       : {
           ...work,
           jointLimited,
+          acceleration,
+          rateGaps: rateGaps.size ? [...rateGaps.values()] : undefined,
+          rateLimits: rateLimits.length ? rateLimits : undefined,
           halved: [...work.halved, ...halved],
           between: [...work.between, ...seconds].sort((a, b) => a - b),
         },
@@ -290,30 +317,38 @@ function isMended(
 ): boolean {
   if (needsTime(violation)) return false;
   const isOfMass: boolean = isUnborne(violation);
+  const concerns = (knot: ISpanWork["knots"][number], part: number): boolean => {
+    const asked = knot.asked[part];
+    // Older answers without a part index do not identify a different body.
+    return !asked || asked.unknowns.some(({ body }) => violation.bodies.includes(body));
+  };
   // Without a place of the mass no solve can bring the body back over what bears it. A copy has not asked for one yet.
   if (
     isOfMass &&
     !copied &&
-    !knots.some(({ parts }) => parts.some((
-    { answers },
-  ) => answers.some(isEdge)))
+    !knots.some((knot) => (violation.worst !== start && violation.worst !== end ||
+      start <= knot.second && knot.second <= end) && (
+      knot.supported?.some(({ bodies, edges }) =>
+        edges.length > 0 && bodies.some((body) => violation.bodies.includes(body))) ||
+      knot.parts.some(({ answers }, part) => concerns(knot, part) && answers.some(isEdge))))
   )
     return false;
   const isMissed = (second: number): boolean =>
     knots.some(
       (knot) =>
         knot.second === second &&
-        knot.parts.some(({ answers }) =>
+        knot.parts.some(({ answers }, part) =>
           answers.some(
             (answer) => {
               if (isOfMass)
-                return isEdge(answer) && answer.outcome.type !== "met";
+                return concerns(knot, part) && isEdge(answer) && answer.outcome.type !== "met";
               if (answer.statement !== violation.statement ||
                 (answer.outcome.type !== "nearest" && answer.outcome.type !== "impossible")) return false;
               // A smaller or differently measured residual at a knot cannot
               // account for a larger miss inside the interval.
               const { remains } = answer.outcome;
-              return remains.unit === violation.remains.unit && remains.value >= violation.remains.value;
+              return remains.unit === violation.remains.unit &&
+                Math.abs(remains.value) >= Math.abs(violation.remains.value);
             },
           ),
         ),

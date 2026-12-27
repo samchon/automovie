@@ -166,6 +166,9 @@ function keepFrom(
     number: number,
     target: number,
   ): readonly IAutoMovieMotionInterval[] | null => {
+    // An inherited addition depends on both the ordered offers and the
+    // declared frames. Only together do they identify the same lookup.
+    if (last.wanted === props.wanted && last.staging.statements === staging.statements) return [];
     wantedOf ??=
       [prepareWantedPlaces(last), wanted ?? prepareWantedPlaces(props)];
     const [was, is]: readonly (IWanted | null)[] = wantedOf.map((placeOf) =>
@@ -183,6 +186,7 @@ function keepFrom(
     { statement, interval, anchors, flights: flies, struck, reads }: IRead,
     { interval: asked, anchors: held }: NonNullable<IFindings["asked"]>,
   ): boolean => {
+    if (!sameContent(anchors, held)) return false;
     if (
       flies === true &&
       !(flown ??=
@@ -207,7 +211,7 @@ function keepFrom(
     }
     return statement < 0 || (
       likeness.says(statement) && likeness.times(statement) &&
-      interval.start === asked.start && interval.end === asked.end && sameContent(anchors, held) &&
+      Object.is(interval.start, asked.start) && Object.is(interval.end, asked.end) &&
       alike(staging.statements[statement]!.frames)
     );
   };
@@ -222,6 +226,17 @@ function keepFrom(
     ): boolean => likeness.body(body))
     )
       return null;
+    if (read.elsewhere) {
+      const sources = read.elsewhere(last);
+      if (sources === null) return null;
+      for (const source of sources) {
+        const bodies = source.reads.map(({ body }) => body);
+        if (!bodies.every(likeness.body) || source.interval.end > likeness.until(bodies)) return null;
+        const changed = changesOfReads(changes, source.reads);
+        if (changed === null || changed.some(({ intervals }) =>
+          intervals.some((one) => touches(one, source.interval)))) return null;
+      }
+    }
     const moved: ReturnType<typeof changesOfReads> = changesOfReads(
       changes,
       reads,
@@ -264,17 +279,24 @@ function keepFrom(
     // A point has its own side and rate allowance. A balance needs its new end,
     // and cutting across a seam may take away the entire piece on its right.
     // In each case keep only complete matching parts for the new reading.
-    const canKeepEnd: boolean = looked.end === window.end || (list !== "supports" && window.start < window.end &&
+    const canKeepEnd: boolean = Object.is(looked.end, window.end) || (looked.end > window.end &&
+      list !== "supports" && window.start < window.end &&
       (read.struck === undefined ||
         !parts.some((part) => part.start < window.end && window.end < part.end)));
     const stands: boolean = canKeepEnd &&
       wished.length === 0 && window.end <= until &&
-      looked.start === window.start && looked.end >= window.end &&
+      Object.is(looked.start, window.start) &&
       !likeness.cuts.some((second): boolean => window.start < second && second < window.end) &&
       (inside ? standsWithin(interval) : !strays(interval));
+    // A rig limit can keep every part in the played window even when its
+    // full lifetime changes. The next look must see the current request.
+    const kept = stands ? shorten(known, looked.end, window.end) : null;
+    const asked = known.asked.interval;
+    const whole = kept && (!Object.is(interval.start, asked.start) || !Object.is(interval.end, asked.end))
+      ? { ...kept, asked: { name, interval, anchors } } : kept;
     let next: number = 0;
     return {
-      whole: stands ? shorten(known, looked.end, window.end) : null,
+      whole,
       contacts: known.contacts ?? null,
       part: (time) => {
         while (next < parts.length && parts[next]!.start < time.start) ++next;
@@ -351,6 +373,9 @@ interface IRead extends Pick<
 > {
   /** Whether what it reads beside the movement and the statements was the same at an earlier look. Absent, it reads nothing else. */
   readonly stands?: (last: ILast) => boolean;
+
+  /** Sources read on another clock, or null when the clock itself changed. */
+  readonly elsewhere?: (last: ILast) => readonly Pick<IRequirement, "interval" | "reads">[] | null;
 }
 
 /** What stands of an answer in all earlier looks. */

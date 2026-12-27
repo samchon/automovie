@@ -14,6 +14,7 @@ import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { replayLoads } from "../leg-solving/replayLoads";
+import { massAt } from "../mass-leading/massAt";
 import { beginPose } from "../pose-solve/beginPose";
 import { readState } from "../pose-solve/readState";
 import { stateProblem } from "../pose-solve/stateProblem";
@@ -22,6 +23,7 @@ import { layBase } from "../root-carrying/layBase";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import type { IReplay } from "../span-recalling/IReplay";
 import { repeatSolve } from "../span-recalling/repeatSolve";
+import { DEFAULT_RANKS } from "../staging-reading/DEFAULT_RANKS";
 import { impactBody } from "../strike-resolving/impactBody";
 import { impactsAt } from "../strike-resolving/impactsAt";
 import { strikesAt } from "../strike-resolving/strikesAt";
@@ -31,15 +33,19 @@ import { PERSON_LIFTS_STAGING } from "../test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../test/acceptStaged";
 import { drawChain } from "../test/drawChain";
 import { playStated } from "../test/playStated";
+import { supportRig } from "../test/support/supportRig";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
+import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { placeGround } from "../test/trial/placeGround";
 import { playBlow } from "../test/trial/playBlow";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
@@ -230,8 +236,10 @@ function matrices(result: ReturnType<typeof pose>) {
     const problem = stateProblem(request);
     const state = readState(problem, beginPose(problem));
     const rows = state.rows.flat().filter((row) => row.statement >= 0);
-    const columns = problem.freedoms.map(({ body, coordinate }) =>
-      [request.part.unknowns[body]!.body, coordinate]);
+    const columns = problem.freedoms.map(({ body, coordinate, kind, axis }) => {
+      const owner = request.part.unknowns[body]!.body;
+      return coordinate < 0 ? [owner, kind, axis] : [owner, coordinate];
+    });
     for (const row of rows) assert.equal(row.change.length, columns.length);
     return { rows: rows.length, columns };
   });
@@ -336,6 +344,47 @@ test("one way motion dependency follows the motor and reopens a reciprocal react
   assert.deepEqual(removed.calls, [[0], [1], [2]]);
   assert.deepEqual(removed.knot.asked, cold.knot.asked);
   assert.deepEqual(run(0.25, 0.125, false).calls, [[1]]);
+});
+
+test("one way motion dependency solves one changed follower at both widths and none on replay", () => {
+  for (const size of [4, 8]) {
+    const ids = Array.from({ length: size }, (_, i) => "arm" + i);
+    const motor = onBody("motor", "tip");
+    const build = (offset: number) => timeStaging({
+      ...TRIAL_SETTING, id: "fan", end: atMoment("end"),
+      bodies: ["motor", ...ids].map((id) => placeBody(id, slide(id), {}, true)),
+      statements: [
+        momentAt("start", 0), momentAt("end", 1),
+        wishFrame({ id: "lift", of: motor, hold: { y: 0.25 } }),
+        ...ids.map((id, index) => wishFrame({
+          id: "follow" + index, of: onBody(id, "tip"), around: motor,
+          hold: { y: index === 0 ? offset : -0.125 },
+        })),
+      ],
+    });
+    const cold = pose(build(0));
+    const edited = build(0.125);
+    const full = pose(edited);
+    const changed = pose(edited, cold.saved);
+    const same = pose(edited, changed.saved);
+    assert.equal(cold.calls.length, size + 1);
+    assert.equal(full.calls.length, size + 1);
+    const tolerance = edited.staging.staging.tolerance.distance;
+    for (const one of changed.knot.pose.bodies) {
+      const before = cold.knot.pose.bodies[one.body]!;
+      if (one.body !== 1) assert.deepEqual(one, before);
+      near(before.values[0]!, one.body < 2 ? 0.25 : 0.125, tolerance, "original lift");
+      near(one.values[0]!, one.body === 1 ? 0.375 : one.body === 0 ? 0.25 : 0.125, tolerance, "edited lift");
+    }
+    assert.deepEqual(cold.knot.asked.map(({ after }) => [...after]), [[], ...ids.map(() => [0])]);
+    assert.deepEqual(changed.calls, [[1]]);
+    assert.deepEqual(matrices(changed), [{ rows: 1, columns: [[1, 0]] }]);
+    assert.deepEqual(same.calls, []);
+    for (const result of [changed, same]) {
+      assert.deepEqual(result.knot, full.knot);
+      assert.deepEqual(result.findings, full.findings);
+    }
+  }
 });
 
 test("one way motion dependency renews a real load and transfers the stopping impulse", () => {
@@ -578,6 +627,10 @@ test("two directions on one root spend its six freedoms once", () => {
       wishFrame({ id: "lift", of: onBody("box"), hold: { y: 0.75 } }),
     ],
   });
+  assert.deepEqual(matrices(pose(timed)), [{
+    rows: 2,
+    columns: ["shift", "spin"].flatMap((kind) => [0, 1, 2].map((axis) => [0, kind, axis])),
+  }]);
   const { position } = jointAnswer(timed, 6).pose.bodies[0]!.root;
   assert.deepEqual(measureRide(position.y), measureRide(pose(timed, undefined, {}, true).knot.pose.bodies[0]!.root.position.y));
   near(position.x, 0.25, TRIAL_SETTING.tolerance.distance, "lateral displacement");
@@ -639,6 +692,185 @@ test("a new lift writer precedes a follower reading its tip or another rigid loa
     assert.deepEqual(knot.carried?.map(({ body }) => body), [2]);
     near(knot.pose.bodies[2]!.root.position.y, 0.5, TRIAL_SETTING.tolerance.distance, "pointer on lift");
     near(knot.pose.bodies[3]!.values[0]!, 0.75, TRIAL_SETTING.tolerance.distance, "following height");
+  }
+});
+
+function standOnFeet(rig: IAutoMovieRig): ITimed {
+  return timeStaging({
+    ...TRIAL_SETTING, id: "feet", end: atMoment("end"),
+    bodies: [placeGround(), placeBody("pair", rig, {
+      place: { ...TRIAL_ORIGIN, position: up },
+    })],
+    statements: [
+      momentAt("start", 0), momentAt("end", 1),
+      ...["left", "right"].map((name, index) => meetAt(
+        name, spanOf(atMoment("start")),
+        offsetFrom(onBody("ground", "floor"), { ...zero, x: index ? -0.125 : 0.125 }),
+        onBody("pair", name + "Sole"),
+      )),
+    ],
+  });
+}
+
+function legsAt(timed: ITimed): Scope {
+  const legs = timed.staging.bodies[1]!.rig.coordinates.flatMap(({ of }, index) =>
+    of === "spine" ? [] : [index]);
+  return {
+    open: [{ body: 1, root: false, coordinates: Int32Array.from(legs) }],
+    needed: timed.staging.statements.flatMap(({ statement }, i) => statement.type === "relation" ? [i] : []),
+  };
+}
+
+test("a fixed centre keeps its edge and velocity residual once without joining weightless limbs", () => {
+  const timed = standOnFeet(supportRig());
+  const scope = legsAt(timed);
+  const plain = pose(timed, undefined, scope);
+  assert.deepEqual(plain.widths, [7, 7]);
+  const supported = (most: number): Scope => ({
+    ...scope,
+    masses: [{
+      bodies: Int32Array.of(1), centre: [null, null, null], velocity: null, rank: 1,
+      edges: [{ normal: { ...zero, x: 1 }, most }],
+    }],
+  });
+  const inside = pose(timed, undefined, supported(0.25));
+  assert.deepEqual(inside.widths, plain.widths);
+  assert.deepEqual(inside.knot.supported, supported(0.25).masses);
+  assert.deepEqual(inside.knot.pose, plain.knot.pose);
+  assert.deepEqual(inside.findings, plain.findings);
+  for (const most of [0, -0.125]) {
+    const edge = pose(timed, undefined, supported(most));
+    const restored = pose(timed, inside.saved, supported(most));
+    const whole = pose(timed, undefined, supported(most), true);
+    assert.deepEqual(edge.widths, [7, 7]);
+    assert.deepEqual(whole.widths, [14]);
+    assert.deepEqual(edge.requests.map(({ masses }) => masses.length), [1, 0]);
+    assert.deepEqual(edge.knot.pose, plain.knot.pose);
+    assert.deepEqual(restored.widths, [7], JSON.stringify({
+      most, saved: inside.saved[0]?.changes.map(({ unit, components }) =>
+        [unit, components?.map((entry) => entry?.answer.stopped)]),
+      findings: [inside.findings, restored.findings],
+      requests: restored.requests.map(({ near, masses, former }) => ({ near, masses, former })),
+      previous: inside.requests[1]?.near, answers: restored.knot.parts.map(({ answers }) => answers),
+    }));
+    assert.equal(restored.requests[0]!.masses.length, 1);
+    assert.deepEqual(restored.knot, edge.knot);
+    assert.deepEqual(restored.findings, edge.findings);
+    const repeated = pose(timed, restored.saved, supported(most));
+    assert.deepEqual(repeated.widths, []);
+    assert.deepEqual(repeated.knot, edge.knot);
+    assert.deepEqual(edge.knot.pose, whole.knot.pose);
+    assert.deepEqual(edge.findings, whole.findings);
+    const rows = (knot: ISolvedKnot) => knot.parts.flatMap(({ answers }) =>
+      answers.filter(({ part }) => part === "edge"));
+    assert.equal(rows(edge.knot).length, 1);
+    assert.deepEqual(rows(edge.knot), rows(whole.knot));
+    assert.equal(rows(edge.knot)[0]!.outcome.type === "met", most === 0);
+  }
+  const massAnswers = (knot: ISolvedKnot) => knot.parts.flatMap(({ answers }) =>
+    answers.filter(({ statement }) => statement < 0));
+  let previous: Saved | undefined;
+  for (const x of [0.1, -0.1]) {
+    const moving: Scope = {
+      ...scope,
+      masses: [{ bodies: Int32Array.of(1), centre: [0, null, null], edges: [], velocity: { ...zero, x }, rank: 1 }],
+    };
+    const fixed = pose(timed, previous, moving);
+    const full = pose(timed, undefined, moving, true);
+    assert.deepEqual(fixed.widths, previous ? [7] : [7, 7]);
+    assert.deepEqual(fixed.requests.map(({ masses }) => masses.length), previous ? [1] : [1, 0]);
+    assert.equal(fixed.requests[0]!.masses[0]!.velocity!.x, x);
+    assert.deepEqual(fixed.knot.pose, full.knot.pose);
+    assert.ok(massAnswers(fixed.knot).length > 0);
+    assert.deepEqual(massAnswers(fixed.knot), massAnswers(full.knot));
+    assert.deepEqual(fixed.findings, full.findings);
+    previous = fixed.saved;
+  }
+});
+
+test("only the weighted foot answers the centre even when the other foot is requested", () => {
+  const rig = supportRig();
+  for (const side of ["right", "left"]) {
+    const timed = standOnFeet({
+      ...rig,
+      links: rig.links.map((link) => link.id === side + "Foot"
+        ? { ...link, mass: rig.links[0]!.mass }
+        : link),
+    });
+    const scope = legsAt(timed);
+    const other = timed.staging.statements.findIndex(({ statement }) =>
+      statement.id === (side === "right" ? "left" : "right"));
+    assert.ok(other >= 0);
+    const result = pose(timed, undefined, {
+      ...scope, needed: [other],
+      masses: [{ bodies: Int32Array.of(1), centre: [null, 0.5, null], edges: [], velocity: null, rank: 1 }],
+    });
+    assert.deepEqual(result.widths, [7, 7]);
+    const writers = result.requests.filter(({ masses }) => masses.length > 0);
+    assert.equal(writers.length, 1);
+    const writer = writers[0]!;
+    assert.deepEqual(Array.from(writer.part.statements, (index) =>
+      writer.staging.statements[index]!.statement.id), [side]);
+  }
+});
+
+test("all-zero and inferred foot masses keep both branches in the same solve", () => {
+  for (const rig of [supportRig({ top: 0, lower: 0 }), supportRig({ unweighed: true, bounds: true })]) {
+    const timed = standOnFeet(rig);
+    const result = pose(timed, undefined, {
+      ...legsAt(timed),
+      masses: [{ bodies: Int32Array.of(1), centre: [0, null, null], edges: [], velocity: null, rank: 1 }],
+    });
+    assert.deepEqual(result.widths, [14]);
+    assert.equal(result.requests[0]!.masses.length, 1);
+  }
+});
+
+test("independent limbs stay separate only inside the measured support edge when both move mass", () => {
+  const rig = supportRig();
+  const timed = standOnFeet({
+    ...rig,
+    links: rig.links.map((link) => link.id.endsWith("Foot")
+      ? { ...link, mass: rig.links[0]!.mass }
+      : link),
+  });
+  const scope = legsAt(timed);
+  const supported = (most: number, rank = 1): Scope => ({
+    ...scope,
+    masses: [{
+      bodies: Int32Array.of(1), centre: [null, null, null], velocity: null, rank,
+      edges: [{ normal: { ...zero, x: 1 }, most }],
+    }],
+  });
+  const plain = pose(timed, undefined, scope);
+  assert.deepEqual(plain.widths, [7, 7]);
+  const inside = pose(timed, undefined, supported(0.25));
+  assert.deepEqual(inside.widths, plain.widths);
+  assert.deepEqual(inside.knot.supported, supported(0.25).masses);
+  assert.deepEqual(inside.knot.pose, plain.knot.pose);
+  assert.deepEqual(inside.findings, plain.findings);
+  for (const rank of [1, DEFAULT_RANKS.balance]) for (const most of [0, -0.125]) {
+    const request = supported(most, rank);
+    const edge = pose(timed, inside.saved, request);
+    const whole = pose(timed, undefined, request, true);
+    assert.deepEqual(edge.widths, [7, 7, 14]);
+    assert.equal(edge.knot.supported, undefined);
+    assert.deepEqual(edge.knot, whole.knot);
+    assert.deepEqual(edge.findings, whole.findings);
+    const rows = edge.knot.parts.flatMap(({ answers }) => answers);
+    const edges = rows.filter(({ part }) => part === "edge");
+    const feet = rows.filter(({ statement }) => scope.needed!.includes(statement));
+    assert.equal(edges.length, 1);
+    assert.equal(new Set(feet.map(({ statement }) => statement)).size, 2);
+    const centre = acceptStaged(massAt(
+      timed.passes, timed.staging, edge.knot.pose, request.masses![0]!.bodies,
+    )).centre;
+    const supportFirst = rank < DEFAULT_RANKS.relation;
+    const met = edges[0]!.outcome.type === "met";
+    assert.equal(centre.x <= most + TRIAL_SETTING.tolerance.distance, met);
+    assert.equal(feet.every(({ outcome }) => outcome.type === "met"), most === 0 || !supportFirst);
+    if (supportFirst) assert.ok(met);
+    else assert.equal(met, most === 0);
   }
 });
 
@@ -807,6 +1039,7 @@ test("a closed ring of relative goals shares the displacement in either declarat
         })),
       ],
     });
+    assert.deepEqual(matrices(pose(timed)), [{ rows: 2, columns: [[0, 0], [1, 0]] }]);
     const knot = jointAnswer(timed, 2);
     const upper = ids.indexOf("upper");
     assert.deepEqual(measureRide(knot.pose.bodies[upper]!.values[0]!),
@@ -818,36 +1051,41 @@ test("a closed ring of relative goals shares the displacement in either declarat
 });
 
 test("equal height solutions keep the incoming fold on each independent hinge", () => {
-  const hinges = (left: number, right: number) => timeStaging({
+  const hinges = (ids: readonly string[], left: number, right: number) => timeStaging({
     ...TRIAL_SETTING, id: "folds", end: atMoment("end"),
-    bodies: ["left", "right"].map((id, index) =>
+    bodies: ids.map((id) =>
       placeBody(id, drawChain(id, [{ length: 1 }]), {
-        values: [{ of: "joint-1", value: index === 0 ? left : right }],
+        values: [{ of: "joint-1", value: id === "left" ? left : right }],
       }, true)),
     statements: [
       momentAt("start", 0), momentAt("end", 1),
-      ...["left", "right"].map((id) =>
+      ...ids.map((id) =>
         wishFrame({ id: `height-${id}`, of: onBody(id, "tip"), hold: { y: 0.5 } })),
     ],
   });
-  let before: Saved | undefined;
-  for (const [left, right] of [[60, -60], [-60, -60], [-60, 60], [60, 60]] as const) {
-    const timed = hinges(left, right);
-    const answer = pose(timed, before);
-    assert.deepEqual(answer.knot, pose(timed).knot);
-    const full = pose(timed, undefined, {}, true);
-    assert.deepEqual(answer.knot.pose, full.knot.pose);
-    assert.deepEqual(answer.knot.parts.flatMap((part) => part.answers), full.knot.parts[0]!.answers);
-    assert.deepEqual(answer.findings, full.findings);
-    assert.deepEqual(answer.findings, []);
-    assert.deepEqual(answer.knot.pose.bodies.map((one) => one.values[0]), [left, right]);
-    const tip = timed.staging.statements.find(({ statement }) => statement.id === "height-left")!
-      .frames.find((one) => one.type === "fixed" && one.body === 0)!;
-    const travel = (knot: ISolvedKnot) => acceptStaged(placeFramesIn({
-      ...timed, pose: knot.pose, frames: [tip], relations: [],
-    }))[0]!.at.position.y;
-    assert.deepEqual(measureRide(travel(answer.knot)), measureRide(travel(full.knot)));
-    assert.deepEqual(answer.widths, before ? [1] : [1, 1]);
-    before = answer.saved;
+  for (const ids of [["left", "right"], ["right", "left"]]) {
+    let before: Saved | undefined;
+    for (const [left, right] of [[60, -60], [-60, -60], [-60, 60], [60, 60]] as const) {
+      const timed = hinges(ids, left, right);
+      const answer = pose(timed, before);
+      const cold = pose(timed);
+      assert.deepEqual(matrices(cold), [0, 1].map((body) => ({ rows: 1, columns: [[body, 0]] })));
+      assert.deepEqual(answer.knot, cold.knot);
+      const full = pose(timed, undefined, {}, true);
+      assert.deepEqual(answer.knot.pose, full.knot.pose);
+      assert.deepEqual(answer.knot.parts.flatMap((part) => part.answers), full.knot.parts[0]!.answers);
+      assert.deepEqual(answer.findings, full.findings);
+      assert.deepEqual(answer.findings, []);
+      assert.deepEqual(answer.knot.pose.bodies.map((one) => one.values[0]),
+        ids.map((id) => id === "left" ? left : right));
+      const tip = timed.staging.statements.find(({ statement }) => statement.id === "height-left")!
+        .frames.find((one) => one.type === "fixed" && one.body === ids.indexOf("left"))!;
+      const travel = (knot: ISolvedKnot) => acceptStaged(placeFramesIn({
+        ...timed, pose: knot.pose, frames: [tip], relations: [],
+      }))[0]!.at.position.y;
+      assert.deepEqual(measureRide(travel(answer.knot)), measureRide(travel(full.knot)));
+      assert.deepEqual(answer.widths, before ? [1] : [1, 1]);
+      before = answer.saved;
+    }
   }
 });

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { ICubicBounds } from "./ICubicBounds";
 import type { ICubicOperands } from "./ICubicOperands";
@@ -28,11 +28,23 @@ export function cubicFaults(
   original?: ICubicOperands,
 ): IFault[] {
   const free: number = cubicAllowance(coefficients, seconds, tolerance);
+  // An overflowing derivative or rounding allowance cannot prove a pass.
+  if (free === Infinity && tolerance !== Infinity) {
+    const interval = { start, end: start + seconds };
+    return [{ interval, worst: null, weight: 0, remains: { value: 0, unit },
+      cells: fillCells(interval, () => 0) }];
+  }
   const { cubicRange } = AutoMovieGeometryCubicPieceOperations;
   return cubicExcursions(coefficients, start, seconds, least - free, most + free, whole, original).map(({
     interval, from, to, worst, local, above, value: measured,
   }): IFault => {
     const value: number = measured - (above ? most : least);
+    // Even when both operands fit, their difference or its weight can overflow.
+    if (AutoMovieGeometryMath.overflowsBinary64(value) || AutoMovieGeometryMath.overflowsBinary64(value / scale))
+      return {
+        interval, worst: null, ...(local ? { local } : {}),
+        weight: 0, remains: { value: 0, unit }, cells: fillCells(interval, () => 0),
+      };
     const inside = (second: number): number => Math.min(
       Math.max(second - start, from),
       to,

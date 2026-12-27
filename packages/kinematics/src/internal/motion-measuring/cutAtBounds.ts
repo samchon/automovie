@@ -168,13 +168,14 @@ export function cutAtBounds(
         below: liftTo(span.below, -tolerance),
       };
     }
-    let local: IAutoMovieStagingOutcomeUndecided.ILocal | undefined;
+    const unseen: IAutoMovieStagingOutcomeUndecided.ILocal[] = [];
     let peak: number = tolerance;
     let worst: number | undefined;
     for (const { piece, side, previous, next, localBegin, localEnd } of active) {
       const room: IEnclosed | null = side === "least" ? span.above : span.below;
       if (!room) return span;
       const direction: number = side === "least" ? -1 : 1;
+      let witnessed = false;
       const take = (second: number, miss: number): void => {
         // A played difference can overflow before it can be reported.
         if (AutoMovieGeometryMath.overflowsBinary64(miss)) return;
@@ -184,6 +185,7 @@ export function cutAtBounds(
           : second === start && direction * piece.roots.atStart <= 0) return;
         if (next ? second >= next.end || second > next.start
           : second === end && direction * piece.roots.atEnd <= 0) return;
+        if (miss > tolerance) witnessed = true;
         if (miss > peak || (miss === peak && worst !== undefined && second < worst)) {
           worst = second;
           peak = miss;
@@ -203,7 +205,7 @@ export function cutAtBounds(
           if (reading.type === "range")
             take(second, direction * (reading.first - question[side]!.from(second)[0]!));
         }
-        if (worst !== undefined) continue;
+        if (witnessed) continue;
         for (const offset of new Set([turn.start, turn.end])) {
           if (offset < localBegin || offset > localEnd) continue;
           const value: number | null = source.localValue?.(start, offset) ?? null;
@@ -215,16 +217,17 @@ export function cutAtBounds(
             extreme = [offset, difference, value];
         }
       }
-      if (worst === undefined && local === undefined) {
-        local = {
-          ...evidence(side, piece.roots),
-          ...(extreme === undefined ? {} : { extreme }),
-        };
-      }
+      if (!witnessed) unseen.push({
+        ...evidence(side, piece.roots),
+        ...(extreme === undefined ? {} : { extreme }),
+      });
     }
-    return worst === undefined
-      ? { ...span, keeps: null, local: local! }
-      : { ...span, keeps: false, worst, peak };
+    // Two bounds can fail on disjoint local components that project to
+    // the very same absolute seconds. A witness settles only its own side.
+    if (worst !== undefined)
+      return { ...span, keeps: false, worst, peak, ...(unseen.length ? { hidden: unseen } : {}) };
+    const [local, ...rest] = unseen;
+    return { ...span, keeps: null, local: local!, ...(rest.length ? { hidden: rest } : {}) };
   });
 
   function liftTo(room: IEnclosed | null, floor: number): IEnclosed | null {

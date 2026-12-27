@@ -21,6 +21,7 @@ export function certainBetweenPoses(
   inner: ReadonlySet<number>,
   borders: readonly number[],
   ranges: ReadonlyMap<number, readonly [number, number]>,
+  freeRates: ReadonlySet<number> = new Set(),
 ): (interval: IAutoMovieMotionInterval, order: 1 | 2) => number {
   const spans: ISpan[] = [];
   for (const own of pieces) {
@@ -82,9 +83,9 @@ export function certainBetweenPoses(
       );
       if (order === 1) greatest = Math.max(greatest, distance(0) / h);
       else {
-        if (!startRange)
+        if (!startRange && !freeRates.has(from))
           greatest = Math.max(greatest, 2 * distance(v0! * h) / (h * h));
-        if (!endRange)
+        if (!endRange && !freeRates.has(to))
           greatest = Math.max(greatest, 2 * distance(v1! * h) / (h * h));
       }
     }

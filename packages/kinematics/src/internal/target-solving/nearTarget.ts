@@ -2,7 +2,6 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
-  IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -15,7 +14,6 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { findPieces } from "../pose-joining/findPieces";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import type { ITarget } from "./ITarget";
-import { wishedValue } from "./wishedValue";
 import { wishesAt } from "./wishesAt";
 
 /**
@@ -57,7 +55,7 @@ export function nearTarget(
   });
   if (!there.success) return there;
 
-  const wishes: readonly IAutoMovieResolvedStatement[] = wishesAt(
+  const wishes: ReturnType<typeof wishesAt> = wishesAt(
     staging,
     schedule.seconds,
     second,
@@ -91,7 +89,7 @@ export function nearTarget(
           for (const coordinate of coordinates)
             if (!stated(body, coordinate))
               values[coordinate] =
-                wishedValue(wishes, schedule.seconds, second, body, coordinate) ??
+                wishes.value(body, coordinate) ??
                 (known(body, coordinate) ? one.values[coordinate]! : restNear(rig, coordinate, before[coordinate]!));
       return { ...one, values, velocity: null, rates: null };
     }),
@@ -99,7 +97,7 @@ export function nearTarget(
 
   // The strongest wish comes last, so it has the last word on a direction that several ask for.
   for (const body of roots)
-    for (const wish of [...wishes].reverse()) {
+    for (const wish of [...wishes.ordered].reverse()) {
       const { statement, frames } = wish;
       const own = frames[1];
       if (

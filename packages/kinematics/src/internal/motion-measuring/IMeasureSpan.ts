@@ -30,6 +30,9 @@ export interface IMeasureSpan {
   /** Retained when projecting the crossings loses an intervening sign. */
   readonly local?: IAutoMovieStagingOutcomeUndecided.ILocal;
 
+  /** Additional components with no readable witness in this same interval. */
+  readonly hidden?: readonly IAutoMovieStagingOutcomeUndecided.ILocal[];
+
   /** Absolute second and magnitude of a witnessed cubic miss in the measure's unit. */
   readonly worst?: number;
   readonly peak?: number;

@@ -4,6 +4,7 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { ILoadRegion } from "./ILoadRegion";
 import { leansWithin } from "./leansWithin";
+import { outlinePointPair } from "./outlinePointPair";
 import { outlineSharedLoad } from "./outlineSharedLoad";
 import { readContactShare } from "./readContactShare";
 import { trimLoadRegion } from "./trimLoadRegion";
@@ -41,6 +42,10 @@ export function measureFlatSupport(
   const forceLen: number = V.length(force);
   if (!normal || !base || forceLen === 0 || Math.abs(twist) > near * forceLen)
     return undefined;
+  if (contacts.length === 2 && (force.x !== 0 || force.z !== 0)) {
+    const segment = outlinePointPair(question);
+    if (segment !== undefined) return segment;
+  }
   let coplanar: boolean = true;
   let multiLevelFrictionlessVertical: boolean =
     normal.x === 0 &&

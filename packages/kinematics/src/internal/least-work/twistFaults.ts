@@ -10,6 +10,7 @@ import type { ICubicBounds } from "./ICubicBounds";
 import type { IFault } from "./IFault";
 import type { IJointStretch } from "./IJointStretch";
 import { planeFaults } from "./planeFaults";
+import { restartCubic } from "./restartCubic";
 import { sumCubics } from "./sumCubics";
 
 /**
@@ -32,11 +33,12 @@ export function twistFaults(
     const swings: readonly Float64Array[] = [across!, along!];
     const roots = borders.flatMap(({ weights, value }) =>
       Polynomial.encloseCubicLevel(sumCubics(swings, weights, 0), seconds, value).interior);
-    return planeFaults(start, seconds, roots, (at) => {
-      const [x, y] = swings.map((one) => one.reduceRight((sum, term) => sum * at + term, 0));
+    return planeFaults(start, seconds, roots, (from, at) => {
+      const local = swings.map((curve) => restartCubic(curve, from));
+      const [x, y] = local.map((one) => one.reduceRight((sum, term) => sum * at + term, 0));
       const { base, slopes } = twistPlane(samples, of, x!, y!);
       return sumCubics(
-        [...swings, twist!],
+        [...local, restartCubic(twist!, from)],
         [...slopes.map((slope) => -slope), 1],
         -base,
       );

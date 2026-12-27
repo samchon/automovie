@@ -18,6 +18,7 @@ import type { IPasses } from "../leg-solving/IPasses";
 import { settleJoint } from "../pose-solve/settleJoint";
 import { placeCarried } from "../root-carrying/placeCarried";
 import type { IRateBound } from "../schedule-setting/IRateBound";
+import type { prepareMassWriters } from "../solve-order/prepareMassWriters";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import type { IHung } from "./IHung";
 import type { IPoseHistory } from "./IPoseHistory";
@@ -116,6 +117,17 @@ export function solveMoment(
   // Only a fresh position question can take a declared base as its answer.
   const independent: readonly number[] = props.guess === null && props.former === undefined &&
     props.rates === undefined && order.carried.length === 0 && !props.hung?.length ? props.bases : [];
+  // The ordering has already joined every writer. When no joint can
+  // move the centre, one part must still report the fixed residual,
+  // including the velocity of the closed root and closed ancestors.
+  let owners: Map<number, IAutoMovieResolvedPart> | undefined;
+  if (props.movesMass && props.masses.length && order.parts.length > 1) {
+    owners = new Map();
+    for (const part of order.parts)
+      for (const one of part.unknowns)
+        if (!owners.has(one.body) || props.movesMass(staging.bodies[one.body]!.rig, one))
+          owners.set(one.body, part);
+  }
   for (const part of order.parts) {
     const bodies: readonly number[] = part.unknowns.map(
       (unknown) => unknown.body,
@@ -128,9 +140,8 @@ export function solveMoment(
       ...(props.weights && { weights: props.weights }),
       ...(props.carried === undefined ? {} : { carried: props.carried }),
     });
-    const masses: IMomentRequest["masses"] = props.masses.filter((mass) =>
-      mass.bodies.some((body) => bodies.includes(body)),
-    );
+    const masses: IMomentRequest["masses"] = props.masses.filter(({ bodies: group }) =>
+      group.some((body) => owners ? owners.get(body) === part : bodies.includes(body)));
     const solids: IPoseSolids["solids"] | null = props.solids === null
       ? null
       : solidsOf(
@@ -172,6 +183,7 @@ export function solveMoment(
           part,
           pose,
           solids === null ? null : { solids, first: props.solids!.first },
+          kept,
         );
     if (again !== null) {
       parts.push(again);
@@ -289,6 +301,8 @@ interface IMomentRequest {
   /** What the couplings in force remember there. */
   readonly tied: NonNullable<AutoMovieKinematicsPoseSolve.IProps["tied"]>;
   readonly masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[];
+  /** For independent chains of a single body, which ones can move its mass. */
+  readonly movesMass?: ReturnType<typeof prepareMassWriters>;
   /** What has to be kept apart there, or `null` for nothing. */
   readonly solids: IPoseSolids | null;
   /** Gives the answer that a part got before where its question is the same. Absent, each part is asked. */

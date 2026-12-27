@@ -4,7 +4,6 @@ import type { ICubicBounds } from "./ICubicBounds";
 import type { IFault } from "./IFault";
 import { cubicFaults } from "./cubicFaults";
 import { fillCells } from "./fillCells";
-import { restartCubic } from "./restartCubic";
 
 /**
  * Check a piecewise linear law over cubics. The roots of its plane borders
@@ -15,7 +14,7 @@ export function planeFaults(
   start: number,
   seconds: number,
   borders: readonly Polynomial.IGridRoot[],
-  lineAt: (offset: number) => Float64Array,
+  lineAt: (from: number, inside: number) => Float64Array,
   bounds: ICubicBounds,
 ): IFault[] {
   const knots = new Set<number>([0, seconds]);
@@ -31,11 +30,14 @@ export function planeFaults(
   for (let i: number = 1; i < cuts.length; ++i) {
     const from = cuts[i - 1]!;
     const to = cuts[i]!;
-    const middle = from + (to - from) / 2;
-    const check = (at: number): IFault[] =>
-      cubicFaults(restartCubic(lineAt(at), from), start + from, to - from, bounds);
-    if (from < to && !(from < middle && middle < to)) {
-      if ((gaps.get(from) ?? 0) <= 1 && check(from).length === 0 && check(to).length === 0) continue;
+    const length = to - from;
+    const middle = length / 2;
+    const check = (inside: number): IFault[] =>
+      cubicFaults(lineAt(from, inside), start + from, length, bounds);
+    // With no interior border we can select the plane on a clock
+    // restarted at the left knot, even for adjacent original seconds.
+    if (gaps.has(from) || (length > 0 && middle === 0)) {
+      if ((gaps.get(from) ?? 0) <= 1 && check(0).length === 0 && check(length).length === 0) continue;
       const interval = Polynomial.projectCubicRoot({ start: from, end: to }, start);
       faults.push({
         interval, worst: null, weight: 0, remains: { value: 0, unit: bounds.unit },

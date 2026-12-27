@@ -13,7 +13,9 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { IRetiming } from "../leg-solving/IRetiming";
 import type { ITimed } from "../leg-solving/ITimed";
 import { checkMovement } from "../leg-solving/checkMovement";
+import { compareScores } from "../leg-solving/compareScores";
 import { playMovement } from "../leg-solving/playMovement";
+import { scoreMovement } from "../leg-solving/scoreMovement";
 import { repeatSolve } from "../span-recalling/repeatSolve";
 import { tieCorners } from "../stated-ties/tieCorners";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
@@ -68,11 +70,19 @@ export function correctSpans(
   const reaches: Map<IAutoMovieResolvedSpan, ISpanReach> = new Map();
   let works: readonly ISpanWork[] = [];
   // Only a join made here against the unchanged starting movement can
-  // answer the endpoint part of a subsequent acceleration refinement.
+  // answer the endpoint part of the first refinement.
   const joined = new Map<IAutoMovieResolvedSpan, ISpanWork>();
   let movement: IMovement = start;
   let last: ILook | null = previous;
   let measured: ILook["distances"] | null = distances;
+  // At a stretched contact a newly solved tangent may improve the
+  // velocity at the knot but move the whole link outside its range
+  // between knots. Keep the best complete attempt while the ordinary
+  // subdivision budget explores the remaining gaps. The movement,
+  // evidence and solved spans are one answer and must travel together.
+  let best: (Pick<ICorrected, "movement" | "works" | "look"> & {
+    readonly score: ReturnType<typeof scoreMovement>;
+  }) | undefined;
   for (let grown: number = 0; ; ) {
     const looked: ReturnType<typeof checkMovement> = checkMovement(
       timed,
@@ -126,13 +136,27 @@ export function correctSpans(
         ),
       look.timing.splits,
     );
+    if (checked.untested.length || !checked.violations.length) best = undefined;
+    else if (works.length && (best || (plan.works && works.some(({ span }) =>
+      span.statements.some((index) => timed.staging.statements[index]?.statement.type === "relation"))))) {
+      const score = scoreMovement(timed.staging, checked);
+      if (!best || compareScores(score, best.score) <= 0)
+        best = { movement, works, look, score };
+    }
     const end = (): IAutoMovieStagingResult<ICorrected> => {
-      works.forEach(({ findings }) =>
+      const selected = best ?? { movement, works, look };
+      // ReportRound describes the attempts that actually ran. Its final
+      // residual can differ from the retained movement's measured answers.
+      // Findings from rejected joins, in contrast, belong to no answer.
+      selected.works.forEach(({ findings }) =>
         findings.forEach((finding) => timed.passes.tell(finding)),
       );
       return {
         success: true,
-        value: { movement, works, look, grown, larger, rounds: plan.ended },
+        value: {
+          movement: selected.movement, works: selected.works, look: selected.look,
+          grown, larger, rounds: plan.ended,
+        },
       };
     };
     if (plan.works === null) return end();
@@ -196,10 +220,10 @@ export function correctSpans(
       if (!below.success) return stop(below, work);
       const prior = joined.get(span);
       joined.delete(span);
-      const same = below.value === start && timed.replay === undefined;
-      const failed = same && prior !== undefined && look.timing.splits !== undefined &&
-        spans.some((one) => coversSpan(span, one) &&
-          one.violations.some((number) => look.timing.splits!.has(checked.violations[number]!)));
+      const same = below.value === start;
+      const reuseJoin = same && prior !== undefined && !work.copied &&
+        prior.knots === work.knots && prior.corrections === work.corrections &&
+        prior.under === work.under && prior.between.length === 0 && work.between.length > 0;
       const solve = (at: ITimed): IAutoMovieStagingResult<ISpanWork> =>
         solveSpan(
           at,
@@ -207,7 +231,7 @@ export function correctSpans(
           { ...work, copied: false },
           targets,
           reachOf,
-          failed ? prior : undefined,
+          reuseJoin ? prior : undefined,
         );
       const { replay } = timed;
       const solved: IAutoMovieStagingResult<ISpanWork> = replay === undefined
@@ -237,6 +261,7 @@ export function correctSpans(
           {
             step,
             work,
+            reuseJoin,
             held,
             under,
             locks,

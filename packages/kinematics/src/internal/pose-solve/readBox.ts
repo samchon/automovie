@@ -200,7 +200,9 @@ export function readBox(
         const below = (bound.least - at) / scale;
         const above = (bound.most - at) / scale;
         if (below <= most[unknown]! && above >= least[unknown]!)
-          narrow(unknown, below, above, () => limit(name, "speed", bound.speed, unit === "deg" ? "deg/s" : "m/s"));
+          narrow(unknown, below, above, (greatest) => bound.faster?.[greatest ? "most" : "least"]
+            ? limit(name, "acceleration", bound.faster.acceleration, unit === "deg" ? "deg/s2" : "m/s2")
+            : limit(name, "speed", bound.speed, unit === "deg" ? "deg/s" : "m/s"));
       } else if (speed !== undefined) {
         const way: number = (speed * reach!.over) / scale;
         // Where nothing is left of the range and the speed together, the range counts.

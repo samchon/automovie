@@ -102,7 +102,35 @@ export function sessionTrace() {
         assert.equal(events["pose-supplied"]?.length ?? 0, work["pose.supplied"] ?? 0);
         assert.equal(events["pose-bound"]?.length ?? 0, work["pose.bound"] ?? 0);
         assert.equal(events["pose-custom"]?.length ?? 0, work["pose.custom"] ?? 0);
+        assert.equal(events.component?.length ?? 0, work["components.visited"] ?? 0);
+        assert.equal(work["components.visited"] ?? 0,
+          (work["components.scalar"] ?? 0) + (work["components.repeated"] ?? 0) +
+          (work["components.narrowed"] ?? 0) + (work["components.carryFailed"] ?? 0),
+          "Every ordered component needs a dispatch result");
         assert.equal(events.target?.length ?? 0, work["components.narrowed"] ?? 0);
+        assert.equal(events["target-failed"]?.length ?? 0, work["components.solveFailed"] ?? 0);
+        assert.equal(events.target?.length ?? 0,
+          (events.wide?.length ?? 0) + (events["target-failed"]?.length ?? 0),
+          "Every narrowed component needs a widened answer or a failure");
+        for (const [kind, count, height, width] of [
+          ["pose-state", "pose.evaluations", "pose.rows", "pose.columns"],
+          ["pose-block", "pose.blocks", "pose.activeRows", "pose.activeColumns"],
+        ] as const) {
+          const records = events[kind] ?? [];
+          assert.equal(records.length, work[count] ?? 0, count);
+          let rows = 0;
+          let columns = 0;
+          let elements = 0;
+          for (const event of records) {
+            const size = JSON.parse(event);
+            rows += size.rows;
+            columns += size.columns;
+            elements += size.rows * size.rows;
+          }
+          assert.equal(rows, work[height] ?? 0, height);
+          assert.equal(columns, work[width] ?? 0, width);
+          if (kind === "pose-block") assert.equal(elements, work["pose.gramElements"] ?? 0, "pose.gramElements");
+        }
         assert.equal(events["pose-supplied"]?.length ?? 0, events["pose-returned"]?.length ?? 0);
         assert.equal(events["pose-supplied"]?.length ?? 0,
           (events["pose-input"]?.length ?? 0) + (events["pose-custom"]?.length ?? 0),
@@ -123,6 +151,13 @@ export function sessionTrace() {
       )
         for (const side of ["in", "out"])
           assert.equal(events[service + "-" + side]?.length ?? 0, count ?? 0);
+      if (calls.attempts !== undefined) {
+        assert.equal(calls.attempts, calls.solvePose);
+        for (const kind of ["solve-context", "solved-context", "rate-links"])
+          assert.equal(events[kind]?.length ?? 0, calls.solvePose, kind);
+        assert.equal(events["checked-context"]?.length ?? 0, calls.checkBase, "checked-context");
+        assert.equal(events.rounds?.length, 1, "rounds");
+      }
       const scores = (events["check-out"] ?? []).map((one) => {
         const { unit, success, score, momentum, clearance } = JSON.parse(one);
         return { unit, success, score, momentum, clearance };

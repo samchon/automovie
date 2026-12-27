@@ -154,7 +154,15 @@ describe("AutoMovieKinematicsMotionWriting.draft and AutoMovieKinematicsMotionPl
         kind: "scalar", width: 1, times: Float64Array.of(0, 1),
         coefficients: Float64Array.of(40, 4, -4, 0), repeats: { count: 2, rise: Float64Array.of(0) },
       };
-      const props = { staging, schedule, pieces: [{ ...pieces[0]!, coordinates: [cycle] }], loose: [], events: [] };
+      const given = { staging, schedule, pieces: [{ ...pieces[0]!, coordinates: [cycle] }], loose: [] };
+      const unannounced = AutoMovieKinematicsMotionWriting.write({ ...given, events: [] });
+      assert.ok(!unannounced.success && unannounced.errors.some((error) =>
+        error.kind === "conflict" && error.reason.includes("jumps by 8 at 1 s")));
+      // Each pass reverses the hinge from -4 to +4 degrees per second at the stop.
+      const props = { ...given, events: [{
+        second: 1, statement: { path: ["stop"], passes: [] }, kind: "impact" as const,
+        bodies: Int32Array.of(0), relation: -1, normal: null, point: null, impulse: null, speed: 0.1,
+      }] };
       const full = acceptStaged(AutoMovieKinematicsMotionWriting.write(props));
       const draft = acceptStaged(AutoMovieKinematicsMotionWriting.draft(props));
       for (const motion of [full, draft]) {

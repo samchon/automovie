@@ -13,7 +13,11 @@ function request(counted: boolean, z = 0, closedZ = 0): IMotionRow {
   if (counted) trace.record("pose-local", { ordinal: 4 });
   trace.record("reader", { second: 2, side: "left", value: { z } });
   const closed = sessionTrace();
-  closed.record("closed", { second: 2, side: "left", value: { z: closedZ } });
+  const label = "return";
+  const value = { z: closedZ };
+  closed.record("closed", { label });
+  closed.record("closed", { second: 2, side: "left", value });
+  const samples = [{ label, hash: digest([value]) }];
   const outputHash = digest(answer);
   return {
     workload: "sessions",
@@ -23,7 +27,7 @@ function request(counted: boolean, z = 0, closedZ = 0): IMotionRow {
     inputHash: "A",
     outputHash,
     trace: trace.finish(answer, outputHash, {}),
-    closed: closed.finish(answer, outputHash, {}),
+    closed: closed.finish(samples, digest(samples), {}),
     findings: ["a", "a", "b"],
     ...(counted && { work: { "pose.localHit": 1 } }),
   };
@@ -52,8 +56,35 @@ test("session accounting identifies the first changed read before a changed hash
   assert.ok(faults.includes("ordered findings differ"));
   assert.match(
     compareSessionControl(request(false), request(true, 0, -0)).join(" "),
-    /closed\[0\]\.value\.z/u,
+    /closed\[1\]\.value\.z/u,
   );
+});
+
+test("session accounting rejects the same reordered or repeated replay in both controls", () => {
+  const first = { label: "cold", hash: digest([-0, 0]) };
+  const second = { label: "return", hash: first.hash };
+  const receipts = [first, second];
+  const check = (labels: string[], values: number[]) => {
+    const closed = sessionTrace();
+    for (const label of labels) {
+      closed.record("closed", { label });
+      for (const [index, value] of values.entries())
+        closed.record("closed", { second: 2, side: index === 0 ? "left" : "right", value });
+    }
+    const replay = closed.finish(receipts, digest(receipts), {});
+    return compareSessionControl(
+      { ...request(false), closed: replay },
+      { ...request(true), closed: replay },
+    );
+  };
+  const labels = ["cold", "return"];
+  assert.deepEqual(check(labels, [-0, 0]), []);
+  assert.match(check(["return", "cold"], [-0, 0])[0]!, /closed\.answer\[0\] cold expected label/u);
+  assert.match(check(["cold", "cold"], [-0, 0])[0]!, /closed\.answer\[1\] return expected label/u);
+  assert.match(check([...labels, "return"], [-0, 0])[0]!, /unexpected replay at closed\[6\]/u);
+  assert.match(check(labels, [0, -0])[0]!, /cold closed sample digest differs/u);
+  assert.match(check(labels, [-0, 0, 0])[0]!, /cold closed sample digest differs/u);
+  assert.match(check(labels, [])[0]!, /cold missing closed samples/u);
 });
 
 test("session accounting rejects a one-sided hash and an absent observation on both sides", () => {

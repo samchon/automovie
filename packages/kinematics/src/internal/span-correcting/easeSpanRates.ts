@@ -13,6 +13,7 @@ import { addCurves } from "../least-work/addCurves";
 import { statementInterval } from "../least-work/statementInterval";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ISolvedKnot } from "./ISolvedKnot";
+import { boundSpanRates } from "./boundSpanRates";
 import { fitSpanRates } from "./fitSpanRates";
 
 /**
@@ -100,16 +101,22 @@ export function easeSpanRates(
       readTerm(old, time.start, "right")[1],
       readTerm(old, time.end, "left")[1],
     );
-    const coefficients = new Float64Array(4 * (to - from));
-    for (let i = 0; i < to - from; ++i)
-      Cubic.writeCubicPiece(coefficients, 4 * i, times[i + 1]! - times[i]!, values[i]!, rates[i]!, values[i + 1]!, rates[i + 1]!);
-    const change = addCurves(
-      { ...old, times, coefficients },
-      { ...base, coefficients: base.coefficients.map((one) => -one) },
-    );
-    const sum = addCurves(base, change);
-    if (countPassed(sum, limits, tolerance) !== 0 || peak(sum) > peak(old))
-      return;
+    const negative = { ...base, coefficients: base.coefficients.map((one) => -one) };
+    const tryRates = (chosen: Float64Array): IAutoMovieStagedCurve | null => {
+      const coefficients = new Float64Array(4 * (to - from));
+      for (let i = 0; i < to - from; ++i)
+        Cubic.writeCubicPiece(coefficients, 4 * i, times[i + 1]! - times[i]!, values[i]!, chosen[i]!, values[i + 1]!, chosen[i + 1]!);
+      const change = addCurves({ ...old, times, coefficients }, negative);
+      const sum = addCurves(base, change);
+      return countPassed(sum, limits, tolerance) === 0 && peak(sum) <= peak(old) ? change : null;
+    };
+    let change = tryRates(rates);
+    if (!change) {
+      const bounded = boundSpanRates(times, values, rates, limits);
+      if (!bounded) return;
+      change = tryRates(bounded);
+      if (!change) return;
+    }
     if (reached < time.start)
       pieces.push(coverTime(given, { start: reached, end: time.start }));
     pieces.push(change);

@@ -36,8 +36,8 @@ test("two ordered roots share their readers, and clearance puts all four solids 
   }
 });
 
-test("a changed arm prepares only its own checks and preserves the order and values of a fresh look", (): void => {
-  const ids = ["one", "two", "three", "four"];
+test.each([4, 8])("a changed arm prepares only its own checks and preserves the order and values of a fresh look (%d arms)", (size): void => {
+  const ids = ["one", "two", "three", "four", "five", "six", "seven", "eight"].slice(0, size);
   const timed = timeStaging({
     ...TRIAL_SETTING, id: "arms", end: atMoment("end"),
     bodies: ids.map((id) => placeBody(id, drawChain(id, [{ length: 1 }]), {}, true)),
@@ -61,13 +61,21 @@ test("a changed arm prepares only its own checks and preserves the order and val
       (number) => { statements.push(number); return statement(number); }),
   };
   const checked = acceptStaged(Checking.check({ ...first, prepared }));
-  assert.deepEqual(bodies.splice(0), [0, 1, 2, 3]);
-  assert.deepEqual(statements.splice(0), [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(bodies.splice(0), [...ids.keys()]);
+  assert.deepEqual(statements.splice(0), [0, 1, ...ids.map((_, i) => i + 2)]);
   const changed = { ...first, pieces: pieces.map((one) => one.body === 2
     ? { ...one, coordinates: [lineCurve("scalar", 0, 1, [0], [45])] } : one) };
   const next = acceptStaged(Checking.check({ ...changed, prepared, last: { ...first, checked } }));
   assert.deepEqual(next, acceptStaged(Checking.check(changed)));
   assert.ok(next.violations.some(({ statement }) => statement === 4));
+  assert.deepEqual(bodies.splice(0), [2]);
+  assert.deepEqual(statements.splice(0), [4]);
+  const repeated = acceptStaged(Checking.check({ ...changed, prepared, last: { ...changed, checked: next } }));
+  assert.deepEqual(repeated, next);
+  assert.deepEqual(bodies, []);
+  assert.deepEqual(statements, []);
+  const undo = acceptStaged(Checking.check({ ...first, prepared, last: { ...changed, checked: repeated } }));
+  assert.deepEqual(undo, checked);
   assert.deepEqual(bodies, [2]);
   assert.deepEqual(statements, [4]);
 });
@@ -185,6 +193,16 @@ test("independent wanted edit prepares just the changed path and reselects span 
   look([moved, right], "left", ordered);
   assert.equal(comparisons, pieces.length);
 
+  // A new piece with the same ordered offers can keep the other arm.
+  // When both inputs differ, the group shortcut must give way to the
+  // ordinary per-curve checks, even on the same clock.
+  const changedLeft = pieces.map((piece) => piece.body === 0 ? { ...piece } : piece);
+  look([moved, right], "left", changedLeft);
+  look([moved, right], "left");
+  const movedRight = { ...moved, statement: 3 };
+  look([moved, movedRight], "all", changedLeft);
+  look([moved, right], "all");
+
   const split = pieces.flatMap((piece) => piece.body === 1 ? [
     { ...piece, interval: { start: 0, end: 0.4 } }, { ...piece, interval: { start: 0.4, end: 1 } },
   ] : [piece]);
@@ -223,12 +241,88 @@ test("independent wanted edit prepares just the changed path and reselects span 
   assert.deepEqual(statements, [0, 1, 2, 3]);
 });
 
-test("independent wanted edit rotates missing and inherited addition slots even when a row survives", () => {
-  const add = (id: string, ...bodies: readonly string[]): IAutoMovieStagingAddition => ({
-    type: "addition", id, during: spanOf(atMoment("start"), atMoment("end")), ramp: 0,
-    law: { type: "keys", curve: { keys: [{ at: atMoment("start"), value: 1 }] } },
-    on: bodies.map((body) => ({ type: "frame", frame: onBody(body), in: TRIAL_WORLD, move: { x: 0, y: 0.1, z: 0 } })),
+const add = (id: string, ...bodies: readonly string[]): IAutoMovieStagingAddition => ({
+  type: "addition", id, during: spanOf(atMoment("start"), atMoment("end")), ramp: 0,
+  law: { type: "keys", curve: { keys: [{ at: atMoment("start"), value: 1 }] } },
+  on: bodies.map((body) => ({ type: "frame", frame: onBody(body), in: TRIAL_WORLD, move: { x: 0, y: 0.1, z: 0 } })),
+});
+
+test.each([8, 16])("independent wanted edit looks up %d earlier frame slots in one pass per check", (count) => {
+  const interval = { start: 0, end: 1 };
+  let during = false;
+  let probes = 0;
+  const sources = Array.from({ length: count }, (_, i) => ({
+    get statement() {
+      if (during) ++probes;
+      return 3 + 2 * i;
+    },
+    target: 1,
+    place: standCurve("place", [0, i, 0], interval), attitude: null,
+  }));
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "inherited", clearance: null, end: atMoment("end"),
+    bodies: ["other", "moving"].map((id) => placeBody(id, createBlockRig({
+      id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [],
+    }), {}, true)),
+    statements: [
+      momentAt("start", 0), momentAt("end", 1), add("before", "moving"),
+      ...sources.flatMap((_, i) => [add("source" + i, "other", "moving"), add("reader" + i, "moving")]),
+    ],
   });
+  const { staging, schedule, reads } = timed;
+  const input: Checking.IProps = {
+    staging, reads, schedule, pieces: acceptStaged(layBase(timed)).pieces, interval, masses: [],
+    clearances: [], wanted: [], last: null,
+  };
+  const base = Checking.prepare(input);
+  const statements: number[] = [];
+  let visits = 0;
+  const prepared: Checking.IPrepared = {
+    ...base,
+    parts(props, rig, statement) {
+      during = true;
+      try {
+        const rows = base.parts(props, rig, (n) => { statements.push(n); return statement(n); });
+        during = false;
+        const selected = props.wantedOf.selected;
+        assert.equal(selected.get(2)?.get(0), null);
+        for (const source of sources) {
+          assert.equal(selected.get(source.statement)?.get(0), null);
+          assert.equal(selected.get(source.statement)?.get(1), source);
+          assert.equal(selected.get(source.statement + 1)?.get(0), source);
+        }
+        return rows;
+      } finally {
+        during = false;
+      }
+    },
+  };
+  let last: Checking.ILast | null = null;
+  for (const step of [0, 1]) {
+    // The first eligible entry in reverse order is the immediate predecessor.
+    // An earlier missing request must never borrow a later one.
+    const wanted = new Proxy([...sources].reverse(), {
+      get(target, name, receiver) {
+        if (during && typeof name === "string" && /^\d+$/.test(name)) ++visits;
+        return Reflect.get(target, name, receiver);
+      },
+    });
+    const current = { ...input, wanted };
+    visits = 0;
+    probes = 0;
+    const checked: Checking.IChecked = acceptStaged(Checking.check({ ...current, prepared, last }));
+    assert.deepEqual(checked, acceptStaged(Checking.check(current)));
+    assert.equal(visits, count);
+    // One read per source to identify its frame, two to keep a new
+    // minimum, then one binary search per reader and the earlier miss.
+    if (step === 1)
+      assert.ok(probes <= count * 3 + (count + 1) * (Math.log2(count) + 1));
+    assert.deepEqual(statements.splice(0), step === 0 ? [...staging.statements.keys()] : []);
+    last = { ...current, checked };
+  }
+});
+
+test("independent wanted edit rotates missing and inherited addition slots even when a row survives", () => {
   for (const clearance of [null, { margin: 0.01 }]) {
     const ids = ["first", "second", "third"];
     const timed = timeStaging({

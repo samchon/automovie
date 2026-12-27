@@ -526,6 +526,36 @@ describe("The support of a movement at single seconds", (): void => {
     assert.ok(glide(0.2 * 9.81, false, true) < 0);
   });
 
+  test("a driven load beyond a patch keeps its distance to the rim without a fictitious reaction", () => {
+    const top = plate(0.5, 0.6);
+    const bottom = chain([{ mass: point(8, ORIGIN.position) }], 0.5, 0.6);
+    const base = stand(bottom, [], 1, top);
+    const contact = acceptStaged(AutoMovieKinematicsContactReading.read(base))[0]!;
+    for (const direction of [-1, 1]) {
+      const moving = { ...base.pieces[1]!, place: curve("place", [[0, 1.5 * direction], [0], [0]], 1) };
+      const patches = {
+        sites: [
+          { at: ORIGIN, site: top.sites![0]!, solid: null },
+          { at: { ...ORIGIN, rotation: { x: 1, y: 0, z: 0, w: 0 } }, site: bottom.sites![0]!, solid: null },
+        ],
+        motions: [null, moving], tolerance: base.tolerance,
+      } as const;
+      const contacts = [{ ...contact, moves: moving, patches }];
+      const reader = acceptStaged(prepareReserveReader({
+        ...base, pieces: [base.pieces[0]!, moving], contacts, moved: true,
+      }));
+      for (const second of [0, 0.5, 1, 0.75, 0.5, 0]) {
+        const side = second === 1 ? "left" : "right";
+        const distance = 0.5 - 1.5 * second;
+        const reserve = acceptStaged(reader.read(second, side));
+        assert.ok(Math.abs(reserve - distance) < 1e-10, String(reserve));
+        if (distance < 0) assert.equal(acceptStaged(reader.read(second, side, false)), reserve);
+        if (second >= 0.75)
+          assert.deepEqual(reader.limits(second, side, { body: "chain", part: "link-0" }), []);
+      }
+    }
+  });
+
   test("a phase of a few microseconds is read like any other", (): void => {
     const links = [{ mass: point(10, { x: 0, y: 0.5, z: 0 }) }, {
       mass: point(1, { x: 0.3, y: 0, z: 0 }), joint: { motion: "turn" as const, direction: { x: 0, y: 1, z: 0 }, at: { x: 0, y: 0.8, z: 0 } },
@@ -628,6 +658,34 @@ describe("The support of a movement at single seconds", (): void => {
     for (const [second, side] of [[frame, "left"], [frame, "right"], [knot, "left"], [knot, "right"]] as const) {
       const reserve: number = acceptStaged(read(second, side));
       assert.ok(Math.abs(reserve - (0.3 - speed * frame)) < 1e-6, `${second} ${side}: ${reserve} m`);
+    }
+  });
+
+  test("the signed reserve and its friction finding share one applied load per side", () => {
+    const base = stand(chain([{ mass: point(1, ORIGIN.position) }], 0.3, 0.8), [], 2);
+    const coefficients = new Float64Array(24);
+    coefficients[12] = 20;
+    for (const count of [16, 32]) {
+      let reads = 0;
+      const force: IAutoMovieStagedCurve = {
+        kind: "place", width: 3, times: Float64Array.of(0, 1, 2),
+        get coefficients() { ++reads; return coefficients; },
+      };
+      const reader = prepare({ ...base, applied: [{ statement: 0, force, moment: null }] });
+      reads = 0;
+      for (let i = 0; i < count; ++i) {
+        const second = 1 + i / count;
+        assert.equal(acceptStaged(reader.read(second, "right", false)), -Infinity);
+        assert.equal(acceptStaged(reader.read(second, "right")), -Infinity);
+        const limits = reader.limits(second, "right", { body: "chain", part: "link-0" });
+        assert.deepEqual(limits.map(({ field }) => field), ["friction"]);
+        assert.ok(Math.abs(limits[0]!.asked!.value - 20 / 9.81) < 1e-10);
+        assert.equal(reads, i + 1);
+      }
+      assert.equal(acceptStaged(reader.read(1, "right")), -Infinity);
+      assert.ok(Math.abs(acceptStaged(reader.read(1, "left")) - 0.3) < 1e-6);
+      assert.equal(acceptStaged(reader.read(1, "right")), -Infinity);
+      assert.equal(reads, count + 3);
     }
   });
 

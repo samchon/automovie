@@ -1072,6 +1072,18 @@ describe("solidsAt", (): void => {
     assert.ok(after.length > 0);
     assert.deepEqual(payloadPairs(incoming(1, "left", open, alternate)), after);
     assert.deepEqual(payloadPairs(incoming(1, "left", open)), []);
+    const against = (x: number) => {
+      // Turn the slab onto its edge. Its local Y axis now points along
+      // world X, while the payload remains at its original height.
+      const moved = base.value.pieces.map((piece) => piece.body !== 2 ? piece : {
+        ...piece,
+        place: standCurve("place", [x, 0, 0], piece.interval),
+        attitude: standCurve("attitude", [0, 0, Math.SQRT1_2, Math.SQRT1_2], piece.interval),
+      });
+      return payloadPairs(solidsAt(timed.value, moved, [])(1, "left", open));
+    };
+    assert.deepEqual(against(2), []);
+    assert.deepEqual(against(0), after);
     const payloadPos = knot.value.pose.bodies.find(({ body }) => body === 1)!.root.position;
     assert.ok(Math.abs(payloadPos.x - 0.2) <= 0.005, `payload.x=${payloadPos.x}`);
     assert.ok(Math.abs(payloadPos.y - 2) <= 0.005, `payload.y=${payloadPos.y}`);

@@ -80,7 +80,8 @@ export function cubicExcursions(
           (at === end && direction * roots.atEnd <= 0)) continue;
         const actual: number = read(at - start);
         // An overflowing evaluation has no finite report magnitude.
-        if (AutoMovieGeometryMath.overflowsBinary64(actual) || direction * (actual - level) <= 0) continue;
+        if (AutoMovieGeometryMath.overflowsBinary64(actual) ||
+          AutoMovieGeometryMath.overflowsBinary64(actual - level) || direction * (actual - level) <= 0) continue;
         if (worst === null || direction * (actual - value) > 0 || (actual === value && at < worst)) {
           worst = at;
           value = actual;

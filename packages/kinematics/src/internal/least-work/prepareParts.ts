@@ -54,7 +54,8 @@ export function prepareParts(
     let groups = last?.groups;
     const identical: boolean = old !== undefined && (next.pieces === old.ordered || isSameList(next.pieces, old.ordered));
     if (old !== undefined && (identical ||
-      (isSameList(wanted, old.inputs.wanted) && looseCuts(old.ordered, next.pieces).length === 0))) {
+      ((wanted === old.inputs.wanted || isSameList(wanted, old.inputs.wanted)) &&
+        looseCuts(old.ordered, next.pieces).length === 0))) {
       // Only a compatible earlier answer can supply a group. A fresh
       // preparation may instead reuse individual curve checks alone.
       groups ??= partStaging(next);

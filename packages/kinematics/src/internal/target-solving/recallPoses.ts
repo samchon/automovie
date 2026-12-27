@@ -18,12 +18,29 @@ export function recallPoses(
   replay?: ITimed["replay"],
 ): Pick<IPasses, "solvePose"> {
   const known: Map<string, IPoseHistory.IAnswer> = new Map();
+  // Different limbs of the same body can share a unit. Retain one
+  // zero-round question per limb for this play only. These calls have
+  // no starting-pose history and cannot seed a later position solve.
+  const tangents = new Map<string, Map<number, {
+    readonly asked: AutoMovieKinematicsPoseSolve.IProps;
+    readonly solved: ReturnType<IPasses["solvePose"]>;
+  }>>();
   let recording: Map<string, IRecorded> | undefined;
   let preceding: ReadonlyMap<string, IPoseHistory.IChange> | undefined;
   let moment: Pick<IPoseHistory.IComponent, "second" | "side"> | undefined;
   let previous: AutoMovieKinematicsPoseSolve.IProps["staging"] | undefined;
   let statements: readonly string[] = [];
+  let trying = false;
   if (replay !== undefined) replay.poses = {
+    trial: (run) => {
+      const outer = trying;
+      trying = true;
+      try {
+        return run();
+      } finally {
+        trying = outer;
+      }
+    },
     begin: (changes) => {
       recording = new Map();
       preceding = changes?.some((one) => one.components)
@@ -60,7 +77,23 @@ export function recallPoses(
   };
   return {
     solvePose: (unit, asked) => {
-      if (asked.rounds === 0 && !moment) return solvePose(unit, asked);
+      if (trying) return solvePose(unit, asked);
+      if (asked.rounds === 0 && !moment) {
+        const first = asked.part.unknowns[0];
+        if (!first || first.root || !first.coordinates.length ||
+          (asked.boundReach !== undefined && asked.boundReach !== AutoMovieKinematicsReach.bound))
+          return solvePose(unit, asked);
+        const axis = first.coordinates[0]!;
+        let limbs = tangents.get(unit);
+        const prior = limbs?.get(axis);
+        if (prior && sameInput(prior.asked, asked)) return prior.solved;
+        const solved = solvePose(unit, asked);
+        if (solved.success && !solved.warnings?.length && solved.value.stopped === "settled") {
+          if (!limbs) tangents.set(unit, limbs = new Map());
+          limbs.set(axis, { asked, solved });
+        } else limbs?.delete(axis);
+        return solved;
+      }
       const last = known.get(unit);
       let entry = recording?.get(unit);
       if (recording !== undefined && entry === undefined)

@@ -11,6 +11,8 @@ import type { IKnownPair } from "./IKnownPair";
 import { matchesPairProof } from "./matchesPairProof";
 import { movedPairs } from "./movedPairs";
 import { pairChanges } from "./pairChanges";
+import { prepareBodySpans } from "./prepareBodySpans";
+import { preparePairHistory } from "./preparePairHistory";
 import { wholePairReadings } from "./wholePairReadings";
 
 /**
@@ -44,7 +46,7 @@ export function prepareEarlier(
     last.pieces,
     pieces,
   );
-  const known: Map<number | string, IMeasured[]> = new Map();
+  const known = preparePairHistory(last.measured, nameOf);
   const compared = new Map<number, Map<unknown, boolean>>();
   const sameRig = (body: number, rig: unknown): boolean => {
     if (last.staging === staging) return true;
@@ -57,47 +59,28 @@ export function prepareEarlier(
     row.set(rig, same);
     return same;
   };
-  const index = (one: IMeasured): void => {
-    const name: number | string = nameOf(one.clearance);
-    const own: IMeasured[] | undefined = known.get(name);
-    if (own === undefined) known.set(name, [one]);
-    else own.push(one);
-  };
-  for (const one of last.measured) {
-    if (one.parts) one.parts.forEach(index);
-    else index(one);
-  }
-  let lookedAt: IAutoMovieMotionInterval | undefined;
-  let looked: ReadonlySet<number> = new Set();
-  let waited: ReadonlySet<number> = new Set();
-  /** Whether that look has seen two bodies over this whole time. */
+  const movingAt = prepareBodySpans(last.moving);
+  const deferredAt = prepareBodySpans(last.later, "overlap");
   const wasAsked = (
     a: number,
     b: number,
     time: IAutoMovieMotionInterval,
   ): boolean => {
-    if (time !== lookedAt) {
-      lookedAt = time;
-      const { start, end } = time;
-      looked =
-        new Set(last.moving.filter((one) => one.interval.start <= start && end <= one.interval.end).map((
-        { body },
-      ) => body));
-      waited =
-        new Set(last.later.filter((one) => one.interval.start < end && start < one.interval.end).map((
-        { body },
-      ) => body));
-    }
-    return (looked.has(a) || looked.has(b)) && !waited.has(a) && !waited.has(b);
+    const moving = movingAt(time);
+    if (!moving.has(a) && !moving.has(b)) return false;
+    const deferred = deferredAt(time);
+    return !deferred.has(a) && !deferred.has(b);
   };
   return (a, b, law, time) => {
-    const entries: readonly IMeasured[] = (known.get(nameOf({ a, b })) ?? []).filter(
-      ({ clearance, proof }: IMeasured): boolean =>
-        clearance.statement === law.statement &&
-        Object.is(clearance.gap, law.gap) &&
-        matchesPairProof(proof, a, b, law, staging.staging.tolerance.time, false) &&
-        sameRig(a.body, proof?.rigs?.[0]) && sameRig(b.body, proof?.rigs?.[1]),
-    );
+    const entries: IMeasured[] = [];
+    for (const one of known(nameOf({ a, b }), time.start, time.end)) {
+      const { clearance, proof } = one;
+      if (clearance.statement === law.statement &&
+          Object.is(clearance.gap, law.gap) &&
+          matchesPairProof(proof, a, b, law, staging.staging.tolerance.time, false) &&
+          sameRig(a.body, proof?.rigs?.[0]) && sameRig(b.body, proof?.rigs?.[1]))
+        entries.push(one);
+    }
     if (entries.length === 0) return null;
     const unchanged: boolean = isMoved?.(a, b) === false;
     if (unchanged && wasAsked(a.body, b.body, time)) {
@@ -106,8 +89,11 @@ export function prepareEarlier(
       const exact: readonly IMeasured[] = entries.filter(({ proof }: IMeasured): boolean =>
         proof !== undefined && Object.is(proof.domain.start, time.start) &&
         Object.is(proof.domain.end, time.end));
-      const whole: readonly IKnownPair[] | null = wholePairReadings(exact, time);
-      if (whole !== null) return { whole, proof: exact[0]!.proof };
+      const whole: readonly IKnownPair[] | null = wholePairReadings(exact, time, last.measured.searches);
+      if (whole !== null) {
+        const proof = exact[0]!.proof!;
+        return { whole, entry: last.measured.searches?.get(proof), independent: !proof.budgeted };
+      }
     }
     // A point has no left-hand end. A split unit is replayed only as measured.
     if (a.split || b.split || time.start === time.end) return null;
@@ -155,7 +141,7 @@ type IMeasured = AutoMovieKinematicsClearanceMeasuring.IMeasured;
 
 /** All that is known of a pair, or its clear answer with the only time in which that may not stand. */
 type IEarlier =
-  | { readonly whole: readonly IKnownPair[]; readonly proof?: IMeasured["proof"] }
+  | { readonly whole: readonly IKnownPair[]; readonly entry?: AutoMovieKinematicsClearanceMeasuring.ISearchEntry; readonly independent?: boolean }
   | { readonly changed: IAutoMovieMotionInterval; readonly least: number | null };
 
 /** Name two links by one number, which is far cheaper than a text, and by a text where they are too many for one. */

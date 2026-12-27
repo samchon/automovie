@@ -22,9 +22,9 @@ export interface IAutoMovieStagingReportCorrection {
 
   /**
    * The greatest difference. For the root it is the length, and `turn` is its
-   * greatest turn.
+   * greatest turn. Null when no local reading can represent the magnitude.
    */
-  readonly most: IAutoMovieQuantity;
+  readonly most: IAutoMovieQuantity | null;
 
   /** Greatest turn of the root, degrees, or `null` for a coordinate. */
   readonly turn: number | null;

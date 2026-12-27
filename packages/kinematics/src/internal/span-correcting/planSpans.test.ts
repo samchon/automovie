@@ -5,7 +5,7 @@ import type {
   IAutoMovieResolvedViolation,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { foldMotion } from "../least-work/foldMotion";
@@ -14,6 +14,34 @@ import { planSpans } from "./planSpans";
 import { uniteSpans } from "./uniteSpans";
 
 describe("Choosing the next solves of one step", (): void => {
+  test("one correction accumulates each reported index once in first-seen order", () => {
+    for (const count of [32, 64]) {
+      const known = solvedOf(spanAt(0, 1));
+      const indices = Array.from({ length: count }, (_, i) => 2 * count - 1 - i);
+      const spans = indices.map((index) => spanAt(0, 1, index, index));
+      const checked = checkedAt(...Array.from({ length: 2 * count }, (_, i) =>
+        (i + 1) / (2 * count + 1)));
+      const seen: number[] = [];
+      // Only violation indices use this range. Rebuilding a set from its
+      // predecessors visits every earlier index once per later span.
+      const visits: number[] = [];
+      const add = vi.spyOn(Set.prototype, "add");
+      try {
+        planSpans([known], spans, checked, true, IDS, [], [], undefined, (_statement, _gap, worst) => {
+          seen.push(worst);
+          return [];
+        });
+        for (const [index] of add.mock.calls)
+          if (typeof index === "number" && index >= count && index < 2 * count) visits.push(index);
+      } finally {
+        add.mockRestore();
+      }
+      assert.deepEqual(visits, indices.flatMap((index) => [index, index]));
+      assert.deepEqual(seen, indices.map((index) => checked.violations[index]!.worst));
+      assert.deepEqual(known.between, []);
+    }
+  });
+
   test("a new axis on a longer correction can reach a second older correction", (): void => {
     const span = (start: number, end: number, ...axes: number[]) => ({
       ...spanAt(start, end),

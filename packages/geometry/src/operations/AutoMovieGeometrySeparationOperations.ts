@@ -9,6 +9,7 @@ export type { ISeparationHalfSpace } from "../internal/shape-separation/ISeparat
 export type { ISeparationSet } from "../internal/shape-separation/ISeparationSet";
 export type { ISeparationWorkspace } from "../internal/shape-separation/ISeparationWorkspace";
 export { assembleSeparationCore } from "../internal/shape-separation/assembleSeparationCore";
+export { ballSeparation } from "../internal/shape-separation/ballSeparation";
 export { createSeparation } from "../internal/shape-separation/createSeparation";
 export { createSeparationWorkspace } from "../internal/shape-separation/createSeparationWorkspace";
 export { prepareSeparationCore } from "../internal/shape-separation/prepareSeparationCore";

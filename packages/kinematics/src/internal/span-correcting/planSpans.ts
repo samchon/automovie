@@ -69,10 +69,12 @@ export function planSpans(
         required.add(second);
         missing.set(held.span, required);
       }
-      found.set(
-        held,
-        new Set([...(found.get(held) ?? []), ...span.violations]),
-      );
+      let indices = found.get(held);
+      if (indices === undefined) {
+        indices = new Set<number>();
+        found.set(held, indices);
+      }
+      for (const index of span.violations) indices.add(index);
       continue;
     }
     const own: readonly IAutoMovieResolvedSpan[] = [span, ...known.filter((

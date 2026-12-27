@@ -12,8 +12,10 @@ import { statementInterval } from "./statementInterval";
 export function missingClearances(
   props: AutoMovieKinematicsBaseChecking.IProps,
   missing: (pair: Pair, interval: IAutoMovieMotionInterval) => void,
+  separated?: Set<number>,
 ): void {
   const { staging, schedule, interval, pieces, clearances } = props;
+  separated?.clear();
   if (staging.staging.clearance === null && !staging.statements.some((one) => {
     if (one.statement.type !== "meeting" || one.statement.law.type !== "clear")
       return false;
@@ -24,9 +26,20 @@ export function missingClearances(
     prepareMovementGround({ staging, schedule });
   const table = preparePairTable(ground.open(pieces), [], [], ground.pairs);
   const known = new Map<string, IAutoMovieResolvedClearance[]>();
+  const near = staging.staging.clearance?.tolerance ?? staging.staging.tolerance.distance;
+  const required = new Set<number>();
+  const windows = new Map<number, IAutoMovieMotionInterval>();
   for (const one of clearances) {
     if (one.interval.end < interval.start || one.interval.start > interval.end)
       continue;
+    // A bracket can discharge the reporting obligation without proving
+    // separation. Even a second, clear row must not hide such a reading.
+    if (separated && one.statement >= 0 && (
+      one.answer !== "clear" || one.least === null || !(one.least > one.gap + near) ||
+      one.missing !== null || (one.worst !== null &&
+        (one.worst < Math.max(interval.start, one.interval.start) ||
+        one.worst > Math.min(interval.end, one.interval.end)))
+    )) required.add(one.statement);
     const key = nameOf(one);
     const row = known.get(key);
     if (row) row.push(one);
@@ -69,6 +82,16 @@ export function missingClearances(
     }
   }
   for (const [key, { pair, times }] of asked) {
+    // Only an actual request can establish separation. Check both link
+    // numbers and the margin for every effective pair over the whole law.
+    if (separated && pair.statement >= 0 && !required.has(pair.statement)) {
+      const whole = windows.get(pair.statement) ?? statementInterval(staging.statements[pair.statement]!, schedule);
+      if (whole && whole.start < whole.end && times.length === 1 &&
+        times[0]!.start === whole.start && times[0]!.end === whole.end) {
+        windows.set(pair.statement, whole);
+        separated.add(pair.statement);
+      } else required.add(pair.statement);
+    }
     const row = known.get(key) ?? [];
     let first = 0;
     for (const time of times) {
@@ -87,15 +110,20 @@ export function missingClearances(
           from = time.end;
           break;
         }
-        if (from < one.interval.start)
+        if (from < one.interval.start) {
+          required.add(pair.statement);
           missing(pair, { start: from, end: one.interval.start });
+        }
         from = Math.max(from, one.interval.end);
         if (from >= time.end) break;
       }
-      if (!met || from < time.end)
+      if (!met || from < time.end) {
+        required.add(pair.statement);
         missing(pair, { start: from, end: time.end });
+      }
     }
   }
+  if (separated) for (const statement of required) separated.delete(statement);
 }
 
 type Pair = Pick<IAutoMovieResolvedClearance, "a" | "b" | "statement" | "gap">;

@@ -7,6 +7,7 @@ import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinema
 import { findWorst } from "../condition-judging/findWorst";
 import { judgeLeaves } from "../condition-judging/judgeLeaves";
 import { judgeSource } from "../condition-judging/judgeSource";
+import { measureFaults } from "../least-work/measureFaults";
 import { searchFaults } from "../least-work/searchFaults";
 import { sizeRow } from "../least-work/sizeRow";
 import { weighRows } from "../least-work/weighRows";
@@ -16,6 +17,8 @@ import { acceptStaged } from "../test/acceptStaged";
 import { drawChain } from "../test/drawChain";
 import { playSquat } from "../test/playSquat";
 import { playStated } from "../test/playStated";
+import { atMoment } from "../test/trial/atMoment";
+import { spanOf } from "../test/trial/spanOf";
 import type { IMeasureSource } from "./IMeasureSource";
 import { boundNumber } from "./boundNumber";
 import { prepareCubicPassages } from "./prepareCubicPassages";
@@ -37,7 +40,11 @@ function hinge(start: number, duration: number, count: number = 1, rise: number 
   const index: number = motion.bodies[0]!.coordinates[0]!;
   return {
     ...motion, interval,
-    bodies: motion.bodies.map((body) => ({ ...body, exists: [interval] })),
+    orders: motion.orders.map((order) => ({ ...order, interval })),
+    bodies: motion.bodies.map((body) => ({
+      ...body, exists: [interval],
+      placements: body.placements.map((placement) => ({ ...placement, interval })),
+    })),
     curves: motion.curves.map((curve, i) => i !== index ? curve : {
       ...curve, times: Float64Array.of(start, start + duration),
       ...(count > 1 ? { repeats: { count, rise: Float64Array.of(rise) } } : {}),
@@ -719,4 +726,113 @@ test("curve interval witnesses retain a correction with no readable interior tim
       assert.equal(only.local?.extreme?.[0], 1);
     }
   }
+});
+
+test("curve interval witnesses isolate once across repeated pieces and denser output clocks", () => {
+  for (const count of [16, 32]) {
+    const base = hinge(0, 2, count, 2);
+    const motion = {
+      ...base, curves: base.curves.map((one, index) => index !== base.bodies[0]!.coordinates[0]!
+        ? one : { ...one, coefficients: Float64Array.of(0, 3, -3, 1) }),
+    };
+    const reader = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+    const source = sourceCoordinate(motion, axis, motion.interval, 1, "deg/s");
+    // A rate question retains the original bound for exact differentiation.
+    // Count reads of that operand by Geometry, after all lookup keys are made.
+    const visits = [0, 0, 0, 0];
+    let copies = 0;
+    const ask = (level: number, slope: number = 0, measured = source) => {
+      const bound = Float64Array.of(level, slope, 0, 0);
+      const slice = bound.slice.bind(bound);
+      bound.slice = (...args) => {
+        ++copies;
+        return new Proxy(slice(...args), {
+          get(target, key) {
+            if (typeof key === "string" && key >= "0" && key <= "3")
+              visits[Number(key)] = visits[Number(key)]! + 1;
+            return Reflect.get(target, key, target);
+          },
+        });
+      };
+      const interval = slope === 0 && measured === source ? motion.interval : { start: 0, end: 2 };
+      return spanMeasure(measured, interval, "right", {
+        least: { cuts: [], from: (at) => slope === 0 || at === 0
+          ? bound : Float64Array.of(level + slope * at, slope, 0, 0) },
+        most: null, tolerance: 0,
+      }, 0, 0, true);
+    };
+    const first = ask(0.75);
+    assert.deepEqual(first.filter((part) => !part.keeps).map((part) => part.worst),
+      Array.from({ length: count }, (_, index) => 2 * index + 1));
+    // One hull check, one threshold and one stationary polynomial.
+    assert.deepEqual(visits, [3, 3, 3, 3]);
+    assert.equal(copies, 1);
+    for (const fps of [30, 60]) {
+      const frames = reader.batch(Array.from({ length: 2 * fps * count }, (_, index) => ({
+        second: index / fps, side: "right" as const,
+      })));
+      assert.equal(frames.length, 2 * fps * count);
+      for (let index = fps; index < frames.length; index += 2 * fps) {
+        const body = frames[index]!.bodies[0]!;
+        assert.ok(body.type === "present" && body.values[0] === index / fps);
+      }
+      assert.deepEqual(ask(0.75), first);
+      assert.equal(copies, 1);
+      assert.deepEqual(visits, [3, 3, 3, 3]);
+    }
+    assert.equal(ask(0.1875)[1]!.interval.start, 0.75);
+    assert.deepEqual(visits, [6, 5, 5, 5]);
+    assert.equal(copies, 2);
+    const moving = ask(0.75, -0.75);
+    assert.deepEqual(moving.filter((part) => !part.keeps).map(({ interval, worst }) => [interval, worst]),
+      [[{ start: 0.75, end: 1 }, 0.875]]);
+    // A moving bound requires a new derivative. It bypasses the constant hull check.
+    assert.deepEqual(visits, [8, 10, 7, 7]);
+    assert.deepEqual(ask(0.75), first);
+    assert.deepEqual(ask(0.75, -0.75), moving);
+    assert.deepEqual(visits, [8, 10, 7, 7]);
+    assert.equal(copies, 3);
+
+    // Keep the level and the two-second clock. Changing only the
+    // stroke to a rate of 3(t - 3/4)² must move both crossings.
+    const edited = hinge(0, 2);
+    const revised = sourceCoordinate({
+      ...edited,
+      curves: edited.curves.map((curve, index) => index !== edited.bodies[0]!.coordinates[0]!
+        ? curve : { ...curve, coefficients: Float64Array.of(0, 27 / 16, -9 / 4, 1) }),
+    }, axis, edited.interval, 1, "deg/s");
+    const changed = ask(0.75, 0, revised);
+    assert.deepEqual(changed.filter((part) => !part.keeps).map(({ interval, worst }) => [interval, worst]),
+      [[{ start: 0.25, end: 1.25 }, 0.75]]);
+    assert.deepEqual(ask(0.75), first);
+    assert.deepEqual(ask(0.75, 0, revised), changed);
+    assert.deepEqual(visits, [11, 13, 10, 10]);
+    assert.equal(copies, 4);
+  }
+});
+
+test("curve interval witnesses keep opposite hidden and readable band violations together", () => {
+  const motion = hinge(9_007_199_254_740_992, 2);
+  const source = sourceCoordinate(motion, axis, motion.interval, 0, "deg");
+  const question = { least: boundNumber(0.25), most: boundNumber(0.75), tolerance: 0.01 };
+  const answers = answerSources(null, [{ source, question, resolution: 0.0025 }],
+    false, motion.interval, "right", 0.001, true);
+  assert.equal(answers.length, 1);
+  assert.equal(answers[0]!.worst, motion.interval.start);
+  assert.equal(answers[0]!.outcome.type, "nearest");
+  assert.deepEqual(answers[0]!.hidden?.map((one) => one.local?.extreme), [[1, -0.25, 0]]);
+  const played = playStated({
+    end: 2, bodies: [{ id: "hinge", fixed: true, rig: drawChain("arm", [{ length: 1 }]) }],
+    statements: [{
+      type: "goal", id: "band", when: spanOf(atMoment("start"), atMoment("last")),
+      aim: {
+        type: "measure", measure: { type: "coordinate", coordinate: { body: "hinge", of: "joint-1", axis: "turn" } },
+        within: { least: 0.25, most: 0.75 }, tolerance: 0.01,
+      },
+    }],
+  });
+  const { faults } = measureFaults(played, played.numberOf("band"), motion.interval, () => motion);
+  assert.equal(faults.length, 2);
+  assert.equal(faults.find((one) => one.worst === motion.interval.start)?.remains.value, 0.25);
+  assert.deepEqual(faults.find((one) => one.worst === null)?.local?.extreme, [1, -0.25, 0]);
 });

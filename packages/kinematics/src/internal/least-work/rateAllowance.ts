@@ -13,6 +13,7 @@ import type {
  *
  * @param order 1 for a speed, 2 for an acceleration.
  * @param time Greatest difference of two seconds that are one.
+ * @param first First candidate in a known chronological partition. Absent for unordered input.
  */
 export function rateAllowance(
   phases: readonly Pick<IAutoMovieResolvedPhase, "interval">[],
@@ -20,10 +21,16 @@ export function rateAllowance(
   limit: number,
   order: 1 | 2,
   time: number,
+  first?: number,
 ): number {
-  const seconds: number = phases
-    .filter(({ interval }): boolean => interval.start < end && interval.end > start)
-    .reduce((most: number, { interval }): number => Math.max(most, interval.end - interval.start), end - start);
+  if (time === 0 || limit === 0) return 0;
+  let seconds = end - start;
+  for (let index = first ?? 0; index < phases.length; ++index) {
+    const { interval } = phases[index]!;
+    if (first !== undefined && interval.start >= end) break;
+    if (interval.start < end && interval.end > start)
+      seconds = Math.max(seconds, interval.end - interval.start);
+  }
   return seconds > 0
     ? limit * (AutoMovieGeometryMath.pow(1 + time / seconds, order) - 1)
     : 0;

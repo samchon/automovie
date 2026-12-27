@@ -69,7 +69,12 @@ export function easedWay(
       };
     };
     const end: number = index === keys.length - 1 ? 1 / step.share : 1;
-    const bends: number[] = [0.5, 1, step.bends[0] / step.share, step.bends[1] / step.share]
+    // Only the run-out of an incoming rate changes cubic at half time.
+    // Splitting a single rise there would write its zero curvature twice
+    // from independently rounded values and rates.
+    const fade: boolean = rate.some((speed: number): boolean => speed !== 0);
+    const bends: number[] = [1, step.bends[0] / step.share, step.bends[1] / step.share]
+      .concat(fade ? [0.5] : [])
       .filter((time: number): boolean => time < end)
       .sort((a: number, b: number): number => a - b);
     for (const [place, time] of bends.entries())

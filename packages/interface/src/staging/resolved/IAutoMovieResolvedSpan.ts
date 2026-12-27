@@ -56,5 +56,8 @@ export namespace IAutoMovieResolvedSpan {
 
     /** Jump of the acceleration, in the same tolerances for each second squared. */
     readonly acceleration: number;
+
+    /** Magnitude of the change of the third derivative, in tolerances per second cubed. Absent when zero or unrecorded. */
+    readonly jerk?: number;
   }
 }

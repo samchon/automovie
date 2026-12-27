@@ -14,6 +14,8 @@ export interface IReplay {
   readonly now: IReplay.IHistory;
   before?: IReplay.IHistory;
   poses?: IPoseHistory;
+  /** Furthest pose or remembered value read by the current solve. */
+  through?: number;
   clock?: {
     readonly moments: ITimed["staging"]["moments"];
     readonly durations: ITimed["staging"]["durations"];
@@ -52,6 +54,8 @@ export namespace IReplay {
 
   export interface ISolve<Value> {
     readonly ground: IGround;
+    /** A preview can read beyond the target or span it helps solve. */
+    readonly through: number;
     readonly pieces: readonly IAutoMovieResolvedPieces[];
     readonly inputs: unknown;
     readonly value: Value;

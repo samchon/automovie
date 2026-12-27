@@ -10,13 +10,14 @@ import { statementInterval } from "./statementInterval";
  * Prepare to add to an open set every statement and coupling that reads something in it, with all
  * that they let move, until nothing joins.
  *
- * Only the names and the joints decide it. No miss and no solve is read, so a
- * target that moves a little opens what it opened before. A statement for which a
+ * A clearance with room throughout this movement need not recruit another
+ * limb to correct an unrelated miss. A statement for which a
  * coordinate is only the place of its target does not join, since it follows afterwards. Nor does
  * an addition on a frame before anybody asks a place for that frame.
  *
  * @param graph What connects the unknowns.
  * @param heldBy The relations that carry each root whole.
+ * @param separated Explicit clearances proved slack throughout this movement.
  * @returns Grows one set. It takes the numbers of what something decides in the time that is corrected, and
  *   the seconds in which a statement has to count to join.
  */
@@ -24,6 +25,7 @@ export function growOpenSet(
   props: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "wanted">,
   graph: growOpenSet.IIndex,
   heldBy: ReadonlyMap<number, readonly { readonly relation: number; readonly interval: IAutoMovieMotionInterval }[]>,
+  separated?: ReadonlySet<number>,
 ): (
   placed: IPlaced,
   time: IAutoMovieMotionInterval,
@@ -34,6 +36,7 @@ export function growOpenSet(
   const asked: Map<number, boolean> = new Map();
   /** An addition on frames asks nothing before somebody asks a place for one of them. */
   const asks = ({ number, frames }: growOpenSet.IStatement): boolean => {
+    if (separated?.has(number)) return false;
     if (frames === null) return true;
     let answer: boolean | undefined = asked.get(number);
     if (answer === undefined) {

@@ -107,6 +107,13 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
      * search stand only when its entire placement and pose budget are the same.
      */
     readonly last: ILast | null;
+
+    /**
+     * The most recent complete search of this play when the intervening
+     * step needed only box bounds. It can supply a whole ordered search,
+     * never individual bounds or a subset of its observations.
+     */
+    readonly lastSearch?: ILast;
   }
 
   /** A time of one body. */
@@ -127,7 +134,7 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
     readonly staging?: IAutoMovieResolvedStaging;
 
     /** What was found. */
-    readonly measured: readonly IMeasured[];
+    readonly measured: IMeasurements;
 
     /** Findings that accompany this answer when the same look is used again. */
     readonly findings?: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
@@ -145,6 +152,18 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
 
     /** Absent on a finding without a reusable measurement. */
     readonly proof?: IPairProof;
+  }
+
+  /** A shared budget belongs to the complete result, never to one link in isolation. */
+  export interface IMeasurements extends ReadonlyArray<IMeasured> {
+    /** Filtering or copying individual readings loses permission to replay a shared search. */
+    readonly searches?: ReadonlyMap<IPairProof, ISearchEntry>;
+  }
+
+  /** Position of a unit pair in one complete search, before any link readings were joined. */
+  export interface ISearchEntry {
+    readonly search: IPairSearch;
+    readonly pair: number;
   }
 
   /** The ordered placement behind a shared search for every breach, including each carrier. */
@@ -171,10 +190,8 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
     readonly resolution: number;
     /** Seconds searched, including the clear space between breach brackets. */
     readonly domain: IAutoMovieMotionInterval;
-    /** The shared placement for a budgeted search, absent for independent bounds. */
-    readonly search?: IPairSearch;
-    /** Position in that search, before any joined link readings. */
-    readonly pair?: number;
+    /** Requires the original collection's search entry to account for its siblings. */
+    readonly budgeted?: true;
     /** Rigs that assigned the solid numbers, also for independent box bounds. */
     readonly rigs?: readonly [IAutoMovieResolvedRig, IAutoMovieResolvedRig];
     /** Missing placement of each unit, in the original direction. An exhausted search has neither. */
@@ -313,7 +330,7 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
    */
   export function measure(
     props: IProps,
-  ): IAutoMovieStagingResult<readonly IMeasured[], readonly IMeasured[]> {
+  ): IAutoMovieStagingResult<IMeasurements, IMeasurements> {
     return measureClearances(props);
   }
 

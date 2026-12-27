@@ -11,6 +11,10 @@ import { acceptStaged } from "../test/acceptStaged";
 import { drawChain } from "../test/drawChain";
 import { playStated } from "../test/playStated";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
+import { spanOf } from "../test/trial/spanOf";
+import { reportStaging } from "./reportStaging";
 import { reportLimits } from "./reportLimits";
 import { sourceSwing } from "./sourceSwing";
 
@@ -124,4 +128,40 @@ test("curve interval witnesses keep each half-angle through an unwriteable chang
   assert.equal(result.first, 4);
   assert.equal(result.last, 0.15 * 0.15);
   assert.ok(result.most >= 4 && result.least <= 0);
+});
+
+test("curve interval witnesses preserve the undecided statement and a correction with no finite magnitude", () => {
+  const base = baseOf("initial", "arm", spanOf(atMoment("start"), atMoment("last")),
+    ["start", "last"].map((id) => ({
+      at: atMoment(id), values: [{ of: "joint-1", axis: "turn", value: 0 }],
+    })));
+  const played = playStated({
+    end: 2, statements: [base],
+    bodies: [{ id: "arm", fixed: true, rig: drawChain("arm", [{ length: 1 }]), values: { "joint-1": [0, 1] } }],
+  });
+  const { motion, staging } = played;
+  const index = motion.bodies[0]!.coordinates[0]!;
+  const at = (value: number) => ({
+    ...motion, curves: motion.curves.map((one, i) => index !== i ? one : {
+      ...one, coefficients: Float64Array.of(value, 0, 0, 0),
+    }),
+  });
+  const number = played.numberOf("initial");
+  const local = {
+    start: 0, duration: 2, side: "least", signs: [1, 1, 1],
+    crossings: [{ start: 0.5, end: 0.5, after: -1, count: 1 }, { start: 1.5, end: 1.5, after: 1, count: 1 }],
+    extreme: [1, -0.25, 0],
+  } as const;
+  const report = acceptStaged(reportStaging({
+    ...played, staging: { ...staging, staging: { ...staging.staging, report: ["corrections"] } },
+    motion: at(Number.MAX_VALUE), laid: at(-Number.MAX_VALUE), assumed: [], rounds: [], held: [], masses: [],
+    untested: [{
+      of: { type: "statement", statement: staging.statements[number]!.address },
+      interval: motion.interval, local, missing: "No interior second.",
+    }],
+  }));
+  const [answer] = report.statements[number]!.answers;
+  assert.ok(answer && answer.outcome.type === "undecided" && answer.worst === null);
+  assert.deepEqual(answer.outcome.local, local);
+  assert.deepEqual(report.corrections?.map(({ most, worst }) => [most, worst]), [[null, null]]);
 });

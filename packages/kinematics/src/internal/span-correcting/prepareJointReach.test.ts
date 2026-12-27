@@ -86,6 +86,18 @@ test("a joint without a speed or with a periodic turn cannot prove a gap", () =>
   assert.equal(prepare({ speed: 20, range: { least: -180, most: 180 } }), null);
 });
 
+test("joint acceleration takes the tangent on the connected side without declaring a speed miss", () => {
+  const travel = prepare({ acceleration: 8 })!;
+  const left = turned(0, 0);
+  const right = { ...turned(1, 2), before: turned(1, 2).pose };
+  right.before.bodies[0]!.rates![0] = 4;
+  assert.deepEqual(travel.between(0.75, left, right), {
+    from: left.pose, over: 0.75, direction: 1, jointsOnly: true,
+    other: { from: right.before, over: 0.25, direction: -1 },
+  });
+  assert.deepEqual(travel.unreachable([left, right]), []);
+});
+
 test("a speed just inside the clock allowance keeps both knots available", () => {
   const travel = prepare({ speed: 20 })!;
   // Twenty degrees per second over one second plus the trial's 1 ms.

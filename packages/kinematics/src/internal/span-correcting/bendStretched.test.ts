@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { standCurve } from "../curve-writing/standCurve";
+import { recallPoses } from "../target-solving/recallPoses";
 import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -60,7 +61,27 @@ describe("bendStretched", (): void => {
           coordinates: [null, null], still: new Float64Array(2),
         }];
         const unknowns = [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }];
-        return acceptStaged(bendStretched(timed, { pieces }, { interval: life, unknowns }, knots)).find(({ second }) => second === MIDDLE)!;
+        let calls = 0;
+        const play = { ...timed, passes: { ...timed.passes, ...recallPoses({
+          solvePose: (unit, request) => {
+            ++calls;
+            return timed.passes.solvePose(unit, request);
+          },
+        }) } };
+        const read = (all: readonly ISolvedKnot[]) =>
+          acceptStaged(bendStretched(play, { pieces }, { interval: life, unknowns }, all));
+        const cold = read(knots);
+        const count = calls;
+        assert.ok(count > 0);
+        assert.deepEqual(read(knots), cold);
+        assert.equal(calls, count);
+        const changed = knots.map((one) => one.second === inside
+          ? knotOf(inside, poseOf([-LEAN / 2, LEAN], [0, 0]))
+          : one);
+        const edited = read(changed);
+        assert.ok(calls > count);
+        assert.deepEqual(edited, acceptStaged(bendStretched(timed, { pieces }, { interval: life, unknowns }, changed)));
+        return cold.find(({ second }) => second === MIDDLE)!;
       };
       // The parabola that comes to rest there leaves the middle with twice the mean rate.
       const mean: number = LEAN / (inside - MIDDLE);

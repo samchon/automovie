@@ -3,13 +3,13 @@ import {
   AutoMovieGeometryExactPolynomialsOperations as Polynomial,
 } from "@automovie/geometry";
 
-import { rowPlane } from "../staging-reporting/rowPlane";
 import type { ICubicBounds } from "./ICubicBounds";
 import type { IFault } from "./IFault";
 import type { IJointStretch } from "./IJointStretch";
 import { firstTableRow } from "./firstTableRow";
 import { planeFaults } from "./planeFaults";
-import { sumCubics } from "./sumCubics";
+import { restartCubic } from "./restartCubic";
+import { tableCubic } from "./tableCubic";
 
 /**
  * Compare a coordinate with a table over another one, linear between its rows.
@@ -39,10 +39,8 @@ export function tableFaults(
     if (level - origin > max) break;
     borders.push(...Polynomial.encloseCubicLevel(other!, seconds, level).interior);
   }
-  return planeFaults(start, seconds, borders, (at) => {
-    const { base, slopes, origin: anchor } = rowPlane(rows, width, column, origin, Cubic.cubicValue(local, 0, at));
-    const rise: number = slopes[0]!;
-    const intercept: number = base + rise * (origin - (anchor?.[0] ?? origin));
-    return sumCubics([own!, local], [1, -rise], -intercept);
+  return planeFaults(start, seconds, borders, (from, inside) => {
+    const follower = tableCubic(other!, from, inside, rows, width, column);
+    return restartCubic(own!, from).map((value, power) => value - follower[power]!);
   }, bounds);
 }

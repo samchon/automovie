@@ -173,7 +173,7 @@ export function limitsBelowAdded(
         } else {
           // A different curve can still lower the peak. Keep the measured
           // miss open to cutSpans even if this clock cannot meet the limit.
-          measured[index] = { ...violation, certain: 0 };
+          measured[index] = { ...violation, certain: choice.type === "conflict" ? (choice.certain ?? 0) : 0 };
           if (choice.midpoint) splits.set(measured[index]!, choice);
           return [choice.type === "conflict" && choice.duration !== null
             ? { ...measured[index]!, duration: choice.duration }

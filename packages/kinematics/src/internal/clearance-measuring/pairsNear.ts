@@ -1,3 +1,5 @@
+import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { ITravelSlice } from "./ITravelSlice";
@@ -5,8 +7,9 @@ import type { ITravelSlice } from "./ITravelSlice";
 /**
  * Take the pairs that count at a second: the named ones, and all whose links are near.
  *
- * Two links are near while the room between their balls is no wider than both balls. A ground has
- * no ball that ends, so it is near everything.
+ * Two links are near while the room between their balls is no wider than both balls.
+ * On a fixed box its thickness along a separating axis also bounds the room.
+ * An unbounded ground is near everything.
  */
 export function pairsNear(
   { prepared, staging }: AutoMovieKinematicsClearanceMeasuring.IMovement,
@@ -64,6 +67,8 @@ export function pairsNear(
       const dz: number = balls[4 * a + 2]! - balls[4 * b + 2]!;
       const apart: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (apart - gap > 2 * (balls[4 * a + 3]! + balls[4 * b + 3]!)) continue;
+      if (entry.statement === null && (beyondBox(a, b, gap) || beyondBox(b, a, gap)))
+        continue;
     }
     const limit: number = own === undefined ? gap : Math.max(gap, own);
     pairs.push(
@@ -75,6 +80,30 @@ export function pairsNear(
     read[owners[b]!] = first[owners[b]!]!;
   }
   return { bodies, pairs, findings, slack, first: read };
+
+  /** A wide floor's diagonal says nothing about the room above its face. */
+  function beyondBox(link: number, other: number, gap: number): boolean {
+    const body = owners[link]!;
+    if (first[body] !== link || !staging.bodies[body]!.fixed || bodies.faults[link] !== null)
+      return false;
+    const { solids } = bodies.links[link]!;
+    const box = solids[0];
+    if (solids.length !== 1 || box?.kind !== "box") return false;
+    const radius = balls[4 * other + 3]!;
+    const { halfExtents, transform } = box;
+    const at = 7 * travel.first[body]!;
+    const rotation = Q.multiply({
+      x: places[at + 3]!, y: places[at + 4]!, z: places[at + 5]!, w: places[at + 6]!,
+    }, transform.rotation);
+    const offset = Q.rotateVector(Q.inverse(rotation), {
+      x: balls[4 * other]! - balls[4 * link]!,
+      y: balls[4 * other + 1]! - balls[4 * link + 1]!,
+      z: balls[4 * other + 2]! - balls[4 * link + 2]!,
+    });
+    return Math.abs(offset.x) - gap > 2 * (halfExtents.x + radius) ||
+      Math.abs(offset.y) - gap > 2 * (halfExtents.y + radius) ||
+      Math.abs(offset.z) - gap > 2 * (halfExtents.z + radius);
+  }
 
   /** The same number for both orders of a pair. */
   function numberPair(one: number, other: number): number {

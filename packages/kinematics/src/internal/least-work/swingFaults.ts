@@ -76,13 +76,34 @@ export function swingFaults(
       controls,
       shortest,
     );
-    const { size, weight } = missAt(at);
     const absolute = Polynomial.projectCubicRoot({ start: from, end: to }, start);
-    const found: Pick<IFault, "interval" | "worst" | "weight"> = {
-      interval: { start: absolute.start, end: absolute.end },
-      worst: start + at - start === at ? start + at : null,
-      weight,
-    };
+    const peak = Polynomial.projectCubicRoot({ start: at, end: at }, start);
+    let worst: number | null = null;
+    let best = 1 + ROUNDING;
+    // The summit may project outside this quadrant or onto a range
+    // violation. Recheck both its neighbours and the inner endpoints.
+    for (const second of new Set([
+      Polynomial.projectCubicRoot({ start: from, end: from }, start).end,
+      peak.start, peak.end,
+      Polynomial.projectCubicRoot({ start: to, end: to }, start).start,
+    ])) {
+      const local = second - start;
+      if (local < from || local > to) continue;
+      const values = valueAt(local);
+      if (values.some((value, i) =>
+        value < ranges[i]!.least - allowance || value > ranges[i]!.most + allowance)) continue;
+      const size = values.reduce((sum, value, i) => {
+        const half = halfOf(value, i);
+        const share = half > 0 ? value / (half + allowance) : 0;
+        return sum + share * share;
+      }, 0);
+      if (size > best || (size === best && worst !== null && second < worst)) {
+        worst = second;
+        best = size;
+      }
+    }
+    const { size, weight } = missAt(worst === null ? at : worst - start);
+    const found = { interval: absolute, worst, weight };
     faults.push({
       ...found,
       remains: { value: size - 1, unit: "share" },
@@ -98,7 +119,7 @@ export function swingFaults(
     controls: readonly number[],
   ): void => {
     if (controls.every((one: number): boolean => one <= 1 + ROUNDING)) return;
-    const middle: number = (from + to) / 2;
+    const middle: number = from + (to - from) / 2;
     const beyond: boolean = Math.max(controls[0]!, controls.at(-1)!) >
       1 + ROUNDING;
     const whole: boolean = controls.every(

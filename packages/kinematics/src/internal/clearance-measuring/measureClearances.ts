@@ -19,6 +19,7 @@ import { boundApartLinks } from "./boundApartLinks";
 import { joinMeasured } from "./joinMeasured";
 import { openContext } from "./openContext";
 import { pairSearch } from "./pairSearch";
+import { prepareBodySpans } from "./prepareBodySpans";
 import { prepareEarlier } from "./prepareEarlier";
 import { preparePairTable } from "./preparePairTable";
 import { provePlaced } from "./provePlaced";
@@ -31,7 +32,10 @@ import { provePlaced } from "./provePlaced";
  */
 export function measureClearances(
   props: AutoMovieKinematicsClearanceMeasuring.IProps,
-): IAutoMovieStagingResult<readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[], readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[]> {
+): IAutoMovieStagingResult<
+  AutoMovieKinematicsClearanceMeasuring.IMeasurements,
+  AutoMovieKinematicsClearanceMeasuring.IMeasurements
+> {
   const { ground, later, moving, pieces, prepared, schedule, staging } = props;
   const context: IMeasureContext = ground?.open(pieces) ??
     openContext({ staging, schedule, pieces });
@@ -46,8 +50,10 @@ export function measureClearances(
     ground?.pairs,
   );
   const earlier: ReturnType<typeof prepareEarlier> = prepareEarlier(props);
+  let retained: ReturnType<typeof prepareEarlier> | undefined;
 
   const measured: AutoMovieKinematicsClearanceMeasuring.IMeasured[] = [];
+  const searches = new Map<AutoMovieKinematicsClearanceMeasuring.IPairProof, AutoMovieKinematicsClearanceMeasuring.ISearchEntry>();
   const add = (
     { a, b, law }: IPair,
     found: IKnownPair,
@@ -58,7 +64,7 @@ export function measureClearances(
     pair: number = 0,
     absent?: readonly [string | null, string | null],
   ): void => {
-    measured.push({
+    const entry: AutoMovieKinematicsClearanceMeasuring.IMeasured = {
       clearance: { ...pairOf(a, b, law), ...found },
       away: law.away,
       yields: law.yields,
@@ -71,19 +77,23 @@ export function measureClearances(
         resolution: staging.staging.tolerance.time,
         domain,
         rigs: [staging.bodies[a.body]!.rig, staging.bodies[b.body]!.rig],
-        ...(search === null ? {} : { search, pair }),
+        ...(search === null ? {} : { budgeted: true }),
         ...(absent && { absent }),
         count,
         index,
         ...(found.startsBelow === undefined ? {} : { startsBelow: found.startsBelow }),
         ...(found.endsBelow === undefined ? {} : { endsBelow: found.endsBelow }),
       },
-    });
+    };
+    measured.push(entry);
+    if (search) searches.set(entry.proof!, { search, pair });
   };
+  const movingAt = prepareBodySpans(moving);
+  const waitingAt = prepareBodySpans(later);
   for (const interval of times) {
-    const own: ReadonlySet<number> = bodiesDuring(moving, interval);
+    const own: ReadonlySet<number> = movingAt(interval);
     if (own.size === 0) continue;
-    const open: ReadonlySet<number> = bodiesDuring(later, interval);
+    const open: ReadonlySet<number> = waitingAt(interval);
     const { lawOf, units, candidates }: IPairTable.IDuring = during(interval);
     const others: ((unit: number) => readonly number[]) | undefined = candidates?.();
     const asked: IPair[] = [];
@@ -122,7 +132,10 @@ export function measureClearances(
     }
     if (asked.length > 0) measurePairs(asked, interval);
   }
-  return { success: true, value: joinMeasured(measured) };
+  const joined = joinMeasured(measured);
+  // Each link's answer describes that link alone. Search order and sibling
+  // placements can only authorize reuse of this entire collection.
+  return { success: true, value: searches.size ? Object.assign(joined, { searches }) : joined };
 
   function measurePairs(
     all: readonly IPair[],
@@ -146,23 +159,40 @@ export function measureClearances(
       const least: number = law.type === "inside" || distance === null
         ? 0
         : distance(a.body, a.link, b.body, b.link);
-      if (least > 0 && least > law.gap) add(pair, clear(least));
-      else asked.push(pair);
+      if (!(least > 0 && least > law.gap)) {
+        asked.push(pair);
+        continue;
+      }
+      // A common carrier can translate an unchanged pair farther from
+      // the world origin, widening both boxes by more rounding. Keep
+      // the stronger bound only for the same whole independent proof.
+      const previous = props.last && a.body === b.body ? earlier(a, b, law, time) : null;
+      const bound = previous && "whole" in previous && previous.independent
+        ? previous.whole[0] : undefined;
+      add(pair, clear(bound?.answer === "clear" && bound.least !== null
+        ? Math.max(least, bound.least) : least));
     }
     if (asked.length === 0) return;
     const near: readonly ISolidUnit[] = [
       ...new Set(asked.flatMap(({ a, b }) => [a, b])),
     ];
     const search = pairSearch(motion, time, asked.length, near.map(({ body }) => body));
-    if (search && props.last !== null) {
+    // Try whole looks separately. Two individually valid rows from
+    // different runs have no shared ordering, cuts or pose budget.
+    if (search) for (const last of [props.last, props.lastSearch]) {
+      if (!last?.measured.searches?.size) continue;
+      let read = earlier;
+      if (last !== props.last) {
+        retained ??= prepareEarlier({ last, pieces, schedule, staging });
+        read = retained;
+      }
       const rows: (readonly IKnownPair[])[] = [];
       let previous: AutoMovieKinematicsClearanceMeasuring.IPairSearch | undefined;
       for (const [index, { a, b, law }] of asked.entries()) {
-        const candidate = earlier(a, b, law, time);
-        if (!candidate || !("whole" in candidate) || candidate.proof?.pair !== index ||
-            !candidate.proof.search) break;
-        previous ??= candidate.proof.search;
-        if (previous !== candidate.proof.search || previous.size !== asked.length) break;
+        const candidate = read(a, b, law, time);
+        if (!candidate || !("whole" in candidate) || candidate.entry?.pair !== index) break;
+        previous ??= candidate.entry.search;
+        if (previous !== candidate.entry.search || previous.size !== asked.length) break;
         rows.push(candidate.whole);
       }
       if (rows.length === asked.length && sameInput(previous, search)) {
@@ -220,17 +250,6 @@ interface IPair {
   readonly a: ISolidUnit;
   readonly b: ISolidUnit;
   readonly law: IPairLaw;
-}
-
-/** The bodies that are named over the whole of a time. */
-function bodiesDuring(
-  spans: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[],
-  { start, end }: IAutoMovieMotionInterval,
-): ReadonlySet<number> {
-  const found: Set<number> = new Set();
-  for (const { body, interval } of spans)
-    if (interval.start <= start && end <= interval.end) found.add(body);
-  return found;
 }
 
 function pairOf(

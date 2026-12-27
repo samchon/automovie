@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { inflateRawSync } from "node:zlib";
 
 import type { IMotionRow } from "../IMotionRow.ts";
@@ -35,8 +36,10 @@ export function compareSessions(
     if (!closed) return;
     const left = unpack(closed[0]);
     const right = unpack(closed[1]);
+    const answer = JSON.parse(left.answer);
     const final = orderedReads(left, right, "closed") ??
-      change(JSON.parse(left.answer), JSON.parse(right.answer), "closed.answer");
+      change(answer, JSON.parse(right.answer), "closed.answer") ??
+      closedReads(left, answer);
     if (final) faults.push(prefix + " " + final);
   }
   if (!trace) {
@@ -47,6 +50,8 @@ export function compareSessions(
   const after = unpack(trace[1]);
   if (phase === "reader" || phase === "retained" || phase === "closed") {
     const expected = { ...before, events: { [phase]: before.events.reader ?? [] } };
+    if (!expected.events[phase]?.length && !after.events[phase]?.length)
+      return [prefix + " missing samples on both sides of " + phase];
     const fault = firstRead(expected, after, phase);
     return fault ? [prefix + " " + fault] : [];
   }
@@ -186,6 +191,42 @@ interface IWitness {
   readonly inputs?: readonly string[];
 }
 
+/** Equal traces can both lose a replay. Check the shared stream against the receipt for each reader. */
+function closedReads(witness: IWitness, answer: unknown): string | undefined {
+  if (!Array.isArray(answer)) return "missing closed.answer reader list";
+  const events = witness.events.closed ?? [];
+  let cursor = 0;
+  for (const [index, reader] of answer.entries()) {
+    const field = "closed.answer[" + index + "]";
+    if (typeof reader?.label !== "string" || typeof reader.hash !== "string")
+      return field + " missing reader label or hash";
+    const path = field + " " + reader.label;
+    const marker = events[cursor];
+    if (marker === undefined || JSON.parse(marker)?.label !== reader.label)
+      return path + " expected label at closed[" + cursor + "]";
+    ++cursor;
+    const start = cursor;
+    const hash = createHash("sha256").update("[");
+    while (cursor < events.length) {
+      const point = JSON.parse(events[cursor]!);
+      if (point?.label !== undefined) break;
+      if (point === null || typeof point !== "object" || !Object.hasOwn(point, "second") ||
+          (point.side !== "left" && point.side !== "right") || !Object.hasOwn(point, "value"))
+        return path + " invalid sample at closed[" + cursor + "]";
+      // These are already encoded observations. Running stringifyObservation
+      // again would escape the tags for borrowed views and special numbers.
+      if (cursor !== start) hash.update(",");
+      hash.update(JSON.stringify(point.value));
+      ++cursor;
+    }
+    if (cursor === start) return path + " missing closed samples";
+    if (hash.update("]").digest("hex") !== reader.hash)
+      return path + " closed sample digest differs";
+  }
+  if (cursor < events.length) return "unexpected replay at closed[" + cursor + "]";
+  return undefined;
+}
+
 /** Follow the actual order of the public reads. A fresh control need not read a prior reader or an archive. */
 function orderedReads(before: IWitness, after: IWitness, phase: "all" | "fresh" | "closed"): string | undefined {
   const observable = (kind: string) => SESSION_OBSERVATIONS.has(kind) &&
@@ -254,7 +295,7 @@ function sourceOf(witness: IWitness, index: number) {
     if (event === "target") {
       ++target;
       open = true;
-    } else if (event === "wide") open = false;
+    } else if (event === "wide" || event === "target-failed") open = false;
     if (event !== "pose-executed" || type !== "reuse") continue;
     const prior = JSON.parse(executed[seen]!);
     if (prior.unit === unit && prior.version === version) previous = seen;

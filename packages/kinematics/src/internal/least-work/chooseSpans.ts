@@ -37,6 +37,7 @@ import { statementInterval } from "./statementInterval";
 export function chooseSpans(
   props: AutoMovieKinematicsBaseChecking.IProps,
   missed: readonly IFinding[],
+  separated?: ReadonlySet<number>,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedSpan[]> {
   if (missed.length === 0) return { success: true, value: [] };
   const findings: readonly IFinding[] = missed.map(reachEdge(props));
@@ -97,6 +98,7 @@ export function chooseSpans(
     props,
     graph,
     heldByAll,
+    separated,
   );
 
   let drafts: readonly ISpanDraft[] = findings

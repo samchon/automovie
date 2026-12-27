@@ -34,11 +34,16 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
       const { motion, least, most, unit } = rig.coordinates[coordinate]!;
       if (motion === "channel" || (unit === "deg" && most - least >= 360))
         return [];
-      const { speed } = coordinateLimits(id, rig, coordinate);
-      return speed === null ? [] : [{ body, coordinate, part: speed.part, speed: speed.limit.value, ambiguous: ambiguous.has(speed.part) }];
+      const { speed, acceleration } = coordinateLimits(id, rig, coordinate);
+      const named = speed ?? acceleration;
+      return named === null ? [] : [{
+        body, coordinate, part: named.part, speed: speed?.limit.value,
+        acceleration: acceleration?.limit.value, ambiguous: ambiguous.has(named.part),
+      }];
     });
   });
   if (joints.length === 0) return null;
+  const rated = joints.some(({ acceleration }) => acceleration !== undefined);
 
   const bodies = new Set(joints.map(({ body }) => body));
   const cuts = new Set<number>();
@@ -67,6 +72,7 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
       if (end <= start || cut(start, end)) continue;
       let phases: ITimed["schedule"]["phases"] | undefined;
       for (const { body, coordinate, speed, part, ambiguous } of joints) {
+        if (speed === undefined) continue;
         const a = left.pose.bodies.find(
           (one) => one.body === body,
         )?.values[coordinate];
@@ -104,7 +110,10 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
       const from = one.second > second ? (one.before ?? one.pose) : one.pose;
       if (span.unknowns.some(({ body }) => !from.bodies.some((item) => item.body === body)))
         return [];
-      return [{ from, over: Math.abs(one.second - second) }];
+      // The neighbour stays fixed during this solve only. Its rate can
+      // narrow the search, but cannot prove a span impossible on a retry.
+      const direction: 1 | -1 = one.second < second ? 1 : -1;
+      return [{ from, over: Math.abs(one.second - second), ...(rated && { direction }) }];
     });
     const [first, other] = beside;
     return first === undefined

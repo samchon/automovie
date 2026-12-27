@@ -26,27 +26,32 @@ const MOST: number = accelerationShare(PEAK);
  *   `s = (2 - 3 c) / (3 - 3 c)`, where it is `4 c (1 - 3 c / 2)^3 j t^2 / (27 (1 - c)^2)`, so at most
  *   `j t^2` times the value of this factor at `c = (5 − √13) / 6`.
  *
+ * - A jump of jerk adds the positive part of `(s - c)^3` times `j t^3 / 6`. Subtracting its
+ *   Hermite interpolant gives a stationary point at `1 - 2 (1 - c) / (3 - 2 c)` on the
+ *   longer side. The maximum increases up to the central bend, where it is `j t^3 / 192`.
+ *
  * @param length Seconds between both ends.
  * @param place Share of the time at which the bend lies. Absent, the one at which most is missed.
  */
 export function straysAcross(
-  { rate, acceleration }: Pick<IAutoMovieResolvedSpan.IBend, "rate" | "acceleration">,
+  { rate, acceleration, jerk = 0 }: Pick<IAutoMovieResolvedSpan.IBend, "rate" | "acceleration" | "jerk">,
   length: number,
   place?: number,
 ): boolean {
+  const third = jerk * length * length * length;
   if (place === undefined)
-    return (4 *
-    rate *
-    length) / 27 + MOST * acceleration * length * length >
-    1;
+    return (4 * rate * length) / 27 + MOST * acceleration * length * length + third / 192 > 1;
   const c: number = Math.min(place, 1 - place);
   const before: number = Math.max(0, 1 - 3 * c);
+  const long = 1 - c;
+  const share = c * long / (3 - 2 * c);
   const turned: number = before === 0
     ? 0
     : (4 * before * before * before) / (27 * (1 - 2 * c) * (1 - 2 * c));
   return (
     Math.max(2 * c * c * (1 - c) * (1 - c), turned) * rate * length +
-      accelerationShare(c) * acceleration * length * length >
+      accelerationShare(c) * acceleration * length * length +
+      (2 * share * share * long / 3) * third >
     1
   );
 }

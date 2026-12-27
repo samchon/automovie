@@ -20,6 +20,7 @@ import { wayToLink } from "./wayToLink";
  */
 export function readClearances(
   props: AutoMovieKinematicsBaseChecking.IProps,
+  separated?: Set<number>,
 ): IFindings {
   const { staging, schedule, clearances, interval } = props;
   const violations: IFinding[] = [];
@@ -71,7 +72,7 @@ export function readClearances(
       interval,
       missing: "No distance between its solids was read.",
     });
-  });
+  }, separated);
   if (!staging.staging.clearance) for (const one of staging.statements) {
     const { statement } = one;
     if (

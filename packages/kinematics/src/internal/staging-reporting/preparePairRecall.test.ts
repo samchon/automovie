@@ -123,6 +123,52 @@ describe("What the last check has read of a pair", (): void => {
     }
   });
 
+  test("successive intervals of one law visit only their own clearance", () => {
+    for (const count of [32, 64]) {
+      let reads = 0;
+      let starts = 0;
+      let ends = 0;
+      const entries = Array.from({ length: count }, (_, start) => {
+        const interval = { start, end: start + 1 };
+        const entry = measured("below", interval, -start, { worst: start + 0.5 });
+        entry.proof.domain = {
+          get start() { ++starts; return start; },
+          get end() { ++ends; return start + 1; },
+        };
+        return { ...entry, get clearance() { ++reads; return entry.clearance; } };
+      });
+      const recall = preparePairRecall(entries);
+      assert.equal(reads, count);
+      assert.ok(starts <= 3 * count);
+      starts = 0;
+      assert.ok(ends <= 3 * count);
+      ends = 0;
+      for (let start = count - 1; start >= 0; --start) {
+        const interval = { start, end: start + 1 };
+        const found = recall(law(), one, other, interval);
+        assert.deepEqual(found, [{
+          interval, least: -start, worst: start + 0.5,
+          outcome: { type: "nearest", remains: { value: 0.1 + start, unit: "m" }, against: [] },
+        }]);
+      }
+      assert.equal(reads, 2 * count);
+      assert.ok(starts <= 5 * count, String(starts));
+      starts = 0;
+      assert.ok(ends <= count * (Math.log2(count) + 4), String(ends));
+      ends = 0;
+      assert.equal(recall(law(), one, other, { start: count, end: count + 1 }), null);
+      assert.equal(starts, 0);
+      assert.ok(ends <= Math.log2(count) + 1);
+      ends = 0;
+      assert.equal(reads, 2 * count);
+      const all = recall(law(), one, other, { start: 0, end: count });
+      assert.deepEqual(all?.map(({ worst }) => worst), entries.map((_, index) => index + 0.5));
+      assert.equal(reads, 3 * count);
+      assert.ok(starts <= 4 * count);
+      assert.ok(ends <= 3 * count + Math.log2(count) + 1);
+    }
+  });
+
   test("a miss is told within the time that is asked, whichever link stands first", (): void => {
     const miss = measured("below", { start: 1, end: 3 }, 0.04);
     const tail = measured("clear", { start: 3, end: 4 }, 0.2);
@@ -163,29 +209,33 @@ describe("What the last check has read of a pair", (): void => {
 
   test("a shared pose budget cannot be clipped or split across searches", (): void => {
     const search = { size: 1, paths: [] };
+    const together = (rows: readonly ReturnType<typeof measured>[], separate = false, size = 1) => {
+      const shared = { ...search, size };
+      return preparePairRecall(Object.assign([...rows], {
+        searches: new Map(rows.map(({ proof }) => [proof, { search: separate ? { ...shared } : shared, pair: 0 }])),
+      }));
+    };
     const early = { start: 0, end: 2 };
     const late = { start: 2, end: 4 };
     const spent = measured("untested", whole, null, { missing: "pose budget exhausted" });
     const breach = measured("below", whole, -0.25, { worst: 2 });
     for (const row of [spent, breach]) {
-      const full = { ...row, proof: { ...row.proof, search, pair: 0 } };
-      const kept = preparePairRecall([full]);
+      const full = { ...row, proof: { ...row.proof, budgeted: true as const } };
+      const kept = together([full]);
+      assert.equal(preparePairRecall([full])(law(), one, other, whole), null);
       assert.equal(kept(law(), one, other, whole)?.length, 1);
       assert.equal(kept(law(), one, other, early), null);
       assert.equal(kept(law(), one, other, late), null);
       assert.equal(kept(law(), other, one, whole), null);
-      const sibling = { ...full, proof: { ...full.proof, search: { ...search, size: 2 } } };
-      assert.equal(preparePairRecall([sibling])(law(), one, other, whole), null);
+      assert.equal(together([full], false, 2)(law(), one, other, whole), null);
     }
     const first = { ...breach, clearance: { ...breach.clearance, interval: early, worst: 1 },
-      proof: { ...breach.proof, search, pair: 0, count: 2 } };
+      proof: { ...breach.proof, budgeted: true as const, count: 2 } };
     const last = { ...spent, clearance: { ...spent.clearance, interval: late },
-      proof: { ...spent.proof, search, pair: 0, count: 2, index: 1 } };
-    const all = preparePairRecall([last, first])(law(), one, other, whole);
+      proof: { ...spent.proof, budgeted: true as const, count: 2, index: 1 } };
+    const all = together([last, first])(law(), one, other, whole);
     assert.deepEqual(all?.map(({ outcome }) => outcome.type), ["nearest", "untested"]);
-    assert.equal(preparePairRecall([
-      first, { ...last, proof: { ...last.proof, search: { ...search } } },
-    ])(law(), one, other, whole), null);
+    assert.equal(together([first, last], true)(law(), one, other, whole), null);
   });
 
   test("a minimum at the discarded right edge cannot witness a shorter search", (): void => {

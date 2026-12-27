@@ -6,12 +6,10 @@ import type {
 
 import { isRolled } from "../contact-resting/isRolled";
 import { placesRootAlone } from "../contact-resting/placesRootAlone";
-import { activeAt } from "../frame-moving/activeAt";
+import { prepareActivity } from "../frame-moving/prepareActivity";
 import type { IStated } from "../joint-keeping/IStated";
 import { freedBy } from "../joint-keeping/freedBy";
 import { isRated } from "../joint-keeping/isRated";
-import { keyedAt } from "../joint-keeping/keyedAt";
-import { listKeys } from "../joint-keeping/listKeys";
 import { openTied } from "../joint-keeping/openTied";
 import { statedBy } from "../joint-keeping/statedBy";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -42,6 +40,7 @@ import { approachOf } from "./approachOf";
 export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
   const { staging, reads, schedule, steps } = timed;
   const { seconds } = schedule;
+  const activity = prepareActivity(staging, seconds);
   const sections: readonly IRootSection[] = rootSections(timed, true);
   const isNow = (body: number, second: number): boolean => {
     const begin: number = seconds[staging.bodies[body]!.from]!;
@@ -70,7 +69,7 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
     );
     const moments: readonly number[] =
       type === "keys"
-        ? listKeys(resolved).map(({ moment }) => seconds[moment]!).filter(
+        ? activity.keys(resolved).keys.map(({ moment }) => seconds[moment]!).filter(
             (second) => second < Infinity,
           )
         : [start, end];
@@ -90,7 +89,7 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
       const bases: readonly number[] = basesAt(staging, seconds, second);
       const stated: IStated = statedBy(staging, bases);
       const freed: ReturnType<typeof freedBy> = freedBy(staging, bases);
-      const active: readonly number[] = [...activeAt(staging, seconds, second)];
+      const active: readonly number[] = [...activity.at(second)];
 
       const sectionCache: Map<number, IRootSection | null> = new Map();
       const sectionOf = (body: number): IRootSection | null => {
@@ -155,7 +154,8 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
         if (seen.has(number) || isRun(staging.statements[number]!)) return [];
         seen.add(number);
         const isRelation: boolean = staging.statements[number]!.statement.type === "relation";
-        const waits: ReadonlySet<number> = waitingAt(staging.statements[number]!, seconds, second);
+        const resolved = staging.statements[number]!;
+        const waits = resolved.statement.type === "keys" ? activity.keys(resolved).waiting(second) : undefined;
         // When walking from a carried body to its holding relation, read `unknowns` so a `lead: 1`
         // carrying relation still opens its bearer for goals/paths on the carried body.
         const entries = viaHolder
@@ -185,7 +185,7 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
               root: root && (typeof holder === "number" || isFree(body)),
               coordinates: coordinates.filter(
                 (one) =>
-                  !waits.has(one) && !isDecided(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
+                  !waits?.has(one) && !isDecided(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
               ),
             },
             ...carried,
@@ -216,18 +216,4 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
 /** Whether a statement lets a coordinate run at a rate. */
 function isRun({ statement }: IAutoMovieResolvedStatement): boolean {
   return statement.type === "path" && statement.course.type === "rate";
-}
-
-/** Coordinates that a row of keys names and does not want at a second, so it moves none of them. */
-function waitingAt(
-  resolved: IAutoMovieResolvedStatement,
-  seconds: Float64Array,
-  second: number,
-): ReadonlySet<number> {
-  const wanted: ReturnType<typeof keyedAt> = keyedAt(resolved, seconds, second);
-  return new Set(
-    listKeys(resolved).flatMap(({ use }) =>
-      [...use.coordinates].filter((one) => !wanted.has(one)),
-    ),
-  );
 }

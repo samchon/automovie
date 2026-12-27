@@ -10,6 +10,37 @@ import type { IMassLoad } from "./IMassLoad";
 import { prepareBearingReader } from "./prepareBearingReader";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 
+test("two collinear supports retain the same pressure segment across load changes and undo", (): void => {
+  const zero: Vector = { x: 0, y: 0, z: 0 };
+  const gravity: Vector = { x: 0, y: -8, z: 0 };
+  const contacts: AutoMovieKinematicsMassSupport.IContact[] = [-0.5, 0.5].map((x, relation) => ({
+    relation, normal: { ...zero, y: 1 }, friction: relation === 0 ? 0.5 : 0.75,
+    corners: [{ ...zero, x }], force: null, share: null, most: null, pull: null, habit: null,
+  }));
+  // At x, the rougher point bears 8 * (x + 0.5) N. Together the points
+  // can give 5 + 2*x N of shear. The feasible segment has zero width.
+  for (const pair of [contacts, [...contacts].reverse()]) {
+    const reader = prepareBearingReader(pair, gravity, 1e-6, prepareBoundedSupportSolver());
+    for (const shear of [5, 5.5, 6, -6, -5.5, -5, 5]) {
+      const force = { ...zero, x: shear, y: 8 };
+      const first = (Math.abs(shear) - 5) / 2;
+      for (const x of [0, first, 0.5, first - 0.125, 0]) {
+        const centre = { ...zero, x };
+        const expected = Math.min(0, x - first);
+        const full = acceptStaged(AutoMovieKinematicsMassSupport.measure({
+          mass: 1, gravity, centre, acceleration: { ...zero, x: shear },
+          turning: zero, force: zero, moment: zero, contacts: pair, tolerance: 1e-6, loads: false,
+        }));
+        assert.equal(full.reserve, expected);
+        for (const exact of [false, true, false]) {
+          const reserve = acceptStaged(reader.read({ force, moment: zero }, centre, exact));
+          assert.equal(reserve, expected);
+        }
+      }
+    }
+  }
+});
+
 test("a point support uses the lever arm of the load for rounding, even at the origin", (): void => {
   const zero: Vector = { x: 0, y: 0, z: 0 };
   const gravity: Vector = { x: 0, y: -1, z: 0 };

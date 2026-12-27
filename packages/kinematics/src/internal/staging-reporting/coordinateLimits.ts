@@ -8,7 +8,7 @@ import type {
 import { coordinateAllowance } from "../least-work/coordinateAllowance";
 import { cubicDerivative } from "../least-work/cubicDerivative";
 import { keepsCubicLevel } from "../least-work/keepsCubicLevel";
-import { rateAllowance } from "../least-work/rateAllowance";
+import { prepareRateAllowance } from "../least-work/prepareRateAllowance";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
@@ -36,6 +36,7 @@ export function coordinateLimits(
 ): readonly IAskedLimit[] {
   const { motion, schedule: { phases }, staging } = context;
   const { rig } = staging.bodies[number]!;
+  const allowance = prepareRateAllowance(phases, staging.staging.tolerance.time);
   const cuts: readonly number[] = phases.flatMap(
     ({ interval: { start, end } }) => [start, end],
   );
@@ -84,7 +85,7 @@ export function coordinateLimits(
       const rate: AutoMovieStagingUnit = rateUnit(unit, order) ?? "1";
       asked.push({
         ...askLimit(part, field, value, rate, (interval) => [askWithin(
-          sourceCoordinate(motion, use, interval, order, rate, context.ranges), -value, value, rateAllowance(phases, interval, value, order, staging.staging.tolerance.time),
+          sourceCoordinate(motion, use, interval, order, rate, context.ranges), -value, value, allowance(interval, value, order),
         )]),
         cuts,
         kept: bounds[order]!.lower && bounds[order]!.upper,

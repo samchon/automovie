@@ -14,6 +14,7 @@ import { beginPose } from "./beginPose";
 import { holdPose } from "./holdPose";
 import { movePose } from "./movePose";
 import { rateOfPose } from "./rateOfPose";
+import { ratesInReach } from "./ratesInReach";
 import { readBox } from "./readBox";
 import { readState } from "./readState";
 import { stateProblem } from "./stateProblem";
@@ -47,6 +48,69 @@ test("the reachable hinge branch beats the nearer mirror without moving either n
   assert.ok(Math.abs(angle - 60) < 0.1, String(angle));
   assert.equal(acceptStaged(solve(askPose(stated))).pose.bodies[0]!.values[0], -60);
   assert.deepEqual(reach, { ...at(55), other: at(65), jointsOnly: true });
+});
+
+test("joint acceleration confines a short passage to its two tangents and keeps the passing rate", () => {
+  const rig = drawChain("bar", [{ length: 1, freedom: { acceleration: 8 } }]);
+  const stated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [] });
+  const zero = { x: 0, y: 0, z: 0 };
+  const at = (angle: number, rate: number): IAutoMovieResolvedPose => ({
+    bodies: [{ ...stated.pose.bodies[0]!, values: Float64Array.of(angle),
+      velocity: { linear: zero, angular: zero }, rates: Float64Array.of(rate) }],
+  });
+  const reach = {
+    from: at(0, 0), over: 0.125, direction: 1, jointsOnly: true,
+    other: { from: at(0.25, 2), over: 0.125, direction: -1 },
+  } as const;
+  const problem = stateProblem(askPose(stated, { reach, near: at(1, 1), passing: Int32Array.of(0) }));
+  const pose = beginPose(problem);
+  assert.equal(pose.bodies[0]!.values[0], 0.0625);
+  const state = readState(problem, pose);
+  assert.equal(state.box.limits[1]?.field, "acceleration");
+  assert.deepEqual(state.box.limits[1]?.limit, { value: 8, unit: "deg/s2" });
+  const answer = rateOfPose(problem, state, holdPose(problem, state), false);
+  assert.ok(Math.abs(answer.pose.bodies[0]!.rates![0]! - 1) < 1e-10);
+
+  const backward = { ...reach.other, jointsOnly: true };
+  const fromRight = stateProblem(askPose(stated, { reach: backward, near: at(-1, 1) }));
+  assert.equal(beginPose(fromRight).bodies[0]!.values[0], -0.0625);
+  const conflict = { ...reach, other: { ...reach.other, from: at(1, 2) } };
+  const reopened = stateProblem(askPose(stated, { reach: conflict, near: at(0.5, 1) }));
+  assert.equal(beginPose(reopened).bodies[0]!.values[0], 0.5);
+});
+
+test("the two Hermite accelerations agree on a free tangent without changing the caller's rates", () => {
+  const rig = drawChain("slide", [{ length: 1, freedom: { acceleration: 4, speed: 3 } }]);
+  const stated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [] });
+  const zero = { x: 0, y: 0, z: 0 };
+  const at = (angle: number): IAutoMovieResolvedPose => ({
+    bodies: [{ ...stated.pose.bodies[0]!, values: Float64Array.of(angle),
+      velocity: { linear: zero, angular: zero }, rates: Float64Array.of(0) }],
+  });
+  const bounds = { least: Float64Array.of(-3), most: Float64Array.of(3) };
+  for (const sign of [-1, 1]) {
+    const near = at(sign / 2);
+    const reach = {
+      jointsOnly: true, from: at(0), over: 0.5, direction: 1 as const,
+      other: { from: at(sign), over: 0.5, direction: -1 as const },
+    };
+    const problem = stateProblem(askPose(stated, { near, reach, rates: bounds }));
+    const state = readState(problem, near);
+    assert.deepEqual(ratesInReach(problem, state), {
+      least: Float64Array.of(2 * sign), most: Float64Array.of(2 * sign),
+    });
+    const hold = holdPose(problem, state);
+    for (const rests of [false, true]) {
+      const answer = rateOfPose(problem, state, hold, rests);
+      assert.ok(Math.abs(answer.pose.bodies[0]!.rates![0]! - 2 * sign) < 1e-10);
+    }
+    const back = { ...reach, other: { ...reach.other, from: at(0) } };
+    const conflict = stateProblem(askPose(stated, { near, reach: back, rates: bounds }));
+    assert.equal(ratesInReach(conflict, state), bounds);
+    const fixed = { least: Float64Array.of(0), most: Float64Array.of(0) };
+    assert.equal(ratesInReach(stateProblem(askPose(stated, { near, reach, rates: fixed })), state), fixed);
+    assert.deepEqual(bounds, { least: Float64Array.of(-3), most: Float64Array.of(3) });
+  }
 });
 
 test("a unique passage at maximum speed is no stop, and other axes keep their room", (): void => {

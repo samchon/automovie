@@ -80,6 +80,28 @@ function select(
 }
 
 describe("A correction shared by successive contacts", (): void => {
+  test("a missed hold solves the incoming decision pose once and a later miss leaves it alone", () => {
+    withTimed(stage("start", "end"), (timed) => {
+      const early = timed.staging.statements.find((one) => one.address.path.at(-1) === "early")!;
+      const statement = timed.staging.statements.findIndex((one) => one.address.path.at(-1) === "next");
+      const span: IAutoMovieResolvedSpan = {
+        interval: during, violated: during, worst: 0.5,
+        seconds: Float64Array.of(0, 2), violations: Int32Array.of(0), statements: Int32Array.of(statement),
+        unknowns: [{ body: 1, root: false, coordinates: Int32Array.of(0) }],
+      };
+      const steps: Order.IStep[] = [{
+        stretches: [{ body: 1, from: early.from, to: 1 }], runs: [], after: new Int32Array(),
+      }];
+      const solve = (end: number, cut: number | null) => cutSpans({ ...timed, steps, cut }, 0, {
+        spans: [span], violations: [{ ...miss(1), statement, interval: { start: 0, end } }],
+        untested: [], answers: { requirements: [], supports: [], clearances: [] },
+      })[0]!.seconds;
+      assert.deepEqual(solve(1.5, early.to), Float64Array.of(0, 1, 2));
+      assert.deepEqual(solve(0.75, early.to), Float64Array.of(0, 2));
+      assert.deepEqual(solve(1.5, null), Float64Array.of(0, 2));
+    });
+  });
+
   test("the following contact cannot hold up an earlier pair", (): void => {
     withTimed(stage("cut", "end"), (timed: ITimed): void => {
       const [first]: readonly IAutoMovieResolvedSpan[] = select(timed, [0, 1], [miss(0), miss(2)]);

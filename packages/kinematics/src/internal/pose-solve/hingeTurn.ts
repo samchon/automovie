@@ -12,6 +12,7 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
  * sites. The two roots can lie on opposite sides of a stop even when the local
  * derivative points out of range. Angles and the room about this pose are in radians.
  *
+ * @param sameBend Only seed an already posed hinge on its current side of extension.
  * @reference [Elias and Wen](https://arxiv.org/abs/2211.05737) subproblem 3, circle and sphere intersection.
  */
 export function hingeTurn(
@@ -24,6 +25,7 @@ export function hingeTurn(
   least: number,
   most: number,
   tolerance: number,
+  sameBend = false,
 ): number {
   const u: Vector = V.scale(upper, 1 / first);
   const v: Vector = V.scale(lower, 1 / second);
@@ -47,10 +49,19 @@ export function hingeTurn(
       axial;
   const phase: number = M.atan2(b, a);
   // A target beyond the circle gives its nearest stationary point.
-  const arc: number = M.acos(Math.min(1, Math.max(-1, wanted / radius)));
+  // At full extension the two roots coincide. The normalised dot
+  // product can leave a spurious bend even at exactly the sum of the
+  // lengths. Test the geometric upper bound before taking the inverse.
+  const arc: number = reach >= first + second
+    ? 0
+    : M.acos(Math.min(1, Math.max(-1, wanted / radius)));
   const period: number = 2 * Math.PI;
   let best: number | null = null;
   for (const root of [phase + arc, phase - arc]) {
+    // The sign of the reach derivative identifies the two branches,
+    // including a solution wrapped through the end of a full turn.
+    if (sameBend && b !== 0 && arc > 0 && arc < Math.PI &&
+      (root - phase) * b > 0) continue;
     // The current pose lies in the room. Only the first lift to each side can be nearest.
     const positive: number = root < 0 ? root + period : root;
     for (const turn of [positive, positive - period]) {
@@ -65,6 +76,7 @@ export function hingeTurn(
     }
   }
   if (best !== null) return best;
+  if (sameBend) return 0;
 
   // With neither root in range, the nearest attainable reach is at a stop.
   const miss = (turn: number): number =>

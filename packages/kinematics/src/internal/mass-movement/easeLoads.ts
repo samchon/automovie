@@ -71,7 +71,7 @@ export function easeLoads(
   leads: readonly (readonly IMassLed[])[],
   { seconds, read }: Pick<IMassLaid, "seconds" | "read">,
   leans: readonly boolean[],
-): Pick<IMassLaid, "seconds" | "read"> {
+): Pick<IMassLaid, "seconds" | "read" | "landings"> {
   if (base || !(fall > 0)) return { seconds, read };
   const isBorne = (index: number): boolean => {
     const one: IMassStretch | undefined = stretches[index];
@@ -98,6 +98,7 @@ export function easeLoads(
   );
   if (eased.length === 0) return { seconds, read };
   return {
+    landings: new Set(eased.flatMap(({ edge, landing }) => landing ? [edge] : [])),
     seconds: [
       ...seconds,
       ...eased.flatMap(({ edge, sign, length }) => Array.from({ length: PIECES }, (
@@ -157,13 +158,17 @@ export function easeLoads(
     // When even a free fall from rest would take longer to attain this
     // speed than remains to brake it, keep the load reserved by lower()
     // throughout the uncommanded stop, including its first instant.
+    // Subtracting the edge from the final clock and dividing speed by
+    // gravity may round equal durations in opposite directions.
+    const finish = stretches[stretches.length - 1]!.end;
+    const rounding = Number.EPSILON * (Math.abs(edge) + Math.abs(finish) + duration);
     const braking: boolean = sign > 0 && rate.y < 0 && target === null &&
-      room < duration && room === stretches[stretches.length - 1]!.end - edge &&
+      room + rounding < duration && room === finish - edge &&
       !wants.some(({ second }) => second - edge > near);
     const desired: number = braking ? change.y + fall * BORNE : change.y;
     if (desired >= 0) return [];
-    const [length, y] = braking
-      ? [span, desired] as const
+    const [length, y, landing] = braking
+      ? [span, desired, undefined] as const
       : roomForPush(edge, span, -desired, sign);
     // A load that is less than nothing at the edge is no push, and nobody sees what stays within the tolerance.
     if (y >= 0 || !(length > near)) return [];
@@ -175,12 +180,14 @@ export function easeLoads(
       tolerance
     )
       return [];
-    const lack: Vector = leans[index]
+    const lack: Vector = landing && !stretches[index]!.source.applied.length
+      ? landing
+      : leans[index]
       ? beside()
       : braking
         ? V.scale(change, y / change.y)
         : adjusted;
-    return [{ edge, sign, length, lack }];
+    return [{ edge, sign, length, lack, landing: sign > 0 && !braking }];
 
     /** Keep the reaction parallel at both ends of the first cubic over a leaning support. */
     function beside(): Vector {
@@ -242,8 +249,9 @@ export function easeLoads(
     span: number,
     wanted: number,
     sign: 1 | -1,
-  ): readonly [length: number, change: number] {
+  ): readonly [length: number, change: number, landing?: Vector] {
     let push: number = wanted;
+    let landing: Vector | undefined;
     let length: number = span;
     const start: number = edge + sign * span;
     const cuts = sortSeconds([start, ...seconds.filter((second) =>
@@ -255,15 +263,30 @@ export function easeLoads(
     let end: number = edge;
     for (let i = cuts.length - 1; i >= 0; --i) {
       const begin: number = cuts[sign > 0 ? cuts.length - 1 - i : i]!;
-      const half: number = (end - begin) / 2;
-      const middle: number = read(begin + half, "right").rate.y;
-      const late: number = fall + (read(end, inward).rate.y - middle) / half;
-      const early: number = fall +
-        (middle -
-        read(begin, outward).rate.y) / half;
-      const last: number = late + (late - early) / 2;
-      const first: number = early + (early - late) / 2;
-      if (end === edge) push = sign > 0 ? last : Math.min(wanted, last);
+      const mid = begin + (end - begin) / 2;
+      if (mid === begin || mid === end) return [0, 0];
+      const middle = read(mid, "right").rate;
+      const atEnd = read(end, inward).rate;
+      const atBegin = read(begin, outward).rate;
+      const share = (end - mid) / (end - begin);
+      const late = fall + (atEnd.y - middle.y) / (end - mid);
+      const early = fall + (middle.y - atBegin.y) / (mid - begin);
+      const last = late + (late - early) * share;
+      const first = early + (early - late) * (1 - share);
+      if (end === edge) {
+        push = sign > 0 ? last : Math.min(wanted, last);
+        if (sign > 0) {
+          // A zero normal reaction admits no shear. Recover the acceleration
+          // at the edge from the same two velocity means in all three axes.
+          // A short secant alone still includes half a step of jerk.
+          const cancel = (axis: "x" | "z"): number => {
+            const after = (atEnd[axis] - middle[axis]) / (end - mid);
+            const before = (middle[axis] - atBegin[axis]) / (mid - begin);
+            return -after - (after - before) * share;
+          };
+          landing = { x: cancel("x"), y: -last, z: cancel("z") };
+        }
+      }
       if (!(push > 0)) return [0, 0];
       const needed: number = push * ADDED[PIECES - 1]![2];
       // On one cubic the only interior minimum that can go below zero
@@ -288,7 +311,7 @@ export function easeLoads(
       limitAt(begin, first);
       end = begin;
     }
-    return [length, -push];
+    return landing ? [length, -push, landing] : [length, -push];
 
     // Up to the first fifth, the correction takes push * (1 - slope * distance / length).
     // Both it and the original load are linear between keys. Check each side
@@ -358,6 +381,9 @@ function addedAt(v: number): readonly [way: number, rate: number] {
 
 /** What is added beside one edge of a flight. */
 interface IEased {
+  /** The edge has zero initial reaction, with no reserved braking load. */
+  readonly landing: boolean;
+
   /** The second at which the contacts begin or end to bear. */
   readonly edge: number;
 

@@ -81,8 +81,11 @@ export function pushCurve(
       at = after + beside;
       isPushed = true;
     }
-    const collapsed: boolean = strips.some(({ from, to }) => start + from === start + to);
-    if (!collapsed) {
+    // A rounded switch can also move backwards by a whole clock step
+    // while both neighbouring strips still have positive duration.
+    const rounded = strips.some(({ from, to }) =>
+      start + from - start !== from || start + to - start !== to);
+    if (!rounded) {
       for (const strip of strips) write(strip, start + strip.from);
       continue;
     }

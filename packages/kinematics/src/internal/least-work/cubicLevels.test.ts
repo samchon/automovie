@@ -10,6 +10,7 @@ import { cutAnswer } from "./cutAnswer";
 import { followTable } from "./followTable";
 import { keepsCubicLevel } from "./keepsCubicLevel";
 import { pushCurve } from "./pushCurve";
+import { swingFaults } from "./swingFaults";
 import { tableFaults } from "./tableFaults";
 import { tellFaults } from "./tellFaults";
 
@@ -258,5 +259,100 @@ test("a turn that only touches the level is listed with the same translated tabl
     assert.ok(miss);
     assert.equal(miss.worst, 0);
     assert.equal(miss.remains.value, 0.25 - 1 / 3);
+  }
+});
+
+test("projected cubic table rows retain the last representable step before a knot", () => {
+  const amount = 9_007_199_254_740_992;
+  const leader = {
+    kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(amount, -amount, 0, 0),
+  };
+  const rows = Float64Array.of(0, 0.25, 1, 1.25);
+  const value = new Float64Array(1);
+  for (const curve of [
+    followTable(leader, rows, 0.001),
+    followMeasure(leader, [{ at: 0, factor: 0.25 }, { at: 1, factor: 1.25 }], 0, 1),
+  ]) {
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, 1 - Number.EPSILON / 2, "right", value);
+    assert.equal(value[0], 1.25);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, 1, "left", value);
+    assert.equal(value[0], 0.25);
+  }
+  const faults = tableFaults({
+    start: 0, seconds: 1, curves: [Float64Array.of(1.25, 0, 0, 0), leader.coefficients],
+  }, rows, 2, 1, { least: -Infinity, most: 0, tolerance: 0, scale: 1, unit: "m" });
+  assert.deepEqual(faults.map((fault) => [fault.worst, fault.remains.value]), [[1, 1]]);
+});
+
+test("projected cubic table corners keep their rates across both sides of a third", () => {
+  const curve = followTable({
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 3, 0, 0),
+  }, Float64Array.of(0, 0, 1, 0, 3, 2), 0.001);
+  const value = new Float64Array(1);
+  const left = new Float64Array(1);
+  const right = new Float64Array(1);
+  const { readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
+  assert.ok(curve.times.length > 2);
+  for (const second of curve.times.slice(1, -1)) {
+    readStagedCurve(curve, second, "left", value, left);
+    readStagedCurve(curve, second, "right", value, right);
+    assert.ok(Math.abs(left[0]! - right[0]!) < 1e-10);
+  }
+  readStagedCurve(curve, 1 / 3, "right", value);
+  assert.ok(Math.abs(value[0]!) <= 0.001);
+});
+
+test("projected cubic push switches preserve the offset after rounding in either direction", () => {
+  const start = 9_007_199_254_740_992;
+  const end = start + 8;
+  const value = new Float64Array(1);
+  for (const threshold of [3, 5]) {
+    const curve = pushCurve({
+      kind: "scalar", width: 1, times: Float64Array.of(start, end), coefficients: Float64Array.of(0, 1, 0, 0),
+    }, { least: -threshold, most: 0 }, 0, { start, end });
+    assert.ok(curve);
+    for (const offset of [0, 2, 4, 6, 8])
+      for (const side of ["left", "right"] as const) {
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, start + offset, side, value);
+        assert.equal(value[0], Math.max(0, offset - threshold));
+      }
+  }
+});
+
+test("projected cubic allowances scale an overflowing sum without dropping a readable violation", () => {
+  const large = Number.MAX_VALUE;
+  const bounds = { least: -Infinity, most: 0, tolerance: 0, scale: 1, unit: "m" as const };
+  const [fault] = cubicFaults(Float64Array.of(large, -large, 0, 0), 0, 1, bounds);
+  assert.ok(fault && fault.worst === 0 && fault.remains.value === large);
+  const [overflow] = cubicFaults(Float64Array.of(large, 0, 0, 0), 0, 1, { ...bounds, most: -large });
+  assert.ok(overflow && overflow.worst === null && overflow.weight === 0);
+});
+
+test("projected cubic swing peaks choose an actual violating endpoint before giving up", () => {
+  const start = 9_007_199_254_740_992;
+  const range = { least: -1, most: 1 };
+  for (const amount of [0.8, 0.6]) {
+    const rise = 0.9 - amount;
+    const faults = swingFaults({
+      start, seconds: 2, curves: [Float64Array.of(amount, 2 * rise, -rise, 0), Float64Array.of(amount, 0, 0, 0)],
+    }, { ranges: [range, range], allowance: 0.01, shortest: 0.001 });
+    assert.ok(faults.length > 0);
+    assert.equal(faults[0]!.worst, amount === 0.8 ? start : null);
+  }
+});
+
+test("projected cubic collinear rows do not introduce an isolated chord speed", () => {
+  const leader = {
+    kind: "scalar" as const, width: 1 as const, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, 3, 0, 0),
+  };
+  const follower = followTable(leader, Float64Array.of(0, 0, 1, 1, 3, 3), 0.001);
+  const value = new Float64Array(1);
+  const rate = new Float64Array(1);
+  for (const side of ["left", "right"] as const) {
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(follower, 1 / 3, side, value, rate);
+    assert.ok(Math.abs(value[0]! - 1) <= 0.001);
+    assert.ok(Math.abs(rate[0]! - 3) < 1e-10);
   }
 });

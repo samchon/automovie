@@ -2,6 +2,7 @@ import type { IAutoMovieStagedCurve, IAutoMovieStaging, IAutoMovieStagingAdditio
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { standCurve } from "../curve-writing/standCurve";
 import { createContext } from "../motion-measuring/createContext";
 import { acceptStaged } from "../test/acceptStaged";
@@ -91,6 +92,48 @@ test("opposite shifts share a deficit only while both curves last", () => {
   const found = reportRemoved(context, { added, wanted: [goal(3, shift(0.5))] });
   near(found.get(3)!.removed!, 0.5, 1e-12, "after the other shift ends");
   near(found.get(4)!.removed!, 0, 1e-12, "the deficit points the other way");
+});
+
+test("only a requested removal report reads the added frames of a played motion", () => {
+  for (const size of [4, 8]) {
+    const { staging, motion, schedule } = standing(Array.from({ length: size }, () => ["begin", "end"] as const));
+    const visits = new Uint32Array(size);
+    const frames = Array.from({ length: size }, (_, i) => ({
+      ...part(i + 3, shift(1)),
+      get addition(): number {
+        visits[i] = visits[i]! + 1;
+        return i + 3;
+      },
+    }));
+    const report = (detailed: boolean) => AutoMovieKinematicsStagingReporting.report({
+      staging: {
+        ...staging,
+        staging: { ...staging.staging, report: detailed ? ["removed"] : [] },
+      },
+      motion, schedule, laid: motion, assumed: [], untested: [], rounds: [], held: [], masses: [],
+      added: { parts: [], frames }, wanted: [goal(3, shift(1))],
+    });
+    const quiet = report(false);
+    assert.ok(quiet.success);
+    assert.deepEqual(visits, new Uint32Array(size));
+    const full = report(true);
+    assert.ok(full.success);
+    // Each target is selected once and may be copied once to resolve its frame.
+    for (const count of visits) assert.ok(count > 0 && count <= 2);
+    for (let i = 0; i < size; ++i)
+      near(full.value.statements[i + 3]!.removed!, 1 / size, 1e-12, "shared displacement");
+    assert.deepEqual(quiet, {
+      ...full,
+      value: {
+        ...full.value,
+        asked: [],
+        statements: full.value.statements.map(one => ({ ...one, removed: null })),
+      },
+    });
+    visits.fill(0);
+    assert.deepEqual(report(false), quiet);
+    assert.deepEqual(visits, new Uint32Array(size));
+  }
 });
 
 test("grouping visits each target a bounded number of times and skips them without a base", () => {

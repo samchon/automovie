@@ -20,6 +20,7 @@ import { rootSections } from "../root-carrying/rootSections";
 import { sourcesOfSection } from "../root-carrying/sourcesOfSection";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISwing } from "./ISwing";
+import { boundContactRates } from "./boundContactRates";
 import { correctionRoots } from "./correctionRoots";
 import { easeHeldRates } from "./easeHeldRates";
 import { findSwings } from "./findSwings";
@@ -111,10 +112,13 @@ export function joinSpan(
     const fades: boolean = time.end === within.end &&
       (time.end !== life.end ||
       (violated.end < time.end && !isSolved(time.end)));
-    const own: readonly ISolvedKnot[] = knots.slice(
+    const selected: readonly ISolvedKnot[] = knots.slice(
       at(time.start, grows),
       at(time.end, !fades),
     );
+    const own = unknown.root || between === "clear"
+      ? selected
+      : boundContactRates(timed, unknown, selected);
     if (own.length === 0) return;
     const holders: Int32Array = new Int32Array(staging.bodies.length).fill(-1);
     holders[body] = holder;

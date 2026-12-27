@@ -12,6 +12,7 @@ import { readSurfaceDistance } from "./readSurfaceDistance";
 import { readWithinConvex } from "./readWithinConvex";
 import { turnDirection } from "./turnDirection";
 import { turnReadout } from "./turnReadout";
+import { upperSum } from "./upperSum";
 
 /**
  * Read the distance of one solid from one other, or with `inside` what is left from A
@@ -115,7 +116,7 @@ function isBeyond(
     b.type === "ground"
   )
     return false;
-  const apart: number = within + a.corners.reach + b.corners.reach;
+  const apart = upperSum(upperSum(within, a.corners.reach), b.corners.reach);
   if (apart <= 0) return true;
   if (apart === Infinity) return false;
   const first = a.corners.centre;
@@ -126,5 +127,8 @@ function isBeyond(
   const x = centreDifference(places[atA]!, places[atB]!, point[0]!, way[0]!) / apart;
   const y = centreDifference(places[atA + 1]!, places[atB + 1]!, point[1]!, way[1]!) / apart;
   const z = centreDifference(places[atA + 2]!, places[atB + 2]!, point[2]!, way[2]!) / apart;
-  return x * x + y * y + z * z >= 1;
+  // Each scaled square contains the rounding of a difference and a
+  // division twice, then a product and at most two additions. At the
+  // boundary let the actual solids decide, including an exact tie.
+  return x * x + y * y + z * z > 1 + 16 * Number.EPSILON;
 }

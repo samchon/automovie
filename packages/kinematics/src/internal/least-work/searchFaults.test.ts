@@ -47,6 +47,25 @@ describe("Where something that is asked does not hold", (): void => {
     assert.deepEqual(found.faults.map(({ interval }) => interval), [{ start: 1, end: 1 }]);
   });
 
+  test("a held sample keeps both signed part witnesses at a shared cut", (): void => {
+    for (const sign of [1, -1]) {
+      const found = searchFaults({
+        parts: [{ start: 0.5, end: 0.75, still: false }, { start: 0.75, end: 1, still: false }],
+        side: "right", held: true, time: 0.001,
+        read: (second, side) => {
+          const left = second < 0.75 || (second === 0.75 && side === "left");
+          const value = sign * 0.01 * (second - (left ? 0.5 : 1));
+          return weighRows(second, [sizeRow("x", "m", value, [0, 0], 0.001)]);
+        },
+      });
+      const first = sign * 0.0025;
+      assert.deepEqual(found.parts?.flatMap(({ faults }) =>
+        faults.map(({ worst, remains }) => [worst, remains.value])),
+      [[0.75, first], [0.75, -first]]);
+      assert.deepEqual(found.faults.map(({ worst, remains }) => [worst, remains.value]), [[0.75, first]]);
+    }
+  });
+
   test("what stands still is read at both ends alone", (): void => {
     const { found, seconds } = ask(() => 2, [[0, 60, true]]);
     assert.deepEqual(seconds, [0, 60]);
@@ -81,7 +100,11 @@ describe("Where something that is asked does not hold", (): void => {
         return { reads, found };
       };
       const { reads, found } = count(time);
-      return { spent: reads - count().reads, interval: found.faults[0]!.interval, faults: found.faults.length };
+      const baseline = count();
+      assert.equal(baseline.reads, 31);
+      assert.equal(baseline.found.missing, null);
+      assert.equal(found.missing, null);
+      return { reads, spent: reads - baseline.reads, interval: found.faults[0]!.interval, faults: found.faults.length };
     };
 
     test("is enclosed within the tolerance of time by three readings where the weight is smooth", (): void => {
@@ -103,11 +126,40 @@ describe("Where something that is asked does not hold", (): void => {
         const change = (second: number) => 1 + direction * (second - 0.415);
         const exact = narrow(change);
         const coarse = narrow(change, 4 * TIME);
+        assert.equal(exact.reads, 33);
+        assert.equal(coarse.reads, 33);
         assert.equal(exact.spent, 2);
         assert.equal(coarse.spent, exact.spent);
         const edge = direction > 0 ? "start" : "end";
         assert.ok(Math.abs(exact.interval[edge] - 0.415) <= TIME);
         assert.ok(Math.abs(coarse.interval[edge] - 0.415) > TIME);
+      }
+    });
+
+    test("a resolved bracket needs no probes and a missing probe stops refinement", () => {
+      for (const count of [1, 2]) {
+        for (const narrow of [false, true]) {
+          let reads = 0;
+          let probes = 0;
+          const found = searchFaults({
+            parts: Array.from({ length: count }, (_, start) => ({ start, end: start + 1, still: false })),
+            side: "left", time: narrow ? TIME : 0.04,
+            read: (second, side) => {
+              ++reads;
+              const local = side === "left" ? 1 : second - Math.floor(second);
+              if (0.405 < local && local < 0.425) {
+                ++probes;
+                return "missing pose";
+              }
+              return weighRows(second, [sizeRow("", "m", 0.1 * (1 + local - 0.415), [-Infinity, 0], 0.1)]);
+            },
+          });
+          assert.equal(reads, (narrow ? 32 : 31) * count);
+          assert.equal(probes, narrow ? count : 0);
+          assert.equal(found.missing, narrow ? "missing pose" : null);
+          assert.equal(found.parts?.length, count);
+          assert.equal(found.faults.length, count);
+        }
       }
     });
 

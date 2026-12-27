@@ -17,6 +17,7 @@ import { hasCurve } from "../staging-opening/hasCurve";
 import type { IPoseSolids } from "./IPoseSolids";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { IStartOf } from "./IStartOf";
+import { approachOf } from "./approachOf";
 import { asksSame } from "./asksSame";
 import { isGoalMet } from "./isGoalMet";
 import { prepareCostComparison } from "./prepareCostComparison";
@@ -40,13 +41,14 @@ import { prepareCostComparison } from "./prepareCostComparison";
  */
 export function repeatAnswer(
   timed: ITimed,
-  { pieces, part, second, near, starts, solids }: {
+  { pieces, part, second, near, starts, solids, kept = [] }: {
     readonly pieces: readonly IAutoMovieResolvedPieces[];
     readonly part: IAutoMovieResolvedPart;
     readonly second: number;
     readonly near: IAutoMovieResolvedPose;
     readonly starts: IStartOf;
     readonly solids: IPoseSolids | null;
+    readonly kept?: readonly AutoMovieKinematicsPoseSolve.IKept[];
   },
   answered: readonly IPosedTarget[],
   sameCosts: ReturnType<typeof prepareCostComparison> = prepareCostComparison(timed),
@@ -113,6 +115,7 @@ export function repeatAnswer(
     const answer = before.knot.parts[index];
     if (!answer || answer.stopped !== "settled") return null;
     if (!sameCosts(body, coordinates, before.second, second)) return null;
+    if (!sameOpenings(before.knot.asked[index]!, before.knot.kept ?? [])) return null;
     const found = bodyIn(answer.pose, body);
     if (!found || found.rates !== null || (earlier &&
       found.velocity !== null))
@@ -150,6 +153,49 @@ export function repeatAnswer(
     return isClear(now)
       ? { ...answer, answers, pose: { bodies: [own] }, rounds: 0 }
       : null;
+  }
+
+  /**
+   * A single clearance goal starts at its solved opening. Several contacts
+   * may also restart together from a common opening. Compare the grouping
+   * and the values used by departPose, even when the current pose is still.
+   */
+  function sameOpenings(
+    previous: IAutoMovieResolvedPart,
+    earlier: readonly AutoMovieKinematicsPoseSolve.IKept[],
+  ): boolean {
+    if (!kept.length && !earlier.length) return true;
+    const openings = (
+      numbers: Int32Array,
+      poses: readonly AutoMovieKinematicsPoseSolve.IKept[],
+    ) => {
+      const groups = new Map<number, number[]>();
+      for (const [i, number] of numbers.entries()) {
+        const resolved = staging.statements[number]!;
+        const { statement } = resolved;
+        if (statement.type !== "goal" || statement.aim.type !== "measure" ||
+          statement.aim.measure.type !== "clearance" || statement.aim.within.most === undefined ||
+          statement.approach?.from === undefined) continue;
+        const approach = approachOf(resolved);
+        if (!approach || approach.from === null || approach.own.length) continue;
+        const group = groups.get(approach.from);
+        if (group) group.push(i);
+        else groups.set(approach.from, [i]);
+      }
+      return Array.from(groups).flatMap(([moment, members]) => {
+        if (numbers.length > 1 && members.length < 2) return [];
+        const source = poses.find((one) => one.moment === moment);
+        const own = source && bodyIn(source.pose, body);
+        return own ? [{ members, values: own.values }] : [];
+      });
+    };
+    const now = openings(part.statements, kept);
+    const then = openings(previous.statements, earlier);
+    return now.length === then.length && now.every(({ members, values }, i) => {
+      const old = then[i]!;
+      return members.length === old.members.length && members.every((n, j) => n === old.members[j]) &&
+        coordinates.every((n) => Object.is(values[n], old.values[n]));
+    });
   }
 
   /** The answers under the numbers of the statements that ask now. */

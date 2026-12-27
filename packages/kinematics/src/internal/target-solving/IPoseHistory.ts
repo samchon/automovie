@@ -10,6 +10,9 @@ export interface IPoseHistory {
   /** Preserve the actual time and side before a constant pose simplifies its clock. */
   component?<Value>(second: number, side: AutoMovieCompilerSide, run: () => Value): Value;
 
+  /** Speculative work must neither consult nor replace a former accepted pose. */
+  trial?<Value>(run: () => Value): Value;
+
   /** Apply every change in order, or none if this play began the part differently. */
   restore(changes: readonly IPoseHistory.IChange[]): boolean;
 }

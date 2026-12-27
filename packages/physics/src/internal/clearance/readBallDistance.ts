@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
 import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
@@ -51,7 +51,7 @@ export function readBallDistance(
   const y = centreDifference(places[atA + 1]!, places[atB + 1]!, from[1]!, to[1]!);
   const z = centreDifference(places[atA + 2]!, places[atB + 2]!, from[2]!, to[2]!);
   const between: number = AutoMovieGeometryMath.hypot(x, y, z);
-  out.near = between - radiusA - radiusB;
+  out.near = AutoMovieGeometrySeparationOperations.ballSeparation(between, radiusA, radiusB);
   out.distance = out.near;
   if (between === 0) {
     pointA.x = places[atA]! + from[0]!;

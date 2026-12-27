@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { ITimed } from "../leg-solving/ITimed";
+import type { IPasses } from "../leg-solving/IPasses";
 import type { IMassState } from "../mass-leading/IMassState";
 import { massAt } from "../mass-leading/massAt";
 
@@ -17,11 +18,13 @@ const SHARE: number = 1 - 1 / 512;
  * Whether each common mass is at its place, moving as requested and within its borders.
  *
  * @param places What a solve would hear of the masses at the second of the pose.
+ * @param interior Require room inside each support edge before separating its writers.
  */
 export function fitsMasses(
-  { passes, staging }: Pick<ITimed, "passes" | "staging">,
+  { passes, staging }: { readonly passes: Pick<IPasses, "sweepTree">; readonly staging: ITimed["staging"] },
   pose: IAutoMovieResolvedPose,
   places: readonly AutoMovieKinematicsPoseSolve.IMassPlace[],
+  interior = false,
 ): IAutoMovieStagingResult<boolean> {
   const near: number = SHARE * staging.staging.tolerance.distance;
   // A record can give both a centre and the edges of its support.
@@ -50,7 +53,10 @@ export function fitsMasses(
       );
       if (
         !isAt ||
-        edges.some(({ normal, most }) => AutoMovieGeometryVector3.dot(there, normal) > most + near)
+        edges.some(({ normal, most }) => {
+          const projection = AutoMovieGeometryVector3.dot(there, normal);
+          return interior ? !(projection < most - near) : projection > most + near;
+        })
       )
         return { success: true, value: false };
     } while (places[row]?.bodies === bodies);

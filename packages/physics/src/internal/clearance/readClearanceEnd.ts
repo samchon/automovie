@@ -6,6 +6,7 @@ import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { readBallDistance } from "./readBallDistance";
 import { readLinkDistance } from "./readLinkDistance";
 import type { sweptApart } from "./sweptApart";
+import { upperSum } from "./upperSum";
 
 /**
  * Read one pair at one place of the domain.
@@ -32,7 +33,7 @@ export function readClearanceEnd(
     best.far = valid;
     best.distance = valid;
   } else {
-    const cutoff: number = gap + enough;
+    const cutoff: number = upperSum(gap, enough);
     const between: number = type === "inside"
       ? -Infinity
       : readBallDistance("apart", balls, 0, 1, places, atA, atB, work, trial);

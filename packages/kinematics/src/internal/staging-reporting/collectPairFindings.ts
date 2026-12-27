@@ -92,10 +92,11 @@ export function collectPairFindings(
 
   for (let tIdx: number = 0; tIdx < times.length; ++tIdx) {
     const interval: IAutoMovieMotionInterval = times[tIdx]!;
-    const second: number =
-      interval.start + (interval.end - interval.start) / 2;
+    const middle = interval.start + (interval.end - interval.start) / 2;
+    const second = middle < interval.end ? middle : interval.start;
+    const until = second === interval.start ? interval.end : second;
     const isNow = (iv: IAutoMovieMotionInterval): boolean =>
-      iv.start <= second && second <= iv.end;
+      iv.start <= second && until <= iv.end;
 
     const present: number[] = [];
     const isPresent: Uint8Array = new Uint8Array(bodyCount);
@@ -170,6 +171,7 @@ export function collectPairFindings(
       rigs,
       drawn,
       second,
+      until,
       touches: activeTouches,
       meetings: activeMeetings,
     };
@@ -497,8 +499,9 @@ export function collectPairFindings(
         if (law.type === "inside" || (law.type === "solid" && law.statement >= 0)) return false;
         const one = askedUnits[a]!;
         const other = askedUnits[b]!;
-        const known = recall(law, one, other, interval, ({ search, pair, rigs }) => {
-          if (!search || pair !== index || search.size !== remappedAsked.length) return false;
+        const known = recall(law, one, other, interval, ({ rigs }, entry) => {
+          if (!entry || entry.pair !== index || entry.search.size !== remappedAsked.length) return false;
+          const { search } = entry;
           // Staging supplies the shapes. Played rigs alone only identify the placement.
           if (!rigs || !sameInput(rigs[0], staging.bodies[one.body]!.rig) ||
               !sameInput(rigs[1], staging.bodies[other.body]!.rig)) return false;

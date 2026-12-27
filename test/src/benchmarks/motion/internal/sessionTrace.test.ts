@@ -1,7 +1,7 @@
 import * as archetypes from "@automovie/archetypes";
 import * as compiler from "@automovie/compiler";
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieStaging } from "@automovie/interface";
+import type { IAutoMovieRigLink, IAutoMovieStaging } from "@automovie/interface";
 import * as kinematics from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { channel } from "node:diagnostics_channel";
@@ -12,6 +12,7 @@ import type { IMotionRow } from "../IMotionRow.ts";
 import { SESSION_CHANNEL } from "./SESSION_CHANNEL.ts";
 import { compareRows } from "./compareRows.ts";
 import { compareSessions } from "./compareSessions.ts";
+import { countWork } from "./countWork.ts";
 import { createCast } from "./createCast.ts";
 import { describeWitness } from "./describeWitness.ts";
 import { digest } from "./digest.ts";
@@ -126,7 +127,7 @@ test("a reader difference alone still identifies the first side and value after 
 });
 
 test("equal reuse counts still expose the first different pose request and its preceding execution", () => {
-  const request = (second: number) => {
+  const request = (second: number, failed = false) => {
     const trace = sessionTrace();
     const props = {
       second: 0,
@@ -138,6 +139,7 @@ test("equal reuse counts still expose the first different pose request and its p
     trace.record("pose-executed", { unit: "leg", answer: { x: 2 }, version });
     trace.record("pose-executed", { unit: "other", answer: { x: 0 }, version });
     trace.record("target", { second, side: "right" });
+    if (failed) trace.record("target-failed", { second, side: "right" });
     trace.record("pose-work", {
       unit: "leg",
       type: "reuse",
@@ -162,6 +164,10 @@ test("equal reuse counts still expose the first different pose request and its p
   assert.equal(origins[0].target.second, 1);
   assert.equal(origins[1].target.second, 2);
   assert.equal(origins[0].target.side, "right");
+  const failed = compareSessions(request(1, true), request(2, true)).find((one) => one.includes("pose-reuse[0]"))!;
+  const after = JSON.parse(failed).origin;
+  assert.equal(after[0].target, null);
+  assert.equal(after[1].target, null);
   assert.ok(output.includes('"coordinates":[1,5]'));
 });
 
@@ -454,9 +460,13 @@ test("session accounting compares publication before finding the first differenc
   assert.match(compareSessions(run(true), run(false))[0]!, /publication\[0\]\.success/u);
 });
 
-/** A free root must move to reach the chosen target. No rig lookup is needed. */
-function stageChoices(): IAutoMovieStaging {
+/** Give the same ball a world target in free fall or on two driven slides. */
+function stageChoices(support: "free" | "slides" = "free"): IAutoMovieStaging {
   const zero = { x: 0, y: 0, z: 0 };
+  const ball: IAutoMovieRigLink = {
+    id: "ball", solids: [],
+    mass: { mass: 1, centre: zero, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: zero },
+  };
   return {
     type: "staging", id: "choices",
     gravity: { x: 0, y: -9.81, z: 0 }, clearance: null,
@@ -464,10 +474,18 @@ function stageChoices(): IAutoMovieStaging {
     end: { type: "instant", id: "stop" },
     bodies: [{
       id: "mover",
-      rig: { type: "rig", id: "ball", links: [{
-        id: "ball", solids: [],
-        mass: { mass: 1, centre: zero, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: zero },
-      }] },
+      ...(support === "slides" && { fixed: true }),
+      rig: support === "free" ? { type: "rig", id: "ball", links: [ball] } : {
+        type: "rig", id: "rail", links: [{ ...ball, id: "base" }, ball],
+        joints: [{
+          id: "carriage", parent: "base", child: "ball",
+          frame: { position: zero, rotation: { ...zero, w: 1 } },
+          motion: { type: "axes", axes: [
+            { id: "across", motion: "slide", direction: { ...zero, x: 1 }, range: { least: -2, most: 2 }, rest: 0 },
+            { id: "lift", motion: "slide", direction: { ...zero, y: 1 }, range: { least: -1, most: 1 }, rest: 0 },
+          ] },
+        }],
+      },
       start: { in: { type: "world" }, place: { position: zero, rotation: { ...zero, w: 1 } } },
     }],
     statements: [
@@ -475,13 +493,208 @@ function stageChoices(): IAutoMovieStaging {
       { type: "group", id: "walk", statements: [
         { type: "instant", id: "high3", at: { type: "second", second: 1.7 } },
         { type: "goal", id: "swing3", when: { type: "moment", at: { type: "instant", id: "high3" } },
-          aim: { type: "frame", in: { type: "world" }, frame: { type: "body", body: "mover" },
+          aim: { type: "frame", in: { type: "world" },
+            frame: { type: "body", body: "mover", ...(support === "slides" && { frame: "ball" }) },
             hold: { x: { type: "held", value: 1 }, y: { type: "held", value: 0.14 },
               z: { type: "held", value: 0 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } } },
       ] },
     ],
   };
 }
+
+test("session accounting defers reports and loads until the SDK requests each projection", () => {
+  for (const size of [4, 8]) {
+    const work = countWork();
+    const owner = new compiler.AutoMovieCompiler({ observe: work.observe });
+    const fresh = new compiler.AutoMovieCompiler();
+    const input = stageChoices();
+    const request = { staging: input.id };
+    const load = { ...request, second: 1.7, side: "right" as const };
+    try {
+      const unused = Array.from({ length: size }, (_, i) => ({
+        ...structuredClone(input), id: "unused-" + i,
+      }));
+      assert.ok(owner.replace([...unused, input]).success);
+      assert.ok(fresh.replace([structuredClone(input)]).success);
+      assert.deepEqual(Object.keys(work.workSinceLast()).filter(key => key.startsWith("stagingCompilation.")), []);
+      const motion = owner.staging.motion(request);
+      assert.ok(motion.value);
+      assert.deepEqual(motion, fresh.staging.motion(request));
+      const drawn = work.workSinceLast();
+      assert.equal(drawn["stagingCompilation.played.execute"], 1);
+      assert.equal(drawn["stagingCompilation.report.execute"] ?? 0, 0);
+      assert.equal(drawn["stagingCompilation.reportResult.execute"] ?? 0, 0);
+      assert.equal(drawn["stagingCompilation.loadReader.execute"] ?? 0, 0);
+
+      const report = owner.staging.report(request);
+      assert.ok(report.value);
+      assert.deepEqual(report, fresh.staging.report(request));
+      assert.equal(report.value.motion, motion.value.digest);
+      const checked = work.workSinceLast();
+      assert.equal(checked["stagingCompilation.report.execute"], 1);
+      assert.equal(checked["stagingCompilation.reportResult.execute"], 1);
+      assert.equal(checked["stagingCompilation.loadReader.execute"] ?? 0, 0);
+      assert.equal(checked["stagingCompilation.played.execute"] ?? 0, 0);
+      assert.equal(checked["stagingCompilation.pose.execute"] ?? 0, 0);
+
+      const loads = owner.staging.loads(load);
+      assert.deepEqual(loads, fresh.staging.loads(load));
+      const prepared = work.workSinceLast();
+      assert.equal(prepared["stagingCompilation.loadReader.execute"], 1);
+      assert.equal(prepared["stagingCompilation.report.execute"] ?? 0, 0);
+      assert.equal(prepared["stagingCompilation.played.execute"] ?? 0, 0);
+      assert.equal(prepared["stagingCompilation.pose.execute"] ?? 0, 0);
+      for (let index = 0; index < size; ++index) {
+        assert.deepEqual(owner.staging.report({ ...request }), report);
+        assert.deepEqual(owner.staging.loads({ ...load }), loads);
+      }
+      const repeated = work.workSinceLast();
+      assert.equal(repeated["stagingCompilation.reportResult.reuse"], size);
+      assert.equal(repeated["stagingCompilation.loadReader.reuse"], size);
+      assert.deepEqual(Object.keys(repeated).filter(key => key.endsWith(".execute")), []);
+    } finally {
+      owner.close();
+      fresh.close();
+    }
+  }
+});
+
+test("session accounting keeps an unsupported target edit distinct from a launch", () => {
+  const staging = stageChoices();
+  const work = countWork();
+  const live = new compiler.AutoMovieCompiler({ observe: work.observe });
+  const fresh = new compiler.AutoMovieCompiler({ capacity: 0 });
+  try {
+    const changed = editSession(staging, "limb", 0.28, sdkTrot);
+    for (const input of [staging, changed, staging]) {
+      const request = { staging: structuredClone(input) };
+      const motion = live.staging.motion(request);
+      assert.ok(motion.value);
+      assert.deepEqual(motion, fresh.staging.motion(request));
+      const report = live.staging.report(request);
+      assert.deepEqual(report, fresh.staging.report(request));
+      assert.equal(report.value?.motion, motion.value.digest);
+      const goal = report.value?.statements.find(({ statement }) => statement.path.join("/") === "walk/swing3");
+      assert.ok(goal?.answers.some(({ outcome }) => outcome.type === "nearest" || outcome.type === "impossible"),
+        JSON.stringify(goal?.answers));
+      // No release or impact sets a speed. A wish does not propel the ball.
+      const reader = kinematics.AutoMovieKinematicsMotionPlaying.prepare({ motion: motion.value }).value;
+      for (const side of ["left", "right"] as const) {
+        const second = 1.7;
+        const body = reader.read({ second, side, rates: true }).bodies[0];
+        assert.ok(body?.type === "present" && body.velocities);
+        const [x, y, z] = body.frames;
+        const drop = staging.gravity.y * second * second / 2;
+        assert.ok(x! ** 2 + (y! - drop) ** 2 + z! ** 2 <= staging.tolerance.distance ** 2,
+          `${side} free ball at ${second} s: ${x}, ${y}, ${z}`);
+        assert.ok(Math.abs(body.velocities[1]! - staging.gravity.y * second) <= 0.001, side);
+      }
+      work.workSinceLast();
+      for (const size of [4, 8]) {
+        for (let i = 0; i < size; ++i)
+          assert.deepEqual(live.staging.motion({ staging: structuredClone(input) }), motion);
+        const repeated = work.workSinceLast();
+        assert.equal(repeated["stagingCompilation.motionResult.reuse"], size);
+        assert.deepEqual(Object.keys(repeated).filter(key => key.endsWith(".execute")), []);
+      }
+    }
+  } finally {
+    live.close();
+    fresh.close();
+  }
+});
+
+test("session accounting doubles retained SDK requests without another pose execution", () => {
+  const staging = stageChoices("slides");
+  const work = countWork();
+  const live = new compiler.AutoMovieCompiler({ observe: work.observe });
+  const misses = countWork();
+  const evicted = new compiler.AutoMovieCompiler({ observe: misses.observe, capacity: 0 });
+  try {
+    const request = () => ({ staging: structuredClone(staging) });
+    const before = live.staging.motion(request());
+    assert.ok(before.value);
+    const cold = work.workSinceLast();
+    assert.equal(cold["stagingCompilation.motionResult.execute"], 1);
+    assert.equal(cold["stagingCompilation.played.execute"], 1);
+    assert.ok((cold["stagingCompilation.pose.execute"] ?? 0) > 0);
+    for (const size of [4, 8]) {
+      for (let index = 0; index < size; ++index) {
+        const next = live.staging.motion(request());
+        assert.deepEqual(next, before);
+        assert.equal(next.value?.digest, before.value.digest);
+      }
+      const repeated = work.workSinceLast();
+      // The SDK answers at the outer projection, before entering played.
+      assert.equal(repeated["stagingCompilation.motionResult.reuse"], size);
+      assert.deepEqual(Object.keys(repeated).filter(key => key.endsWith(".execute")), []);
+    }
+    // An observer that reports reuse regardless of the input cannot pass a
+    // changed target. Check the resulting motion at the public playback edge.
+    const saved = kinematics.AutoMovieKinematicsMotionPlaying.prepare({ motion: before.value }).value;
+    const ball = before.value.bodies[0]!.rig.links.findIndex(({ id }) => id === "ball");
+    assert.ok(ball > 0);
+    const sample = (reader: typeof saved, height: number) =>
+      (["left", "right"] as const).map((side) => {
+        const value = reader.read({ second: 1.7, side, rates: true });
+        const body = value.bodies[0];
+        assert.ok(body?.type === "present");
+        const [x, y, z] = body.frames.subarray(7 * ball, 7 * ball + 3);
+        const error = (x! - 1) ** 2 + (y! - height) ** 2 + z! ** 2;
+        assert.ok(error <= staging.tolerance.distance ** 2,
+          `${side} target height ${height} at 1.7 s: ${x}, ${y}, ${z}`);
+        assert.deepEqual(Array.from(body.frames.subarray(0, 3)), [0, 0, 0]);
+        return value;
+      });
+    const origin = saved.read({ second: 0, side: "right" });
+    const start = origin.bodies[0];
+    assert.ok(start?.type === "present");
+    assert.deepEqual(Array.from(start.frames.subarray(7 * ball, 7 * ball + 3)), [0, 0, 0]);
+    const initial = sample(saved, 0.14);
+    const edit = () => ({ staging: editSession(staging, "limb", 0.28, sdkTrot) });
+    const changed = live.staging.motion(edit());
+    assert.ok(changed.value);
+    assert.notEqual(changed.value.digest, before.value.digest);
+    const updated = work.workSinceLast();
+    assert.equal(updated["stagingCompilation.played.execute"], 1);
+    assert.ok((updated["stagingCompilation.pose.execute"] ?? 0) > 0);
+    const revised = kinematics.AutoMovieKinematicsMotionPlaying.prepare({ motion: changed.value }).value;
+    const moved = sample(revised, 0.28);
+    assert.deepEqual(revised.read({ second: 0, side: "right" }), origin);
+    assert.notDeepEqual(moved, initial);
+    assert.deepEqual(evicted.staging.motion(edit()), changed);
+    const coldEdit = misses.workSinceLast();
+    assert.equal(coldEdit["stagingCompilation.played.execute"], 1);
+    assert.ok((coldEdit["stagingCompilation.pose.execute"] ?? 0) > 0);
+    assert.deepEqual(live.staging.motion(request()), before);
+    assert.deepEqual(sample(saved, 0.14), initial);
+    assert.deepEqual(sample(revised, 0.28), moved);
+
+    // A second owner with zero capacity must actually solve both requests.
+    // A disconnected observer cannot establish the retained zero above.
+    for (let index = 0; index < 2; ++index) {
+      assert.deepEqual(evicted.staging.motion(request()), before);
+      const fresh = misses.workSinceLast();
+      assert.equal(fresh["stagingCompilation.played.execute"], 1);
+      assert.equal(fresh["stagingCompilation.played.evict"], 1);
+      assert.equal(fresh["stagingCompilation.motionResult.evict"], 1);
+      assert.equal(fresh["stagingCompilation.pose.execute"], cold["stagingCompilation.pose.execute"]);
+    }
+    for (const [input, motion] of [[request(), before.value], [edit(), changed.value]] as const) {
+      const report = live.staging.report(input);
+      assert.equal(report.value?.motion, motion.digest);
+      const goal = report.value?.statements.find(({ statement }) => statement.path.join("/") === "walk/swing3");
+      assert.ok(goal && goal.answers.length > 0);
+      for (const { interval, outcome } of goal.answers) {
+        assert.deepEqual(interval, { start: 1.7, end: 1.7 });
+        assert.equal(outcome.type, "met", JSON.stringify(outcome));
+      }
+    }
+  } finally {
+    live.close();
+    evicted.close();
+  }
+});
 
 test("session accounting observes actual published requests through equal origins, a failed edit and closure", () => {
   const staging = stageChoices();
@@ -626,6 +839,19 @@ test("session accounting puts each limb reference in a separate compiler before 
       }
   }
   for (const scene of ["squat", "slides-held"]) assert.deepEqual(sessions.cases?.({ scene }), ["cold"]);
+});
+
+test("session accounting rejects missing squat diagnostics even when the service calls balance", () => {
+  const kinds = ["check-in", "check-out", "checked-context", "solve-in", "solve-context",
+    "solve-out", "solved-context", "rate-links", "rounds"];
+  const run = (omit?: string) => {
+    const trace = sessionTrace();
+    for (const kind of kinds)
+      if (kind !== omit) trace.record(kind, { unit: "bear" });
+    return trace.finish({}, digest({}), { checkBase: 1, solvePose: 1, attempts: 1 });
+  };
+  assert.deepEqual(run().counts, Object.fromEntries(kinds.map(kind => [kind, 1])));
+  for (const kind of kinds) assert.throws(() => run(kind), assert.AssertionError, kind);
 });
 
 test("session accounting separates bound calls, a local return, a custom solver and a recorded execution", () => {
@@ -813,6 +1039,8 @@ test("session accounting identifies which history omitted a null reader observat
   trace.record("reader", null);
   const present = trial("limb", {}, trace);
   const missing = trial("limb", {});
+  for (const phase of ["reader", "retained", "closed"] as const)
+    assert.match(compareSessions(missing, missing, phase)[0]!, /missing samples on both sides/u);
   assert.match(compareSessions(present, missing, "reader")[0]!, /reader\[0\] \[null,\{"\$missing":true\}\]/u);
   assert.match(compareSessions(missing, present, "reader")[0]!, /reader\[0\] \[\{"\$missing":true\},null\]/u);
 });

@@ -168,10 +168,16 @@ export function changedBodies(props: {
   ): boolean {
     const a: IAutoMovieResolvedStatement = one.staging.statements[first]!;
     const b: IAutoMovieResolvedStatement = other.staging.statements[last]!;
-    return (
-      sameDeclaration(a, b) &&
-      sameSeconds(momentsOf(one, [a.from, a.to, ...a.moments, ...a.cuts]), momentsOf(other, [b.from, b.to, ...b.moments, ...b.cuts]))
-    );
+    // A key before the decision can shape the segment that crosses it. A
+    // goal moving onto the decision itself also becomes active there. Only
+    // lastsBehind can discard a statement whose work is entirely over.
+    const sameMoment = (x: number, y: number): boolean =>
+      Object.is(one.schedule.seconds[x] ?? Infinity, other.schedule.seconds[y] ?? Infinity);
+    return sameDeclaration(a, b) &&
+      sameMoment(a.from, b.from) && sameMoment(a.to, b.to) &&
+      a.moments.length === b.moments.length && a.cuts.length === b.cuts.length &&
+      a.moments.every((moment, i) => sameMoment(moment, b.moments[i]!)) &&
+      a.cuts.every((cut, i) => sameMoment(cut, b.cuts[i]!));
   }
 
   /** Whether something of a statement lies behind the second. */
@@ -183,7 +189,7 @@ export function changedBodies(props: {
     return from !== -1 && !(schedule.seconds[to]! < second);
   }
 
-  /** The seconds of some moments. What lies before the second is one for all, and so is what never comes. */
+  /** The portion of a body lifetime that remains after the decision. */
   function momentsOf(
     { schedule }: Plan,
     moments: readonly number[],
@@ -191,11 +197,6 @@ export function changedBodies(props: {
     return moments.map((moment) =>
       moment === -1 ? Infinity : Math.max(schedule.seconds[moment]!, second),
     );
-  }
-
-  /** Even two acceptable times can select opposite sides of a seam. */
-  function sameSeconds(one: readonly number[], other: readonly number[]): boolean {
-    return one.length === other.length && one.every((at, index) => Object.is(at, other[index]));
   }
 }
 

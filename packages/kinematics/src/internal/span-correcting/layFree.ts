@@ -26,6 +26,7 @@ import { PLAIN_APPROACH } from "../target-solving/PLAIN_APPROACH";
 import { approachOf } from "../target-solving/approachOf";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import { easeSpanRates } from "./easeSpanRates";
+import { landFreeRate } from "./landFreeRate";
 
 /**
  * Lay the way of each coordinate that nothing asks for between two known seconds once more, now that the
@@ -50,7 +51,7 @@ export function layFree(
   below: readonly IAutoMovieResolvedPieces[],
   part: IAutoMovieResolvedPieces,
   seconds: readonly number[],
-  others?: Pick<IMovement, "corrections" | "raised" | "runs" | "locks">,
+  others?: Pick<IMovement, "corrections" | "raised" | "runs" | "locks"> & Partial<Pick<IMovement, "masses">>,
   knots: readonly ISolvedKnot[] = [],
 ): IAutoMovieResolvedPieces {
   const { staging, schedule, reads } = timed;
@@ -59,6 +60,13 @@ export function layFree(
   const tied: ReadonlySet<number> = new Set(
     rig.couplings.flatMap((one) => couplingCoordinates(rig, one)),
   );
+  const arrivals = new Set<number>();
+  for (const mass of others?.masses ?? []) {
+    if (mass.load !== null || mass.interval.end <= part.interval.start ||
+      mass.interval.end > part.interval.end || !mass.bodies.includes(body)) continue;
+    if (others?.masses?.some((one) => one.interval.start === mass.interval.end &&
+      one.load !== null && one.bodies.includes(body))) arrivals.add(mass.interval.end);
+  }
   let coordinates: (IAutoMovieStagedCurve | null)[] | undefined;
   for (const [axis, given] of part.coordinates.entries()) {
     if (given === null || tied.has(axis)) continue;
@@ -100,8 +108,17 @@ export function layFree(
         coverTime(curve, gap),
       );
       const passed: number = countPassed(sum, limits, tolerance);
-      if (passed === 0 || isShaped(axis, gap)) continue;
-      const laid: IAutoMovieStagedCurve | null = layBetween(
+      const arrives = arrivals.has(end) && knots.some((knot) => knot.second === end && knot.before) &&
+        !rig.coordinates.some(({ by }, i) => by && (i === axis || by.coordinate === axis)) &&
+        !others?.locks?.some((one) => one.body === body && one.coordinate === axis &&
+          one.interval.start < end && one.interval.end > start) &&
+        !others?.runs.some(({ run }) => run.pieces.some((one) => one.body === body &&
+          one.interval.start < end && one.interval.end > start)) &&
+        !others?.raised.some((one) => one.body === body && one.coordinates[axis] &&
+          one.interval.start < end && one.interval.end > start);
+      const incoming = arrives ? landFreeRate(timed, body, axis, sum, limits) : null;
+      if (!incoming && (passed === 0 || isShaped(axis, gap))) continue;
+      const laid: IAutoMovieStagedCurve | null = incoming ?? layBetween(
         axis,
         sum,
         gap,
@@ -111,7 +128,7 @@ export function layFree(
       const remaining: number = laid === null
         ? passed
         : countPassed(laid, limits, tolerance);
-      if (laid === null || remaining >= passed) {
+      if (laid === null || (!incoming && remaining >= passed)) {
         tooFast ||= (passed & 1) !== 0;
         continue;
       }

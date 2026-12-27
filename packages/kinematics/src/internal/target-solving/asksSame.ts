@@ -7,8 +7,8 @@ import { sameContent } from "../frame-reading/sameContent";
  *
  * Each pass of a repeated act states its wishes anew, so the numbers of the statements tell nothing.
  * Their ranks differ as well, because each wish follows the one before it. A rank decides only which of
- * two wishes gives way, so it tells nothing about a pose that meets both. The approach is how the
- * coordinates come there and no part of the pose.
+ * two wishes gives way, so it tells nothing about a pose that meets both. For clearance wishes
+ * repeatAnswer also compares the solved openings used to choose the side of a contact.
  */
 export function asksSame(
   a: IAutoMovieResolvedStatement,

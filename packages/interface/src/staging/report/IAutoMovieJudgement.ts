@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionInterval } from "../../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieStagingOutcome } from "./IAutoMovieStagingOutcome";
+import type { IAutoMovieStagingOutcomeUndecided } from "./IAutoMovieStagingOutcomeUndecided";
 
 /** When a predicate is true over an interval. */
 export interface IAutoMovieJudgement {
@@ -26,6 +27,9 @@ export namespace IAutoMovieJudgement {
 
     /** `met` where it is true. */
     readonly outcome: IAutoMovieStagingOutcome;
+
+    /** Local misses without a readable time alongside the reported outcome. */
+    readonly hidden?: readonly IAutoMovieStagingOutcomeUndecided[];
 
     /**
      * Which measure of the predicate decided it, counted from 0 in the order in

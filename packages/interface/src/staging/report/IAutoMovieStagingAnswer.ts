@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionInterval } from "../../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieStagingOutcome } from "./IAutoMovieStagingOutcome";
+import type { IAutoMovieStagingOutcomeUndecided } from "./IAutoMovieStagingOutcomeUndecided";
 
 /** How far one statement was reached over one interval. */
 export interface IAutoMovieStagingAnswer {
@@ -20,6 +21,9 @@ export interface IAutoMovieStagingAnswer {
 
   /** The outcome. */
   readonly outcome: IAutoMovieStagingOutcome;
+
+  /** Local misses without a readable time alongside the reported outcome. */
+  readonly hidden?: readonly IAutoMovieStagingOutcomeUndecided[];
 
   /** The worst second, or `null` when untested or when no absolute witness can be represented. */
   readonly worst: number | null;

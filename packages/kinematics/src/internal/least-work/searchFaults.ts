@@ -43,7 +43,9 @@ export function searchFaults(
     if (slip !== null) faults.push(...gatherFaults([slip]));
   }
   return {
-    faults: joinFaults(faults),
+    // As inside gatherFaults, a run ends at a passing reading. Its
+    // strongest row can change axis or direction at the cut.
+    faults: joinFaults(faults, undefined, "sampled"),
     missing: searched.find((one: IPartFaults): boolean => one.missing !== null)?.missing ?? null,
     parts: searched,
   };

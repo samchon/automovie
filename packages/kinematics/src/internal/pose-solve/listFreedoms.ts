@@ -62,7 +62,9 @@ export function listFreedoms(
       : undefined;
     const neighbours = time && travel ? (time.other ? [time, time.other] : [time])
       .filter(({ over }) => over > 0)
-      .map(({ from, over }) => ({ values: from.bodies.find((one) => one.body === body)?.values, over }))
+      .map(({ from, over, direction }) => ({
+        pose: from.bodies.find((one) => one.body === body), over, direction,
+      }))
       : [];
     for (const coordinate of coordinates) {
       const { unit, least, most } = rig.coordinates[coordinate]!;
@@ -70,18 +72,35 @@ export function listFreedoms(
       const scale: number = turns ? DEGREE : 1;
       // A full turn can have more than one representative. Neither representative alone bounds it.
       if (travel && (!turns || most - least < 360)) {
-        const speed = coordinateFreedomOf(rig, coordinate)?.speed;
-        if (speed !== undefined) {
+        const { speed = Infinity, acceleration } = coordinateFreedomOf(rig, coordinate) ?? {};
+        if (speed !== Infinity || acceleration !== undefined) {
           let lower = -Infinity;
           let upper = Infinity;
-          for (const { values, over } of neighbours) {
-            const at = values?.[coordinate];
+          let slowest = -Infinity;
+          let fastest = Infinity;
+          for (const { pose, over, direction } of neighbours) {
+            const at = pose?.values[coordinate];
             if (at === undefined) continue;
             lower = Math.max(lower, at - speed * over);
             upper = Math.min(upper, at + speed * over);
+            const rate = pose?.rates?.[coordinate];
+            if (acceleration === undefined || direction === undefined || rate === undefined) continue;
+            // Integrating |v(t) - v(0)| <= a t bounds the departure from
+            // the tangent by a t²/2 in either direction of time.
+            const tangent = at + direction * rate * over;
+            const room = 0.5 * acceleration * over * over;
+            slowest = Math.max(slowest, tangent - room);
+            fastest = Math.min(fastest, tangent + room);
           }
-          // The span must reopen incompatible neighbours. The rig still takes precedence here.
-          if (
+          // Incompatible tangents need another join or a new clock. Keep
+          // the speed interval available for an improving correction.
+          if (acceleration !== undefined && (slowest > lower || fastest < upper) &&
+              Math.max(least, lower, slowest) <= Math.min(most, upper, fastest)) {
+            travel.set(coordinate, {
+              least: Math.max(lower, slowest), most: Math.min(upper, fastest), speed,
+              faster: { least: slowest > lower, most: fastest < upper, acceleration },
+            });
+          } else if (
             lower !== -Infinity &&
             Math.max(lower, least) <= Math.min(upper, most)
           )

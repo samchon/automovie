@@ -29,6 +29,9 @@ export interface ISolvedKnot {
   /** What each part that was solved there answered. */
   readonly parts: readonly AutoMovieKinematicsPoseSolve.ISolved[];
 
+  /** Support inequalities checked on the final pose of independent limbs. */
+  readonly supported?: readonly AutoMovieKinematicsPoseSolve.IMassPlace[];
+
   /** Bodies that a relation placed whole there, so that no part of `asked` has them. Absent for none. */
   readonly carried?: IAutoMovieResolvedOrder["carried"];
 

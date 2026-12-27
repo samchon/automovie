@@ -26,6 +26,7 @@ import { tiedAt } from "../joint-keeping/tiedAt";
 import { placedRoot } from "../least-work/placedRoot";
 import { statementMoments } from "../least-work/statementMoments";
 import type { ITimed } from "../leg-solving/ITimed";
+import { sameValue } from "../motion-measuring/sameValue";
 import { basesAt } from "../root-carrying/basesAt";
 import type { IRateBound } from "../schedule-setting/IRateBound";
 import { borderSpeed } from "../schedule-setting/borderSpeed";
@@ -36,6 +37,7 @@ import { holdOf } from "../solve-order/holdOf";
 import { orderRings } from "../solve-order/orderRings";
 import { prepareChainTies } from "../solve-order/prepareChainTies";
 import { prepareLeaders } from "../solve-order/prepareLeaders";
+import { prepareMassWriters } from "../solve-order/prepareMassWriters";
 import type { prepareSolvePlan } from "../solve-order/prepareSolvePlan";
 import { unknownNumbers } from "../solve-order/unknownNumbers";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
@@ -54,7 +56,7 @@ import { partLeaders } from "./partLeaders";
 import { prepareCarriedMoves } from "./prepareCarriedMoves";
 import { proveTargets } from "./proveTargets";
 import { solidsAt } from "./solidsAt";
-import { solveMoment } from "./solveMoment";
+import { solveOnSupport } from "./solveOnSupport";
 
 /**
  * Solve everything that holds at one second, near a movement that is there.
@@ -188,7 +190,7 @@ export function solveSecond(
 
   const side: AutoMovieCompilerSide = rated ??
     (second === seconds[1] ? "left" : "right");
-  const present = activeAt(timed.staging, seconds, second);
+  const present = (props.plan?.active ?? activeAt)(timed.staging, seconds, second);
   const counted: Int32Array = present.filter((statement) => props.silent?.has(statement) !== true &&
     (rated === undefined || countsOnSide(timed, statement, second, rated) ||
       borderSpeed(timed.staging.statements[statement]!, seconds, second, rated) !== null));
@@ -198,16 +200,17 @@ export function solveSecond(
     counted.some((number) => timed.staging.statements[number]!.statement.type === "relation" &&
       !countsOnSide(timed, number, second, "right")) &&
     counted.every((number) => countsOnSide(timed, number, second, "left"));
-  const followed: ITimed = followDelays(
-    timed,
-    pieces,
-    counted,
-    [
-      second,
-      ...Array.from(keptMoments(timed, counted), (moment) => seconds[moment]!),
-    ],
-    side,
-  );
+  const samples = [
+    second,
+    ...Array.from(keptMoments(timed, counted), (moment) => seconds[moment]!),
+  ];
+  // A hold can preview the next posture before answering its opening.
+  // Include those pieces and wishes in the proof for the whole target.
+  const { replay } = timed;
+  if (replay?.through !== undefined)
+    for (const at of samples)
+      if (at > replay.through) replay.through = at;
+  const followed: ITimed = followDelays(timed, pieces, counted, samples, side);
   const { staging, active } = openOwnMoment({
     staging: followed.staging,
     reads,
@@ -222,6 +225,7 @@ export function solveSecond(
     for (const { moment, of } of reads.statements[number]!.values)
       if (of.type === "frame" && seconds[moment] === second) here.add(moment);
   let left: IAutoMovieResolvedPose | undefined;
+  let arrival: IAutoMovieResolvedPose | undefined;
   for (const moment of keptMoments(timed, active)) {
     if (seconds[moment] === second) {
       if (!here.has(moment)) continue;
@@ -230,7 +234,27 @@ export function solveSecond(
         if (!before.success) return before;
         left = before.value;
       }
-      kept.push({ moment, pose: left });
+      // When a contact renews its own anchor, the incoming hold has
+      // already placed the link. The uncorrected movement below this
+      // span can still include a root shift made to carry its mass.
+      const incoming = continuingContact(timed, counted, second, moment);
+      if (incoming && !arrival) {
+        if (props.rated !== undefined) arrival = props.near ?? left;
+        else {
+          const { guess: _guess, isAnswer: _answer, repeats: _repeats, ...rest } = props;
+          const earlier = solveSecond(timed, {
+            ...rest,
+            unit: `${props.unit}/incoming`,
+            near: left,
+            needed: Array.from(counted).filter((index) => countsOnSide(timed, index, second, "left")),
+            silent: new Set([...props.silent ?? [], ...Array.from(counted).filter((index) =>
+              !countsOnSide(timed, index, second, "left"))]),
+          });
+          if (!earlier.success) return earlier;
+          arrival = earlier.value.pose;
+        }
+      }
+      kept.push({ moment, pose: incoming ? arrival! : left });
       continue;
     }
     const known: ISolvedKnot | undefined = solvedAt(seconds[moment]!);
@@ -348,6 +372,13 @@ export function solveSecond(
   );
   if (!order.success) return order;
   for (const warning of order.warnings ?? []) passes.tell(warning);
+  // Keep the full graph for loads carried by another body and for
+  // contacts whose participating solids can change with the pose.
+  const movesMass = joinedMasses.length && order.value.parts.length > 1 &&
+    !rows.length && !carriedHolders.size && !order.value.carried.length &&
+    solids === null && joinedMasses.every(({ bodies }) => bodies.length === 1)
+    ? props.plan?.movesMass ?? prepareMassWriters()
+    : undefined;
   const resolvedOrder: IAutoMovieResolvedOrder =
     rows.length === 0 && (joinedMasses.length === 0 || order.value.parts.length < 2)
       ? order.value
@@ -360,6 +391,7 @@ export function solveSecond(
             rows,
             openForOrder,
             joinedMasses,
+            movesMass,
             props.plan?.chainTies,
           ),
         };
@@ -377,7 +409,7 @@ export function solveSecond(
         pose: near,
         parts: resolvedOrder.parts,
       });
-  const answer: IAutoMovieStagingResult<Omit<ISolvedKnot, "second">> = solveMoment(
+  const answer: IAutoMovieStagingResult<Omit<ISolvedKnot, "second">> = solveOnSupport(
     {
       passes,
       staging,
@@ -391,7 +423,7 @@ export function solveSecond(
         ? resolvedOrder
         : {
             ...resolvedOrder,
-            parts: neededParts(staging, resolvedOrder, props.needed),
+            parts: neededParts(staging, resolvedOrder, props.needed, joinedMasses, movesMass),
           },
       near: begun,
       // A solve of the rates alone keeps every place, and a guess has its own. Between the targets the curves go on from them.
@@ -406,6 +438,7 @@ export function solveSecond(
       rolled: rolledAt({ passes, staging, schedule, present }, pieces, second, side),
       tied: tiedAt({ passes, staging, reads, schedule, tracks: followed.tracks }, pieces, active, second, side, props.ties),
       masses: props.masses ?? [],
+      ...(movesMass && { movesMass }),
       solids,
       ...(props.rates === undefined ? {} : { rates: props.rates }),
       ...(props.repeats === undefined || props.rated !== undefined ? {} : { repeats: props.repeats }),
@@ -417,6 +450,11 @@ export function solveSecond(
       ...(timed.weights && { weights: timed.weights }),
       tracks: followed.tracks,
     },
+    rows.length === 0 && props.needed !== undefined && props.rated === undefined &&
+      order.value.parts.length > resolvedOrder.parts.length &&
+      order.value.parts.every((part) => part.statements.some((number) => props.needed!.includes(number)))
+      ? order.value
+      : null,
   );
   if (!answer.success) return answer;
   if (
@@ -434,6 +472,26 @@ export function solveSecond(
     keptIndex,
   );
   return { success: true, value: { second, ...answer.value, ...sources } };
+}
+
+/** A renewed frame contact reads the same site that the ending hold places. */
+function continuingContact(timed: ITimed, active: Int32Array, second: number, moment: number): boolean {
+  const { staging, schedule: { seconds } } = timed;
+  return active.some((index) => {
+    const { frames, statement, from } = staging.statements[index]!;
+    const [reference, site] = frames;
+    if (statement.type !== "relation" || statement.meet !== "frames" || seconds[from] !== second ||
+      countsOnSide(timed, index, second, "left") || !reference || site?.type !== "fixed" || site.body < 0 ||
+      !heldFrames(reference, moment).some((source) => source.type === "fixed" &&
+        source.body === site.body && source.link === site.link && source.site === site.site &&
+        sameValue(source.transform.position, site.transform.position))) return false;
+    return active.some((prior) => {
+      const before = staging.statements[prior]!;
+      return before.statement.type === "relation" && before.statement.meet === "frames" &&
+        seconds[before.from]! < second && !countsOnSide(timed, prior, second, "right") &&
+        sameValue(before.frames[1], site);
+    });
+  });
 }
 
 /**
@@ -579,6 +637,8 @@ function neededParts(
   staging: ITimed["staging"],
   { parts, carried }: Pick<IAutoMovieResolvedOrder, "parts" | "carried">,
   statements: readonly number[],
+  masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[],
+  movesMass?: ReturnType<typeof prepareMassWriters>,
 ): readonly IAutoMovieResolvedPart[] {
   const leaders: ReturnType<typeof partLeaders> = partLeaders(
     staging,
@@ -594,6 +654,20 @@ function neededParts(
   };
   for (const [number, own] of leaders.entries())
     if (own.length > 0) add(number);
+  // A requested limb may leave the centre unchanged. Its body's actual
+  // writer still has to answer the mass row, along with its dependencies.
+  if (movesMass && needed.size < parts.length) {
+    const owners = new Map<number, number>();
+    for (const [index, part] of parts.entries())
+      for (const one of part.unknowns)
+        if (masses.some(({ bodies }) => bodies.includes(one.body)) &&
+          movesMass(staging.bodies[one.body]!.rig, one)) owners.set(one.body, index);
+    for (const index of needed)
+      for (const { body } of parts[index]!.unknowns) {
+        const owner = owners.get(body);
+        if (owner !== undefined) add(owner);
+      }
+  }
   const kept: readonly number[] = [...parts.keys()].filter((number) =>
     needed.has(number),
   );
@@ -924,6 +998,7 @@ function coupleParts(
   rows: Int32Array,
   open: readonly IAutoMovieResolvedPart.IUnknown[],
   masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[],
+  movesMass: ReturnType<typeof prepareMassWriters> | undefined,
   chainTies?: ReturnType<typeof prepareChainTies>,
 ): readonly IAutoMovieResolvedPart[] {
   const { staging, reads } = timed;
@@ -1026,7 +1101,9 @@ function coupleParts(
     // above makes its holder a writer without adding the holder's mass.
     const writers = new Map<number, Set<number>>();
     for (const [i, part] of parts.entries()) {
-      const add = ({ body }: IAutoMovieResolvedPart.IUnknown): void => {
+      const add = (one: IAutoMovieResolvedPart.IUnknown): void => {
+        const { body } = one;
+        if (movesMass && !movesMass(staging.bodies[body]!.rig, one)) return;
         const set = writers.get(body);
         if (set) set.add(i);
         else writers.set(body, new Set([i]));

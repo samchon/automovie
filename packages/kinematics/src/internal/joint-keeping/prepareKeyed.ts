@@ -11,13 +11,16 @@ import { listKeys } from "./listKeys";
 export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Float64Array): {
   readonly keys: ReturnType<typeof listKeys>;
   has(second: number): boolean;
+  waiting(second: number): ReadonlySet<number>;
   read(second: number): ReadonlyMap<number, IWanted>;
 } {
   const keys = listKeys(resolved);
   const between = resolved.statement.type === "keys" &&
     resolved.statement.pace.type === "keyed";
   const rows = new Map<string, IRow>();
+  const named = new Set<number>();
   for (const key of keys) {
+    for (const coordinate of key.use.coordinates) named.add(coordinate);
     const second = seconds[key.moment]!;
     if (second === Infinity) continue;
     const { coordinates } = key.use;
@@ -44,6 +47,15 @@ export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Flo
       for (const row of rows.values())
         if (row.coordinates.length && holds(row, second)) return true;
       return false;
+    },
+    waiting(second: number): ReadonlySet<number> {
+      // An unreachable key still names its coordinates. Any active row for one
+      // of them suffices, even when another row shares the coordinate.
+      const waiting = new Set(named);
+      for (const row of rows.values())
+        if (holds(row, second))
+          for (const coordinate of row.coordinates) waiting.delete(coordinate);
+      return waiting;
     },
     read(second: number): ReadonlyMap<number, IWanted> {
       const wanted = new Map<number, IWanted>();

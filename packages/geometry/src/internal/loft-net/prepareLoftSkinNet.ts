@@ -14,6 +14,7 @@ import { loftHoldAt } from "./loftHoldAt";
 import { loftNeighbourReach } from "./loftNeighbourReach";
 import { measureLoftJoins } from "./measureLoftJoins";
 import { meetLoftStands } from "./meetLoftStands";
+import { orderLoftRim } from "./orderLoftRim";
 import { placeOnStand } from "./placeOnStand";
 import { prepareLoftGraph } from "./prepareLoftGraph";
 import { prepareLoftSlide } from "./prepareLoftSlide";
@@ -192,7 +193,19 @@ export function prepareLoftSkinNet(
     });
   }
   const rims: readonly ILoftSkinNet.IRim[] = chainLoftRims(indices, owners, crossings).map(
-    ({ order, closed }) => {
+    ({ order: chain, closed }) => {
+      // The crossing still belongs to its original mesh edge. Only
+      // the path that carries offsets needs the measured arc order.
+      const line = (i: number) => {
+        const crossing = crossings[i]!;
+        return crossing.on[crossing.comes!.which]!;
+      };
+      const order = closed && !stands[line(chain[0]!).part]!.part.solid.period
+        ? orderLoftRim(chain, (i) => line(i).turn, stood, LANDED * unit, (i) => {
+            const { part, station } = line(i);
+            return -slides[part]!.range(station)[0];
+          })
+        : chain;
       const ways: number[] = [0];
       for (const [i, one] of (closed ? order : order.slice(0, -1)).entries()) {
         const [[a, b, c], [x, y, z]] = [

@@ -2,17 +2,24 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { FOUR_LEGGED_RIG } from "../test/FOUR_LEGGED_RIG";
 import { askPose } from "../test/askPose";
+import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { onBody } from "../test/trial/onBody";
+import { offsetFrom } from "../test/trial/offsetFrom";
 import { turnBy } from "../test/trial/turnBy";
 import { wishFrame } from "../test/wishFrame";
 import { beginPose } from "./beginPose";
+import { heldShift } from "./heldShift";
+import { holdPose } from "./holdPose";
+import { holdVelocity } from "./holdVelocity";
+import { rateRows } from "./rateRows";
 import { readState } from "./readState";
 import { searchPose } from "./searchPose";
 import { stateProblem } from "./stateProblem";
@@ -43,6 +50,151 @@ function linear(distance: number, offset: number, stated: boolean, measure: bool
 }
 
 describe("A projected translation and the local trust region", (): void => {
+  test("a pin closes the full displacement on turned axes without spending another round", () => {
+    const rotation = turnBy("z", 90);
+    const given = stateBodies({
+      bodies: [
+        { rig: station(0.1), place: { rotation, position: { x: 0.0008, y: -0.0008, z: 0 } } },
+        { rig: createBlockRig({ id: "base", half, mass: null, sites: [] }),
+          fixed: true, place: { ...TRIAL_ORIGIN, rotation } },
+      ],
+      statements: [{
+        type: "relation", id: "pin", a: onBody("base"), b: onBody("moving"), meet: "frames",
+        during: { type: "interval", from: atMoment("start"), to: null }, hold: {},
+      }],
+    });
+    const props = askPose(given, { rounds: 1 });
+    const problem = stateProblem(props);
+    const at = readState(problem, beginPose(problem));
+    assert.ok(at.misses.every(({ most }) => most <= 1));
+    const shift = heldShift(problem, at);
+    assert.ok(shift && Math.abs(shift[0]! + 0.0008) < 1e-12 && Math.abs(shift[1]! - 0.0008) < 1e-12);
+    const flat = new Float64Array(6);
+    assert.equal(heldShift({ ...problem, props: { ...props, rates: { least: flat, most: flat } } }, at), null);
+    const untouched = searchPose(stateProblem({ ...props, rounds: 0 }));
+    assert.deepEqual(untouched.state.pose, at.pose);
+    const found = AutoMovieKinematicsPoseSolve.solve(props);
+    assert.ok(found.success && found.value.rounds <= 1);
+    const { x, y, z } = found.value.pose.bodies[0]!.root.position;
+    assert.ok(Math.hypot(x, y, z) <= given.staging.staging.tolerance.distance);
+    assert.ok(found.value.answers.length >= 3 && found.value.answers.every(({ outcome }) => outcome.type === "met"));
+  });
+
+  test("two pins share their translation and velocity without moving an already held pin outside", () => {
+    const paired = (a: number, b: number) => {
+      const given = stateBodies({
+        bodies: [
+          { rig: station(0.1) },
+          { rig: createBlockRig({ id: "base", half, mass: null, sites: [] }), fixed: true },
+        ],
+        statements: [a, b].map((x, i) => ({
+          type: "relation" as const, id: `pin${i}`, meet: "frames" as const,
+          a: offsetFrom(onBody("base"), { x, y: i === 0 ? 0 : -0.1, z: 0 }),
+          b: onBody("moving", i === 0 ? undefined : "corner"),
+          during: { type: "interval" as const, from: atMoment("start"), to: null }, hold: {},
+        })),
+      });
+      const zero = TRIAL_ORIGIN.position;
+      const problem = stateProblem(askPose(given, {
+        near: { bodies: given.pose.bodies.map((one) => ({
+          ...one, velocity: { linear: zero, angular: zero }, rates: new Float64Array(),
+        })) },
+      }));
+      return { problem, state: readState(problem, beginPose(problem)) };
+    };
+    const close = paired(0.0016, 0.0016);
+    const step = heldShift(close.problem, close.state);
+    assert.ok(step && Math.abs(step[0]! - 0.0016) <= 1e-12);
+    const conflict = paired(0.0016, -0.0008);
+    assert.equal(heldShift(conflict.problem, conflict.state), null);
+    const { problem, state } = paired(0, 0);
+    const rates = Float64Array.of(0.00002, 0, 0, 0, 0, 0);
+    let reads = 0;
+    const constraints = () => {
+      ++reads;
+      return rateRows(problem, state, holdPose(problem, state), []);
+    };
+    const still = holdVelocity(problem, state, rates, 1e-9, constraints);
+    assert.ok(still.every((value) => Math.abs(value) <= 1e-9));
+    assert.equal(holdVelocity(problem, state, still, 1e-9, constraints), still);
+    assert.equal(reads, 1);
+    const locked = () => constraints().map((rank, i) => i === 0
+      ? rank.map((row, j) => j === 0 ? { ...row, least: 0, most: 0 } : row) : rank);
+    assert.equal(holdVelocity(problem, state, rates, 1e-9, locked), rates);
+    assert.equal(reads, 2);
+    // The lower pin sees a velocity from spin even when the origin is
+    // still. The angular equality must be solved along with both pins.
+    const spinning = Float64Array.of(0, 0, 0, 0, 0, 0.0002);
+    const fixed = holdVelocity(problem, state, spinning, 1e-9, constraints);
+    assert.ok(fixed.every((value) => Math.abs(value) <= 1e-9));
+    assert.equal(reads, 3);
+  });
+
+  test("opposing pins can fold a hinge inward from a stop without displacing the base", () => {
+    for (const sign of [-1, 1]) {
+      const rig = drawChain("lever", [{
+        length: 1, freedom: { range: sign > 0 ? { least: 0, most: 90 } : { least: -90, most: 0 } },
+      }]);
+      const given = stateBodies({
+        bodies: [{ rig }, { rig: createBlockRig({ id: "base", half, mass: null, sites: [] }), fixed: true }],
+        statements: [0, 1].map((y) => ({
+          type: "relation" as const, id: "pin" + y, meet: "frames" as const,
+          a: offsetFrom(onBody("base"), { x: 0, y, z: y * sign * 0.004 }),
+          b: onBody("lever", y ? "tip" : undefined),
+          during: { type: "interval" as const, from: atMoment("start"), to: null },
+          hold: y ? { turnX: { type: "open" as const } } : {},
+        })),
+        tolerance: { distance: 0.001 },
+      });
+      const problem = stateProblem(askPose(given));
+      const state = readState(problem, beginPose(problem));
+      const step = heldShift(problem, state);
+      assert.ok(step && sign * step[6]! > 0);
+      assert.ok(Math.abs(step[2]!) <= given.staging.staging.tolerance.distance);
+    }
+  });
+
+  test("a settled translation takes no trial and an untried miss remains undecided", () => {
+    for (const count of [2, 4]) {
+      let trials = 0;
+      for (let index = 0; index < count; ++index) {
+        const sign = index % 2 ? -1 : 1;
+        const near = linear(sign * 1e-8, 0.1, true, false);
+        const far = linear(sign * 0.04, 0.1, true, false);
+        const run = (problem: typeof near, rounds: number) => {
+          return searchPose({
+            ...problem, props: { ...problem.props, rounds },
+            freedoms: problem.freedoms.map((freedom) => ({
+              ...freedom,
+              get step() {
+                ++trials;
+                return freedom.step;
+              },
+            })),
+          });
+        };
+        const before = trials;
+        const held = run(near, 20);
+        const untried = run(far, 0);
+        assert.deepEqual([held.rounds, held.stopped, untried.rounds, untried.stopped], [0, "settled", 0, "rounds"]);
+        assert.equal(trials, before);
+        assert.ok(held.state.misses.every(({ most }) => most <= 1));
+        assert.ok(untried.state.misses.some(({ most }) => most > 1));
+        const report = AutoMovieKinematicsPoseSolve.solve({ ...far.props, rounds: 0 });
+        assert.ok(report.success);
+        assert.deepEqual(report.value.pose, untried.state.pose);
+        assert.deepEqual(report.value.answers.map(({ outcome }) => [
+          outcome.type, outcome.type === "undecided" && outcome.termination,
+        ]), [["undecided", "exhausted"]]);
+        const moved = run(far, 20);
+        assert.ok(trials > before);
+        assert.ok(moved.rounds > 0 && moved.rounds <= 20 && moved.stopped === "settled");
+        assert.ok(Math.abs(moved.state.pose.bodies[0]!.root.position.z - sign * 0.04) <= 0.001);
+        assert.deepEqual([...near.findings, ...far.findings, ...held.state.findings, ...moved.state.findings], []);
+      }
+    }
+  });
+
   test("a linear measure and a frame reach the same endpoint without exhausting their step budget", (): void => {
     const samples = [];
     for (const stated of [true, false]) for (const measure of [true, false]) {

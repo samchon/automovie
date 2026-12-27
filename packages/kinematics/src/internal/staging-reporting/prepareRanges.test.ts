@@ -51,40 +51,48 @@ test("range evidence coverage follows the final coordinate through both report r
     })));
     const known = questions({ ...context, ranges });
     // Exclude the walk in boundOrders. One raw range or one hit per enclosure.
-    hits = 0;
-    const actual = known.map(({ source, question, resolution }) =>
-      spanMeasure({
-        ...source,
-        enclose: (...args) => { ++asked; return source.enclose(...args); },
-        less: (...args) => { ++differences; return source.less!(...args); },
-      }, interval, "right", question, resolution, time, true));
-    assert.deepEqual(actual, fresh);
-    assert.equal(asked, 12);
-    assert.equal(asked - hits, misses);
-    assert.equal(differences, 20);
+    for (const count of [1, 2]) {
+      hits = 0;
+      asked = 0;
+      differences = 0;
+      for (let pass = 0; pass < count; ++pass) {
+        const actual = known.map(({ source, question, resolution }) =>
+          spanMeasure({
+            ...source,
+            enclose: (...args) => { ++asked; return source.enclose(...args); },
+            less: (...args) => { ++differences; return source.less!(...args); },
+          }, interval, "right", question, resolution, time, true));
+        assert.deepEqual(actual, fresh);
+      }
+      assert.equal(asked, 12 * count);
+      assert.equal(asked - hits, misses * count);
+      assert.equal(differences, 20 * count);
 
-    // Count reads on the cubic supplied to the enclosure itself. Each endpoint
-    // needs its leading coefficient once. A raw evaluation needs it once more.
-    let evaluations = 0;
-    for (const row of rows) {
-      const { body, coordinate, order, unit, start, seconds } = row;
-      const end = start + seconds;
-      const curve = Float64Array.from(row.coefficients);
-      let reads = 0;
-      const observed = new Proxy(curve, {
-        get(target, key) {
-          if (key === "3") ++reads;
-          return Reflect.get(target, key, target);
-        },
-      });
-      const freshPiece = sourceCubics(unit, [], order, () => curve, () => 0);
-      const measured = sourceCubics(unit, [], order, () => observed, () => 0,
-        (_, from, length) => readCubicEvidence(ranges, body, coordinate, order, unit, curve, from, length));
-      assert.deepEqual(measured.enclose(start, end, null), freshPiece.enclose(start, end, null));
-      assert.ok(reads === 2 || reads === 3);
-      evaluations += reads - 2;
+      // Count reads on the cubic supplied to the enclosure itself. Each endpoint
+      // needs its leading coefficient once. A raw evaluation needs it once more.
+      let evaluations = 0;
+      for (let pass = 0; pass < count; ++pass) {
+        for (const row of rows) {
+          const { body, coordinate, order, unit, start, seconds } = row;
+          const end = start + seconds;
+          const curve = Float64Array.from(row.coefficients);
+          let reads = 0;
+          const observed = new Proxy(curve, {
+            get(target, key) {
+              if (key === "3") ++reads;
+              return Reflect.get(target, key, target);
+            },
+          });
+          const freshPiece = sourceCubics(unit, [], order, () => curve, () => 0);
+          const measured = sourceCubics(unit, [], order, () => observed, () => 0,
+            (_, from, length) => readCubicEvidence(ranges, body, coordinate, order, unit, curve, from, length));
+          assert.deepEqual(measured.enclose(start, end, null), freshPiece.enclose(start, end, null));
+          assert.ok(reads === 2 || reads === 3);
+          evaluations += reads - 2;
+        }
+      }
+      assert.equal(evaluations, misses * count);
     }
-    assert.equal(evaluations, misses);
   };
   exercise((row) => row, 0);
   const first = rows.find(({ start, coordinate, order }) => start === 0 && coordinate === 0 && order === 2)!;
@@ -152,6 +160,19 @@ test("bounds and crossings reuse the same played restart and discard it at the n
     assert.equal(source.read(start, "right").type, "range");
     assert.equal(source.read(end, "left").type, "range");
     assert.equal(restarts, total);
+  }
+  for (const count of [16, 32]) {
+    const before: number = restarts;
+    for (let i = 0; i < count; ++i) {
+      const start = (i + 1) % 2;
+      const end = start + 1;
+      assert.equal(source.enclose(start, end, null).type, "range");
+      assert.deepEqual(source.less!(start, end, zero), [-0.125, 0]);
+      assert.deepEqual(source.less!(start, end, floor), [0, 0.125]);
+      assert.ok(source.passes!(start, end, floor, 0));
+      assert.equal(source.localValue!(start, 0.5), -0.0625);
+    }
+    assert.equal(restarts - before, count);
   }
 });
 
@@ -290,6 +311,35 @@ test("range evidence coverage gives a point only the allowance of strictly overl
     const { source, question, resolution } = query(interval)[0]!;
     return spanMeasure(source, interval, "right", question, resolution, staging.staging.tolerance.time, true);
   };
+  // A speed report reads the partition once, then locates each question
+  // without rescanning unrelated phases. Reverse order defeats a forward cursor.
+  for (const count of [16, 32]) {
+    let visits = 0;
+    const phases = Array.from({ length: count }, (_, i) => {
+      const interval = { start: 10 * i / count, end: 10 * (i + 1) / count };
+      return { ...schedule.phases[0]!, get interval() { ++visits; return interval; } };
+    });
+    const query = ask({ ...covered, schedule: { ...schedule, phases } });
+    assert.equal(visits, count);
+    visits = 0;
+    for (let i = count - 1; i >= 0; --i) {
+      const start = 10 * i / count;
+      const middle = 10 * (i + 0.5) / count;
+      assert.deepEqual(read(query, start, start).map((one) => one.keeps), [false]);
+      assert.deepEqual(read(query, middle, middle).map((one) => one.keeps), [true]);
+    }
+    assert.ok(visits <= 2 * count * (Math.log2(count) + 4), String(visits));
+    visits = 0;
+    const exact = ask({
+      ...context, schedule: { ...schedule, phases },
+      staging: { ...staging, staging: {
+        ...staging.staging, tolerance: { ...staging.staging.tolerance, time: 0 },
+      } },
+    });
+    visits = 0;
+    assert.deepEqual(read(exact, 0.25, 0.25).map((one) => one.keeps), [false]);
+    assert.equal(visits, 0);
+  }
   const queries = [[0, 1, true], [1, 1, false], [2, 2, true], [0, 0, false]] as const;
   for (const order of [queries, [...queries].reverse()]) {
     const query = ask(covered);

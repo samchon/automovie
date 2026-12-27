@@ -91,3 +91,45 @@ test("a rim is unknown where a line does not come out", (): void => {
     rim: { closed: true, ways: [0, 1, 2] }, lines: [0, 0.5].map((turn) => ({ along: 0, turn, cell: 0, met: null })), leave: () => null, far: FAR,
   }), null);
 });
+
+test("both skins follow the measured crossing between unequal chords", () => {
+  let calls = 0;
+  const rim = stretchLoftRim({
+    rim: { closed: false, ways: [0, 1, 2] },
+    lines: [0, 1, 2].map((i) => ({ along: 0, turn: i / 8, cell: 0, met: null })),
+    leave: (_, turn) => {
+      ++calls;
+      const first = placeOf(turn, 64 * turn * turn);
+      const other = placeOf(1 - turn, -first.station);
+      return { at: first.at, places: [first, other] };
+    },
+    far: 4,
+  });
+  assert.ok(rim);
+  // The middle line moves inside the second chord. Its meeting is on the
+  // parabola, below the chord. Both charts must pass through it continuously.
+  const middle = rim.places[1]!;
+  assert.ok(middle.places[0].turn > 1 / 8 && middle.places[0].turn < 1 / 4);
+  for (const delta of [-1e-8, 0, 1e-8]) {
+    const { low, high, share } = rim.at(1 + delta);
+    for (const side of [0, 1] as const) {
+      const station = low.places[side].station * (1 - share) + high.places[side].station * share;
+      assert.ok(Math.abs(station - middle.places[side].station) <= 8 * Math.abs(delta));
+    }
+  }
+  // Three measured lines and one relocated crossing. Reading either side is interpolation only.
+  assert.equal(calls, 4);
+});
+
+test("an isolated crossing at an open end has no second interval", () => {
+  const place = placeOf(0.25, 3);
+  const rim = stretchLoftRim({
+    rim: { closed: false, ways: [0] },
+    lines: [{ along: 0, turn: 0.25, cell: 0, met: null }],
+    leave: () => ({ at: place.at, places: [place, place] }),
+    far: FAR,
+  });
+  assert.ok(rim);
+  for (const way of [-1, 0, 1])
+    assert.deepEqual(rim.at(way), { low: rim.places[0], high: rim.places[0], share: 0 });
+});

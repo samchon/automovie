@@ -46,11 +46,12 @@ export function repeatSolve<Value>(
         change: replay.before.componentsOnly ? -Infinity : firstChangedWish(prior.ground, ground),
         sameClock: sameInput(prior.ground.schedule.seconds, ground.schedule.seconds),
       };
-    if (!replay.before.componentsOnly && until < replay.comparison.change &&
-      sameInput(prior.inputs, inputs) && samePrefix(prior.pieces, pieces, until) &&
+    const through = Math.max(until, prior.through);
+    if (!replay.before.componentsOnly && through < replay.comparison.change &&
+      sameInput(prior.inputs, inputs) && samePrefix(prior.pieces, pieces, through) &&
       poses.restore(prior.changes)) {
       const value: Value = renew(prior.value);
-      saved.push({ ...prior, ground, inputs, pieces, value });
+      saved.push({ ...prior, ground, through, inputs, pieces, value });
       for (const fold of prior.folded) replay.now.folds.push(fold);
       return { success: true, value };
     }
@@ -62,6 +63,7 @@ export function repeatSolve<Value>(
   poses.begin(prior && replay.before && replay.comparison?.sameClock
     ? prior.changes
     : undefined);
+  replay.through = until;
   const answer: IAutoMovieStagingResult<Value> = solve({
     ...timed,
     passes: {
@@ -73,10 +75,13 @@ export function repeatSolve<Value>(
     },
   });
   const changes: IReplay.ISolve<Value>["changes"] = poses.end();
+  const through = replay.through;
+  replay.through = undefined;
   saved.push(
     answer.success && !told && !answer.warnings?.length
       ? {
           ground,
+          through,
           inputs,
           pieces,
           changes,

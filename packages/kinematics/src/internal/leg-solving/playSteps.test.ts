@@ -2,6 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
+  IAutoMovieResolvedPose,
   IAutoMovieRig,
   IAutoMovieStagedMotion,
   IAutoMovieStagingBase,
@@ -103,15 +104,71 @@ function isContactMissed({ checked }: playSupport.IResult, side: Side): boolean 
   return checked.violations.some(({ of }) => of.type === "statement" && String(of.statement.path.at(-1)).startsWith(side));
 }
 
+/** Compare the guide, solve and join at the two actual ends of the first failed piece. */
+function jointHistory(read: playSupport.IResult): string[] {
+  if (!read.joins.length) return [];
+  const { motion, checked } = read;
+  const body = motion.bodies[0]!;
+  const range = checked.violations.find(({ of }) => of.type === "limit" && of.field === "range");
+  const part = range?.of.type === "limit" ? range.of.part : undefined;
+  const axis = body.rig.coordinates.findIndex(({ of, axis }) =>
+    part === of || part === of + "." + axis);
+  const times = new Set<number>();
+  if (range && axis >= 0) {
+    const curve = motion.curves[body.coordinates[axis]!];
+    if (curve) {
+      const spot = Cubic.locateCurvePiece(curve.times, range.worst, "right", curve.repeats?.count);
+      times.add(Cubic.curveKnotSecond(curve.times, spot.piece, spot.pass));
+      times.add(Cubic.curveKnotSecond(curve.times, spot.piece + 1, spot.pass));
+    }
+  }
+  for (const { interval, of } of checked.violations) {
+    if (of.type !== "statement" || !sides.some((side) => String(of.statement.path.at(-1)).startsWith(side))) continue;
+    const first = new Set(read.joins.flatMap(({ knots }) => knots.map(({ second }) => second)));
+    for (const second of [...first].filter((at) => at >= interval.start).sort((a, b) => a - b).slice(0, 2))
+      times.add(second);
+    break;
+  }
+  if (times.size === 0)
+    for (const { interval, statement } of motion.relations)
+      if (String(statement.path.at(-1)).startsWith("right")) {
+        times.add(interval.start);
+        times.add(interval.end);
+      }
+  const pitches = body.rig.coordinates.flatMap(({ of, axis }, i) =>
+    axis === "x" && sides.some((side) => of.startsWith(side)) ? [i] : []);
+  const snapshot = (pose?: IAutoMovieResolvedPose | null) => {
+    const one = pose?.bodies.find(({ body }) => body === 0);
+    return one && {
+      pelvis: one.root.position, velocity: one.velocity?.linear,
+      pitches: pitches.map((i) => [one.values[i], one.rates?.[i]]),
+    };
+  };
+  const solves = read.solves.filter(({ second }) => times.has(second)).map(({ unit, second, side, near, solved }) =>
+    ({ unit, second, side, near: snapshot(near), result: snapshot(solved.pose), yields: solved.yields }));
+  const joins = new Set(read.joins.flatMap(({ coordinates, knots }) => knots
+    .filter(({ second }) => times.has(second))
+    .map(({ second, before, after }) => JSON.stringify({
+      second, coordinates, before: snapshot(before), after: snapshot(after),
+    }))));
+  return [JSON.stringify({ part, times: [...times], solves }), ...joins];
+}
+
 /** What a movement tells of its own misses. */
 function tellMissed(read: playSupport.IResult): string[] {
   const { checked, held, findings, solves } = read;
   const first = solves.find(({ solved }) => solved.answers.some(({ outcome }) => outcome.type !== "met"));
+  const range = checked.violations.find(({ of }) => of.type === "limit" && of.field === "range");
+  const joint = range?.of.type === "limit" ? range.of.part : undefined;
+  const leg = sides.find((side) => joint?.startsWith(side));
   return [...new Set([
+    ...jointHistory(read),
+    ...(range && leg ? [landingTrace(read, leg, range.worst, false)] : []),
     ...sides.flatMap((side) => {
       const missed = checked.violations.filter(({ of }) => of.type === "statement" && String(of.statement.path.at(-1)).startsWith(side))
         .sort((a, b) => a.interval.start - b.interval.start)[0];
-      return missed ? [landingTrace(read, side, missed.interval.start, false)] : [];
+      return missed ? [...new Set([missed.interval.start, missed.worst])].map((second) =>
+        landingTrace(read, side, second, false)) : [];
     }),
     ...(first ? [JSON.stringify({ unit: first.unit, body: first.solved.pose.bodies[0], answers: first.solved.answers })] : []),
     ...checked.violations.map(({ of, interval: { start, end }, worst, remains }) =>
@@ -179,9 +236,13 @@ function landingTrace(read: playSupport.IRead, side: Side, second: number, appro
       const { times, coefficients, repeats } = curve;
       const { piece, pass, seconds, outside } = Cubic.locateCurvePiece(times, second, edge, repeats?.count);
       const offset = 4 * piece * curve.width;
+      const duration = times[piece + 1]! - times[piece]!;
+      const rise = pass * (repeats?.rise[0] ?? 0);
       return [{
         of, axis, start: Cubic.curveKnotSecond(times, piece, pass), end: Cubic.curveKnotSecond(times, piece + 1, pass),
-        value: Cubic.cubicValue(coefficients, offset, seconds) + pass * (repeats?.rise[0] ?? 0),
+        from: [coefficients[offset]! + rise, coefficients[offset + 1]],
+        to: [Cubic.cubicValue(coefficients, offset, duration) + rise, Cubic.cubicRate(coefficients, offset, duration)],
+        value: Cubic.cubicValue(coefficients, offset, seconds) + rise,
         rate: outside ? 0 : Cubic.cubicRate(coefficients, offset, seconds),
         acceleration: outside ? 0 : Cubic.cubicAcceleration(coefficients, offset, seconds),
       }];
@@ -207,6 +268,7 @@ function hop(twice: boolean, lift = false): playSupport.IResult {
   const end = twice ? 5 : 6;
   const down = (time: number) => posture(time, 0, 90, 90, true);
   return playSupport({
+    observeJoints: twice,
     times: [3, 3.25, 3.5, 3.75, 4, ...(twice ? [4.25, 4.75] : [])], end,
     rig: { top: 0, lower: 1, bounds: true },
     statements: [
@@ -277,6 +339,8 @@ test("a raised landing gives the arriving sole its own world velocity", () => {
 test("successive hops preserve four arrivals and every planted sole point between them", () => {
   const read = hop(true);
   const report = inspect();
+  report.check(!read.checked.violations.some(({ of }) => of.type === "limit" && of.field === "range"),
+    "a joint leaves its range during successive hops");
   const arrivals = read.motion.relations.map(({ interval }) => interval.start).filter((start) => start > 2);
   report.at(arrivals.length, 4, "arrivals");
   for (const [leaves, apex, lands] of [[3.25, 3.5, 3.75], [4.25, 4.5, 4.75]] as const) {
@@ -718,6 +782,7 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
   const report = inspect();
   for (const site of ["Toe", "Ball"] as const) {
     const read = report.play({
+      observeJoints: true,
       start: 0.8, end: 1.53, times: [0.875, 0.95, 0.975, 1.0875, 1.2],
       statements: [
         pin("right", 0.8, 0.95), pivot(site, 0.95, 0.975),
@@ -734,6 +799,10 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
     report.check(mass.z >= 0.26 - 0.125 - allowed && mass.z <= 0.7 + 0.2 + allowed, "mass beside the feet at " + mass.z);
     let previous = root(0.8).at.position.z;
     let last = 0;
+      const start = read.at(0.8);
+      const initial = centre(start);
+      const initialRate = V.add(V.scale(start("hipMass").velocity.linear, 4 / 7),
+        V.scale(start("topMass").velocity.linear, 3 / 7));
     for (let k = 20; k <= 30; ++k) {
       const sample = read.at(k / 24);
       const z = sample("pelvis").at.position.z;
@@ -747,6 +816,8 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
         const y = under(sample, "right", local).y;
         report.check(y >= -allowed - Math.abs(local) * allowedTurn, site + " floor penetration " + JSON.stringify({
           k, y, local, pivot: sample("right" + site), foot: sample("rightFoot"), mass: centre(sample),
+          initial, initialRate,
+          falling: initial.y + (k / 24 - 0.8) * (initialRate.y - gravity * (k / 24 - 0.8) / 2),
         }));
       }
       previous = z;
@@ -1095,6 +1166,7 @@ test("the free hip between two jumps keeps the soles on their bearing patches", 
     posture(4, 0, 90, 90, true), posture(4.25), posture(4.75), posture(5, 0, 90, 90, true),
   ];
   const read = playSupport({
+    observeJoints: true,
     times: [3, 3.25, 3.75, 4, 4.25, 4.75], end: 5,
     rig: { top: 0, lower: 1, bounds: true },
     statements: [
@@ -1103,6 +1175,8 @@ test("the free hip between two jumps keeps the soles on their bearing patches", 
     ],
   });
   const report = inspect();
+  report.check(!read.checked.violations.some(({ of }) => of.type === "limit" && of.field === "range"),
+    "a joint leaves its range during the free hip jumps");
   for (const start of [3.25, 4.25]) {
     const apex = start + 0.25;
     const arrival = start + 0.5;

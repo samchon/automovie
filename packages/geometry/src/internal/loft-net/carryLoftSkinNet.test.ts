@@ -4,17 +4,26 @@ import { test } from "vitest";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type { ILoftComposition } from "../loft-solid/ILoftComposition";
+import { LOFT_ROOM } from "../loft-solid/LOFT_ROOM";
 import type { ILoftMesh } from "../loft-solid/ILoftMesh";
 import type { ILoftSolid } from "../loft-solid/ILoftSolid";
 import { contourLoftComposition } from "../loft-solid/contourLoftComposition";
 import { prepareLoftSolid } from "../loft-solid/prepareLoftSolid";
 import { readLoftComposition } from "../loft-solid/readLoftComposition";
 import { reflectLoftFrame } from "../loft-solid/reflectLoftFrame";
+import type { ILoftPlace } from "./ILoftPlace";
+import type { ILoftRimOffset } from "./ILoftRimOffset";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import { carryLoftSkinNet } from "./carryLoftSkinNet";
 import { findAddedLoftJoins } from "./findAddedLoftJoins";
+import { leaveLoftStand } from "./leaveLoftStand";
+import { liftLoftCrossing } from "./liftLoftCrossing";
+import { listLoftStands } from "./listLoftStands";
+import { placeOnStand } from "./placeOnStand";
+import { prepareLoftSlide } from "./prepareLoftSlide";
 import { prepareLoftSkinNet } from "./prepareLoftSkinNet";
 import { rateLoftFace } from "./rateLoftFace";
+import { walkOnStand } from "./walkOnStand";
 
 /** The composition with parts that have no hierarchy, so that nothing can be searched in them from the root. */
 const bare = (node: ILoftComposition): ILoftComposition => (node.type === "part"
@@ -94,21 +103,76 @@ function carry(from: ILoftComposition, to: ILoftComposition, symmetric: boolean 
   const net: ILoftSkinNet = prepareLoftSkinNet(mesh, from, symmetric);
   const order = mesh.indices.slice();
   const landed = { positions: new Float64Array(observe ? net.count * 3 : 0), normals: new Float64Array(observe ? net.count * 3 : 0) };
-  const steps = new Map<number, unknown>();
-  const roots = new Map<number, unknown>();
+  const steps = new Map<number, () => unknown>();
+  const roots = new Map<number, unknown[]>();
+  const seen = new Set<ILoftSkinNet.ICrossing>();
+  const stands = observe ? listLoftStands(to) : [];
+  const rims = new Map<ILoftSkinNet.ICrossing, { rim: number; line: number; delta: number }>();
+  if (observe) for (const [rim, { order, closed }] of net.rims.entries()) {
+    for (const [line, id] of order.entries()) {
+      const crossing = net.crossings[id]!;
+      if (!crossing.comes) continue;
+      const own = crossing.on[crossing.comes.which]!;
+      const last = line > 0 ? order[line - 1] : closed ? order.at(-1) : undefined;
+      const prior = last === undefined ? own : net.crossings[last]!.on.find(({ part }) => part === own.part)!;
+      const delta = own.turn - prior.turn;
+      rims.set(crossing, { rim, line, delta: delta - Math.round(delta) });
+    }
+  }
+  let slides: ReturnType<typeof prepareLoftSlide>[] | undefined;
   const trials = new Map<number, unknown[]>();
-  const work = { meetings: 0, placements: 0, projections: 0, infeasible: 0, directions: 0 };
+  const offsets = new Map<number, ILoftRimOffset[]>();
+  const measured = new Set<ILoftPlace>();
+  const work = { meetings: 0, placements: 0, projections: 0, infeasible: 0, directions: 0, slopes: 0, offsets: 0 };
   const carried = carryLoftSkinNet(net, bare(to), observe ? {
+    transverse(place) {
+      ++work.slopes;
+      measured.add(place);
+    },
+    offset(id, reading) {
+      ++work.offsets;
+      const list = offsets.get(id) ?? [];
+      list.push(reading);
+      offsets.set(id, list);
+    },
     land(id, foot, normal, along, round, height, start, point, direction) {
       landed.positions.set(point, 3 * id);
       landed.normals.set(direction, 3 * id);
-      steps.set(id, { foot, normal, along, round, height, start, point, direction });
+      // Only a failure needs the two independent slides. Keep their
+      // addresses on the same resized skin, before adding any height.
+      steps.set(id, () => {
+        slides ??= stands.map(prepareLoftSlide);
+        const slide = slides[net.owners[id]!]!;
+        const i = 4 * net.starts[id]!;
+        const station = net.places[i]!;
+        const turn = net.places[i + 1]!;
+        const share = round / slide.girth(station);
+        return {
+          foot, normal, along, round, height, start, point, direction,
+          alongOnly: slide.slide(station, turn, along, 0).at,
+          roundOnly: slide.slide(station, turn, 0, share).at,
+          both: slide.slide(station, turn, along, share).at,
+        };
+      });
     },
     meeting(crossing, seed, found) {
+      seen.add(crossing);
       if (seed) ++work.meetings;
       else ++work.placements;
-      for (const id of crossing.vertices) if (!roots.has(id))
-        roots.set(id, { seed, root: found?.at, on: crossing.on, holds: crossing.holds, lift: crossing.lift });
+      // One vertex may receive incompatible requests from several meetings.
+      // The line carries a foot with distance zero, so read both skins again at the meeting itself.
+      const owners = crossing.on.map(({ part }) => stands[part]!);
+      const actual = found && owners.map((stand, i) => walkOnStand(stand, found.places[i]!.cell, ...found.at));
+      const lift = actual && liftLoftCrossing(owners, actual, () => true, crossing.holds);
+      const entry = {
+        seed, root: found?.at, arc: rims.get(crossing), on: crossing.on, holds: crossing.holds, lift: crossing.lift,
+        vertices: crossing.vertices, distance: actual?.map((p) => p.distance), target: lift,
+      };
+      for (const id of crossing.vertices) {
+        const list = roots.get(id) ?? [];
+        list.push(entry);
+        roots.set(id, list);
+      }
     },
     open(round, id, trial, way, share, worst, now, landing) {
       if (way) ++work.projections;
@@ -136,14 +200,25 @@ function carry(from: ILoftComposition, to: ILoftComposition, symmetric: boolean 
       })),
       vertices: [...new Set(faces.flatMap((f) => Array.from(net.indices.subarray(f, f + 3))))].map((id) => ({
         id, owner: net.parts[net.owners[id]!], phase: Array.from(net.places.subarray(4 * net.starts[id]!, 4 * net.starts[id]! + 2)),
-        root: roots.get(id), landing: steps.get(id), trials: trials.get(id),
+        root: roots.get(id), offsets: offsets.get(id), landing: steps.get(id)?.(), trials: trials.get(id),
       })),
     });
   };
   if (observe) {
     assert.equal(steps.size, net.count);
+    for (const crossing of net.crossings) if (crossing.meets) assert.ok(seen.has(crossing));
+    // In a two-part transfer each rim is placed once. An unplaced
+    // crossing has eight settling passes and at most one final pass.
+    assert.ok(work.placements <= seen.size);
+    assert.ok(work.meetings <= 9 * (seen.size - work.placements));
     assert.equal(work.projections, 3 * work.directions);
     assert.ok(work.projections <= 8 * 3 * net.count);
+    assert.equal(measured.size, work.slopes);
+    assert.ok(work.slopes <= 2 * work.offsets);
+    for (const list of offsets.values()) for (const { before, after, across: [a, b] } of list) {
+      if (a * a + b * b >= 0.02 * 0.02) assert.ok(Math.abs(after - Math.abs(before)) < 1e-9);
+      else assert.ok(after >= before - 1e-9);
+    }
   }
   assert.deepEqual(carried.lost, []);
   assert.equal(reference.turned, 0, "the contour turns faces over that the net then keeps");
@@ -154,7 +229,7 @@ function carry(from: ILoftComposition, to: ILoftComposition, symmetric: boolean 
   assert.ok(now.sharpest >= reference.sharpest / 2, now.sharpest >= reference.sharpest / 2 ? undefined :
     `${now.sharpest} instead of ${reference.sharpest} degrees at offset ${now.narrowest} ${details()}`);
   assert.ok(left <= Math.max(allowed, 0.02 * DETAIL), `${left} instead of ${allowed}`);
-  return { mesh, net, carried };
+  return { mesh, net, carried, offsets };
 }
 
 const union = (radius: number, ...children: ILoftComposition[]): ILoftComposition => ({ type: "union", radius, children });
@@ -193,6 +268,69 @@ function rod(name: string, radius: number, from: AutoMovieVector3Tuple, to: Auto
   }));
 }
 
+test("a line just inside a facing skin still travels to the raised rim on both skins", () => {
+  const other = listLoftStands(rod("trunk", 8, [0, -20, 0], [0, 20, 0]))[0]!;
+  const cell = placeOnStand(other, 5, 0).cell;
+  const near = 0.01 * DETAIL;
+  // In the axial plane the line x = 8 + gap + 3y/4 has unit normal
+  // (-4/5, 3/5). The first correction at either threshold is near / 4.
+  const threshold = (1 + 4 / 5) * near / 4;
+  for (const gap of [-0.008, -threshold, -threshold / 2, 0, threshold / 2, threshold, 0.008])
+    for (const mode of ["facing", "side", "unheld", "cut"] as const) {
+      const turn = mode === "side" ? 0 : 0.5;
+      const middle = 8 + gap + (turn === 0 ? -2.5 : 2.5);
+      const own = listLoftStands(rod("limb", 2.5, [middle - 7.5, -10, 0], [middle + 7.5, 10, 0]))[0]!;
+      const side = mode === "cut" ? -1 : 1;
+      const hit = leaveLoftStand({
+        own, other, cell, near, slide: prepareLoftSlide(own),
+        from: { along: 5, turn, length: 0, share: 0 },
+        coming: { ahead: side, side }, holds: [mode === "unheld" ? 0 : 1, 1],
+      });
+      assert.ok(hit, `${mode} at gap ${gap}`);
+      const lift = mode === "facing" ? LOFT_ROOM * DETAIL * (16 / 25) * (1 - Math.sqrt(0.1)) : 0;
+      for (const [i, stand] of [own, other].entries()) {
+        const { distance } = walkOnStand(stand, hit.places[i]!.cell, ...hit.at);
+        assert.ok(Math.abs(distance - lift) <= near, `${mode} at gap ${gap}, skin ${i}: ${distance} vs ${lift}`);
+      }
+    }
+});
+
+test("the lift inside a rod does not skip a short exit where the line turns sideways", () => {
+  const other = listLoftStands(rod("trunk", 8, [0, -20, 0], [0, 20, 0]))[0]!;
+  const own = listLoftStands(rod("limb", 2.5, [10.3, -10, 0], [10.3, 10, 0]))[0]!;
+  const foot = placeOnStand(own, 5, 0.5);
+  const visits: number[] = [];
+  // A unit-speed profile in the axial plane. At the start the opposed
+  // normals give a lift of 0.545. The line is back inside at 0.745,
+  // but outside at the half-cell step and clear of the lift there.
+  const first = Math.sqrt(0.19);
+  const last = Math.sqrt(1 - 0.65 * 0.65);
+  const x = (s: number): number => 7.8 + first * Math.min(s, 0.45)
+    + Math.min(0.09, Math.max(0, s - 0.45)) - 0.65 * Math.max(0, s - 0.54);
+  const lift = LOFT_ROOM * 0.81 * (1 - Math.sqrt(0.05));
+  assert.ok(x(0.2 + lift) < 7.98 && x(0.5) > 8.02);
+  const hit = leaveLoftStand({
+    own, other, cell: placeOnStand(other, 5, 0).cell, near: 0.01,
+    from: { along: 5, turn: 0.5, length: 0, share: 0 }, coming: { ahead: 1, side: 1 },
+    slide: {
+      ...prepareLoftSlide(own),
+      range: () => [0, 0.8],
+      slide: (_, __, s) => {
+        visits.push(s);
+        const y = 0.9 * Math.min(s, 0.45) - last * Math.max(0, s - 0.54);
+        return {
+          ...foot, at: [x(s), y, 0],
+          normal: s < 0.45 ? [-0.9, first, 0] : s < 0.54 ? [0, 1, 0] : [last, -0.65, 0],
+        };
+      },
+    },
+  });
+  assert.ok(hit);
+  assert.deepEqual(visits.slice(0, 2), [0, 0.5]);
+  assert.ok(hit.length >= 0.45 && hit.length < 0.54);
+  assert.ok(Math.abs(hit.at[0] - 8) <= 0.01);
+});
+
 test("a rod that comes out of a flat skin at two degrees turns no face over where it is raised by a tenth of a cell", () => {
   // Its crest stands 0.035 higher with each step along it, so the place where it comes out moves by almost three cells.
   const tree = (raised: number): ILoftComposition => union(1,
@@ -227,9 +365,20 @@ const bent = (apart: number, long: number): ILoftComposition.IPart => {
   }));
 };
 
+test("a bent limb stretches the outer chart relative to the inner one", () => {
+  const slide = prepareLoftSlide(listLoftStands(bent(15, 30))[0]!);
+  const speed = (turn: number) => {
+    const [axis] = slide.differential(slide.slide(4, turn, 0, 0));
+    return Math.sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
+  };
+  // A radius of five with the two sides at 7.5 and 2.5.
+  assert.ok(speed(0) > 2 * speed(0.5));
+});
+
 test("a bent limb is followed round its bend where the trunk that it comes out of is thicker", () => {
   const tree = (radius: number): ILoftComposition => union(1, rod("trunk", radius, [0, -36, 0], [0, 14, 0]), bent(15, 30));
-  carry(tree(5), tree(8), false, true);
+      const { offsets } = carry(tree(5), tree(8), false, true);
+      assert.ok(offsets.size > 0);
 });
 
 test("a bent limb that almost lies on its trunk is followed along most of it", () => {
@@ -282,7 +431,7 @@ test("a hollow follows the body from which it is taken", () => {
   const tree = (radius: number, y: number): ILoftComposition => ({
     type: "difference", radius: 0.5, children: [part("body", ball(8, [0, 0, 0])), part("hollow", ball(radius, [7, y, 0]))],
   });
-  carry(tree(4, 0), tree(5, 1.5));
+    carry(tree(4, 0), tree(5, 1.5), false, true);
 });
 
 test("half of a body is carried, and its reflection stays exact", () => {

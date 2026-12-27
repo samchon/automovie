@@ -18,6 +18,8 @@ export function prepareLoftSlide(stand: ILoftStand): {
   readonly range: (along: number) => readonly [back: number, forth: number];
   /** 1 where the ways along and round and the one out of the skin stand as x, y and z do, and -1 where they stand the other way. */
   readonly hand: 1 | -1;
+  /** Physical changes per length and per full turn at a foot on the resized chart. */
+  readonly differential: (foot: ILoftPlace) => readonly [axis: Vector, turn: Vector];
   /** The place that a length along and a share round lead to from another. */
   readonly slide: (
     along: number,
@@ -80,21 +82,20 @@ export function prepareLoftSlide(stand: ILoftStand): {
       turn + share,
     );
   };
-  /** Directions along and round over the skin at a place. */
-  const waysAt = (
-    along: number,
-    turn: number,
-  ): readonly [ahead: Vector, round: Vector] => {
-    const step: number = NEAR * solid.detail;
-    const share: number = step / girth(along);
+  const step: number = NEAR * solid.detail;
+  const chords = (along: number, turn: number, share: number): readonly [Vector, Vector] => {
     const minus = (
       { at: [a, b, c] }: ILoftPlace,
       { at: [x, y, z] }: ILoftPlace,
     ): Vector => [a - x, b - y, c - z];
     return [
-      unit(minus(slide(along, turn, step, 0), slide(along, turn, -step, 0))),
-      unit(minus(slide(along, turn, 0, share), slide(along, turn, 0, -share))),
+      minus(slide(along, turn, step, 0), slide(along, turn, -step, 0)),
+      minus(slide(along, turn, 0, share), slide(along, turn, 0, -share)),
     ];
+  };
+  const waysAt = (along: number, turn: number): readonly [Vector, Vector] => {
+    const [axis, round] = chords(along, turn, step / girth(along));
+    return [unit(axis), unit(round)];
   };
   const middle: number = rescaleLoftStation(
     solid,
@@ -104,6 +105,15 @@ export function prepareLoftSlide(stand: ILoftStand): {
   const [[a, b, c], [x, y, z]] = waysAt(middle, 0);
   return {
     girth, slide, ways: waysAt,
+    differential: ({ station, turn }) => {
+      const along = rescaleLoftStation(solid, station, false);
+      const share = step / girth(along);
+      const [axis, round] = chords(along, turn, share);
+      const s = lengthOf(along);
+      const span = solid.period ? 2 * step : Math.min(step, s) + Math.min(step, whole - s);
+      const per = ([x, y, z]: Vector, size: number): Vector => size > 0 ? [x / size, y / size, z / size] : [0, 0, 0];
+      return [per(axis, span), per(round, 2 * share)];
+    },
     hand: inner([b * z - c * y, c * x - a * z, a * y - b * x], placeOnStand(stand, middle, 0).normal) < 0 ? -1 : 1,
     range: (along) => (solid.period ? [-Infinity, Infinity] : [-lengthOf(along), whole - lengthOf(along)]),
     between: (along, turn, { station, turn: to }) => {

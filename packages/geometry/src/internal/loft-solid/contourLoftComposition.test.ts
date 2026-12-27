@@ -2,6 +2,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieGeometryLoftAssembly as Assembly } from "../../geometry/solid/AutoMovieGeometryLoftAssembly";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
@@ -396,17 +397,71 @@ test("no face lies turned over along a thin rim, alone or where a third body is 
 });
 
 /** An upright body of elliptic sections, half as high as `high` tells. */
-const bulb = (detail: number, high: number, wide: number, deep: number): ILoftSolid => prepareLoftSolid({
+const bulbSketch = (detail: number, high: number, wide: number, deep: number): Assembly.ISketch => ({
   detail, start: [0, -high, 0], end: [0, high, 0],
   rows: [1, 2, 3, 4, 5, 6, 7].map((i) => Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => {
     const [level, turn]: [number, number] = [i * Math.PI / 8, j * Math.PI / 8];
     return [wide * sinBinary64(level) * cosBinary64(turn), -high * cosBinary64(level), deep * sinBinary64(level) * sinBinary64(turn)];
   })),
 });
+const bulb = (detail: number, high: number, wide: number, deep: number): ILoftSolid =>
+  prepareLoftSolid(bulbSketch(detail, high, wide, deep));
 const ROD: ILoftSolid = bulb(0.8, 12, 6, 6);
 const PLATE: ILoftSolid = bulb(0.4, 4, 3, 1.2);
 const GRAIN: ILoftSolid = bulb(0.36, 1, 1, 1);
 const standAt = (x: number, y: number, z: number): ILoftFrame => ({ axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], origin: [x, y, z] });
+
+test("a translated narrow join keeps local edges and reflected charts on both sides", () => {
+  const radius = 10;
+  const apart = 9.8;
+  const sketch = bulbSketch(1.5, radius, radius, radius);
+  const extent = (y: number, z: number): number[] => {
+    const mesh = Assembly.mesh({
+      type: "union", radius: 0.2, children: [
+        { type: "part", name: "a", sketch, places: [standAt(apart, y, z)] },
+        { type: "part", name: "b", sketch, places: [{ axes: REFLECTED.axes, origin: [-apart, y, z] }] },
+      ],
+    }, { point: [0, 0, 0], normal: [1, 0, 0] });
+    const { positions, normals, partners, charts, owners, indices } = mesh;
+    assert.equal(mesh.turned.count, 0);
+    const reach = [0, 0, 0];
+    for (let id = 0; id < owners.length; ++id) {
+      const other = partners![id]!;
+      assert.equal(partners![other], id);
+      assert.notEqual(owners[id], owners[other]);
+      assert.equal(charts[2 * id], charts[2 * other]);
+      assert.equal(charts[2 * id + 1], charts[2 * other + 1]);
+      for (let k = 0; k < 3; ++k) {
+        const sign = k === 0 ? -1 : 1;
+        const value = positions[3 * id + k]!;
+        assert.equal(positions[3 * other + k], sign * value);
+        assert.equal(normals[3 * other + k], sign * normals[3 * id + k]!);
+        reach[k] = Math.max(reach[k]!, Math.abs(value - [0, y, z][k]!));
+      }
+      // Even at the narrow bridge each vertex lies on one of the
+      // spheres to within one drawing cell, including the round.
+      const r = hypotBinary64(Math.abs(positions[3 * id]!) - apart,
+        positions[3 * id + 1]! - y, positions[3 * id + 2]! - z);
+      assert.ok(Math.abs(r - radius) < sketch.detail);
+    }
+    // A side joins adjacent octree cells, at most four details each.
+    const limit = 8 * Math.sqrt(3) * sketch.detail;
+    for (let i = 0; i < indices.length; ++i) {
+      const a = 3 * indices[i]!;
+      const b = 3 * indices[i - i % 3 + (i + 1) % 3]!;
+      assert.ok(hypotBinary64(positions[a]! - positions[b]!,
+        positions[a + 1]! - positions[b + 1]!, positions[a + 2]! - positions[b + 2]!) <= limit);
+    }
+    return reach;
+  };
+  const base = extent(0, 0);
+  const moved = extent(128, -64);
+  // The three extrema are away from the join. A direct landing
+  // resolves the sphere to one tenth of a cell on both grids.
+  for (const [k, size] of base.entries())
+    assert.ok(Math.abs(size - moved[k]!) < 0.2 * sketch.detail);
+});
+
 /**
  * Turned faces of a body on eight grids. A far grain is the finest and ends the box, so it alone sets the
  * grid: a step moves that by an eighth of a cell.

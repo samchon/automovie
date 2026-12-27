@@ -25,6 +25,7 @@ import { prepareAccelerationAllowance } from "./prepareAccelerationAllowance";
 /** A bound on one declared interval. Only the clock consumes its duration. */
 interface IProof extends IAutoMovieMotionInterval {
   readonly type: "conflict";
+  readonly certain?: number;
   readonly midpoint: boolean;
   readonly findings: readonly IPasses.IFinding[];
   readonly duration: IAskedDuration | null;
@@ -52,6 +53,10 @@ interface IPolynomial {
   readonly coefficients: Float64Array;
   readonly maximum: number;
 }
+
+// For any future affine acceleration whose endpoint magnitudes are at
+// most M, |a(0)| + h |slope| is at most 3M. Use the checker's own scale.
+const AFFINE_ROUNDING = cubicAllowance(Float64Array.of(1, 2, 0, 0), 1, 0);
 
 /**
  * Match declarations to the actual checked stretches of a single coordinate.
@@ -99,9 +104,12 @@ export function prepareAcceleration(
     if (polynomial?.row === row) return polynomial;
     const { start, seconds, coefficients } = row;
     const allowed: number = allowance(start, start + seconds);
+    const nominal = limit.limit.value + allowed;
+    const future = nominal === 0 || nominal === Infinity ? nominal
+      : AutoMovieGeometryMath.adjacentFloat64(nominal, true) / (1 - AFFINE_ROUNDING);
     polynomial = {
       row, coefficients,
-      maximum: limit.limit.value + cubicAllowance(cubicDerivative(coefficients, 2), seconds, allowed),
+      maximum: Math.max(future, limit.limit.value + cubicAllowance(cubicDerivative(coefficients, 2), seconds, allowed)),
     };
     return polynomial;
   };
@@ -167,19 +175,32 @@ export function prepareAcceleration(
       // midpoint, including equality at the acceleration limit.
       return defer(left.rate === right.rate);
     }
-    // When a keyed pace prescribes the whole cubic, an end at rest
-    // already gives a scalable weighted mean. Keep that clock question
-    // only where it alone exceeds the bound. A free interior, by
-    // contrast, must retain the whole tolerance of both positions.
+    // A keyed pace with one end at rest can already have a shorter
+    // clock request from its weighted mean. Keep that request only
+    // when the signed rate change independently requires at least that
+    // much time at the nominal limit. Never scale a fixed terminal rate.
     if (conflict.bound === "rate change" && adjacent && left.statement === right.statement &&
       left.rate !== right.rate && (left.rate === 0 || right.rate === 0)) {
       const { statement } = staging.statements[left.statement]!;
       const distance: number = right.value - left.value;
       const h: number = end - start;
       const other: number = left.rate === 0 ? right.rate! : left.rate!;
-      if (statement.type === "keys" && statement.pace.type === "keyed" &&
-        Math.abs(distance - other * h) <= Math.abs(distance) && 2 * Math.abs(distance) > maximum * h * h)
+      const target = limit.limit.value;
+      const weighted = 2 * Math.abs(distance) / (h * h);
+      const least = Math.sqrt(2 * Math.abs(distance) / target);
+      if (statement.type === "keys" && statement.pace.type === "keyed" && target > 0 &&
+        Math.abs(distance - other * h) <= Math.abs(distance) && weighted > maximum &&
+        least > h + time && least < Infinity && AutoMovieGeometryMath.adjacentFloat64(least * target, true) <= conflict.required &&
+        !additions.some((part) => part.curve.times[0]! < end && start < curveEnd(part.curve))) {
+        pairs.push({
+          type: "conflict", start, end, midpoint: false, findings: [],
+          certain: weighted - target,
+          duration: { statement: -1, bound: {
+            from: left.moment, to: right.moment, least, most: Infinity, prefers: null, statement: null, limit,
+          } },
+        });
         return;
+      }
     }
     const { bound, required, allowed } = conflict;
     const units: string = bound === "displacement" ? unit : `${unit}/s`;

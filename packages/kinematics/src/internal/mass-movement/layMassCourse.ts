@@ -121,6 +121,7 @@ export function layMassCourse(
     stated,
     seconds: sortSeconds([...stated, ...found.filter(isInside)], world.near),
     read: eased.read,
+    ...(eased.landings && { landings: eased.landings }),
   };
 
   /**

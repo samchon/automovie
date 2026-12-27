@@ -39,7 +39,14 @@ export function preparePairTable(
         rig.links.some((_, link) => movesLink(motion, body, link)));
       return moves;
     },
-    during: ({ start, end }) => ground.during(start + (end - start) / 2, touches),
+    during: ({ start, end }) => {
+      const middle = start + (end - start) / 2;
+      // A meeting that ends at the cut still counts at that instant,
+      // but it cannot decide the next span when its midpoint rounds back.
+      return start < middle && middle < end
+        ? ground.during(middle, touches)
+        : ground.during(start, touches, end);
+    },
     pairsOf: ground.pairsOf,
   };
 

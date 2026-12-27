@@ -17,13 +17,15 @@ import {
   AutoMovieKinematicsStagingOpening,
   AutoMovieKinematicsSurfacePreparing,
 } from "@automovie/kinematics";
+import { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { createDatabase } from "../records/createDatabase";
 import { readStaging } from "../staging/readStaging";
 import { read } from "../test/read";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { borrowSurfaces } from "./borrowSurfaces";
 import { registerPasses } from "./registerPasses";
 import { registerSurfaces } from "./registerSurfaces";
@@ -510,6 +512,123 @@ describe("The recorded passes of a compilation", (): void => {
         assert.deepEqual([session.count("service", pass), session.count("execute", pass), session.count("reuse", pass)], [2, 0, 0], pass);
     } finally {
       session.close();
+    }
+  });
+
+  test("only a new shape reaches physics when a clearance assembly changes", () => {
+    const block = (x: number): IAutoMovieResolvedRig => {
+      const admitted = AutoMovieKinematicsRigAdmission.admit({
+        rig: createBlockRig({ id: "bar", half: { x, y: 0.125, z: 0.125 }, mass: 1, sites: [] }),
+      });
+      assert.ok(admitted.success);
+      return admitted.value;
+    };
+    const small = block(0.125);
+    const wide = block(0.5);
+    for (const count of [4, 8]) {
+      let assemblies = 0;
+      const db = createDatabase({
+        observe({ type, name }) {
+          if (type === "execute" && name === "stagingCompilation.clearanceAssembly") ++assemblies;
+        },
+      });
+      const restore: (() => void)[] = [];
+      try {
+        const shapes = vi.spyOn(AutoMoviePhysicsClearancePreparing, "prepare");
+        restore.push(() => shapes.mockRestore());
+        const joins = vi.spyOn(AutoMoviePhysicsClearancePreparing, "join");
+        restore.push(() => joins.mockRestore());
+        const prepare = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+        const prove = (bodies: AutoMoviePhysicsClearancePreparing.IPrepared) => {
+          let placements = 0;
+          const proof = AutoMoviePhysicsClearanceProof.prove({
+            bodies,
+            pairs: [
+              { type: "apart", a: 0, b: count - 1, gap: 0.01 },
+              { type: "apart", a: 0, b: 1, gap: 0.01 },
+            ],
+            domain: [{ from: 0, to: 0 }], resolution: Float64Array.of(0.5),
+            slack: 0.001, until: "whole", most: 16,
+            place(_, out) {
+              ++placements;
+              for (let i = 0; i < count; ++i) {
+                const x = i === 0 ? 0 : i === 1 ? -0.5 : i === count - 1 ? 0.5 : 3 + i;
+                out.set([x, 0, 0, 0, 0, 0, 1], 7 * i);
+              }
+            },
+            vary() {
+              throw new Error("A single pose has no motion to bound.");
+            },
+          });
+          assert.equal(placements, 1);
+          assert.ok(proof.success);
+          return proof;
+        };
+        const check = (edited: number, builds: number, assembled: number) => {
+          const rigs = Array.from({ length: count }, (_, i) => structuredClone(i === edited ? wide : small));
+          const fresh = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs });
+          assert.ok(fresh.success);
+          const expected = prove(fresh.value.bodies);
+          assert.equal(expected.value[0]!.type, edited === count - 1 ? "below" : "clear");
+          assert.equal(expected.value[1]!.type, edited === 1 ? "below" : "clear");
+          shapes.mockClear();
+          joins.mockClear();
+          assemblies = 0;
+          const answer = read(db, (context) => prepare(context).prepareClearance("assembly", { rigs }));
+          assert.deepEqual(answer, fresh);
+          assert.deepEqual(prove(answer.value.bodies), expected);
+          assert.equal(shapes.mock.calls.length, builds);
+          const solids = (edited === -1 ? small : wide).rig.links[0]!.solids;
+          assert.deepEqual(
+            shapes.mock.calls.flatMap(([{ links }]) => links.map((link) => link.solids)),
+            builds ? [solids] : [],
+          );
+          // Each new rig first joins just its own links. The assembly joins all rigs.
+          assert.deepEqual(joins.mock.calls.map(([{ parts }]) => parts.length), [
+            ...(builds ? [1] : []),
+            ...(assembled ? [count] : []),
+          ]);
+          for (const [call, [{ parts }]] of joins.mock.calls.entries()) {
+            const joined = joins.mock.results[call]!;
+            assert.equal(joined.type, "return");
+            for (const [index, part] of parts.entries()) {
+              assert.ok(part.cores[0]![0]);
+              assert.equal(joined.value.cores[index]![0], part.cores[0]![0]);
+            }
+          }
+          // Reusing the right reference alone would miss a discarded rebuild.
+          // An assembly of roots needs no access to any shape description.
+          if (assembled) {
+            const [{ parts }] = joins.mock.calls.at(-1)!;
+            let reads = 0;
+            const guarded = AutoMoviePhysicsClearancePreparing.join({
+              parts: parts.map((part) => ({
+                ...part,
+                links: part.links.map((link) => ({
+                  ...link,
+                  get solids() {
+                    ++reads;
+                    return link.solids;
+                  },
+                })),
+              })),
+            });
+            assert.equal(reads, 0);
+            assert.deepEqual(guarded, fresh.value.bodies);
+          }
+          assert.equal(assemblies, assembled);
+          return answer.value.bodies;
+        };
+        const original = check(-1, 1, 1);
+        check(-1, 0, 0);
+        check(count - 1, 1, 1);
+        check(1, 0, 1);
+        check(-1, 0, 0);
+        assert.equal(prove(original).value[0]!.type, "clear");
+      } finally {
+        for (const release of restore) release();
+        db.close();
+      }
     }
   });
 

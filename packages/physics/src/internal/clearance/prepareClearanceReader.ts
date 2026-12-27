@@ -10,6 +10,7 @@ import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { gatherClearanceSolids } from "./gatherClearanceSolids";
 import { readBallDistance } from "./readBallDistance";
 import { readLinkDistance } from "./readLinkDistance";
+import { upperSum } from "./upperSum";
 
 /**
  * Prepare a reusable clearance reader for one set of prepared bodies.
@@ -76,7 +77,7 @@ export function prepareClearanceReader(
     near?: number,
     exhausted?: (uncertainty: number) => void,
   ): AutoMoviePhysicsClearanceReading.IReading {
-    const within: number = near === undefined ? Infinity : gap + near;
+    const within: number = near === undefined ? Infinity : upperSum(gap, near);
     // Reset call-local ball scratch before each pair so no prior witness can leak.
     ball.near = Infinity;
     ball.far = Infinity;

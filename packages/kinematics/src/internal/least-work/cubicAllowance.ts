@@ -9,9 +9,16 @@ export function cubicAllowance(
   seconds: number,
   tolerance: number,
 ): number {
-  const size: number = coefficients.reduceRight(
-    (sum: number, one: number): number => sum * seconds + Math.abs(one),
-    0,
-  );
-  return tolerance + size * ROUNDING;
+  let size = 0;
+  let scale = 1;
+  for (let i = coefficients.length - 1; i >= 0; --i) {
+    const term = Math.abs(coefficients[i]!);
+    const next = size * seconds + term * scale;
+    // A sum of magnitudes can overflow even when every played value fits.
+    if (next === Infinity && scale === 1) {
+      scale = ROUNDING;
+      size = size * scale * seconds + term * scale;
+    } else size = next;
+  }
+  return tolerance + (scale === 1 ? size * ROUNDING : size);
 }
