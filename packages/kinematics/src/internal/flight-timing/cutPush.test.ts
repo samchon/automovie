@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieStaging, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -248,6 +248,15 @@ function play(jumping: Jumping, horizon = 1.4, ground = true): IPlayedCut {
   const legsIn = ({ timed: { passes: own, staging: read }, movement }: typeof front) => (at: number, side: "left" | "right") => {
     const pose = acceptStaged(readPose({ passes: own, staging: read, pieces: movement.pieces, bodies: [jumper], second: at, side }));
     const standing: ReadonlySet<string> = linksOfSoles(jumping);
+    const feet = soles.map(([site]) => {
+      const on = rig.sites!.find(({ id }) => id === site)!.on;
+      assert.ok(on.type === "link");
+      return { site, link: read.bodies[jumper]!.rig.links.findIndex(({ id }) => id === on.id), transform: on.frame };
+    });
+    const sites = acceptStaged(placeFramesIn({
+      passes: own, staging: read, pose, relations: [],
+      frames: feet.map(({ link, transform }) => ({ type: "fixed", body: jumper, link, site: -1, transform })),
+    }));
     const ends = rig.links.flatMap((link) => (standing.has(link.id) ? link.solids : []).flatMap((solid) => (solid.kind === "capsule"
       ? [{ link: read.bodies[jumper]!.rig.links.findIndex(({ id: name }) => name === link.id), solid }]
       : [])));
@@ -261,13 +270,56 @@ function play(jumping: Jumping, horizon = 1.4, ground = true): IPlayedCut {
     return {
       at, side, depths: placed.map(({ at: { position } }, index) => ends[index]!.solid.radius - position.y),
       normalSpeeds: placed.map(({ velocity }) => velocity?.linear.y),
+      feet: sites.map(({ at: { position }, velocity }, i) => {
+        const { site, link } = feet[i]!;
+        const bottom = ends.findIndex((end) => end.link === link);
+        const centre = placed[bottom];
+        if (!centre?.velocity) return { site, link, position, velocity };
+        const { linear, angular } = centre.velocity;
+        const radius = ends[bottom]!.solid.radius;
+        // The surface point is below the cap centre in world axes.
+        const surface = {
+          x: linear.x + AutoMovieGeometryMath.radians(angular.z) * radius,
+          y: linear.y,
+          z: linear.z - AutoMovieGeometryMath.radians(angular.x) * radius,
+        };
+        return { site, link, position, velocity, surface };
+      }),
       root: pose.bodies[0]!.velocity!.linear.y, rates: Array.from(pose.bodies[0]!.rates!),
     };
   };
   const [legsBefore, legsAfter] = [legsIn(front), legsIn(behind)];
+  function firstReactions() {
+    const floor = behind.movement.runs.flatMap(({ run }) =>
+      run.loads.flatMap(({ body, impulses }) => ground && body === 0 ? impulses : []))
+      .filter(({ second }) => CUT <= second && second <= 0.61)
+      .sort((a, b) => a.second - b.second);
+    const first = floor[0]?.second;
+    const times = [...new Set([CUT, ...floor.map(({ second }) => second), 0.61])];
+    return {
+      contacts: behind.movement.runs.flatMap(({ run }) =>
+        run.events.filter(({ second }) => CUT <= second && second <= 0.61)),
+      floor,
+      atFirst: first === undefined ? [] : [legsAfter(first, "left"), legsAfter(first, "right")],
+      balance: times.slice(1).map((end, i) => {
+        const start = times[i]!;
+        const from = after(start, "right");
+        const left = after(end, "left").velocity.y;
+        const right = after(end, "right").velocity.y;
+        const impulse = reaction(end, 1).impulse - reaction(start, 1).impulse;
+        const acceleration = (right - from.velocity.y) / (end - start);
+        return {
+          start, end, from: from.velocity.y, left, right, acceleration, impulse,
+          expected: TRIAL_SETTING.gravity.y + impulse / (from.mass * (end - start)),
+          unexplained: from.mass * (right - from.velocity.y - TRIAL_SETTING.gravity.y * (end - start)) - impulse,
+        };
+      }),
+    };
+  }
   return {
     before, after, bears, reaction,
     facts: () => JSON.stringify({
+      support: firstReactions(),
       legs: [legsBefore(CUT, "left"), ...[0, 0.001, 0.005, 0.01, 0.05].map((passed) => ({
         ...legsAfter(CUT + passed, "right"), vertical: reaction(CUT + passed, 1),
       }))],
