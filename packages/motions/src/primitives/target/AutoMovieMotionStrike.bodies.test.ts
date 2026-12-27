@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
+import { during } from "../../internal/statement/during";
 import { leaning } from "../../internal/statement/leaning";
 import { onPart } from "../../internal/statement/onPart";
 import { shifted } from "../../internal/statement/shifted";
@@ -111,9 +112,10 @@ const wished = (id: string, second: number, aim: Partial<Extract<Extract<IAutoMo
  * What is played of the blow beside a wish that it does not give.
  *
  * @param lacks Metres per second that the report has to tell as missing.
+ * @param more Further statements beside the wish.
  */
-function playWished(wish: IAutoMovieStagingStatement, lacks: number): Required<IPlayedActs> {
-  const { played, errors, warnings } = drawActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 }, beside: [wish] }));
+function playWished(wish: IAutoMovieStagingStatement, lacks: number, more: readonly IAutoMovieStagingStatement[] = []): Required<IPlayedActs> {
+  const { played, errors, warnings } = drawActs(blow({ struck: ball, law: { type: "solid", rebound: 0.5 }, beside: [wish, ...more] }));
   assert.deepEqual(errors.map(({ kind, path, reason }) => `${kind} at ${path}: ${reason}`), []);
   const told: readonly number[] = warnings.flatMap(({ reason }) => {
     const speed: string | undefined = /let pad leave with a speed that is (\S+) m\/s away/.exec(reason)?.[1];
@@ -299,12 +301,31 @@ describe("What the touch of a blow does", (): void => {
     assert.equal(played.motion.events.filter(({ kind }) => kind === "impact").length, 1);
   });
 
-  test("a wish on where it comes to after the touch is met without a second one", (): void => {
+  test("two speeds of one touch are told, each by its name", (): void => {
+    const { errors, warnings } = drawActs(blow({
+      struck: ball, law: { type: "solid", rebound: 0.5 },
+      beside: [wished("quick", 0, { velocity: { linear: { x: 0, y: 0, z: 1 } }, speedTolerance: 0.05 })],
+      speed: { along: { x: 0, y: 0, z: 1 }, value: 6, tolerance: 0.05 },
+    }));
+    // Both are wishes, so what they cannot have together is no error.
+    assert.deepEqual(errors.map(({ kind, path, reason }) => `${kind} at ${path}: ${reason}`), []);
+    const told: string = JSON.stringify(warnings.map(({ path, reason, expected }) => [path, reason, expected]));
+    for (const id of ["quick", "speed"]) assert.ok(told.includes(id), `${id} is not named: ${told}`);
+  });
+
+  // Two bodies that count as meeting only shortly before the wish are far apart by then.
+  const late: IAutoMovieStagingStatement = {
+    type: "meeting", id: "after", a: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, b: { bodies: ["pad"] }, law: { type: "pass" },
+    during: during({ type: "instant", id: "blow/contact", offset: 0.95 }, null),
+  };
+  test.each([
+    ["alone", []], ["beside a later meeting", [late]],
+  ] as const)("a wish on where it comes to after the touch is met without a second one, %s", (_, more): void => {
     const [free, faster] = sent();
     const aim: IAutoMovieVector3 = faster.frame("pad", null, 1.9).position;
     assert.throws(() => assertNear(distanceOf(free.frame("pad", null, 1.9).position, aim), 0, "place"), "the blow brings it there without the wish");
     const there = wished("there", 1, { in: worldAt(aim), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } });
-    const played = playWished(there, leaving(faster, 0.91) - leaving(free, 0.91));
+    const played = playWished(there, leaving(faster, 0.91) - leaving(free, 0.91), more);
     assertNear(distanceOf(played.frame("pad", null, 1.9).position, aim), 0, "place");
     assert.equal(played.motion.events.filter(({ kind }) => kind === "impact").length, 1);
   });

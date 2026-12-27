@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieStagingBody, IAutoMovieStagingGoal, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -48,7 +49,68 @@ const flag = (id: string, bend: number): readonly IAutoMovieStagingStatement[] =
 const goalsOf = (statement: IAutoMovieStagingStatement): readonly IAutoMovieStagingGoal[] =>
   statement.type === "goal" ? [statement] : statement.type === "group" ? statement.statements.flatMap(goalsOf) : [];
 
+/** A body with more links, each on its own hinge 3 m and more aside of its base. None of them belongs to the act. */
+function withDistant(body: IAutoMovieStagingBody, count: number, side: 1 | -1): IAutoMovieStagingBody {
+  const { rig } = body;
+  assert.ok(rig.type === "rig");
+  const [base] = rig.links;
+  assert.ok(base !== undefined);
+  const level = { x: 0, y: 0, z: 0, w: 1 };
+  const more = Array.from({ length: count }, (_, i) => ({ ...base, id: `other${i}`, solids: base.solids.map((solid) => ({ ...solid, id: `shape${i}` })) }));
+  return {
+    ...body,
+    rig: {
+      ...rig, links: [...rig.links, ...more],
+      joints: [...(rig.joints ?? []), ...more.map(({ id }, i) => ({
+        id: `joint${i}`, parent: base.id, child: id, frame: { rotation: level, position: { ...ORIGIN, x: side * (i + 3) } },
+        motion: { type: "axes" as const, axes: [{ id: "turn", motion: "turn" as const, direction: { ...ORIGIN, y: 1 }, range: { least: -90, most: 90 }, rest: 0 }] },
+      }))],
+      // A place that projects by 1 m, so that nothing is touched there.
+      sites: [...(rig.sites ?? []), { id: "spot", material: rig.materials![0]!.id, surface: { type: "point" as const }, on: { type: "link" as const, id: base.id, frame: { rotation: level, position: { ...ORIGIN, z: -1 } } } }],
+    },
+  };
+}
+
 describe("Something that is met with speed", (): void => {
+  test.each([
+    ["pass", true], ["pass", false], ["solid", true], ["solid", false],
+  ] as const)("a blow of the law %s, whose links are named: %s, takes no more work for distant links", (law, named): void => {
+    const at: IAutoMovieVector3 = reacherTip(0.5, AT);
+    const [few, many] = [4, 8].map((count) => {
+      const executed = new Map<string, number>();
+      const compiler = new AutoMovieCompiler({
+        observe: ({ type, name }) => {
+          if (type === "execute" || type === "service") executed.set(name, (executed.get(name) ?? 0) + 1);
+        },
+      });
+      try {
+        const played = playActs({
+          compiler, seconds: 2,
+          bodies: [
+            withDistant(placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), count, -1),
+            withDistant(placeBox({ id: "pad", half: small, mass: null, at: { ...at, z: at.z + 1 } }), count, 1),
+            placeBox({ id: "floor", half: small, mass: null, at: { ...ORIGIN, y: -small.y } }),
+          ],
+          statements: [AutoMovieMotionStrike.strike({
+            id: "blow", from: STAGE_START, end: tip, target: onPart("pad", "spot"), speed: null, windup: { type: "joints", joints: JOINTS },
+            between: named ? { a: ARM, b: { bodies: ["pad"], only: [{ body: "pad", part: "box" }] } } : { a: { bodies: ["arm"] }, b: { bodies: ["pad"] } },
+            law: law === "pass" ? { type: law } : { type: law, depth: 0 }, preparation: 0.5, delivery: 0.4, finish: 0.4,
+            ...alone, bearings: [{ type: "stays", end: onPart("arm", "post"), on: onPart("floor", "top") }],
+          })],
+        });
+        const ways = [0, 0.3, 0.6, 0.8, 0.9, 1.2, 2].map((second) => played.frame("arm", "tip", second).position);
+        return { ways, poses: executed.get("stagingCompilation.pose") ?? 0, approaches: executed.get("stagingCompilation.approach") ?? 0 };
+      } finally {
+        compiler.close();
+      }
+    });
+    assert.ok(few !== undefined && many !== undefined);
+    assertNear(distanceOf(few.ways[4]!, at), 0, "the tip at the spot");
+    assert.deepEqual(many, few);
+    assert.ok(few.poses > 0 && few.poses <= 2, `${few.poses} poses`);
+    assert.ok(few.approaches > 0 && few.approaches <= 6, `${few.approaches} approaches`);
+  });
+
   test("the stated turning point fixes the duration of a slide through contact", (): void => {
     const results = [];
     for (const axis of ["x", "z"] as const) {
