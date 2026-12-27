@@ -32,6 +32,21 @@ describe("The farthest point of a cell from the nearest of some bodies", (): voi
     assert.ok(beyond >= 1 - 1e-12 && beyond <= 1.01, `${beyond}`);
   });
 
+  test("the segment across a notch misses by 40 cm in either order", (): void => {
+    const { parts } = layFlatSide(at(0, 0, 0), at(1, 0, 0), at(0, 0, 1), [[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2]]);
+    const edge = [at(1.9, 0, 0.9), at(0.9, 0, 1.9)];
+    for (const line of [edge, [...edge].reverse()]) {
+      const read = farthestMiss([line], parts, 0, 1e-6);
+      assert.ok(read >= 0.4 - 1e-12 && read <= 0.4 + 1e-6);
+    }
+  });
+
+  test("at adjacent coordinates the bound survives a midpoint rounded back to an end", (): void => {
+    const edge = [at(1, 0, 0), at(1 + Number.EPSILON, 0, 0)];
+    assert.equal(farthestMiss([edge], edge.map((end) =>
+      (point) => Math.abs(point.x - end.x)), 0, 0), Number.EPSILON);
+  });
+
   test("a round body is touched where a segment stands off its axis by the radius", (): void => {
     const { parts, sunk } = layRoundSide([at(0, 0, 0), at(0, 2, 0)], false, false, 0.5);
     assert.ok(sunk);
