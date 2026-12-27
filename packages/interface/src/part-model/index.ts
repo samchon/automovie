@@ -1,13 +1,16 @@
 export type * from "./IAutoMoviePart";
 export type * from "./IAutoMoviePartAssembly";
 export type * from "./IAutoMoviePartAxis";
+export type * from "./IAutoMoviePartBand";
 export type * from "./IAutoMoviePartBlocked";
 export type * from "./IAutoMoviePartClear";
 export type * from "./IAutoMoviePartClearance";
 export type * from "./IAutoMoviePartClearanceBasis";
+export type * from "./IAutoMoviePartCopy";
 export type * from "./IAutoMoviePartFixed";
 export type * from "./IAutoMoviePartFrame";
 export type * from "./IAutoMoviePartFrameOnly";
+export type * from "./IAutoMoviePartGuide";
 export type * from "./IAutoMoviePartImport";
 export type * from "./IAutoMoviePartLeaf";
 export type * from "./IAutoMoviePartModel";

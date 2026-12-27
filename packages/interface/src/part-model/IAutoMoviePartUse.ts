@@ -3,6 +3,7 @@ import type { IAutoMovieCompilerReference } from "../compiler/IAutoMovieCompiler
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieModelDraw } from "../model/declaration/IAutoMovieModelDraw";
 import type { IAutoMoviePart } from "./IAutoMoviePart";
+import type { IAutoMoviePartCopy } from "./IAutoMoviePartCopy";
 
 /**
  * One instantiation of an inline part or registered part-model reference.
@@ -34,4 +35,10 @@ export interface IAutoMoviePartUse {
 
   /** Typed expressions binding local named quantities from the enclosing draw. */
   readonly bindings?: Readonly<Record<string, IAutoMovieModelDeclaration.IExpression<string>>>;
+
+  /**
+   * Keyed occurrences that stand in place of the single one, each with a key of its own.
+   * Absent, the use stands once and is named without a key. Empty, it stands nowhere.
+   */
+  readonly copies?: readonly IAutoMoviePartCopy[];
 }
