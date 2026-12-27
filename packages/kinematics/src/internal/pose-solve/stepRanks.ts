@@ -99,6 +99,7 @@ export function stepRanks(
   const ask = (
     sense: Float64Array | null,
   ): IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> => {
+    let contacts: { rank: number; index: number; change: Float64Array; bound: number }[] | undefined;
     const structuredRanks: IStructuredRank[] = [
       buildRoom(linesToward(box, sense)),
       ...rows.map((own: readonly IPoseRow[], rank: number): IStructuredRank => {
@@ -123,7 +124,13 @@ export function stepRanks(
           changes[index] = change;
           const shift: number = about(change);
           lower[index] = (kept ? Math.min(row.lower, 0) : row.lower) + shift;
-          upper[index] = (kept ? Math.max(row.upper, 0) : row.upper) + shift;
+          // Aim an approaching pair at the same interior point as a direct
+          // step. Otherwise the stronger closing row can pin it to the bare
+          // surface before the solid row gets to keep its margin.
+          if (!kept && row.directUpper !== undefined && row.lower === -Infinity && row.upper < 0) {
+            upper[index] = row.directUpper + shift;
+            (contacts ??= []).push({ rank, index, change, bound: row.upper });
+          } else upper[index] = (kept ? Math.max(row.upper, 0) : row.upper) + shift;
           rowWeights[index] = row.weight;
         }
         return {
@@ -157,20 +164,27 @@ export function stepRanks(
       weights,
     });
     if (invalid !== null) return invalid;
-    return {
-      success: true,
-      value: solveStructuredRanks({
-        size,
-        weights,
-        rounds: Math.max(200, 10 * (size + rows.flat().length + curves.flat().length)),
-        // Relative to the unknowns, for one Gauss-Newton linearization step. The outer pose loop goes on from there.
-        tolerance: 1e-4,
-        // The solver may take a tenth of what a row may miss and still count as met.
-        miss: MET / 10,
-        pressures: false,
-        ranks: structuredRanks,
-      }),
-    };
+    const value = solveStructuredRanks({
+      size,
+      weights,
+      rounds: Math.max(200, 10 * (size + rows.flat().length + curves.flat().length)),
+      // Relative to the unknowns, for one Gauss-Newton linearization step. The outer pose loop goes on from there.
+      tolerance: 1e-4,
+      // The solver may take a tenth of what a row may miss and still count as met.
+      miss: MET / 10,
+      pressures: false,
+      ranks: structuredRanks,
+    });
+    // Only the direction uses the interior target. Even the predicted
+    // miss is against the original one-sided wish, as is the pose score.
+    if (contacts !== undefined)
+      for (const { rank, index, change, bound } of contacts) {
+        // Subtract the ease offsets before projecting, just as stepOf
+        // does. Adding the shift to a small bound can round it away.
+        const at = change.reduce((sum, x, i) => sum + x * (value.step[i]! - offsets[i]!), 0);
+        value.missed[rank + 1]![index] = Math.max(0, at - bound);
+      }
+    return { success: true, value };
   };
 
   let answer: IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> =
