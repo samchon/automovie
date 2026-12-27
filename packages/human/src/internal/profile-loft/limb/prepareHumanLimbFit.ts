@@ -10,6 +10,7 @@ import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
+import type { IHumanLimbRest } from "./IHumanLimbRest";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { fitHumanLimb } from "./fitHumanLimb";
@@ -25,9 +26,10 @@ import { turnHumanLimbSections } from "./turnHumanLimbSections";
  *
  * @param first The first station to fit. The skin then runs out straight there, so between the next
  *   stations it comes near that of the whole limb without being the same.
+ * @param earlier Where the fit of nearly the same whole limb came to rest.
  */
 export function prepareHumanLimbFit(
-  form: IHumanLimbForm, body: Partial<IHumanGirths>, miss?: HumanGirthMiss, first: number = 0,
+  form: IHumanLimbForm, body: Partial<IHumanGirths>, miss?: HumanGirthMiss, first: number = 0, earlier?: IHumanLimbRest,
 ): (
   joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple, line?: AutoMovieVector3Tuple, guard?: boolean,
 ) => IHumanLimbTube {
@@ -35,7 +37,7 @@ export function prepareHumanLimbFit(
   const measures: IHumanLimbMeasures = measureHumanLimb(posed, body);
   const fitted: IHumanLimbSkin = first
     ? fitFrom(posed, measures, first, miss)
-    : fitHumanLimb(posed, measures, miss);
+    : fitHumanLimb(posed, measures, miss, earlier);
   const { reach, stations }: IHumanLimbForm = posed;
   const seat: number = reach.seat ?? reach.band?.to ?? reach.root;
   const nearest: number = stations.reduce(
@@ -98,6 +100,7 @@ export function prepareHumanLimbFit(
       reach, frame, girdle: measures.girths[nearest]! / (2 * Math.PI),
       ...(tipNearest !== null && { tipGirdle: measures.girths[tipNearest]! / (2 * Math.PI) }),
       ...(skin.ribs && { ribs: skin.ribs }),
+      ...(fitted.rest && { rest: fitted.rest }),
       at: (place: number, direction: number): AutoMovieVector3Tuple => {
         const { origin, side, front: before }: IHumanRigFrame = frame(place);
         const [x, y]: readonly [number, number] = skin.middle(place);

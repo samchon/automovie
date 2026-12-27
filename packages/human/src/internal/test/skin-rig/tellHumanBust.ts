@@ -3,7 +3,7 @@
  *
  * Run
  * `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts src/internal/test/skin-rig/tellHumanBust.ts averageWoman`
- * from packages/human. All three are read on one section, that of the law, so no difference of level enters.
+ * from packages/human, with `--profile` before the names to list where the time of the trunks goes. All three are read on one section, that of the law, so no difference of level enters.
  */
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanParameters } from "@automovie/interface";
 
@@ -13,6 +13,7 @@ import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/huma
 import { layHumanTrunk } from "../../profile-loft/limb/layHumanTrunk";
 import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
 import { readHumanBustPointWidth } from "./readHumanBustPointWidth";
+import { tellHumanProfile } from "./tellHumanProfile";
 
 const COUNT: number = 720;
 
@@ -22,7 +23,10 @@ function tell(name: string): void {
   if (!params) throw new RangeError(`Nobody is called ${name}.`);
   const body = humanBodyAnatomyResolve(params);
   const notes: IAutoMovieConstructionDiagnostic[] = [];
-  const { form, tube } = layHumanTrunk(humanCanonicalJointsOf(params), body, notes);
+  const joints = humanCanonicalJointsOf(params);
+  const start: number = performance.now();
+  const { form, tube, effort } = layHumanTrunk(joints, body, notes);
+  const time: number = performance.now() - start;
   const { place } = form.breast!;
   const points: AutoMovieVector3Tuple[] = Array.from({ length: COUNT }, (_, i) => tube.at(place, 360 * i / COUNT));
   const read: number | string = readHumanBustPointWidth(
@@ -38,8 +42,12 @@ function tell(name: string): void {
     `  middle of the law ${tube.frame(place).origin[2].toFixed(1)}, middle of the reader ${((behind + sternum) / 2).toFixed(1)}, breastbone ${sternum.toFixed(1)}, back ${behind.toFixed(1)}`,
     `  skin, left/forward: ${front.filter((_, i) => i % 8 === 0).map(([x, , z]) => `${x.toFixed(0)}/${z.toFixed(0)}`).join(" ")}`,
     `  ribs ${tube.ribs?.(place).toFixed(1)} for ${body.chestBreadth}, skin ${(2 * Math.max(...front.map(([x]) => x))).toFixed(1)}`,
+    `  laid in ${time.toFixed(0)} ms: ${effort!.fits} fits of the trunk, ${effort!.rounds} rounds, ${effort!.trials} chests`,
     ...notes.map(({ detail }) => `  ${detail}`),
   ].join("\n"));
 }
 
-for (const name of process.argv.slice(2)) tell(name);
+const [first, ...rest]: string[] = process.argv.slice(2);
+const names: readonly string[] = first === "--profile" ? rest : [first!, ...rest];
+if (first === "--profile") tellHumanProfile(() => names.forEach(tell));
+else names.forEach(tell);

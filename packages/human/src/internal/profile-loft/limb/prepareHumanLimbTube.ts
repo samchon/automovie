@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
+import type { IHumanLimbRest } from "./IHumanLimbRest";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { tapeHumanAcross } from "./tapeHumanAcross";
@@ -16,16 +17,18 @@ import { tapeHumanAcross } from "./tapeHumanAcross";
  * @param miss Told of each girth that the skin does not reach.
  * @param line Way across the limb onto which a form with a lean turns its sections.
  * @param first The first station to fit, of those in the form. The skin before it is not to be read then.
+ * @param earlier Where the fit of nearly the same form came to rest. This one starts there and comes to the same skin in fewer rounds.
  */
 export function prepareHumanLimbTube(
   form: IHumanLimbForm, joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple,
   body: Partial<IHumanGirths>, miss?: HumanGirthMiss, line?: AutoMovieVector3Tuple, guard: boolean = false, first: number = 0,
+  earlier?: IHumanLimbRest,
 ): IHumanLimbTube {
   const lay = (
     stations: IHumanLimbForm["stations"],
     told?: HumanGirthMiss,
   ): IHumanLimbTube =>
-    prepareHumanLimbFit({ ...form, stations }, body, told, first)(
+    prepareHumanLimbFit({ ...form, stations }, body, told, first, earlier)(
       joints,
       front,
       line,

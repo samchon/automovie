@@ -390,6 +390,23 @@ describe("the skin of a trunk", (): void => {
     assert.ok(rounds > 0 && rounds <= 12, `${rounds} rounds`);
   });
 
+  // The trunk is fitted once for each level of the bust, and only the first fit has to look for its chest.
+  test("a fit that starts where that of nearly the same form rested has the same skin in fewer trials", (): void => {
+    const measures: IHumanLimbMeasures = { ...MEASURES, chest: [265, 215] };
+    const higher: IHumanLimbForm = { ...FORM, breast: { ...FORM.breast!, place: 2.02 } };
+    const { rest } = fitHumanLimb(FORM, measures);
+    const [cold, warm] = [undefined, rest].map((earlier) => fitHumanLimb(higher, measures, undefined, earlier));
+    for (const place of [0, 0.5, 1, 1.5, 2, 2.02]) for (let turn: number = 0; turn < 360; turn += 15)
+      near(warm!.radius(place, turn), cold!.radius(place, turn), 0.05);
+    near(tapeHumanSkin(at(warm!, 2.02)), 840, 0.01);
+    assert.ok(warm!.rest!.trials < 0.8 * cold!.rest!.trials, `${warm!.rest!.trials} for ${cold!.rest!.trials} trials`);
+    assert.ok(warm!.rest!.rounds < cold!.rest!.rounds, `${warm!.rest!.rounds} for ${cold!.rest!.rounds} rounds`);
+    // Other stations have nowhere to take it up.
+    const more: IHumanLimbForm = { ...FORM, stations: [...FORM.stations, station(2.05)] };
+    const four: IHumanLimbMeasures = { ...measures, girths: [...measures.girths, 750] };
+    assert.deepEqual(fitHumanLimb(more, four, undefined, rest).rest, fitHumanLimb(more, four).rest);
+  });
+
   test("a larger chest with the same proportions fits the same corners and projection", () => {
     const factor = 1.2;
     const chest = [265, 215] as const;

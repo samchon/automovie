@@ -14,4 +14,6 @@ export interface IHumanTrunk {
   readonly bust?: { readonly turn: number; readonly side: { readonly place: number; readonly turn: number } };
   /** Its fitted skin. */
   readonly tube: IHumanLimbTube;
+  /** What laying it took: fits of the whole trunk, one for each level of the bust, their rounds, and the chests that they tried. */
+  readonly effort?: { readonly fits: number; readonly rounds: number; readonly trials: number };
 }

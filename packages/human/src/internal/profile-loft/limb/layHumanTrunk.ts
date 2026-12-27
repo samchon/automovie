@@ -57,6 +57,8 @@ export function layHumanTrunk(
   let earlier: IHumanLimbForm | undefined;
   const reads: NonNullable<ReturnType<typeof layHumanBust>>[] = [];
   let nearest: IRound | undefined;
+  let rest: IHumanLimbTube["rest"];
+  const effort = { fits: 0, rounds: 0, trials: 0 };
   for (let round: number = 1;; ++round) {
     const told: IAutoMovieConstructionDiagnostic[] = [];
     const miss: HumanGirthMiss = noteHumanGirths(told, "trunk");
@@ -70,6 +72,7 @@ export function layHumanTrunk(
       floor,
       earlier,
     );
+    // Another level of the bust hardly moves the other sections, so each fit starts where the last one rested.
     const tube: IHumanLimbTube = prepareHumanLimbTube(
       laid,
       way,
@@ -78,7 +81,13 @@ export function layHumanTrunk(
       miss,
       undefined,
       true,
+      0,
+      rest,
     );
+    rest = tube.rest;
+    effort.fits += 1;
+    effort.rounds += rest?.rounds ?? 0;
+    effort.trials += rest?.trials ?? 0;
     const bust: ReturnType<typeof layHumanBust> = layHumanBust(
       busted,
       way,
@@ -107,6 +116,7 @@ export function layHumanTrunk(
       way,
       neck: { at: (place, direction) => tube.at(joint + place, direction) },
       tube,
+      effort,
       ...(bust && { bust: { turn: bust.turn, side: { place: bust.side.place, turn: bust.side.turn } } }),
     };
   }

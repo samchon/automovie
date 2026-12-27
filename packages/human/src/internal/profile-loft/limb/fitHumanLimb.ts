@@ -5,6 +5,7 @@ import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
+import type { IHumanLimbRest } from "./IHumanLimbRest";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import type { IHumanMound } from "./IHumanMound";
 import { bareHumanRibs } from "./bareHumanRibs";
@@ -47,8 +48,8 @@ const SQUARED: number = 100;
 const FIRST: number = 2e-3;
 /** ESTIMATE: four fifths of the full depth give the initial cage and its unmeasured back. */
 const RIBS: number = 0.8;
-/** Steps that the sizes of the chest take together before the other stations take theirs. */
-const TOGETHER: number = 10;
+/** Steps that the sizes of the chest take together before the other stations take theirs. More would settle it on neighbours that still move. */
+const TOGETHER: number = 4;
 const ROUNDS: number = 60;
 /** Steps of Newton's method for a rib between the waist and the chest. The next round goes on from where they end. */
 const TIGHTENED: number = 3;
@@ -97,9 +98,10 @@ const CHEST: readonly [string, string] = ["chestBreadth", "chestDepth"];
  * skin closes. Where swellings leave no such skin, the nearest one stands.
  *
  * @param miss Told of each measure that the skin does not reach.
+ * @param earlier Where the fit of nearly the same form came to rest. With other stations in it the search starts from the form.
  */
 export function fitHumanLimb(
-  form: IHumanLimbForm, { girths, owns = {}, swellings, sections = {}, chest, breast }: IHumanLimbMeasures, miss?: HumanGirthMiss,
+  form: IHumanLimbForm, { girths, owns = {}, swellings, sections = {}, chest, breast }: IHumanLimbMeasures, miss?: HumanGirthMiss, earlier?: IHumanLimbRest,
 ): IHumanLimbSkin {
   const ribs: number = chest && breast && form.breast
     ? form.stations.findIndex(({ section }) => section === "chest")
@@ -151,16 +153,33 @@ export function fitHumanLimb(
     if (!short && station.median === undefined && station.behind === undefined)
       estimatedBack = RIBS * depth / 2 - station.front * initialRadii[ribs]!;
   }
-  interpolateIntermediateSections(initialStations);
+  const from: IHumanLimbRest | undefined = earlier?.stations.length === form.stations.length &&
+    form.stations.every(({ section, level, alone }, i) => {
+      const other = earlier.stations[i]!;
+      return section === other.section && level === other.level && alone === other.alone;
+    })
+    ? earlier
+    : undefined;
+  if (from) form.stations.forEach(({ alone, beside }, i) => {
+    // The laid form states the others whole. Here it states where the section lies, and the search what it is like.
+    if (alone || beside !== undefined) return;
+    const { ratio, square, squareAhead, lean, behind } = from.stations[i]!;
+    initialRadii[i] = from.radii[i]!;
+    initialStations[i] = {
+      ...initialStations[i]!, ratio, square,
+      ...(squareAhead !== undefined && { squareAhead }), ...(lean !== undefined && { lean }), ...(behind !== undefined && { behind }),
+    };
+  });
+  const relief: number[] = [...(from?.relief ?? [])];
+  interpolateIntermediateSections(initialStations, relief);
   const waist = form.stations.findIndex(
     (station) => station.section === "waist",
   );
-  const relief: number[] = [];
   let state: IState = {
     radii: initialRadii,
     stations: initialStations,
-    height: 0,
-    held: girths.map(
+    height: from?.height ?? 0,
+    held: from?.held ?? girths.map(
       (_, i) => sections[i]?.every((span) => span !== undefined) !== true,
     ),
   };
@@ -174,6 +193,7 @@ export function fitHumanLimb(
   const base: IHumanLimbForm["breast"] = breast &&
     form.breast &&
     { ...form.breast };
+  let chests: number = 0;
   let best: { readonly state: IState; readonly misses: readonly IMiss[]; readonly rank: rankHumanLimbFit.IRank; readonly mound?: IHumanMound } | undefined;
   let trials: number = 0;
   let selected: number = 0;
@@ -361,6 +381,8 @@ export function fitHumanLimb(
             },
           };
         };
+        // The breasts of one trial are nearly those of the last one.
+        let near: number = height;
         const missesOf = (sizes: readonly number[]): readonly number[] => {
           const { radius, station } = lay(sizes);
           const trial: IHumanLimbForm.IStation[] = [...stations];
@@ -373,14 +395,16 @@ export function fitHumanLimb(
             undefined,
             lifts,
           );
+          ++chests;
           const cage: Float64Array = sampleSection(skin, place);
-          const { full, ahead, slant } = fillHumanBust(
-            skin,
+          const { mound: { height: filled }, full, ahead, slant } = fillHumanBust(
+            readBetweenRays(cage),
             cage,
             base,
             breast,
-            height,
+            near,
           );
+          near = filled;
           const width: number = spanRibs(cage, place, spanBetweenRays);
           const depth: number = spanBetweenRays(full, 90);
           const square: number = form.stations[ribs]!.square;
@@ -543,6 +567,7 @@ export function fitHumanLimb(
   return {
     ...skin,
     ribs: (place) => spanRibs(bare.sample(place).radii, place, spanHumanSkin),
+    rest: { ...best!.state, relief, rounds: trials, trials: chests },
   };
 }
 
@@ -578,6 +603,34 @@ function spanBetweenRays(radii: Float64Array, along: 0 | 90): number {
     return at! + top * (one + top * (two / 2 + top * (third / 6 + fourth * top / 24)));
   };
   return reach(1) + reach(-1);
+}
+
+/**
+ * A section that was read at whole degrees, at any direction before the trunk.
+ *
+ * The search for a bust point reads the same ribs some thousand times between two degrees, and each reading of the skin itself goes
+ * through every mark of the trunk. The quintic through the six rays around a direction stands within a millionth of a millimetre of it, for no mark
+ * of the chest is narrower than some ten of these degrees.
+ */
+function readBetweenRays(radii: Float64Array): IHumanLimbSkin {
+  const count: number = radii.length;
+  return {
+    middle: () => [0, 0],
+    radius: (_, direction) => {
+      const low: number = Math.floor(direction);
+      const part: number = direction - low;
+      const at = (off: number): number => radii[(low + off + count) % count]!;
+      if (part === 0) return at(0);
+      const [a, b, c, d, e, f]: [number, number, number, number, number, number] =
+        [part + 2, part + 1, part, part - 1, part - 2, part - 3];
+      return -at(-2) * b * c * d * e * f / 120
+        + at(-1) * a * c * d * e * f / 24
+        - at(0) * a * b * d * e * f / 12
+        + at(1) * a * b * c * e * f / 12
+        - at(2) * a * b * c * d * f / 24
+        + at(3) * a * b * c * d * e / 120;
+    },
+  };
 }
 
 /** The tape round the roundest ribs of a breadth and a depth, with the muscles beside them and two points before them. */

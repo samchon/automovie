@@ -21,6 +21,8 @@ const LAST: number = 0.7;
 const NEAR: number = 0.25;
 /** The point stands as far out as it was asked for to this length, in millimetres, and its skin is level to this many of them on a degree. */
 const EXACT: number = 1e-7;
+/** Degrees beside an earlier answer between which the next one is looked for first. */
+const BESIDE: number = 0.5;
 const ROUNDS: number = 40;
 const DEGREE: number = Math.PI / 180;
 
@@ -35,12 +37,16 @@ const DEGREE: number = Math.PI / 180;
  *
  * @param ribs Skin of the chest without its breasts.
  * @param height How far the middle of the breast stands out of that skin.
- * @returns With the direction, how far the point stands before the middle of the chest, and by how many millimetres on a degree the skin
+ * @param near Direction of the bust point near which it is looked for first.
+ * @returns With the direction of the middle, that of the point, how far the point stands before the middle of the chest, and by how many millimetres on a degree the skin
  * still comes forward towards the median there.
  */
 export function aimHumanBreast(
   ribs: IHumanLimbSkin, { place, half, fold, upper }: IHumanBreastBase & { readonly place: number }, width: number, height: number,
-): { readonly direction: number; readonly ahead: number; readonly slant: number } {
+  near?: number,
+): { readonly direction: number; readonly point: number; readonly ahead: number; readonly slant: number } {
+  /** How far beside the last direction the middle lay. */
+  let beside: number | undefined;
   /** What both breasts add at a direction, with the middle of the left one at another. */
   const lift = (at: number, middle: number): number => raiseHumanBust(
     0, { place, half, fold, upper, height, direction: middle }, at, 0);
@@ -82,8 +88,9 @@ export function aimHumanBreast(
       }
       return edge.slant + edge.fall * (off - usual);
     };
-    const off: number = AutoMovieGeometryIllinois.root(read, least, most, EXACT, ROUNDS) ??
+    const off: number = seek(read, least, most, beside) ??
       (ahead(0) > 0 ? most : least);
+    beside = off;
     return { radius: radius + lift(direction, direction - off), off, slant: Object.is(last, off) ? slant : ahead(off) };
   };
   // Keep the direction's complete reading when the solver accepts it.
@@ -93,12 +100,20 @@ export function aimHumanBreast(
     last = { direction, value };
     return value.radius * AutoMovieGeometryMath.cos(direction * DEGREE) - width / 2;
   };
-  const point: number = AutoMovieGeometryIllinois.root(
-    miss, SIDE, 90, EXACT, ROUNDS) ?? SIDE;
+  const point: number = seek(miss, SIDE, 90, near) ?? SIDE;
   const { radius, off, slant } = last && Object.is(last.direction, point) ? last.value : stand(point);
   return {
     direction: point - off,
+    point,
     ahead: radius * AutoMovieGeometryMath.sin(point * DEGREE),
     slant,
   };
+}
+
+/** Where a reading passes zero between two directions. Beside an earlier answer it is found in half the readings, and elsewhere as without one. */
+function seek(read: (at: number) => number, least: number, most: number, near?: number): number | null {
+  const beside: number | null = near === undefined
+    ? null
+    : AutoMovieGeometryIllinois.root(read, Math.max(least, near - BESIDE), Math.min(most, near + BESIDE), EXACT, ROUNDS);
+  return beside ?? AutoMovieGeometryIllinois.root(read, least, most, EXACT, ROUNDS);
 }

@@ -147,12 +147,10 @@ test("the trunk has the top hip girth that was measured, and that of the form wh
     const baseline: IHumanLimbTube = build({});
     const usual: number = tapeOf(baseline, place, middleOf(baseline, place));
     near(usual, 0.45 * body.hipCircumference + 0.55 * body.waistCircumference, 0.05, "unstated");
-    // A woman's chest is stated over her breasts. The ribs under them are an estimate with an allowance of 20 mm, which the fit
-    // chooses anew with every change beside it, so there her own tape is compared and not that of the estimate.
+    // A woman's own chest is stated over her breasts. The ribs under them are an estimate, and stay as well.
     const female: boolean = "sex" in body && body.sex === "female";
-    const baselineOthers: readonly (readonly [number, number])[] = form.stations
-      .filter(({ place: other }) => other !== place)
-      .map(({ place: other, section }) => (section === "chest" && female ? form.breast!.place : other))
+    const baselineOthers: readonly (readonly [number, number])[] = [...form.stations.map(({ place: other }) => other), ...(female ? [form.breast!.place] : [])]
+      .filter((other) => other !== place)
       .map((other) => [other, tapeOf(baseline, other, middleOf(baseline, other))] as const);
     for (const share of [0.98, 1.02]) {
       const edited: IHumanLimbTube = build({ highHipCircumference: share * usual });

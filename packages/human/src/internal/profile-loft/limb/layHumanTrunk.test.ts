@@ -239,7 +239,14 @@ describe.each([
   });
 });
 
-describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
+/** Fits of the whole trunk, their rounds and the chests they tried, as counted on 2026-12-28. */
+const EFFORT: Readonly<Record<string, NonNullable<IHumanTrunk["effort"]>>> = {
+  averageWoman: { fits: 2, rounds: 14, trials: 279 }, averageMan: { fits: 2, rounds: 21, trials: 0 },
+  heavyMan: { fits: 3, rounds: 33, trials: 0 }, largeMan: { fits: 4, rounds: 40, trials: 0 },
+  child: { fits: 2, rounds: 18, trials: 421 }, eli: { fits: 3, rounds: 30, trials: 0 },
+};
+
+describe.each(PEOPLE)("layHumanTrunk of %s", (name, params): void => {
   const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
   const joints: Readonly<Record<string, AutoMovieVector3Tuple>> = humanCanonicalJointsOf(params);
   let laid: { readonly trunk: IHumanTrunk; readonly whole: IHumanLimbTube } | undefined;
@@ -271,6 +278,14 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
     const notes: IAutoMovieConstructionDiagnostic[] = [];
     layHumanTrunk(joints, body, notes);
     assert.deepEqual(notes.filter(({ detail }) => detail.includes("underbust")), []);
+  });
+
+  test("comes to rest in few fits, rounds and chests", (): void => {
+    const effort = lay().trunk.effort!;
+    const counted = EFFORT[name]!;
+    // Another form may take a quarter more. Before 2026-12-28 every fit of the average woman went on to its sixtieth round.
+    for (const key of ["fits", "rounds", "trials"] as const)
+      assert.ok(effort[key] <= 1.25 * counted[key], `${JSON.stringify(effort)} for ${JSON.stringify(counted)}`);
   });
 
   test("gives the head the same neck as the trunk", (): void => {
