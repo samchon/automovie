@@ -119,9 +119,9 @@ test("work at a held boundary follows the side that the contact reads", () => {
   // Without a piece on the inside, the only curve at the boundary wins.
   const missing = { ...base, pieces: base.pieces.slice(2) };
   const prior = acceptStaged(passes.checkBase("contact", missing));
-  const changed = pieces(0, 0.4, 1).slice(2);
-  const edge = run(missing, changed, { ...missing, checked: prior });
-  assert.deepEqual(edge.answers, run(missing, changed, null).answers);
+  const changedPieces = pieces(0, 0.4, 1).slice(2);
+  const edge = run(missing, changedPieces, { ...missing, checked: prior });
+  assert.deepEqual(edge.answers, run(missing, changedPieces, null).answers);
   assert.ok(edge.probes > 0);
   assert.deepEqual(counts.slice(0, 3), [0, 0, 0]);
 });

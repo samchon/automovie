@@ -109,7 +109,7 @@ describe("readSolids zero-alloc and upper-only nearest-pair deferral", (): void 
         pair(0, 1, "apart", -0), pair(1, 0, "apart", 0), pair(0, 1, "inside", 0),
       ];
       const order = pairs.map((_, i) => i);
-      const selection = [...order, ...order.toReversed()];
+      const selection = [...order, ...order.slice().reverse()];
       const reader = prepareSolidReader({ bodies, first: Int32Array.of(0, 1), slack: 0, pairs }, selection);
       assert.deepEqual(reader.numbers, selection);
       assert.equal(reader.distinct.length, pairs.length);

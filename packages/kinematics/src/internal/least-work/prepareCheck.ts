@@ -46,7 +46,10 @@ export function prepareCheck(
     schedule,
     reads,
     holders,
-    distances: () => distances ??= prepareMovementGround({ staging, schedule }),
+    distances: () => {
+      distances ??= prepareMovementGround({ staging, schedule });
+      return distances;
+    },
     parts: prepareParts({ staging, schedule, reads }),
     graph: () => {
       graph ??= prepareGraph({ staging, schedule, reads }, holders);

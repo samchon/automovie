@@ -46,7 +46,7 @@ export function askKeys(
         if (at === Infinity) continue;
         known.first = Math.min(known.first, at);
         known.last = Math.max(known.last, at);
-      }
+      } else if (at !== second) continue;
       known.keys.push({ second: at, value: key.value, rate: key.rate ?? null });
     }
   }
@@ -59,7 +59,7 @@ export function askKeys(
           { use, asked: askRange({ least: bound, most: bound }, second, side) },
         ];
       }
-      const key: IKeyed | undefined = own.findLast((one) => one.second === second);
+      const key: IKeyed | undefined = own.at(-1);
       if (key === undefined) return [];
       const rate: number = key.rate ?? 0;
       return [
