@@ -319,7 +319,8 @@ describe("What bodies do with each other in company", (): void => {
   });
 
   test("pinkyPromise covers shake, non-empty closes, bearings/balanced, and join continuity", (): void => {
-    // It meets the tip at a bend of -75.4 degrees. The 7.4 degrees that are left can be closed within 0.1 s.
+    // A finger hooks from a little more than the thickness of what it closes on. Bent by -68 degrees this bar is 0.05 m
+    // away from the other one, which is 0.04 m thick.
     const finger = placeReacher({ id: "finger", length: 0.4, at: { x: 0.6, y: 0.35, z: 0.6 }, facing: -90, values: { lift: 40, bend: -68 } });
     const played = playActs({
       seconds: 3, bodies: [...pair("one", "two"), ...pair("thumb", "other", 1), finger],
