@@ -15,7 +15,9 @@ import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLAN
 import { HUMAN_MEASURE_RANGES } from "../../measure-landmarks/HUMAN_MEASURE_RANGES";
 import type { IHumanMeasurePlane } from "../../measure-landmarks/IHumanMeasurePlane";
 import type { IHumanMeasureStance } from "../../measure-landmarks/IHumanMeasureStance";
+import { placeHumanNeckTape } from "../../measure-landmarks/placeHumanNeckTape";
 import { seekHumanMeasure } from "../../measure-landmarks/seekHumanMeasure";
+import type { IHumanChinFloor } from "../../profile-loft/face/IHumanChinFloor";
 import { squareHumanNeckTape } from "../../profile-loft/limb/squareHumanNeckTape";
 import { findHumanBustLevel } from "./findHumanBustLevel";
 import { readHumanBustPointWidth } from "./readHumanBustPointWidth";
@@ -41,6 +43,8 @@ export function readHumanSkinMeasures(input: {
   readonly indices: ArrayLike<number>;
   readonly joints: Readonly<Record<string, AutoMovieVector3Tuple>>;
   readonly stated: IAutoMovieHumanBodyMeasures;
+  /** Floor under the person's chin, under which the neck is taped. Without it the neck is not read. */
+  readonly chin?: Pick<IHumanChinFloor, "way" | "end">;
   /** Identify the trunk and thighs when another body part crosses a hip tape. */
   readonly surface?: {
     readonly coordinates: ArrayLike<number>;
@@ -189,6 +193,12 @@ export function readHumanSkinMeasures(input: {
   let [low, high]: [number, number] = [Infinity, -Infinity];
   for (let i: number = 1; i < positions.length; i += 3)
     [low, high] = [Math.min(low, positions[i]!), Math.max(high, positions[i]!)];
+  /** Suprasternale and the throat half way up to a height. */
+  const throat = (end: number): [AutoMovieVector3Tuple, AutoMovieVector3Tuple] => {
+    const notch: number = low + stated.suprasternaleHeight;
+    const [first, second]: AutoMovieVector3Tuple[] = [notch, (notch + end) / 2].map((height) => [0, height, medianAt(height, 1).z]);
+    return [first!, second!];
+  };
   const neckBack: IAutoMovieVector3 = backAt(low + stated.cervicaleHeight);
   /** Tape between the skin straight over both acromia, over the back neck point. */
   const shoulders = (): number => readHumanShoulderWidth({
@@ -237,6 +247,7 @@ export function readHumanSkinMeasures(input: {
 
   const NO_BONE: string = "Firm pressure on the bone takes it, and the skin covers the bone.";
   const NO_MARK: string = "It ends at a landmark that leaves no mark on the skin.";
+  const NO_CHIN: string = "It is taken under the floor of the chin, which was not given.";
   const RAISED: string = "It is taken with hanging arms, and the skin is laid with raised ones.";
   const ANGLE: string = "It is an angle or a share and no length.";
   return {
@@ -255,7 +266,7 @@ export function readHumanSkinMeasures(input: {
     hipBreadth: span(seatSection, "x"),
     buttockDepth: span(seatSection, "z"),
     buttockHeight: seat - low,
-    neckCircumference: neckAt(best(low + stated.suprasternaleHeight, atlas!.y, (height) => -neckAt(height)), "neckCircumference"),
+    neckCircumference: input.chin ? neckAt(placeHumanNeckTape(input.chin, throat(input.chin.end[1]), stated.neckCircumference)[1], "neckCircumference") : NO_CHIN,
     neckBaseCircumference: readHumanNeckBaseGirth({
       cut,
       neckBack,

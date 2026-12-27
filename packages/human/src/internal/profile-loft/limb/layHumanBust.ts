@@ -14,6 +14,8 @@ const SECTIONS: number = 48;
 const LEVEL: number = 1e-3;
 const TAPE: number = 0.1;
 const ROUNDS: number = 30;
+/** A bust that moves by less than this, in bones, stands. It is some thousandth of a millimetre. */
+const STILL: number = 1e-5;
 
 /** The bust of a laid trunk. */
 interface IBust {
@@ -37,12 +39,15 @@ interface IBust {
  * @param form Trunk before `layHumanNeckBase` has laid its neck.
  * @param way Points between which the places of the trunk are counted, in millimetres.
  * @param laid The same trunk with its neck laid, and its skin.
+ * @param earlier The bust as it was read at another place. The skin that is fitted anew changes the tape by up to twice as much as the
+ *   moved one, so from the second reading on both of them tell how far to go.
  * @returns `undefined` for a trunk or a person without such a tape.
  */
 export function layHumanBust(
   form: IHumanLimbForm, way: readonly AutoMovieVector3Tuple[], laid: { readonly form: IHumanLimbForm; readonly tube: IHumanLimbTube },
   { sex, sideNeckToBustPoint: asked, bustPointWidth, sideNeckPointHeight }: Pick<IAutoMovieHumanBodyMeasures, "sex" | "sideNeckPointHeight">
     & Partial<Pick<IAutoMovieHumanBodyMeasures, "sideNeckToBustPoint" | "bustPointWidth">>,
+  earlier?: Pick<IBust, "place" | "drawn">,
 ): IBust | undefined {
   const { stations, breast } = form;
   const [waist, chest, notch]: (number | undefined)[] = [
@@ -99,14 +104,16 @@ export function layHumanBust(
   };
   const drawn: number = tape(0);
   if (Math.abs(drawn - asked) <= TAPE) return { place: from, drawn, next: null };
+  // What lies below the waist stays, and the notch lies on the person already.
+  const move = (bust: number | null): IBust => ({
+    place: from, drawn, next: bust === null || Math.abs(bust - from) < STILL ? null : carryHumanForm(form, [0, waist, from, notch], [0, waist, bust, notch]),
+  });
+  // The higher the bust, the shorter its tape.
+  if (earlier && (drawn - earlier.drawn) * (from - earlier.place) < 0)
+    return move(Math.max(lowest, Math.min(highest, from + (asked - drawn) * (from - earlier.place) / (drawn - earlier.drawn))));
   const height: number = frame(from).origin[1];
   const riseTo = (place: number): number => frame(place).origin[1] - height;
   const [least, most]: [number, number] = [riseTo(lowest), riseTo(highest)];
   const rise: number = AutoMovieGeometryIllinois.root((one) => tape(one) - asked, least, most, TAPE / 10, ROUNDS) ?? (asked < tape(most) ? most : least);
-  const bust: number | null = placeHumanHeight(way, height + rise);
-  // What lies below the waist stays, and the notch lies on the person already.
-  return {
-    place: from, drawn,
-    next: bust === null || Math.abs(rise) < LEVEL ? null : carryHumanForm(form, [0, waist, from, notch], [0, waist, bust, notch]),
-  };
+  return move(placeHumanHeight(way, height + rise));
 }

@@ -48,6 +48,7 @@ export function layHumanTrunk(
   const joint: number = way.length - 2;
   let busted: IHumanLimbForm = hip;
   let earlier: IHumanLimbForm | undefined;
+  let read: ReturnType<typeof layHumanBust>;
   for (let round: number = 1; ; ++round) {
     const told: IAutoMovieConstructionDiagnostic[] = [];
     const miss: HumanGirthMiss = noteHumanGirths(told, "trunk");
@@ -55,9 +56,9 @@ export function layHumanTrunk(
     // chest up to cervicale, so only the fit of the whole trunk gives the trunk's own neck.
     const laid: IHumanLimbForm = layHumanNeckBase(busted, way, body, miss, floor, earlier);
     const tube: IHumanLimbTube = prepareHumanLimbTube(laid, way, AHEAD, body, miss, undefined, true);
-    const bust: ReturnType<typeof layHumanBust> = layHumanBust(busted, way, { form: laid, tube }, body);
+    const bust: ReturnType<typeof layHumanBust> = layHumanBust(busted, way, { form: laid, tube }, body, read);
     if (bust?.next && round < ROUNDS) {
-      [busted, earlier] = [bust.next, laid];
+      [busted, earlier, read] = [bust.next, laid, bust];
       continue;
     }
     if (bust && Math.abs(bust.drawn - body.sideNeckToBustPoint!) > BUST) miss("sideNeckToBustPoint", bust.place, body.sideNeckToBustPoint!, bust.drawn);

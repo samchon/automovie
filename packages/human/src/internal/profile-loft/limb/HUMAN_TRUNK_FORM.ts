@@ -62,9 +62,10 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     // `layHumanNeckBase` lays the sides over the acromion and the edge of the trapezius from the person's own points.
     pectoral: { place: 2.425, direction: 20, tissue: "muscle", height: 0.105, above: 0.24, below: 0.36, width: 41.6, paired: true },
     // The muscle is 11.9 mm thick in untrained young men (https://intjexersci.com/files/ijes/vol13/iss6/12.pdf), and it lifts the skin by no more.
-    pectoralMajor: { place: 2.02, direction: 58, tissue: "muscle", height: 0.09, above: 0.28, below: 0.18, width: 32, paired: true, sex: { female: 0.05, male: 1 } },
+    // It runs up to the collar bone. ESTIMATE: fading out over half a bone, for within 30 mm it bent the front in an edge over the chest.
+    pectoralMajor: { place: 2.02, direction: 58, tissue: "muscle", height: 0.09, above: 0.28, below: 0.5, width: 32, paired: true, sex: { female: 0.05, male: 1 } },
     // ESTIMATE: as broad as the breastbone between both muscles, whose own bells already leave most of the hollow over it.
-    sternalFurrow: { place: 2.04, direction: 90, tissue: "fold", height: 0.16, above: 0.28, below: 0.28, width: 20, sex: { female: 0.05, male: 1 } },
+    sternalFurrow: { place: 2.04, direction: 90, tissue: "fold", height: 0.16, above: 0.28, below: 0.5, width: 20, sex: { female: 0.05, male: 1 } },
     clavicle: { place: 2.876, direction: 41.3, tissue: "bone", bone: "biacromialBreadth", height: 0.026, above: 0.133, below: 0.068, width: 25.1, paired: true },
     clavicularHollow: { place: 2.999, direction: 30, tissue: "fold", height: 0.20, above: 0.18, below: 0.18, width: 24, paired: true },
     // Suprasternale is the lowest place of the jugular notch.

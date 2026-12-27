@@ -12,6 +12,7 @@ import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { createHumanParameterExample } from "../../test/people/createHumanParameterExample";
 import { readHumanSkinMeasures } from "../../test/skin-rig/readHumanSkinMeasures";
 import { stackHumanSketches } from "../../test/skin-rig/stackHumanSketches";
+import { floorHumanChin } from "../face/floorHumanChin";
 import { sketchHumanSkin } from "../sketchHumanSkin";
 
 type Input = readonly [name: string, params: IAutoMovieHumanParameters];
@@ -54,9 +55,10 @@ test.each(INPUTS)("every size that %s states is the one that is drawn", (_, para
 test.each(INPUTS.filter(([name]) => !MEASURED.has(name)))("the sections of %s have the sizes of its survey", (_, params): void => {
   const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(params);
   const stated: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
-  const { sketches } = sketchHumanSkin(joints, stated, humanHeadAnatomyResolve(params, stated));
+  const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(params, stated);
+  const { sketches } = sketchHumanSkin(joints, stated, head);
   const read: ReturnType<typeof readHumanSkinMeasures> =
-    readHumanSkinMeasures({ ...stackHumanSketches(sketches), joints, stated });
+    readHumanSkinMeasures({ ...stackHumanSketches(sketches), joints, stated, chin: floorHumanChin(joints.leftEye!, stated, head) });
   const wrong: string[] = Object.entries(read).flatMap(([key, value]) => {
     const asked: IAutoMovieHumanBodyMeasures[keyof IAutoMovieHumanBodyMeasures] = stated[key as keyof typeof stated];
     // Nobody has asked for a size that the survey leaves out, and the skin shows no words.

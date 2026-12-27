@@ -19,6 +19,7 @@ import { readHumanHip } from "../../test/skin-rig/readHumanHip";
 import { readHumanSketchLandmarks } from "../../test/skin-rig/readHumanSketchLandmarks";
 import { readHumanSkinMeasures } from "../../test/skin-rig/readHumanSkinMeasures";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
+import { floorHumanChin } from "../face/floorHumanChin";
 import { sketchHumanSkin } from "../sketchHumanSkin";
 import { layHumanTrunk } from "./layHumanTrunk";
 import { sketchHumanBody } from "./sketchHumanBody";
@@ -181,7 +182,8 @@ function draw(name: Name, survey: (typeof SURVEYS)[number]) {
   const person = { ...params, body: { ...params.body, anatomy: stated } };
   const joints = humanCanonicalJointsOf(person);
   const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(person);
-  return { joints, body, stated, ...sketchHumanSkin(joints, body, humanHeadAnatomyResolve(person, body)) };
+  const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(person, body);
+  return { joints, body, stated, chin: floorHumanChin(joints.leftEye!, body, head), ...sketchHumanSkin(joints, body, head) };
 }
 
 test.each(CASES)(
@@ -282,7 +284,7 @@ function sections(parts: readonly IPart[], flip: boolean) {
 test.each(CASES)(
   "the same survey tapes crossed section rows in either direction on %s %s",
   (name, survey) => {
-    const { joints, stated, sketches, notes } = layout(name, survey);
+    const { joints, stated, sketches, notes, chin } = layout(name, survey);
     // Paired measurements in readHumanSkinMeasures take the left side. The hip
     // tape goes round both thighs and leaves out a hand that hangs beside them.
     const parts: readonly IPart[] = [
@@ -295,7 +297,7 @@ test.each(CASES)(
       { sketch: sketches.foot!, owner: "leg.left.foot" },
     ];
     const readings = [false, true].map((flip) => readHumanSkinMeasures({
-      ...sections(parts, flip), joints, stated,
+      ...sections(parts, flip), joints, stated, chin,
     }));
     const errors: string[] = [];
     for (const key of Object.keys(stated) as (keyof typeof stated)[]) {
