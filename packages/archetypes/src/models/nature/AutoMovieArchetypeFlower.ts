@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { FLOWER_BANDS } from "../../internal/plant-geometry/FLOWER_BANDS";
@@ -10,7 +12,9 @@ import { FLOWER_COLORS } from "../../internal/plant-geometry/FLOWER_COLORS";
 import { FLOWER_PROPORTIONS } from "../../internal/plant-geometry/FLOWER_PROPORTIONS";
 import { FLOWER_UNITS } from "../../internal/plant-geometry/FLOWER_UNITS";
 import { createFlower } from "../../internal/plant-geometry/createFlower";
+import type { PartMeasure } from "../animals/internal/PartMeasure";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
+import { declareFlowerPart } from "./internal/declareFlowerPart";
 
 /** An oxeye daisy whose stem bends in the wind. */
 export namespace AutoMovieArchetypeFlower {
@@ -159,4 +163,37 @@ export namespace AutoMovieArchetypeFlower {
 
   /** Reference live mass in kilograms. */
   export const REFERENCE = { mass: 0.00213 } as const;
+
+  /** Parameters for the pure declarative flower part template. */
+  export interface IPartParams {
+    readonly height?: PartMeasure;
+    readonly bloom?: PartMeasure;
+    readonly leaf?: PartMeasure;
+
+    /** What differs from {@link FORM}. */
+    readonly form?: Readonly<Partial<IForm>>;
+
+    /** Mass of the live shoot, kilograms; that of {@link REFERENCE} when absent. */
+    readonly massKg?: number;
+
+    /** Material of the stem and the leaves. */
+    readonly material?: string;
+
+    /** Surface of the stem's lowest link in high detail. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /**
+   * Declare a flower as one part that stands on its `base`.
+   *
+   * A size without a figure is the middle of its band. Degrees about the model's `+X`, so a
+   * positive turn leans it toward `+Z`: `stem` leans the shoot where it leaves the ground and
+   * `stemBend` bows it, a third of the bow at each of three nodes. The leaves stay on the
+   * ground. `bloom` is the face of the bloom.
+   *
+   * @param params The sizes, the form and the mass.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFlowerPart(params);
+  }
 }

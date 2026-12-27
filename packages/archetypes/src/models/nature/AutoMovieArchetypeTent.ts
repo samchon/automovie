@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -12,7 +13,9 @@ import { TENT_BUILD } from "../../internal/outdoor-structures/TENT_BUILD";
 import { TENT_COLORS } from "../../internal/outdoor-structures/TENT_COLORS";
 import { TENT_UNITS } from "../../internal/outdoor-structures/TENT_UNITS";
 import { createTentArchetype } from "../../internal/outdoor-structures/createTentArchetype";
+import type { PartMeasure } from "../animals/internal/PartMeasure";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
+import { declareTentPart } from "./internal/declareTentPart";
 
 /** Declares a ridge tent of cloth that a person walks into. */
 export namespace AutoMovieArchetypeTent {
@@ -189,4 +192,33 @@ export namespace AutoMovieArchetypeTent {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** The sizes of a tent that is one part, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly kind?: Kind;
+
+    /** What holds the tent up and out, over {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Kilograms; the middle of its band when absent. */
+    readonly massKg?: number;
+
+    /** Material of the outer and the inner tent. */
+    readonly material?: string;
+  }
+
+  /**
+   * Declare a tent as one part that stands on its `base`.
+   *
+   * A size without a figure is the middle of its band. Each flap lies open along the way in at
+   * 0 degrees and shuts its half of the outer door at 90. The doors are passages, each with its
+   * clear `width` and `height` from the middle of its sill, and `inside` is the cabin's floor.
+   * The flaps are rigid; {@link create} makes limp ones of a measured `cloth`.
+   *
+   * @param params The kind, the build and the sizes.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTentPart(params);
+  }
 }

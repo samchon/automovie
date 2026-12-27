@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
@@ -10,7 +12,9 @@ import { FIRE_RING_BANDS } from "../../internal/outdoor-structures/FIRE_RING_BAN
 import { FIRE_RING_COLORS } from "../../internal/outdoor-structures/FIRE_RING_COLORS";
 import { FIRE_RING_UNITS } from "../../internal/outdoor-structures/FIRE_RING_UNITS";
 import { createFireRingArchetype } from "../../internal/outdoor-structures/createFireRingArchetype";
+import type { PartMeasure } from "../animals/internal/PartMeasure";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
+import { declareFireRingPart } from "./internal/declareFireRingPart";
 
 /** A steel band that stands on the ground round a campfire. */
 export namespace AutoMovieArchetypeFireRing {
@@ -109,4 +113,40 @@ export namespace AutoMovieArchetypeFireRing {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** The sizes of a ring that is one part, metres. */
+  export interface IPartParams {
+    readonly kind?: Kind;
+    readonly diameter?: PartMeasure;
+    readonly height?: PartMeasure;
+    readonly wall?: PartMeasure;
+
+    /**
+     * The flat plates round the circle, the first of them toward `+Z`; a round
+     * band when absent.
+     *
+     * @type uint32
+     * @minimum 3
+     */
+    readonly plates?: number;
+
+    /** Kilograms. */
+    readonly massKg?: number;
+    readonly material?: string;
+
+    /** Surface of the wall in high detail. */
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /**
+   * Declare a fire ring as one part that stands on its `base`.
+   *
+   * What has no figure is as the kind publishes it. The sites are those of the ring that
+   * {@link create} makes.
+   *
+   * @param params The kind, the plates and the sizes.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFireRingPart(params);
+  }
 }
