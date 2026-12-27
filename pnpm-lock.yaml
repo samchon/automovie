@@ -703,9 +703,6 @@ importers:
       '@automovie/compiler':
         specifier: workspace:^
         version: link:../compiler
-      '@automovie/film':
-        specifier: workspace:^
-        version: link:../film
       '@automovie/geometry':
         specifier: workspace:^
         version: link:../geometry

@@ -1,6 +1,7 @@
-import { AutoMovieFilmLipSync, AutoMovieFilmSound } from "@automovie/film";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCaptureSubject,
+  IAutoMovieCompilerFilm,
   IAutoMovieControlRecord,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieDeliveryDecodeError,
@@ -671,7 +672,7 @@ export async function renderVideoImplementation(
         };
         const createLoudnessMeter: DeliveryLoudnessMeter =
           props.host.render.createAutoMovieLoudnessMeter ??
-          AutoMovieFilmSound.createLoudnessMeter;
+          AutoMovieCompiler.statelessFilm().createLoudnessMeter;
 
         async function decodeReferencePicture(): Promise<IAutoMovieDeliveryContentAudit.IStream> {
           return referenceVideo.success
@@ -810,6 +811,9 @@ export async function renderVideoImplementation(
         unfinished =
           `unfinished-audit: ${cause instanceof Error ? cause.message : String(cause)}`;
       }
+      // The mix judged each line by these limits.
+      const { leadMilliseconds, lagMilliseconds }: IAutoMovieCompilerFilm.ILipSyncLimits =
+        AutoMovieCompiler.statelessFilm().lipSyncLimits;
       const found: readonly string[] = [
         ...(unfinished === null ? [] : [unfinished]),
         ...listReleaseFindings(
@@ -824,12 +828,11 @@ export async function renderVideoImplementation(
             `unsupported-${finding.media}-profile.${finding.field}: expected ${finding.expected}, observed ${finding.observed}`,
         ),
         // Unmeasured and inconclusive lines stand in the sound record alone.
-        // `film` judged the entry by these limits.
         ...(attempt.sound?.lipSync ?? []).flatMap(
           (entry: IAutoMovieDialogueLipSync): string[] =>
             entry.status === "measured" && entry.verdict === "fail"
               ? [
-                  `lip-sync ${entry.line}: the sound is ${Math.abs(entry.lagMilliseconds).toFixed(1)} ms ${entry.lagMilliseconds < 0 ? "before" : "after"} the picture; at most ${-AutoMovieFilmLipSync.leadMilliseconds} ms before and ${AutoMovieFilmLipSync.lagMilliseconds} ms after are accepted`,
+                  `lip-sync ${entry.line}: the sound is ${Math.abs(entry.lagMilliseconds).toFixed(1)} ms ${entry.lagMilliseconds < 0 ? "before" : "after"} the picture; at most ${-leadMilliseconds} ms before and ${lagMilliseconds} ms after are accepted`,
                 ]
               : [],
         ),
