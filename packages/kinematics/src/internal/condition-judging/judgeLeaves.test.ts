@@ -38,6 +38,49 @@ describe("The leaves that a condition asks (judgeLeaves)", (): void => {
           }
   });
 
+  test("a false alternative leaves both siblings to decide a missing and a known interval", () => {
+    const predicate: IMeasurePredicate = { type: "any", of: [{ type: "all", of: [a, b] }, c] };
+    const interval = { start: 0, end: 1 };
+    const asked: number[] = [];
+    const yes = judgeTimes([], false, "right"), no = judgeTimes([], true, "right");
+    const leaves = [yes, yes, no].map((leaf, number): IJudgedLeaf => ({
+      ...leaf, cost: [1, 2, 0][number]!,
+      ask: (time) => {
+        asked.push(number);
+        return number !== 0 ? leaf.ask(time) : [
+          { ...leaf.enclose(0, 0.5, null), missing: "first half" },
+          leaf.enclose(0.5, 1, null),
+        ];
+      },
+    }));
+    const { windows } = judgeLeaves({ predicate, interval, leaves, time: 0.001, first: false });
+    assert.deepEqual(asked, [2, 0, 1]);
+    assert.deepEqual(windows.map(({ interval, outcome }) => [interval.start, interval.end, outcome.type]), [
+      [0, 0.5, "untested"], [0.5, 1, "met"],
+    ]);
+    assert.deepEqual(windows[0]!.outcome, { type: "untested", missing: "first half" });
+  });
+
+  test("a decisive first leaf closes a wide alternative in a constant number of tree walks", () => {
+    for (const n of [32, 64]) for (const first of [false, true]) {
+      const of = Array.from({ length: n }, (_, statement): IPredicateLeaf => ({ type: "active", statement, holds: true }));
+      let visits = 0, costs = 0;
+      const predicate: IMeasurePredicate = { type: "any", get of() { ++visits; return of; } };
+      const asked: number[] = [];
+      const yes = judgeTimes([], false, "right");
+      const leaves = of.map((_, index): IJudgedLeaf => ({
+        ...yes, get cost() { ++costs; return index === n - 1 ? 0 : 1; },
+        ask: (time) => { asked.push(index); return yes.ask(time); },
+      }));
+      const result = judgeLeaves({ predicate, leaves, first, interval: { start: 0, end: 1 }, time: 0.001 });
+      assert.equal(result.first, first ? 0 : null);
+      assert.deepEqual(result.windows.map(({ outcome }) => outcome.type), ["met"]);
+      assert.deepEqual(asked, [n - 1]);
+      assert.equal(costs, n);
+      assert.ok(visits > 0 && visits <= 20);
+    }
+  });
+
   test.each([
     { name: "two that settle it only together are both asked", predicate: { type: "any", of: [{ type: "all", of: [a, b] }, c] }, answers: [true, true, false], asked: [0, 1], outcome: "met" },
     { name: "two that break it only together are both asked", predicate: { type: "all", of: [{ type: "any", of: [a, b] }, c] }, answers: [false, false, true], asked: [0, 1], outcome: "nearest" },
