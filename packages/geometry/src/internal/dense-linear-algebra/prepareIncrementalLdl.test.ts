@@ -263,3 +263,32 @@ describe("prepareIncrementalLdl", (): void => {
     );
   });
 });
+
+test("widening a reset factor cannot revive a column past a former span", () => {
+  for (const width of [16, 32]) {
+    const reused = prepareIncrementalLdl({ maxDimension: width });
+    reused.addRow(new Float64Array(width).fill(1));
+    reused.addRow(Float64Array.from({ length: width }, (_, j) => j));
+    reused.removeRow(0);
+    reused.reset(3);
+    reused.addRow([0, 1, 0], 0, 1, 1);
+    assert.deepEqual(reused.solve([-0]), Float64Array.of(-0));
+    reused.reset(width);
+    const full = prepareIncrementalLdl({ maxDimension: width });
+    for (const k of [3, 4, width - 1]) {
+      let reads = 0;
+      const row = new Array<number>(width).fill(-0);
+      row[k] = 1;
+      full.addRow(row);
+      reused.addRow(new Proxy(row, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+          return Reflect.get(target, key);
+        },
+      }), 0, k, k);
+      assert.equal(reads, 4);
+    }
+    assert.deepEqual(reused.solve([1, -0, 2]), full.solve([1, -0, 2]));
+    assert.deepEqual(reused.D.slice(0, 3), Float64Array.of(1, 1, 1));
+  }
+});

@@ -82,7 +82,7 @@ describe("The room of a coordinate", (): void => {
 
   test("over four samples on one circle one diagonal holds everywhere, whatever the rounding is", (): void => {
     // The middle is 40 on the diagonal of the second and third sample, and 10 on the other one.
-    for (const [away, wide] of [[0, 60], [0.1, 0.7], [-33.3, 70.1]] as const) {
+    for (const [away, wide] of [[0, 60], [0.1, 0.1], [0.1, 0.7], [-33.3, 70.1]] as const) {
       const rig: IAutoMovieResolvedRig = ball(
         [[away, away], [away + wide, away], [away, away + wide], [away + wide, away + wide]],
         (x, y) => ({ least: -60, most: (x === y ? 10 : 40) }),

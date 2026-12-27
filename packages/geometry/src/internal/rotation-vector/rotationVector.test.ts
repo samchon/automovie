@@ -99,3 +99,19 @@ describe("Turns as rotation vectors", (): void => {
       }
   });
 });
+
+test("the supplied turn can overlap its Jacobian at either side of the series boundary", () => {
+  for (const z of [-0, 0, 0.1 - Number.EPSILON, 0.1, 0.1 + Number.EPSILON, Math.PI]) {
+    const together = new Float64Array(13).fill(42);
+    const separate = together.slice();
+    const turn = new Float64Array(4);
+    turnOfVector(-0, 0, z, together, 3);
+    turnOfVector(-0, 0, z, turn, 0);
+    leftJacobianOfTurn(-0, 0, z, together, 3, together, 2);
+    leftJacobianOfTurn(-0, 0, z, turn, 0, separate, 2);
+    assert.deepEqual(together, separate);
+    assert.equal(together[10], 1);
+    assert.equal(together[2], together[6]);
+    assert.ok(Math.abs(together[3]! + together[5]!) <= Number.EPSILON);
+  }
+});

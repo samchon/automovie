@@ -267,3 +267,27 @@ function solved(
   expected.forEach((entry: number, i: number): void => assert.ok(Math.abs(value.x[i]! - entry) < 1e-7));
   assert.ok(Math.abs(value.cost - cost) < 1e-7);
 }
+
+test("changing linear cost in either order preserves the original one-sided optimum", () => {
+  const matrix = { rows: 1, columns: 1, start: [0, 1], index: [0], value: [1] };
+  for (const order of [[1, 8, 1], [8, 1, 8], [-1, -8, -1]]) {
+    const problem = {
+      hessian: matrix, constraints: matrix, linear: [order[0]!], upper: [3], lower: [-Infinity],
+    };
+    const prepared = prepareSparseQuadratic(problem);
+    for (const q of order) {
+      problem.linear[0] = q;
+      const x = Math.min(-q, 3);
+      for (const solver of [prepared, prepareSparseQuadratic(problem)]) {
+        const result = solver.solve(problem);
+        solved(result, [x], 0.5 * x * x + q * x);
+        assert.ok(result.success);
+        const found = result.value.x[0]!;
+        const multiplier = Math.max(0, -q - 3);
+        assert.ok(found <= 3 + 1e-7);
+        assert.ok(Math.abs(found + q + multiplier) < 1e-7);
+        assert.ok(Math.abs(multiplier * (3 - found)) < 1e-7);
+      }
+    }
+  }
+});

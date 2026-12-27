@@ -1,3 +1,4 @@
+import { readKktPanel } from "./readKktPanel";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IKktNumericFactor } from "./IKktNumericFactor";
 import type { IKktSolveWorkspace } from "./IKktSolveWorkspace";
@@ -1047,25 +1048,11 @@ export function prepareKktFactor(
         updateY ??= new Float64Array(size);
         updateBuf ??= new Float64Array(size);
         if (!refactor(factor, h, updateY, updateBuf)) return null;
-        let solveCalls: number = 0;
-        let packedPanel: Float64Array | undefined;
-        return (rhs: Float64Array): Float64Array | undefined => {
-          solveCalls++;
-          if (
-            solveCalls === 3 &&
-            panelLength > 0 &&
-            panelBlockOffsets !== undefined
-          ) {
-            packedPanel = packSupernodePanels(
-              superStarts,
-              superCount,
-              lp,
-              factor.lx,
-              panelLength,
-            );
-          }
-          return solveFactor(factor, rhs, undefined, packedPanel);
-        };
+        const panel = panelLength > 0 && panelBlockOffsets !== undefined
+          ? readKktPanel(() => packSupernodePanels(superStarts, superCount, lp, factor.lx, panelLength))
+          : undefined;
+        return (rhs: Float64Array): Float64Array | undefined =>
+          solveFactor(factor, rhs, undefined, panel?.());
       },
       prepareIteration: (): IQuadraticIterationFactor => {
         if (!cachedIterationInUse) {
