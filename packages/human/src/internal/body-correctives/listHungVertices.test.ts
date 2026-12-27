@@ -11,3 +11,21 @@ test("a link carries what hangs on it, alone or with the rest of the body, and a
   };
   assert.deepEqual(listHungVertices(skin, parentOf, ["upper", "lower"]), [{ alone: [2, 3], shared: [1] }, { alone: [3], shared: [2] }]);
 });
+
+test.each([16, 32])("a chain of %i joints looks up each requested carrier once", (size) => {
+  const names = Array.from({ length: size }, (_, i) => String(i));
+  const parent = new Map(names.slice(1).map((name, i) => [name, names[i]!]));
+  let reads = 0;
+  const links = new Proxy([...names, "0"], {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const result = listHungVertices({
+    joints: names, boneIndices: [size - 1, 0, 0, 0], weights: [1, 0, 0, 0], method: "linear",
+  }, parent, links);
+  assert.ok(reads <= 2 * links.length);
+  assert.deepEqual(result.slice(0, size), names.map(() => ({ alone: [0], shared: [] })));
+  assert.deepEqual(result[size], { alone: [], shared: [] });
+});

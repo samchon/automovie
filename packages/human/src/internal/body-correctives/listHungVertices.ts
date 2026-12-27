@@ -15,10 +15,17 @@ export function listHungVertices(
   { joints, boneIndices, weights, influences = 4 }: NonNullable<IAutoMovieMesh["skin"]>, parentOf: ReadonlyMap<string, string>, links: readonly string[],
 ): readonly IHungVertices[] {
   const found: readonly IHungVertices[] = links.map(() => ({ alone: [], shared: [] }));
+  const first: Map<string, number> = new Map();
+  links.forEach((link, i) => {
+    if (!first.has(link)) first.set(link, i);
+  });
   /** The links that carry each joint of the skin. */
   const carriers: readonly (readonly number[])[] = joints.map((name) => {
     const over: number[] = [];
-    for (let one: string | undefined = name; one !== undefined; one = parentOf.get(one)) if (links.includes(one)) over.push(links.indexOf(one));
+    for (let one: string | undefined = name; one !== undefined; one = parentOf.get(one)) {
+      const index: number | undefined = first.get(one);
+      if (index !== undefined) over.push(index);
+    }
     return over;
   });
   const held: Int32Array = new Int32Array(links.length);
