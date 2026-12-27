@@ -9,6 +9,7 @@ import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import type { IHumanTestBody } from "../../test/skin-rig/IHumanTestBody";
 import type { IHumanTestHip } from "../../test/skin-rig/IHumanTestHip";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
+import { readHumanOutlineSupport } from "../../test/skin-rig/readHumanOutlineSupport";
 import { readHumanSkinFlat } from "../../test/skin-rig/readHumanSkinFlat";
 import { readHumanTestHip } from "../../test/skin-rig/readHumanTestHip";
 import { tellHumanTestHip } from "../../test/skin-rig/tellHumanTestHip";
@@ -69,9 +70,15 @@ describe.each(PEOPLE)("the hip of %s", (_, params): void => {
   test("runs from the waist into the thigh without an edge", (): void => {
     const [body, hip] = drawOnce();
     const seat: number = Math.max(EDGE, turnOf(body));
-    const edges: string[] = hip.turns.flatMap(({ line, level, change }) =>
-      (Math.abs(change) > (Math.abs(level - hip.seat) > SPAN ? EDGE : seat) ? [`${change.toFixed(3)} at ${level.toFixed(0)}, ${line} degrees`] : []));
-    assert.deepEqual(edges, [], tellHumanTestHip(body, hip));
+    const failed = hip.turns.filter(({ level, change }) => Math.abs(change) > (Math.abs(level - hip.seat) > SPAN ? EDGE : seat));
+    const edges = failed.map(({ line, level, change }) => `${change.toFixed(3)} at ${level.toFixed(0)}, ${line} degrees`);
+    const supports = failed.map(({ line, level }) => {
+      const right: boolean = line > 90;
+      const { trunk, leg, "leg.right": other } = body.sketches;
+      return [line, ...[level - SPAN, level, level + SPAN].map((y) =>
+        [y, readHumanOutlineSupport({ trunk: trunk!, leg: right ? other! : leg! }, y, right ? 180 - line : line, right)])];
+    });
+    assert.deepEqual(edges, [], edges.length ? `${edges.join(", ")}\nOutline ${JSON.stringify(supports)}\n${tellHumanTestHip(body, hip)}` : undefined);
   });
 
   test("ends inside both thighs and not as a blade in the gap between them", (): void => {

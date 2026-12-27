@@ -109,6 +109,33 @@ test("the front shares its tangent across an unevenly spaced seat, fold and free
   assert.deepEqual(skin.at(low, 90), own.at(low, 90));
 });
 
+test("a level 20 mm above a low tape samples only the upper arc on the drawn columns", () => {
+  // The tape is 50 mm below the seat. The three cuts are all above it.
+  // Unlike the 90 degree tangent, front support can pass between columns.
+  const tape: number = 50 / 400;
+  const levels: readonly number[] = [810, 820, 830];
+  const skin = layHumanThigh(own, trunk, foldOf(560, 50), [SEAT, tape, FREE], () => CLEAR);
+  const turns: readonly number[] = Array.from({ length: 42 }, (_, i) => 360 * i / 42);
+  // The two columns straddling 90 degrees still start on the circular
+  // hip, on opposite sides of the thigh axis, clear of the inner wall.
+  const radius = trunk.at(1.5, 0)[0];
+  for (const index of [10, 11]) {
+    const [x, , z] = skin.at(SEAT, turns[index]!);
+    assert.ok(index === 10 ? x < 95 : x > 95);
+    assert.ok(Math.abs(z - Math.sqrt(radius * radius - x * x)) < 0.01);
+  }
+  for (const height of levels) {
+    const place: number = (850 - height) / 400;
+    const drawn = turns.map((turn) => skin.at(place, turn));
+    assert.ok(drawn.every(([x, y]) => x >= CLEAR - 1e-8 && Math.abs(y - height) < 1e-8));
+    const front: number = Math.max(...drawn.map(([, , z]) => z));
+    const back: number = Math.min(...drawn.map(([, , z]) => z));
+    assert.ok(front > 0 && back < 0);
+    // Reversing traversal must neither move the plane nor change the winner.
+    assert.deepEqual([...turns].reverse().map((turn) => skin.at(place, turn)).reverse(), drawn);
+  }
+});
+
 test("the skin runs through the seat, the tape and the end of the fold without an edge", (): void => {
   const step: number = 1e-3;
   for (const place of [SEAT, TAPE, FREE]) for (const turn of TURNS) {

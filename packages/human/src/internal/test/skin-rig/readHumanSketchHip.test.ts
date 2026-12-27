@@ -59,7 +59,7 @@ function survey(person: "child" | "averageWoman" | "largeMan") {
     apart,
     girth: stated.hipCircumference, breadth: stated.hipBreadth, depth: stated.buttockDepth,
     thigh: [stated.thighCircumference, thigh.girth, thigh.y, top],
-    survey: [stated.glutealFurrowHeight, spine![1]],
+    survey: [stated.glutealFurrowHeight, spine![1]], highHip: stated.highHipCircumference, seat: stated.buttockHeight,
     measurements,
   };
 }
@@ -88,8 +88,8 @@ test.each(["child", "averageWoman", "largeMan"] as const)(
     assert.deepEqual(failures, [], JSON.stringify({
       failures, ...asked,
       measurements: measurements.map(({ both, station, withoutLeft, withoutRight }) => ({
-        station: { y: station.y, girth: station.girth, breadth: station.breadth, trunk: station.trunkGirth },
-        seat: { y: both.y, girth: both.girth, breadth: both.breadth, depth: both.depth, back: both.backOwner, side: both.sideOwner, trunk: both.trunkGirth, withoutLeft, withoutRight },
+        station: { y: station.y, girth: station.girth, breadth: station.breadth, depth: station.depth, z: station.back, back: station.backOwner, trunk: station.trunkGirth },
+        seat: { y: both.y, girth: both.girth, breadth: both.breadth, depth: both.depth, z: both.back, back: both.backOwner, side: both.sideOwner, trunk: both.trunkGirth, withoutLeft, withoutRight },
       })),
     }, null, 1));
   },

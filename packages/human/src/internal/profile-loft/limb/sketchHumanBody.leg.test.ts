@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
+import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import type { IHumanTestBody } from "../../test/skin-rig/IHumanTestBody";
 import type { IHumanTestLeg } from "../../test/skin-rig/IHumanTestLeg";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
+import { readHumanOutlineSupport } from "../../test/skin-rig/readHumanOutlineSupport";
 import { readHumanTestLeg } from "../../test/skin-rig/readHumanTestLeg";
 import { tellHumanTestLeg } from "../../test/skin-rig/tellHumanTestLeg";
 
@@ -39,6 +41,16 @@ describe.each(PEOPLE)("the leg of %s", (_, params): void => {
     const [body, leg] = drawOnce();
     const edges: string[] = Object.entries(leg.turns).flatMap(([line, turns]) => turns
       .flatMap(({ level, change }) => (Math.abs(change) > EDGE ? [`${line} ${change.toFixed(3)} at ${level.toFixed(0)}`] : [])));
-    assert.deepEqual(edges, [], tellHumanTestLeg(body, leg));
+    const detail = (): string => {
+      const tape: number = HUMAN_MEASURE_PLANES.thighCircumference(body, body.body).point[1];
+      const support = (["front", "back", "outside", "inside"] as const).flatMap((line) => {
+        const turn = { front: 90, back: -90, outside: 0, inside: 180 }[line];
+        return leg.turns[line].filter(({ change }) => Math.abs(change) > EDGE).map(({ level }) =>
+          [line, ...[level - 10, level, level + 10].map((y) =>
+            [y, readHumanOutlineSupport({ leg: body.sketches.leg! }, y, turn)])]);
+      });
+      return `Thigh tape ${tape}, furrow ${body.body.glutealFurrowHeight}, outline ${JSON.stringify(support)}\n${tellHumanTestLeg(body, leg)}`;
+    };
+    assert.deepEqual(edges, [], edges.length ? detail() : undefined);
   });
 });

@@ -17,6 +17,7 @@ import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { perturbHumanSurvey } from "../../test/people/perturbHumanSurvey";
 import { compareHumanSketchMeasures } from "../../test/skin-rig/compareHumanSketchMeasures";
 import { readHumanHip } from "../../test/skin-rig/readHumanHip";
+import { readHumanOutlineSupport } from "../../test/skin-rig/readHumanOutlineSupport";
 import { readHumanSketchLandmarks } from "../../test/skin-rig/readHumanSketchLandmarks";
 import { readHumanSkinMeasures } from "../../test/skin-rig/readHumanSkinMeasures";
 import { triangulateHumanSketches } from "../../test/skin-rig/triangulateHumanSketches";
@@ -211,9 +212,10 @@ function landmarks({ joints, stated, sketches, notes }: ReturnType<typeof draw>)
     const low = Math.max(Math.min(a[1], b[1]), stated.waistHeight);
     if (above > low && a[1] !== b[1]) statedBack += V.norm(V.sub(b, a)) * (above - low) / Math.abs(b[1] - a[1]);
   }
+  const atSeat = readHumanHip(seat, hips, right);
   const observed = {
     highHipCircumference: highHip,
-    hipCircumference: readHumanHip(seat, hips, right)[0],
+    hipCircumference: atSeat[0],
     waistCircumference: waist.girth,
     backNeckToWaist: back,
     axillaryArmCircumference: tape(arm.rows, top, delta),
@@ -230,12 +232,21 @@ function landmarks({ joints, stated, sketches, notes }: ReturnType<typeof draw>)
     return [{ key, error, findings }];
   });
   if (!misses.length) return;
+  const seatAt = (height: number, belt: number) => {
+    const middle: number = (height + belt) / 2;
+    return {
+      height, middle, highHip: middle === (seat + waist.y) / 2 ? highHip : readHumanHip(middle, hips, right)[0],
+      seat: height === seat ? atSeat : readHumanHip(height, hips, right),
+      behind: readHumanOutlineSupport({ trunk, leg: sketches.leg!, right: sketches["leg.right"] ?? sketches.leg! }, height, -90),
+    };
+  };
   const course: string[] = Array.from({ length: 21 }, (_, i) => {
     const y: number = stated.glutealFurrowHeight + i * (waist.y - stated.glutealFurrowHeight) / 20;
     const back: number = Math.min(...sliceHumanSkin(y, hips, right).map(([, z]) => z));
     return `y ${y.toFixed(1)}: ${[...readHumanHip(y, hips, right), back].map((size) => size.toFixed(1)).join(" ")}`;
   });
   assert.deepEqual(misses, [], [
+    JSON.stringify({ highHipAsked: stated.highHipCircumference, stated: seatAt(stated.buttockHeight, stated.waistHeight), found: seatAt(seat, waist.y) }),
     JSON.stringify(misses), `stature ${stated.stature}, seat ${seat}, crotch ${joints.leftFoot![1] + stated.inseam}, waist stated at ${stated.waistHeight}`,
     `back to stated height ${statedBack} mm, to waist at ${waist.y} mm: ${back} mm, requested ${stated.backNeckToWaist} mm`,
     `hips at ${joints.hips}, neck at ${joints.neck}, hip joint at ${joints.leftUpperLeg}, knee at ${joints.leftLowerLeg}, ankle at ${joints.leftFoot}`,
