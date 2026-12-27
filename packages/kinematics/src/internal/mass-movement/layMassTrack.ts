@@ -21,6 +21,7 @@ import { clampMassPlace } from "./clampMassPlace";
 import { easeMassKeys } from "./easeMassKeys";
 import { foldedHeight } from "./foldedHeight";
 import { followMassLeads } from "./followMassLeads";
+import { groupMassWants } from "./groupMassWants";
 import { joinMass } from "./joinMass";
 import { listCurveKnots } from "./listCurveKnots";
 import { nearestOf } from "./nearestOf";
@@ -83,6 +84,7 @@ const SWING: number = 8;
  * @param leans The ways on which the mass balances, by stretch.
  * @param burdens What other groups lay on this one, for a place of its centre.
  * @param leads What contacts without a joint to the root settle, by stretch.
+ * @param candidates Sorted reach samples shared only while lowering this same track.
  * @param lowered More seconds at which the height has a key, because the chains did not reach it there without one.
  */
 export function layMassTrack(
@@ -94,6 +96,7 @@ export function layMassTrack(
   burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => readonly IMassBurden[],
   leads: readonly (readonly IMassLed[])[],
   lowered: readonly number[] = [],
+  candidates?: readonly number[],
 ): IMassTrack {
   const { stretches, start, end, wants, base } = course;
   const { frame, fall, near, close } = world;
@@ -118,19 +121,42 @@ export function layMassTrack(
     const law: IMassStretch["law"] | undefined = lawOf(key);
     return !base && law !== undefined && (level ? law === "free" : law !== "borne");
   };
-  const wanted: readonly (readonly IMassWant[])[] = seconds.map((second) =>
-    wants.filter((one) =>
-      Math.abs(one.second - second) <= near &&
-      one.along.some(({ direction }) => V.length(only(direction)) > ASIDE),
-    ),
+  const wanted = groupMassWants(seconds, wants, near, (one) =>
+    one.along.some(({ direction }) => V.length(only(direction)) > ASIDE),
   );
-  const isAnchor = (key: number): boolean => (key === count && end !== null) || setsIn(key) || (wanted[key]!.length > 0 && !(isDriven(key - 1) && isDriven(key)));
   /** The stretch that begins at a key, with all that sets in there. */
   const entered: readonly (IMassStretch | null)[] = seconds.map((_, key) =>
     (key < count && inside[key] !== inside[key - 1]
       ? stretches[inside[key]!]!
       : null),
   );
+  // A future anchor and the preceding joins depend only on the keys. A
+  // return from beside a lean also depends on the current offset, so keep
+  // the possible stops and still decide each return with that offset.
+  const anchors = new Int32Array(count + 2);
+  anchors[count + 1] = count + 1;
+  const joins = new Int32Array(count + 1);
+  const stops = !level && !base && leans.some(Boolean) ? {
+    entered: new Int32Array(count + 1),
+    possible: new Int32Array(count + 1),
+    asked: new Int32Array(count + 1),
+  } : null;
+  for (let key: number = count; key >= 0; --key) {
+    const led: boolean = setsIn(key);
+    anchors[key] = (key === count && end !== null) || led ||
+      (wanted[key]!.length > 0 && !(isDriven(key - 1) && isDriven(key)))
+      ? key : anchors[key + 1]!;
+    if (stops) {
+      stops.entered[key] = key === count || led ? key : stops.entered[key + 1]!;
+      stops.possible[key] = key === count || led || wanted[key]!.length ||
+        leanOf(key - 1)?.run !== leanOf(key)?.run ? key : stops.possible[key + 1]!;
+    }
+  }
+  for (let key: number = 1; key <= count; ++key) {
+    joins[key] = entered[key - 1]?.joins.length ? key - 1 : joins[key - 1]!;
+    if (stops) stops.asked[key] = wanted[key]!.length ? key : stops.asked[key - 1]!;
+  }
+  const isAnchor = (key: number): boolean => anchors[key] === key;
   const kicks: readonly Vector[] = entered.map((one) =>
     (one
       ? only(
@@ -207,13 +233,16 @@ export function layMassTrack(
         });
       first = next;
     } else if (next === count || isDriven(next) || breaks(next)) {
-      pieces.push(...joinKeys(first, next));
+      for (const piece of joinKeys(first, next)) pieces.push(piece);
       first = next;
     }
   }
+  const looked = candidates ?? (level && !base && stretches.some(({ source }) => source.reaches?.length)
+    ? [...level.seconds, ...leans.flatMap((lean) => lean?.seconds ?? [])].sort((a, b) => a - b)
+    : []);
   const unreached: readonly number[] = listUnreached();
   return unreached.length > 0
-    ? layMassTrack(course, world, carry, level, leans, burdens, leads, [...lowered, ...unreached])
+    ? layMassTrack(course, world, carry, level, leans, burdens, leads, [...lowered, ...unreached], looked)
     : { seconds: [...pieces.map((piece) => piece.from), to], read };
 
   function read(second: number, side: AutoMovieCompilerSide): IMassPoint {
@@ -239,8 +268,7 @@ export function layMassTrack(
    * mass that comes down rest there each time, and it would go down long before it has to.
    */
   function listUnreached(): readonly number[] {
-    if (!level || base) return [];
-    const looked: readonly number[] = [...level.seconds, ...leans.flatMap((lean) => lean?.seconds ?? [])].sort((a, b) => a - b);
+    if (!level || !looked.length) return [];
     let next: number = 0;
     return inside.flatMap((stretch, key) => {
       while (next < looked.length && looked[next]! <= seconds[key]! + near) ++next;
@@ -448,8 +476,13 @@ export function layMassTrack(
     if (before?.run !== (leanOf(key - 1) ?? leanOf(key))!.run) return way;
     const aside: Vector = V.subtract(goes[last]!, before.read(seconds[last]!, "right").place);
     const isAside: boolean = V.length(aside) > close;
-    let stop: number = key;
-    while (stop < count && !setsIn(stop) && !(isAside && comesBack(stop))) ++stop;
+    let stop: number = isAside ? stops!.possible[key]! : stops!.entered[key]!;
+    if (isAside)
+      while (stop < count && !setsIn(stop) && !comesBack(stop)) {
+        // Each run number occurs on one contiguous set of stretches.
+        if (leanOf(stop)?.run !== before.run) return bearAside(key, way, aside);
+        stop = stops!.possible[stop + 1]!;
+      }
     if ((stop < count || end || (isAside && comesBack(stop))) && leanOf(stop - 1)?.run === before.run) {
       const there: Vector = leadAt(stop)!;
       const share: number = (seconds[key]! - seconds[last]!) / (seconds[stop]! - seconds[last]!);
@@ -471,7 +504,7 @@ export function layMassTrack(
     function comesBack(at: number): boolean {
       let asked: number = at;
       if (!wanted[at]!.length && (at === count || leanOf(at)?.run !== before!.run))
-        while (asked >= 0 && !wanted[asked]!.length) --asked;
+        asked = stops!.asked[at]!;
       const own: Vector | null = wanted[asked]?.length ? leadAt(at) : null;
       if (!own) return false;
       // What was wanted before goes on with what carries the mass.
@@ -602,8 +635,7 @@ export function layMassTrack(
     if (base) return carriedBefore(key);
     const way: Vector | null = leadAt(key);
     if (way) return aimLeant(way, last, key);
-    let anchor: number = key;
-    while (anchor <= count && !isAnchor(anchor)) ++anchor;
+    const anchor: number = anchors[key]!;
     const before: number = anchor > count || anchor === key ? last : origin;
     const carried: Vector = carriedAt(before, seconds[before]!, "right").place;
     const own: Vector = V.subtract(goes[before]!, carried);
@@ -612,7 +644,7 @@ export function layMassTrack(
     let [place, beside]: [Vector, Vector] = [V.add(own, carriedBefore(anchor)), carriedBefore(anchor)];
     place = anchor === count && end ? only(end.place) : meetLeads(anchor, pull(anchor, place));
     // What joins on the way moves the common centre, so its place is followed back.
-    for (let one: number = anchor - 1; one > before; --one) {
+    for (let one: number = joins[anchor]!; one > before; one = joins[one]!) {
       const joined: IMassStretch | null = entered[one]!;
       if (!joined?.joins.length) continue;
       const here: Vector = carriedBefore(one);
@@ -743,8 +775,7 @@ export function layMassTrack(
     const known: Vector | null = leaves[key]!;
     if (known) return driveFrom(key, spans, known);
     const onward: Vector = V.add(V.add(slopeOver(key - 1), carriedAt(key - 1, seconds[key]!, "left").rate), kicks[key]!);
-    let led: boolean = false;
-    for (let one: number = last; one <= count && !led; ++one) led = isAnchor(one);
+    const led: boolean = anchors[last]! <= count;
     if (!led) {
       // The end of playback is not a landing. Only a flight with a receiving
       // support or an airborne goal needs a departure speed solved here.
@@ -857,7 +888,7 @@ export function layMassTrack(
       own,
       leaves[first] ? V.subtract(leaves[first]!, ahead) : null,
       arrives[last] ? V.subtract(arrives[last]!, ends) : null,
-      (rate, node, sign) => timeOf(rate, node.second, V.add(node.place, liftAt(node.second, sign)), sign),
+      (rate, node, sign) => timeOf(sign > 0 ? first : last - 1, rate, node.second, V.add(node.place, liftAt(node.second, sign)), sign),
       (second, node, rate, sign, chord) => {
         const key: number = keyAt(second);
         if (level && sign > 0 && sinkTime(first, node.second, rate.y, node.place.y + liftAt(node.second, sign).y) !== null)
@@ -945,15 +976,13 @@ export function layMassTrack(
    * the reach of the chains allows. Level it is that of a body that tips over its contacts.
    */
   function timeOf(
+    key: number,
     rate: Vector,
     second: number,
     place: Vector,
     sign: 1 | -1,
   ): number {
     if (!(fall > 0)) return Infinity;
-    const key: number = sign > 0
-      ? seconds.findIndex((one) => Math.abs(one - second) <= near)
-      : seconds.findIndex((one) => Math.abs(one - second) <= near) - 1;
     const { contacts } = stretches[inside[key]!]!.source;
     if (!level) {
       const ground: number = contacts.length

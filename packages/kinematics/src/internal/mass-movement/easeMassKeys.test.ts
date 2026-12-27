@@ -47,3 +47,30 @@ test("mass keys stay distinct when a take-up time rounds to either neighboring k
     [1, middle - Number.EPSILON, middle, middle + Number.EPSILON, 1.5],
   );
 });
+
+test("passed keys return on both end cubics in one ordered sweep", (): void => {
+  const place = { x: 0, y: 0, z: 0 };
+  const rate = { x: 1, y: 0, z: 0 };
+  for (const count of [32, 64]) {
+    let reads: number = 0;
+    const nodes = Array.from({ length: count + 1 }, (_, index) => ({
+      get second(): number {
+        ++reads;
+        return 2 * index / count;
+      },
+      place,
+      passes: index > 0 && index < count,
+    }));
+    const keys = easeMassKeys(nodes, rate, rate, () => 0.5, () => place);
+    assert.ok(reads <= 16 * (count + 1), String(reads));
+    assert.equal(keys.length, count + 1);
+    for (const [index, key] of keys.entries()) {
+      const second = 2 * index / count;
+      assert.equal(key.second, second);
+      const t = Math.min(second, 2 - second, 0.5);
+      const offset = t * (1 - 2 * t) ** 2;
+      assert.equal(key.place.x, offset === 0 || second < 1 ? offset : -offset);
+      assert.equal(key.rate.x, (1 - 2 * t) * (1 - 6 * t) || 0);
+    }
+  }
+});

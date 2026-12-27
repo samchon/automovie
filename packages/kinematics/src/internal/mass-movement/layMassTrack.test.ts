@@ -6,6 +6,9 @@ import { test } from "vitest";
 import { AutoMovieKinematicsMassMovement as Movement } from "../../services/AutoMovieKinematicsMassMovement";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { refuseStaged } from "../test/refuseStaged";
+import type { IMassCourse } from "./IMassCourse";
+import { layMassTrack } from "./layMassTrack";
+import { prepareLevelFrame } from "./prepareLevelFrame";
 
 test.each([[0.3, 0.3], [1, 0.3], [1, -0.05]])("a mass wanted at %s s %s m ahead presses inside its soles, and goes on where they bring it too late", (second, ahead): void => {
   const [height, tolerance]: readonly [number, number] = [0.9, 1e-3];
@@ -374,4 +377,47 @@ test("an untargeted release integrates only the departing trajectory", (): void 
   const limit: number = 3 * 2 * 2;
   assert.ok(aimed[0]! <= 2 * limit && aimed[1]! <= 4 * limit, String(aimed));
   assert.ok(counts[0]! <= 2 * limit && counts[1]! <= 4 * limit, String(counts));
+});
+
+test("a held mass aims across idle phases without revisiting every wish and join", (): void => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const up = { x: 0, y: 1, z: 0 };
+  const still = { place: zero, rate: zero };
+  const world = {
+    frame: prepareLevelFrame(up), gravity: { x: 0, y: -10, z: 0 },
+    fall: 10, tolerance: 1e-4, near: 1e-12, fine: 1e-12, close: 1e-6,
+  };
+  for (const count of [32, 64]) {
+    let wishes: number = 0;
+    let joins: number = 0;
+    const course: IMassCourse = {
+      base: null,
+      start: still,
+      end: { place: { x: 1, y: 0, z: 0 }, rate: zero },
+      stretches: Array.from({ length: count }, (_, phase) => ({
+        begin: phase, end: phase + 1, holders: [1], law: "borne", pushes: [],
+        get joins(): readonly [] {
+          ++joins;
+          return [];
+        },
+        source: {
+          phase, interval: { start: phase, end: phase + 1 }, mass: 2,
+          contacts: [], applied: [], inner: null,
+        },
+      })),
+      wants: Array.from({ length: count }, (_, index) => ({
+        get second(): number {
+          ++wishes;
+          return count - index;
+        },
+        rank: 1, weight: 1, along: [{ direction: up, place: 0 }],
+      })),
+    };
+    const track = layMassTrack(course, world, () => still, null,
+      course.stretches.map(() => null), () => [], course.stretches.map(() => []));
+    assert.ok(wishes > 0 && wishes <= 2 * count, String(wishes));
+    assert.ok(joins > 0 && joins <= 12 * count, String(joins));
+    for (let i = 0; i <= count; ++i)
+      assert.equal(track.read(i, "left").place.x, i / count);
+  }
 });

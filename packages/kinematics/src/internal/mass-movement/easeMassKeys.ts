@@ -37,11 +37,17 @@ export function easeMassKeys(
   const nodes: readonly INode[] = leavePassed(given, leaves, arrives, timeOf);
   const eased: readonly IRatedNode[] = easeNodes(nodes, leaves, arrives, timeOf, placeAt, swings);
   if (nodes.length === given.length) return eased;
-  const passed: readonly IRatedNode[] = given.filter((node) => !nodes.includes(node)).flatMap((node) => {
-    const next: number = eased.findIndex(({ second }) => second >= node.second);
-    return eased[next]!.second === node.second ? [] : [{ ...node, ...readBetween(eased[next - 1]!, eased[next]!, node.second) }];
-  });
-  return [...eased, ...passed].sort((a, b) => a.second - b.second);
+  // The retained keys are a subsequence. Put each omitted key back on
+  // the eased cubic, keeping a new take-up key if the times coincide.
+  const joined: IRatedNode[] = [];
+  let next: number = 0;
+  for (const node of given) {
+    while (next < eased.length && eased[next]!.second <= node.second)
+      joined.push(eased[next++]!);
+    if (eased[next - 1]!.second !== node.second)
+      joined.push({ ...node, ...readBetween(eased[next - 1]!, eased[next]!, node.second) });
+  }
+  return joined;
 }
 
 /** The keys without those that the run only passes while it takes up a rate at one of its ends. */
