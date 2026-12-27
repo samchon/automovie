@@ -22,6 +22,7 @@ import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { turnBy } from "../test/trial/turnBy";
 import type { IMovedFrame } from "./IMovedFrame";
+import { frameSlots } from "./frameSlots";
 import { layAdded } from "./layAdded";
 import { movedAt } from "./movedAt";
 import { wantedFrames } from "./wantedFrames";
@@ -70,6 +71,28 @@ describe("Where additions want a frame", (): void => {
     const { position } = moved.at;
     [[position.x, -0.02], [position.y, 0], [position.z, 1.5]].forEach(([value, expected], axis) => near(value!, expected!, distance / 8, `axis ${axis}`));
     near(moved.velocity!.linear.z, 1, 0.01, "It drives on");
+  });
+
+  test("frame targets count the earlier frames once even when asked in reverse", (): void => {
+    for (const count of [32, 64]) {
+      let reads = 0;
+      const on = Array.from({ length: count }, (_, index) => index % 2 === 0
+        ? { get type(): "coordinate" { ++reads; return "coordinate"; }, coordinate: { body: "mast", of: "low" }, factor: 1 }
+        : { get type(): "frame" { ++reads; return "frame"; }, ...move(onBody("flag"), 0.01) });
+      const slot = frameSlots(on);
+      for (let i = count - 1; i > 0; i -= 2) assert.equal(slot(i), i - 1);
+      assert.equal(reads, count - 1);
+
+      const addition = shake("sum", "one", "two", Array.from({ length: count }, (_, index) =>
+        move(onBody("flag"), 0.001, index % 2 === 0 ? TRIAL_WORLD : onBody("mast"))));
+      const { frames, told } = ask([addition]);
+      assert.deepEqual(told, []);
+      assert.equal(frames.length, 1);
+      assert.deepEqual(frames[0]!.targets.map(({ target }) => target), Array.from(on.keys()));
+      const { position } = movedAt(frames, 1.5, "right")[0]!.at;
+      near(position.x, 1 - 0.001 * count / 2, distance / 8, "the mast turns half the shifts");
+      near(position.y, 0.001 * count / 2, distance / 8, "the other half point up");
+    }
   });
 
   test("the check gets the place alone where nothing asks for a turn", (): void => {

@@ -5,15 +5,6 @@ import { curveChanges } from "../least-work/curveChanges";
 import { basedFrames } from "./basedFrames";
 import { numberFrames } from "./numberFrames";
 
-/** Whether every frame with curves of its own that some frames read goes the same way in two lists of tracks. */
-export function tracksAlike(
-  frames: readonly IAutoMovieResolvedFrame[],
-  before: ITracks,
-  now: ITracks,
-): boolean {
-  return prepareTrackComparison(before, now)(frames);
-}
-
 /** Compare only the named tracks of two looks, in the order in which findTrack sees them. */
 export function prepareTrackComparison(
   before: ITracks,

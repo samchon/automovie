@@ -28,6 +28,7 @@ import { secondsWithin } from "../schedule-setting/secondsWithin";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IFrameShift } from "./IFrameShift";
 import type { IMovedFrame } from "./IMovedFrame";
+import { frameSlots } from "./frameSlots";
 import { shiftFrame } from "./shiftFrame";
 import { swingOn } from "./swingOn";
 
@@ -50,9 +51,10 @@ export function wantedFrames(
   { pieces, added }: Pick<IMovement, "pieces" | "added">,
 ): readonly IMovedFrame[] {
   const groups = new Map<number, IPart[]>();
+  const slots = new Map<number, ReturnType<typeof frameSlots>>();
   const numberOf = numberFrames();
   for (const one of added.frames) {
-    const read: IPart | null = readPart(timed, one);
+    const read: IPart | null = readPart(timed, one, slots);
     if (read === null) continue;
     const part: IPart | null = one.moving === undefined
       ? read
@@ -98,6 +100,7 @@ export function wantedFrames(
       bends: frameBends(staging, seconds, pieces, frames, interval, own),
       read: (second, side) => {
         const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, frames, second, side);
+        for (const warning of read.warnings ?? []) passes.tell(placeFinding(staging, statement, warning), second);
         if (!read.success) return read;
         const [place, ...axes] = read.value as readonly [IMoving, ...IMoving[]];
         return {
@@ -156,14 +159,16 @@ interface IPart extends IMovedFrame.ITarget {
 function readPart(
   { staging, schedule }: ITimed,
   { addition, target, move, turn }: AutoMovieKinematicsMotionAddition.IFrame,
+  slots: Map<number, ReturnType<typeof frameSlots>>,
 ): IPart | null {
   const { statement, frames } = staging.statements[addition]!;
   const stated = statement.type === "addition"
     ? statement.on[target]
     : undefined;
   if (statement.type !== "addition" || stated?.type !== "frame") return null;
-  const place: number = 2 *
-    statement.on.slice(0, target).filter(({ type }) => type === "frame").length;
+  let slot = slots.get(addition);
+  if (slot === undefined) slots.set(addition, slot = frameSlots(statement.on));
+  const place: number = slot(target);
   return {
     statement: addition,
     target,

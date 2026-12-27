@@ -1,6 +1,7 @@
 import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
+import { frameSlots } from "../frame-adding/frameSlots";
 import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
 import { resolveMeasures } from "../motion-measuring/resolveMeasures";
 import { borderSpeed } from "../schedule-setting/borderSpeed";
@@ -140,11 +141,11 @@ export function askStatement(
     }
     case "addition": {
       const moved = props.moved.filter((one) => one.statement === number);
+      const slot = frameSlots(statement.on);
       const placeOf = ({ target, at, velocity }: AutoMovieKinematicsStatementMeasuring.IMoved) => {
         // Each frame of the list stands before the one whose axes its shift has.
-        const before: number = statement.on.slice(0, target).filter((one) => one.type === "frame").length;
         return {
-          type: "place", frame: frames[2 * before]!, at, velocity, tolerance,
+          type: "place", frame: frames[slot(target)]!, at, velocity, tolerance,
           in: { type: "fixed", body: -1, link: -1, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
         } as const;
       };

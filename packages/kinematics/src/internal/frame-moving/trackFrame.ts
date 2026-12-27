@@ -59,6 +59,7 @@ export function trackFrame(
     return null;
   }
   const { bends, placeAt } = followed.value;
+  const report = tellAt({ tell }, segments);
   const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval: life,
     bends: frameBends(staging, seconds, pieces, [inner], life, anchors, bends),
@@ -71,6 +72,7 @@ export function trackFrame(
         side,
         placeAt,
       );
+      read.warnings?.forEach(report);
       return read.success
         ? { success: true, value: relativeMotion(WORLD, read.value[0]!) }
         : read;
@@ -78,9 +80,9 @@ export function trackFrame(
     tolerance: fineTolerance(staging.staging.tolerance),
     speeds: fineSpeeds(speeds),
     name: "A frame of a movement that is not played",
-    tell: tellAt({ tell }, segments),
+    tell: report,
   });
   if (curves.success) return { frame, interval: life, ...curves.value };
-  curves.errors.forEach(tellAt({ tell }, segments));
+  curves.errors.forEach(report);
   return null;
 }

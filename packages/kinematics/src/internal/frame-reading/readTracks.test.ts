@@ -5,7 +5,7 @@ import { describe, test } from "vitest";
 import { movingTrack } from "../test/movingTrack";
 import { readTracks } from "./readTracks";
 import { trackKnots } from "./trackKnots";
-import { prepareTrackComparison, tracksAlike } from "./tracksAlike";
+import { prepareTrackComparison } from "./tracksAlike";
 
 const NAME = { type: "body", body: "cart" } as const;
 const CART: IAutoMovieResolvedFrame = {
@@ -60,21 +60,21 @@ describe("Frames of another movement", (): void => {
         assert.deepEqual([speed([slow, fast]), speed([fast, slow])], [1, 2]);
       }
     for (const changed of [[early], [early, slow], [early, fast, slow], [early, at(1, 2)]]) {
-      assert.ok(!tracksAlike([frame], former, changed));
-      assert.ok(!tracksAlike([frame], changed, former));
+      assert.ok(!prepareTrackComparison(former, changed)([frame]));
+      assert.ok(!prepareTrackComparison(changed, former)([frame]));
     }
-    assert.ok(!tracksAlike([frame], [slow, fast], [fast, slow]));
-    assert.ok(tracksAlike([frame], former, [at(0, 1), at(2, 2)]));
+    assert.ok(!prepareTrackComparison([slow, fast], [fast, slow])([frame]));
+    assert.ok(prepareTrackComparison(former, [at(0, 1), at(2, 2)])([frame]));
   });
 
   test("two looks are alike while every frame that is read goes the same way", (): void => {
     const [slow, held] = [movingTrack(without("pulls"), { x: 1, y: 0, z: 0 }, { start: 1, end: 3 }), derive({ type: "held", frame: NAME, at: { type: "instant", id: "then" } }, without("pulls"))];
     const again = movingTrack(without("pulls"), { x: 2, y: 0, z: 0 }, { start: 1, end: 3 });
     for (const frame of [beside(without("pulls")), held]) {
-      assert.ok(tracksAlike([frame], [track], [again]));
-      assert.ok(!tracksAlike([frame], [track], [slow]));
-      assert.ok(!tracksAlike([frame], [track], []));
+      assert.ok(prepareTrackComparison([track], [again])([frame]));
+      assert.ok(!prepareTrackComparison([track], [slow])([frame]));
+      assert.ok(!prepareTrackComparison([track], [])([frame]));
     }
-    assert.ok(tracksAlike([CART], [track], [slow]));
+    assert.ok(prepareTrackComparison([track], [slow])([CART]));
   });
 });
