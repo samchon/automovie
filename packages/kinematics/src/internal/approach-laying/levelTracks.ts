@@ -1,3 +1,5 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+
 import type { ICurveTerm } from "./ICurveTerm";
 import type { ITrack } from "./ITrack";
 import type { ITrackLimits } from "./ITrackLimits";
@@ -11,7 +13,8 @@ import { sumTerms } from "./sumTerms";
  *
  * The rate at the begin runs out and comes back in the time to the first target. Two more ways let the rate at each
  * target come up and run out beside its step too, so no way has to be long enough to gain it: one within the room that
- * the range leaves on both sides, and one as soon as the acceleration allows, which goes back the least.
+ * the range leaves on both sides, and one as soon as the acceleration allows, which goes back the least. The last one
+ * goes through all values and speeds by one cubic each.
  */
 export function levelTracks(track: ITrack, { speed, acceleration, least, most }: ITrackLimits): readonly ITrack[] {
   const targets: ITrack.ITarget[] = [];
@@ -59,5 +62,26 @@ export function levelTracks(track: ITrack, { speed, acceleration, least, most }:
   const plain: ITrack = first === 0
     ? still
     : withTerms(rates.map((_, k) => (k === 0 ? [placeReturn(track.start, 0, ends[1]!.second - track.start, Float64Array.of(first))] : [])));
-  return rates.every((rate) => rate === 0) ? [plain] : [plain, withTerms(placeRates(false)), withTerms(placeRates(true))];
+  return rates.every((rate) => rate === 0) ? [plain] : [plain, withTerms(placeRates(false)), withTerms(placeRates(true)), ...joinEnds()];
+
+  /**
+   * One cubic from each target to the next, through both values and speeds. It wastes nothing where a way goes on as it
+   * comes, because the step does not have to gain a speed there against the one that runs out.
+   */
+  function joinEnds(): readonly ITrack[] {
+    const isPlain: boolean = track.targets.every(({ rate, time, through, beside }, k) =>
+      rate !== null && time.begin <= ends[k]!.second && through.length === 0 && beside.length === 0);
+    if (!isPlain) return [];
+    const values: readonly number[] = ends.map(({ second, value }, k) =>
+      value[0]! - sumTerms(track.over, 1, second, k === 0 ? "right" : "left").values[0]!);
+    const coefficients: Float64Array = new Float64Array(4 * targets.length);
+    targets.forEach(({ second }, k) =>
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 4 * k, second - ends[k]!.second, values[k]!, rates[k]!, values[k + 1]!, rates[k + 1]!));
+    const last: number = targets.length;
+    const way: ICurveTerm = { times: Float64Array.from(ends, ({ second }) => second), coefficients, sizes: Float64Array.of(1) };
+    const after: readonly ICurveTerm[] = rates[last] === 0
+      ? []
+      : [placeReturn(ends[last]!.second, 0, secondsOf(rates[last]!, last - 1, -1, true), Float64Array.of(rates[last]!))];
+    return [withTerms([[way], ...targets.map((_, k) => (k === last - 1 ? after : []))])];
+  }
 }

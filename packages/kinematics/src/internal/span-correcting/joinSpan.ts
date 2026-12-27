@@ -22,6 +22,7 @@ import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISwing } from "./ISwing";
 import { findSwings } from "./findSwings";
 import { keepFreeKeys } from "./keepFreeKeys";
+import { layFree } from "./layFree";
 
 /**
  * Join the solved seconds of a span to the difference from the movement below it.
@@ -105,9 +106,15 @@ export function joinSpan(
       ends,
     });
     findings.push(...findingsOf(one));
+    // Where the difference grows or fades, the movement below is known at that end too.
+    const known: readonly number[] = [
+      ...(ends[0].type === "nothing" ? [time.start] : []),
+      ...own.map(({ second }) => second),
+      ...(ends[1].type === "nothing" ? [time.end] : []),
+    ];
     const parts: readonly IAutoMovieResolvedPieces[] = unknown.root || between === "clear"
       ? one.value
-      : one.value.map((part) => keepFreeKeys(timed, part));
+      : one.value.map((part) => layFree(timed, base, keepFreeKeys(timed, part), known, movement));
     if (ends[1].type === "nothing") {
       const fadeFrom: number = own.at(-1)!.second;
       for (const part of parts) out.push({ ...part, fadeFrom });

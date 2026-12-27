@@ -200,6 +200,8 @@ describe("The way to a target", (): void => {
   // The speed at each end needs a way of v^2 / 2 a on the side to which it goes. The way between both is much too short to gain either.
   test.each([
     { name: "a knee between a leave and a landing", places: [56.39, 59.85], rates: [-817, 751], seconds: 0.4, least: 2, most: 140, speed: 1080, acceleration: 10800 },
+    // A step from rest to rest, eased or level, and a speed that runs out beside it need 10,970 and more. One cubic needs 4 v / T - 6 x / T^2 = 10,544.
+    { name: "a knee that is still opening and has to stand soon", places: [59.853, 30], rates: [-751.1, 0], seconds: 0.2, least: 2, most: 140, speed: 1080, acceleration: 10800 },
     { name: "a slide of a machine that starts at rest", places: [0.3, 0.32], rates: [0, 1.5], seconds: 0.6, least: 0, most: 1, speed: 2, acceleration: 30 },
     { name: "a hinge that goes on through a target", places: [10, 12, 14], rates: [0, 200, 0], seconds: 0.4, least: -40, most: 40, speed: 400, acceleration: 6000 },
   ])("$name meets its speeds within its range and its limits", ({ places, rates, seconds, least, most, speed, acceleration }): void => {
