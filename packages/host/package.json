@@ -54,6 +54,7 @@
   "peerDependencies": {
     "@automovie/exchange": "workspace:^",
     "@automovie/render": "workspace:^",
+    "@automovie/viewer": "workspace:^",
     "esbuild": "catalog:vite",
     "ffmpeg-static": "catalog:media",
     "playwright-core": "catalog:media",
@@ -64,6 +65,9 @@
       "optional": true
     },
     "@automovie/render": {
+      "optional": true
+    },
+    "@automovie/viewer": {
       "optional": true
     },
     "esbuild": {
