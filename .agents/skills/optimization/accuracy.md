@@ -9,5 +9,6 @@
 
 ## Approximate
 
-- Fit a simpler function on each piece of a curve or interpolation table. Split at each jump, event and change of contact. Preserve both one-sided values and rates, event order and cancellations.
+- Fit a simpler function on each piece of a curve or interpolation table. Split at each jump, event and change of contact. Preserve the values and rates on both sides.
+- Keep events in order. Never restore an event canceled when an action was cut short.
 - Add a key inside a piece only where it misses the tolerance. Check the error, extrema and limits on the finished approximation.
