@@ -1,11 +1,14 @@
 import type {
   IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerRegistry,
+  IAutoMovieModelPart,
+  IAutoMovieModelProducts,
   IAutoMoviePartPoseRequest,
 } from "@automovie/interface";
 
 import { installModel } from "../internal/model-runtime/installModel";
 import { modelReshape } from "../internal/model-runtime/modelReshape";
+import { restExtent as restExtentInternal } from "../internal/model-runtime/restExtent";
 import { assemblePartModel } from "../internal/part-model/assemblePartModel";
 import { preparePartReader } from "../internal/part-model/preparePartReader";
 import { realizePartAppearance as realizePartAppearanceInternal } from "../internal/part-model/realizePartAppearance";
@@ -49,6 +52,15 @@ export namespace AutoMovieGeometryModel {
     options?: IAutoMovieGeometryPartAppearanceOptions,
   ): ReturnType<typeof realizePartAppearanceInternal> {
     return realizePartAppearanceInternal(compiled, options);
+  }
+
+  /**
+   * Measure the axis-aligned rest bounding box of a model's parts in model coordinates.
+   */
+  export function restExtent(
+    parts: readonly Pick<IAutoMovieModelPart, "geometry" | "transform">[],
+  ): IAutoMovieModelProducts.IExtent {
+    return restExtentInternal(parts);
   }
 
   /**

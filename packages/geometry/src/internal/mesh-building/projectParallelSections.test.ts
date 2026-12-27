@@ -1,0 +1,130 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieGeometryMeshExtract } from "../../geometry/mesh/AutoMovieGeometryMeshExtract";
+import { projectParallelSections } from "./projectParallelSections";
+
+describe("projectParallelSections", (): void => {
+  test("matches AutoMovieGeometryMeshExtract.outline spans across boxes, vertices on planes, quads and multi-component shapes", (): void => {
+    // Two disjoint boxes along X: [-2, -1] x [-0.5, 0.5] x [0, 2] and [1, 3] x [-1, 2] x [0, 2]
+    const boxVerts = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): number[] => [
+      x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0,
+      x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1,
+    ];
+    const boxQuads = (o: number): number[][] => [
+      [o + 0, o + 3, o + 2, o + 1],
+      [o + 4, o + 5, o + 6, o + 7],
+      [o + 0, o + 1, o + 5, o + 4],
+      [o + 1, o + 2, o + 6, o + 5],
+      [o + 2, o + 3, o + 7, o + 6],
+      [o + 3, o + 0, o + 4, o + 7],
+    ];
+    const vertices: Float64Array = Float64Array.from([
+      ...boxVerts(-2, -1, -0.5, 0.5, 0, 2),
+      ...boxVerts(1, 3, -1, 2, 0, 2),
+    ]);
+    const quads: number[][] = [...boxQuads(0), ...boxQuads(8)];
+    const cuts: readonly number[] = [0.25, 1.0, 1.75];
+
+    const res = projectParallelSections(vertices, quads, cuts);
+    assert.equal(res.firstAxis.length, 3);
+    assert.equal(res.secondAxis.length, 3);
+    for (let i: number = 0; i < 3; ++i) {
+      assert.deepEqual(res.firstAxis[i], [
+        { left: -2, right: -1 },
+        { left: 1, right: 3 },
+      ]);
+      assert.deepEqual(res.secondAxis[i], [{ left: -1, right: 2 }]);
+    }
+
+    // Compare against AutoMovieGeometryMeshExtract.outline on a tapered pyramid with a vertex lying directly on a cut plane.
+    const pyrVerts: Float64Array = Float64Array.from([
+      -1, -1, 0,
+      1, -1, 0,
+      1, 1, 0,
+      -1, 1, 0,
+      0, 0, 1, // mid-height vertex right on z=1 cut
+      0, 0, 2,
+    ]);
+    const pyrTris: number[][] = [
+      [0, 1, 5],
+      [1, 2, 5],
+      [2, 3, 5],
+      [3, 0, 5],
+      [0, 2, 1],
+      [0, 3, 2],
+    ];
+    const pyrCuts: readonly number[] = [0.5, 1.0, 1.5];
+    const projected = projectParallelSections(pyrVerts, pyrTris, pyrCuts, 2);
+    const outlineCuts = AutoMovieGeometryMeshExtract.outline(
+      { positions: pyrVerts, indices: pyrTris.flat() },
+      {
+        origin: [0, 0, 0],
+        axes: [
+          [1, 0, 0],
+          [0, 1, 0],
+          [0, 0, 1],
+        ],
+      },
+      pyrCuts,
+      2,
+    );
+    for (let i: number = 0; i < pyrCuts.length; ++i) {
+      const pts = outlineCuts[i]!.loops.flatMap((l) => l.points);
+      const minX: number = Math.min(...pts.map(([x]) => x));
+      const maxX: number = Math.max(...pts.map(([x]) => x));
+      const minY: number = Math.min(...pts.map(([, y]) => y));
+      const maxY: number = Math.max(...pts.map(([, y]) => y));
+      assert.equal(projected.firstAxis[i]!.length, 1);
+      assert.equal(projected.secondAxis[i]!.length, 1);
+      assert.ok(Math.abs(projected.firstAxis[i]![0]!.left - minX) <= 1e-12);
+      assert.ok(Math.abs(projected.firstAxis[i]![0]!.right - maxX) <= 1e-12);
+      assert.ok(Math.abs(projected.secondAxis[i]![0]!.left - minY) <= 1e-12);
+      assert.ok(Math.abs(projected.secondAxis[i]![0]!.right - maxY) <= 1e-12);
+    }
+  });
+
+  test("work-count guard: skips triangles outside cut spans in O(V log K + crossings)", (): void => {
+    // 64 thin bands stacked along Z; query only 2 cuts inside band 32.
+    const bands: number = 64;
+    const raw: number[] = [];
+    const faces: number[][] = [];
+    for (let b: number = 0; b < bands; ++b) {
+      const z0: number = b;
+      const z1: number = b + 0.9;
+      const base: number = raw.length / 3;
+      raw.push(
+        0, 0, z0,
+        1, 0, z0,
+        0, 1, z1,
+      );
+      faces.push([base, base + 1, base + 2]);
+    }
+    let coordReads: number = 0;
+    const tracked: ArrayLike<number> = new Proxy(raw, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++coordReads;
+        return Reflect.get(target, prop);
+      },
+    });
+
+    const cuts: readonly number[] = [32.2, 32.6];
+    const res = projectParallelSections(tracked, faces, cuts, 2);
+    assert.equal(res.firstAxis[0]!.length, 1);
+    assert.equal(res.firstAxis[1]!.length, 1);
+    // Each of the 192 vertices is binned once (192 reads), and ONLY the 1 crossing triangle is interpolated (< 40 extra reads).
+    assert.ok(coordReads < 260, `expected O(V + crossings) reads, got ${coordReads}`);
+
+    // Positive control: adding a cut in band 10 increases reads and populates that cut.
+    let readsMore: number = 0;
+    const trackedMore: ArrayLike<number> = new Proxy(raw, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++readsMore;
+        return Reflect.get(target, prop);
+      },
+    });
+    const resMore = projectParallelSections(trackedMore, faces, [10.4, 32.2, 32.6], 2);
+    assert.equal(resMore.firstAxis[0]!.length, 1);
+    assert.ok(readsMore > coordReads);
+  });
+});
