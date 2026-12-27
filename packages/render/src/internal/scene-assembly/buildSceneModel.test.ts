@@ -1,11 +1,10 @@
-import { AutoMovieGeometryMeshInspectionOperations, AutoMovieGeometryRigPoseOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryRigPoseOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import {
   type IAutoMovieMaterial,
   type IAutoMovieMaterialWear,
-  type IAutoMovieMeasureFeatureEdges,
   type IAutoMovieMesh,
   type IAutoMovieModel,
   type IAutoMovieModelPart,
@@ -319,11 +318,10 @@ describe("skinned wear", (): void => {
    *
    * Scenarios:
    *
-   * 1. Building a skinned tube whose material declares edge wear gives a skinned
+   * 1. Building a skinned fold whose material declares edge wear gives a skinned
    *    mesh drawn non-indexed, carrying its skin indices and weights for every
    *    corner and a `wearList` per vertex.
-   * 2. The wear texture holds exactly the feature edges
-   *    `measureFeatureEdges` finds on the authored bind-pose mesh.
+   * 2. Both triangles name the same convex edge on the vertical axis.
    * 3. The vertex stage takes the point the wear distances are measured from
    *    before three's skinning chunk moves the vertex.
    * 4. Disposing the part's material disposes its edge texture, which only that
@@ -343,6 +341,19 @@ describe("skinned wear", (): void => {
       }],
     };
     const model: IAutoMovieModel = createSkinnedTubeModel();
+    // Two faces with normals -Z and -X share one edge from the hips to the spine.
+    const fold: IAutoMovieMesh = {
+      positions: [0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1],
+      indices: [0, 1, 2, 1, 0, 3],
+      normals: null,
+      uvs: null,
+      skin: {
+        joints: ["hips", "spine"],
+        boneIndices: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      },
+    };
+    model.parts[0]!.geometry = { type: "mesh", mesh: fold };
     model.materials = model.materials.map(
       (material: IAutoMovieMaterial): IAutoMovieMaterial => ({
         ...material,
@@ -368,17 +379,10 @@ describe("skinned wear", (): void => {
     );
 
     // 2. Edges measured at bind pose.
-    const source: (typeof model.parts)[number]["geometry"] =
-      model.parts[0]!.geometry;
-    if (source.type !== "mesh") throw new Error("Expected a mesh part");
-    const record: IAutoMovieMesh = source.mesh;
-    const expected: IAutoMovieMeasureFeatureEdges.IResult =
-      AutoMovieGeometryMeshInspectionOperations.measureFeatureEdges({
-        positions: new Float32Array(record.positions),
-        indices: record.indices!,
-        reach: 0.02,
-        angle: 30,
-      });
+    assert.equal(count, 6);
+    assert.deepEqual(Array.from(geometry.getAttribute("wearList").array), [
+      2, 1, 2, 1, 2, 1, 3, 1, 3, 1, 3, 1,
+    ]);
     const material: THREE.Material = singleMaterial(mesh.material);
     const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(
       material,
@@ -386,13 +390,7 @@ describe("skinned wear", (): void => {
     const texture: THREE.DataTexture = shader.uniforms.uWearEdges!.value;
     const data: THREE.TypedArray | null = texture.image.data;
     if (data === null) throw new Error("Expected wear edge data");
-    assert.ok(expected.edges.length > 0);
-    for (const [e, { a, b, convex }] of expected.edges.entries())
-      assert.deepEqual(
-        [data[8 * e], data[8 * e + 1], data[8 * e + 6], data[8 * e + 3]],
-        [a.x, a.y, b.z, convex ? 1 : 0],
-        `edge ${e}`,
-      );
+    assert.deepEqual(Array.from(data.slice(0, 8)), [0, 0, 0, 1, 0, 1, 0, 0]);
 
     // 3. The wear point is taken before the skin moves the vertex.
     const assigned: number = shader.vertexShader.indexOf(
@@ -407,8 +405,7 @@ describe("skinned wear", (): void => {
       released = true;
     });
     material.dispose();
-    assert.ok(released,
-    );
+    assert.ok(released);
   });
 });
 
