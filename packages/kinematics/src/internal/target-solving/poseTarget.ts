@@ -13,7 +13,6 @@ import { statedBy } from "../joint-keeping/statedBy";
 import { statedUntil } from "../joint-keeping/statedUntil";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
-import { placesRoot } from "../mass-leading/placesRoot";
 import { isSamePose } from "../piece-joining/isSamePose";
 import { basesAt } from "../root-carrying/basesAt";
 import { statementInterval } from "../schedule-setting/statementInterval";
@@ -44,7 +43,9 @@ import { wishesAt } from "./wishesAt";
  *
  * Where the mass has moved a root the joints under it are solved first, and then all of it goes on from
  * the pose that they have found. Begun at their rest, they would pull the root back to where they rest.
- * A root whose own place is wished is solved with them, because the mass has not brought it all the way there.
+ * Such a root begins at what is wished of it, because the mass has only come near its place and knows no turn.
+ * What no wish names stays as it is, and the root goes on from there only as far as the joints alone cannot
+ * meet everything. So a body that crouches bends its hips and does not lie back to spare them.
  *
  * What is added to a freedom that the solve began at its rest or at a wished value is not in the
  * answer. So the answer is solved once more with it on top, and without a pull to the rest. The rows
@@ -146,6 +147,10 @@ export function poseTarget(
   }
   const posture: IAutoMovieResolvedPose | undefined = reference?.pose;
 
+  const active: readonly number[] = Array.from(activeAt(staging, schedule.seconds, second));
+  const standing: ReadonlySet<number> = new Set(open.flatMap(({ body, root }) => (root && moved.has(body) ? [body] : [])));
+  const isStanding: boolean = standing.size > 0;
+
   const solve = (
     unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
     missed: ISolvedKnot | null,
@@ -154,7 +159,8 @@ export function poseTarget(
     const near: ReturnType<typeof nearTarget> = nearTarget(
       timed,
       pieces,
-      { ...target, open: unknowns, roots: target.roots.filter((body) => unknowns.some((one) => one.body === body && one.root)) },
+      // A root that stands where its mass has moved it still starts at what is wished of it.
+      { ...target, open: unknowns, roots: target.roots.filter((body) => standing.has(body) || unknowns.some((one) => one.body === body && one.root)) },
       stated,
       known,
       solved,
@@ -228,11 +234,6 @@ export function poseTarget(
         }
       : found;
   };
-  const active: readonly number[] = Array.from(activeAt(staging, schedule.seconds, second));
-  // Where a wish states the place of a root itself, the mass has only come near it.
-  const standing: ReadonlySet<number> = new Set(open.flatMap(({ body, root }) =>
-    (root && moved.has(body) && !active.some((number) => placesRoot(staging.statements[number]!, body)) ? [body] : [])));
-  const isStanding: boolean = standing.size > 0;
   let asked: readonly IAutoMovieResolvedPart.IUnknown[] = free;
   let answer: IAutoMovieStagingResult<ICounted> = solve(
     isStanding ? free.map((one) => (standing.has(one.body) ? { ...one, root: false } : one)) : free,

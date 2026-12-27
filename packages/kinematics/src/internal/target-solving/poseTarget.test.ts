@@ -1,4 +1,4 @@
-import type { IAutoMovieDirections, IAutoMovieResolvedPart, IAutoMovieResolvedStatement, IAutoMovieRig, IAutoMovieStagingGoal, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieResolvedPart, IAutoMovieResolvedStatement, IAutoMovieRig, IAutoMovieRigJoint, IAutoMovieStagingGoal, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -144,6 +144,59 @@ test.each([
   // Two bars that end within two tolerances of their whole reach are bent by no more than this.
   const most: number = (2 * Math.acos(1 - 0.001) * 180) / Math.PI;
   for (const value of values) near(value, 0, most, "hinge");
+});
+
+/** A trunk on two legs of two bars of 0.3 m each, whose hinges turn about X and rest where the hips are 0.52 m high. */
+function createCrouchRig(): IAutoMovieRig {
+  const rest: number = (Math.acos(0.52 / 0.6) * 180) / Math.PI;
+  const joint = (id: string, parent: string, position: { x: number; y: number; z: number }, value: number): IAutoMovieRigJoint => ({
+    id, parent, child: `${id}Link`, frame: { ...TRIAL_ORIGIN, position },
+    motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -170, most: 170 }, rest: value }] },
+  });
+  const sides = [["left", 0.1], ["right", -0.1]] as const;
+  const below = { x: 0, y: -0.3, z: 0 };
+  return {
+    type: "rig", id: "legs",
+    materials: [{ id: "skin", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+    links: ["trunk", ...sides.flatMap(([side]) => [`${side}HipLink`, `${side}KneeLink`])].map((id) => ({ id, mass: null, solids: [] })),
+    joints: sides.flatMap(([side, x]) => [joint(`${side}Hip`, "trunk", { x, y: 0, z: 0 }, rest), joint(`${side}Knee`, `${side}HipLink`, below, -2 * rest)]),
+    sites: sides.map(([side]) => ({
+      id: `${side}Foot`, material: "skin", surface: { type: "point" }, on: { type: "link", id: `${side}KneeLink`, frame: { ...TRIAL_ORIGIN, position: below } },
+    })),
+  };
+}
+
+test("a trunk that is wished lower bends its legs and does not lean where nothing states its lean", (): void => {
+  const timed: ITimed = timeStaging({
+    ...TRIAL_SETTING, id: "crouch", end: atMoment("end"),
+    bodies: [placeBody("body", createCrouchRig(), { place: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.52, z: 0 } } })],
+    statements: [
+      momentAt("begin", 0), momentAt("low", 1), momentAt("end", 2),
+      ...([["left", 0.1], ["right", -0.1]] as const).map(([side, x]): IAutoMovieStagingStatement => ({
+        type: "relation", id: side, during: spanOf(atMoment("begin")), a: offsetFrom(TRIAL_WORLD, { x, y: 0, z: 0 }), b: onBody("body", `${side}Foot`), meet: "frames",
+        hold: { turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+      })),
+      {
+        type: "goal", id: "sinks", when: { type: "moment", at: atMoment("low") },
+        aim: { type: "frame", in: offsetFrom(TRIAL_WORLD, { x: 0, y: 0.42, z: 0 }), frame: onBody("body"), hold: { turnX: OPEN } },
+      },
+    ],
+  });
+  const base: Pick<IMovement, "pieces" | "added"> = acceptStaged(layBase(timed));
+  // The mass has come near the wished place and stands upright.
+  const lowered: Pick<IMovement, "pieces" | "added"> = {
+    ...base, pieces: base.pieces.map((one) => ({ ...one, place: standCurve("place", [0, 0.421, 0], one.interval) })),
+  };
+  const statements: readonly number[] = timed.staging.statements.flatMap(({ statement }, index) => (["left", "right", "sinks"].includes(statement.id) ? [index] : []));
+  const answer: IPosedTarget | null = acceptStaged(poseTarget(
+    timed, lowered, { second: 1, statements, open: [{ body: 0, root: true, coordinates: Int32Array.of(0, 1, 2, 3) }], roots: [0] },
+    [], [], [], [], undefined, new Set([0]),
+  ));
+  assert.ok(answer);
+  const { root } = answer.knot.pose.bodies[0]!;
+  near(root.position.y, 0.42, TRIAL_SETTING.tolerance.distance, "height of the trunk");
+  // The least sum of squares over both hips and the lean would lie back by two thirds of the bend, 10.4 degrees.
+  near((2 * Math.atan2(root.rotation.x, root.rotation.w) * 180) / Math.PI, 0, TRIAL_SETTING.tolerance.angle, "its lean");
 });
 
 const FREE: IAutoMovieDirections = { x: OPEN, y: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN };

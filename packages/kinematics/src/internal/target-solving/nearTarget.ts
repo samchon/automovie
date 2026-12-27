@@ -25,8 +25,8 @@ import { wishesAt } from "./wishesAt";
  * where the movement has it. So a coordinate
  * keeps the value at which it came to rest behind its base. A wish for a single coordinate and a key
  * put it at their value, or in the middle of the borders. A wish for a frame on a root puts that
- * root where the frame is met, in the directions that are asked. These are starts and no holds: a
- * wish keeps its rank and gives way as before.
+ * root where the frame is met, in the directions that are asked. One that asks for a turn alone turns the
+ * root about its own place. These are starts and no holds: a wish keeps its rank and gives way as before.
  *
  * @param pieces The movement with everything that is finished.
  * @param stated What the bases state that hold at the second.
@@ -95,31 +95,29 @@ export function nearTarget(
     }),
   };
 
-  for (const body of roots) {
-    const wish: IAutoMovieResolvedStatement | undefined = wishes.find((
-      { statement, frames },
-    ) => {
+  // The strongest wish comes last, so it has the last word on a direction that several ask for.
+  for (const body of roots)
+    for (const wish of [...wishes].reverse()) {
+      const { statement, frames } = wish;
       const own = frames[1];
-      return (
-        statement.type === "goal" &&
-        statement.aim.type === "frame" &&
-        own?.type === "fixed" &&
-        own.body === body &&
-        own.link === 0 &&
-        !liveBodiesOfFrame(frames[0]!, schedule.seconds, second, true).includes(body)
-      );
-    });
-    if (wish === undefined) continue;
-    const met: IAutoMovieStagingResult<IAutoMovieResolvedPose> = meetByRoot(
-      timed,
-      pieces,
-      pose,
-      second,
-      wish,
-      body,
-    );
-    if (!met.success) return met;
-    pose = met.value;
-  }
+      if (
+        statement.type !== "goal" ||
+        statement.aim.type !== "frame" ||
+        own?.type !== "fixed" ||
+        own.body !== body ||
+        own.link !== 0 ||
+        liveBodiesOfFrame(frames[0]!, schedule.seconds, second, true).includes(body)
+      ) continue;
+      const met: IAutoMovieStagingResult<IAutoMovieResolvedPose> = meetByRoot(timed, pieces, pose, second, wish, body);
+      if (!met.success) return met;
+      const { hold } = statement.aim;
+      const turnsOnly: boolean = hold?.x?.type === "open" && hold.y?.type === "open" && hold.z?.type === "open";
+      const { bodies } = pose;
+      pose = turnsOnly
+        ? { bodies: met.value.bodies.map((one, index) => (one.body === body
+            ? { ...one, root: { ...one.root, position: bodies[index]!.root.position } }
+            : one)) }
+        : met.value;
+    }
   return { success: true, value: pose };
 }

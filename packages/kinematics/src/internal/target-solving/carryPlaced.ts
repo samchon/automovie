@@ -30,8 +30,8 @@ import type { ITarget } from "./ITarget";
  * the turn of a thing that is held at one point, stays as it is. What the movement itself does since then
  * goes on top.
  *
- * A root that is asked for and that its mass has moved stands where it has to be already, so nothing is
- * added to that.
+ * A root that its mass has moved goes on in the same way. The mass knows its place and never its turn, so
+ * the place differs by nothing and the turn is kept.
  *
  * Where the mass changes its support later, its way there is known already. The difference to that
  * way ends there, so it fades evenly until then.
@@ -43,16 +43,15 @@ import type { ITarget } from "./ITarget";
 export function carryPlaced(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
-  { second, roots }: Pick<ITarget, "second" | "roots">,
+  { second }: Pick<ITarget, "second">,
   posed: readonly Pick<IPosedTarget, "second" | "knot" | "laid">[],
   changed: ReadonlyMap<number, readonly number[]>,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
   const { passes, staging } = timed;
   const placed: Map<number, Pick<IPosedTarget, "second" | "knot">> = new Map();
-  const byMass: ReadonlySet<number> = new Set(Array.from(changed.values()).flat());
   for (const one of posed)
     for (const { body, root } of one.laid)
-      if (root && one.second < second && !(byMass.has(body) && roots.includes(body)) && one.second > (placed.get(body)?.second ?? -Infinity))
+      if (root && one.second < second && one.second > (placed.get(body)?.second ?? -Infinity))
         placed.set(body, one);
   let out: readonly IAutoMovieResolvedPieces[] = pieces;
   for (const [body, { second: then, knot }] of placed) {

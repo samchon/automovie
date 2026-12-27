@@ -1,3 +1,4 @@
+import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -29,7 +30,20 @@ test.each([
   ["stays where it was placed when one hold takes over from another", 1, 0.3],
   ["is carried over no time in which nothing holds it", 1.5, 0],
 ] as const)("a thing %s", (_, caught, expected): void => {
-  withTimed({
+  const there = carryThing(caught, { position: { x: 0.3, y: 0, z: 0 }, rotation: turnBy("x", 0) }, new Map());
+  near(there.position.x, expected, 1e-9, "its place");
+});
+
+test("a turn that was wished is kept where the mass knows only the place, and fades until the mass leads again", (): void => {
+  const { position, rotation } = carryThing(1, { position: { x: 0, y: 0, z: 0 }, rotation: turnBy("x", 40) }, new Map([[3, [1]]]));
+  near(position.x, 0, 1e-9, "its place");
+  // 1 s of the 2.5 s from the wish to the change is left.
+  near(rotation.x, turnBy("x", 16).x, 1e-9, "its turn");
+});
+
+/** Read at 2 s the root of a thing that two holds bear one after the other and that a target placed at 0.5 s. */
+function carryThing(caught: number, root: IAutoMovieRigidTransform, changed: ReadonlyMap<number, readonly number[]>): IAutoMovieRigidTransform {
+  return withTimed({
     ...TRIAL_SETTING, gravity: { x: 0, y: 0, z: 0 }, id: "passed", end: atMoment("end"),
     bodies: [
       placeBody("post", createBlockRig({ id: "post", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] }), {}, true),
@@ -40,17 +54,16 @@ test.each([
       meetAt("first", spanOf(atMoment("begin"), atMoment("left")), onBody("post"), onBody("thing"), { hold: OPEN }),
       meetAt("second", spanOf(atMoment("caught"), atMoment("end")), onBody("post"), onBody("thing"), { hold: OPEN }),
     ],
-  }, (timed): void => {
+  }, (timed) => {
     const { pieces } = acceptStaged(layBase(timed));
     const bodies = timed.staging.bodies.map((_body, body) => ({
-      body, root: { position: { x: body === 1 ? 0.3 : 0, y: 0, z: 0 }, rotation: turnBy("x", 0) }, values: new Float64Array(0), velocity: null, rates: null,
+      body, root: body === 1 ? root : TRIAL_ORIGIN, values: new Float64Array(0), velocity: null, rates: null,
     }));
     const posed = [{ second: 0.5, knot: { second: 0.5, pose: { bodies }, parts: [], asked: [] }, laid: [{ body: 1, root: true, coordinates: new Int32Array(0) }] }];
-    const carried = acceptStaged(carryPlaced(timed, pieces, { second: 2, roots: [] }, posed, new Map()));
-    const there = acceptStaged(readPose({ passes: timed.passes, staging: timed.staging, pieces: carried, bodies: [1], second: 2, side: "left" }));
-    near(there.bodies[0]!.root.position.x, expected, 1e-9, "its place");
+    const carried = acceptStaged(carryPlaced(timed, pieces, { second: 2 }, posed, changed));
+    return acceptStaged(readPose({ passes: timed.passes, staging: timed.staging, pieces: carried, bodies: [1], second: 2, side: "left" })).bodies[0]!.root;
   });
-});
+}
 
 test.each(["x", "y", "z"] as const)("a wish for the place of one corner leaves a thing turned about %s as the wish before it", (axis): void => {
   const corner = { x: 0.1, y: 0.1, z: 0.1 };
