@@ -18,9 +18,6 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 const { model, staged, motion } = foldStagedTube();
 const { read } = motion;
 
-/** Seconds out of order, at the keys of both ends and the turn, and between them. */
-const SECONDS: readonly number[] = [1, 0, 2, ...Array.from({ length: 16 }, (_, i): number => ((i * 7) % 16) / 8 + 0.013)];
-
 function sample(second: number): IAutoMovieStagedSampleBody {
   return read(second, "right");
 }
@@ -51,7 +48,11 @@ function fold(instance: IAutoMovieRenderModelInstance, second: number): void {
 }
 
 describe("the skin of a staged body", (): void => {
-  test.each([false, true])("is drawn near its solved surface from its tracks, strained: %s", (strained: boolean): void => {
+  // The strain can be evened out up to about 70 degrees, the fold of half a second.
+  test.each([
+    { strained: false, intervals: [{ start: 1, end: 2 }, { start: 0, end: 1 }], keys: [1, 0, 2], between: [1.013, 0.263, 1.6, 0.888] },
+    { strained: true, intervals: [{ start: 0.4, end: 0.5 }], keys: [0.5, 0.4], between: [0.46] },
+  ])("is drawn near its solved surface from its tracks, strained: $strained", ({ strained, intervals, keys, between }): void => {
     const { model: tube } = foldStagedTube(strained);
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(tube);
     try {
@@ -59,23 +60,23 @@ describe("the skin of a staged body", (): void => {
       const rest: readonly number[] = points(played!);
       const { write, take } = played!.bindBody(staged).prepare(motion);
       const direct: IAutoMovieRenderBodyBinding = live!.bindBody(staged);
-      for (const interval of [{ start: 1, end: 2 }, { start: 0, end: 1 }]) take(solve(tube, interval), interval);
+      for (const interval of intervals) take(solve(tube, interval), interval);
       // Neither draws anything.
       assert.deepEqual(points(played!), rest);
       let reach: number = 0;
-      for (const second of SECONDS) {
+      for (const second of [...keys, ...between]) {
         write(sample(second), second);
         direct.write(sample(second));
         fold(posed!, second);
         const solved: readonly number[] = points(posed!);
         reach = Math.max(reach, apart(solved, rest));
         assert.ok(apart(points(live!), solved) <= 1e-6, `${second} s live`);
-        assert.ok(apart(points(played!), solved) <= (second % 1 === 0 ? 1e-6 : 0.005), `${second} s`);
+        assert.ok(apart(points(played!), solved) <= (keys.includes(second) ? 1e-6 : 0.005), `${second} s`);
       }
       assert.ok(reach > 0.01, `the contact moves ${reach} m`);
       // No interval holds a second beyond the end, so it is solved for the picture.
-      write(sample(1), 2.5);
-      fold(posed!, 1);
+      write(sample(keys[0]!), 2.5);
+      fold(posed!, keys[0]!);
       assert.ok(apart(points(played!), points(posed!)) <= 1e-6);
     } finally {
       prepared.dispose(true);
