@@ -23,4 +23,5 @@ export * from "./AutoMoviePhysicsMassAssuming";
 export * from "./AutoMoviePhysicsPressing";
 export * from "./AutoMoviePhysicsRollingResistance";
 export * from "./AutoMoviePhysicsSheetMechanics";
+export * from "./AutoMoviePhysicsSurfaceCrossing";
 export * from "./AutoMoviePhysicsWaySearch";
