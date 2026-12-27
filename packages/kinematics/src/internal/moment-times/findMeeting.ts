@@ -76,9 +76,11 @@ export function findMeeting(
         wants?.power === 0 && before!.second + tolerance * EARLY_SHARE < leaves + wants.seconds &&
         second + tolerance * EARLY_SHARE >= leaves + wants.seconds,
       );
-      const met: number = before === null || jumps || !Number.isFinite(before.left - left)
+      // The change of gap may overflow, including when the speed is not yet attainable.
+      const change = before === null ? 0 : before.left - left;
+      const met: number = before === null || jumps || change === Infinity
         ? second
-        : before.second + (second - before.second) * (before.left / (before.left - left));
+        : before.second + (second - before.second) * (before.left / change);
       const there: IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.ITarget> = met === second ? read : target(met);
       if (!there.success)
         return { success: false, value: null, errors: [...errors, ...there.errors] };

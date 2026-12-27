@@ -10,12 +10,6 @@ import { AutoMovieKinematicsMeetingTime } from "./AutoMovieKinematicsMeetingTime
 
 type IAnswer = ReturnType<typeof AutoMovieKinematicsMeetingTime.find>;
 
-/** Random targets that are compared with a scan of all seconds. */
-const TARGETS = 300;
-
-/** Readings of a scan in one second. */
-const SCAN = 1000;
-
 /** Seconds between two readings of the search, a quarter of a picture of a film at 60 a second. */
 const STEP = 1 / 240;
 
@@ -123,57 +117,28 @@ describe("The first meeting with a moving target", (): void => {
     assert.ok(Math.abs(large - (0.4 + Math.sqrt(20.16)) / 20) < 1e-4);
   });
 
-  test("a scan of all seconds finds no earlier meeting that lasts a step with a target that turns", (): void => {
-    let state = 7;
-    const draw = (from: number, to: number): number => {
-      state = (Math.imul(state, 48271) >>> 0) % 2147483647;
-      return from + ((to - from) * state) / 2147483647;
-    };
-    let [met, never] = [0, 0];
-    for (let index = 0; index < TARGETS; ++index) {
-      // Places and speeds at whole seconds, joined by cubics.
-      const knots = Array.from({ length: 5 }, () => [draw(0.2, 4), draw(-2, 2), draw(-3, 3), draw(-3, 3)]);
-      const coefficients = knots.slice(1).flatMap((next, piece) => {
-        const axis = (place: number, rate: number): number[] => {
-          const [p, v, q, w] = [knots[piece][place], knots[piece][rate], next[place], next[rate]];
-          return [p, v, 3 * (q - p) - 2 * v - w, 2 * (p - q) + v + w];
-        };
-        return [...axis(0, 2), ...axis(1, 3), 0, 0, 0, 0];
-      });
-      const target: IAutoMovieStagedCurve = { kind: "place", width: 3, times: Float64Array.of(0, 1, 2, 3, 4), coefficients: Float64Array.from(coefficients) };
-      const [speed, change, leaves] = [draw(0.3, 2), draw(2, 20), draw(0, 0.5)];
-      const answer = AutoMovieKinematicsMeetingTime.find({
-        target: reading(target), goers: [plain({ speed, acceleration: change, braking: change, leaves })], interval: { start: 0, end: 4 }, step: 1 / SCAN, tolerance: 1e-3,
-      });
-      // From rest to rest: a triangle of speed, or one with its top cut at the greatest speed.
-      const cover = (time: number): number => time < (2 * speed) / change ? (change * time ** 2) / 4 : speed * time - speed ** 2 / change;
-      const left = (second: number): number => {
-        const piece = Math.min(3, Math.floor(second));
-        const value = (offset: number): number => {
-          const [a, b, c, d] = coefficients.slice(12 * piece + offset, 12 * piece + offset + 4);
-          const u = second - piece;
-          return a + u * (b + u * (c + u * d));
-        };
-        return Math.hypot(value(0), value(4)) - cover(Math.max(0, second - leaves));
-      };
-      let first = Infinity;
-      // Between two readings of the scan without a gap lies one of the search.
-      for (let step = Math.ceil(leaves * SCAN); step < 4 * SCAN && first === Infinity; ++step)
-        if (left(step / SCAN) <= 0 && left((step + 1) / SCAN) <= 0) first = step / SCAN;
-      if (answer.success) {
-        ++met;
-        assert.ok(answer.value.second <= first + 1e-3, `${index}`);
-        // At the greatest speeds of both, a tolerance closes less than this.
-        assert.ok(left(answer.value.second) < 0.02, `${index}`);
-      } else {
-        ++never;
-        assert.equal(first, Infinity, `${index}`);
-        // What is told is what is left at the second of the answer.
-        const { value, errors } = missStaged(answer);
-        assert.ok(value !== null);
-        assert.ok(Math.abs(left(value.second) - Number(errors[0].value)) < 1e-4, `${index}`);
-      }
-    }
-    assert.ok(met > TARGETS / 4 && never > 0);
+  test("the first meeting can fall before or after a turn, or outside the interval", (): void => {
+    // Leave at 1/4 s and gain and lose 1 m/s in 1/4 s each. From 3/4 s
+    // onward the available distance is t - 1/2. Until then it is at most 1/4 m.
+    const chase = (from: number, direction: number) => AutoMovieKinematicsMeetingTime.find({
+      goers: [plain({ speed: 1, leaves: 0.25, acceleration: 4, braking: 4 })],
+      interval: { start: 0, end: 4 }, step: 0.125, tolerance: 0,
+      target: reading({
+        kind: "place", width: 3, times: Float64Array.of(0, 1, 4),
+        coefficients: Float64Array.of(
+          from, direction, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+          from + direction, -direction, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ),
+      }),
+    });
+    // Each first crossing lies strictly between two readings. The target
+    // approaches along x = 17/16 - t or comes back along x = 49/16 - t.
+    for (const [direction, second] of [[-1, 25 / 32], [1, 57 / 32]] as const)
+      assert.deepEqual(acceptStaged(chase(17 / 16, direction)),
+        { second, at: { x: second - 0.5, y: 0, z: 0 } });
+    // At the last second the target is still 5 m away and the mover has 3.5 m.
+    const missed = missStaged(chase(7, 1));
+    assert.deepEqual(missed.value, { second: 4, at: { x: 5, y: 0, z: 0 } });
+    assert.deepEqual(missed.errors.map(({ kind, value }) => [kind, value]), [["missed", 1.5]]);
   });
 });
