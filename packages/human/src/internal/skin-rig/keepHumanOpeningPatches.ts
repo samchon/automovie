@@ -1,3 +1,5 @@
+import { visitHumanRimEdges } from "./visitHumanRimEdges";
+
 /**
  * Keep one connected patch for each opening and one for the skin outside.
  *
@@ -22,13 +24,12 @@ export function keepHumanOpeningPatches(
   /** Join equal neighbours and find the root of the largest patch of each label. */
   const measure = (): Map<number, number> => {
     for (let v = 0; v < labels.length; ++v) parents[v] = v;
-    for (let t = 0; t < indices.length; t += 3)
-      for (let k = 0; k < 3; ++k) {
-        const [a, b] = [indices[t + k]!, indices[t + (k + 1) % 3]!];
-        if (labels[a] !== labels[b]) continue;
-        const [i, j] = [find(a), find(b)];
-        parents[Math.max(i, j)] = Math.min(i, j);
-      }
+    visitHumanRimEdges(indices, (a: number, b: number): void => {
+      if (labels[a] !== labels[b]) return;
+      const i: number = find(a);
+      const j: number = find(b);
+      parents[Math.max(i, j)] = Math.min(i, j);
+    });
     const sizes: Uint32Array = new Uint32Array(labels.length);
     for (let v = 0; v < labels.length; ++v) ++sizes[find(v)]!;
     const largest: Map<number, number> = new Map();
@@ -40,28 +41,25 @@ export function keepHumanOpeningPatches(
     return largest;
   };
 
-  const outside: number | undefined = measure().get(0);
+  const original: Map<number, number> = measure();
+  const outside: number | undefined = original.get(0);
   const enclosing: Map<number, number> = new Map();
-  for (let t = 0; t < indices.length; t += 3)
-    for (let k = 0; k < 3; ++k) {
-      const [a, b] = [indices[t + k]!, indices[t + (k + 1) % 3]!];
-      for (const [v, next] of [
-        [a, b],
-        [b, a],
-      ] as const) {
-        if (labels[v] !== 0 || labels[next] === 0) continue;
-        const root: number = find(v);
-        if (root !== outside && !enclosing.has(root))
-          enclosing.set(root, labels[next]!);
-      }
-    }
+  visitHumanRimEdges(indices, (a: number, b: number): void => {
+    if (labels[a] === 0 && labels[b] !== 0) enclose(a, b);
+    else if (labels[b] === 0 && labels[a] !== 0) enclose(b, a);
+  });
+  function enclose(v: number, next: number): void {
+    const root: number = find(v);
+    if (root !== outside && !enclosing.has(root))
+      enclosing.set(root, labels[next]!);
+  }
   if (enclosing.size)
     for (let v = 0; v < labels.length; ++v) {
       const around: number | undefined = enclosing.get(find(v));
       if (around !== undefined) labels[v] = around;
     }
 
-  const kept: Map<number, number> = measure();
+  const kept: Map<number, number> = enclosing.size ? measure() : original;
   for (let v = 0; v < labels.length; ++v)
     if (labels[v] !== 0 && find(v) !== kept.get(labels[v]!)) labels[v] = 0;
 }

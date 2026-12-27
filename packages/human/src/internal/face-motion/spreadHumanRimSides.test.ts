@@ -32,17 +32,29 @@ describe("spreadHumanRimSides", (): void => {
   test("names each side of the cut by its own rim, whatever its height", (): void => {
     const { positions, indices, sides } = strip();
     let reads: number = 0;
+    const visits = new Uint32Array(indices.length);
     const triangles = new Proxy(indices, {
       get(target, key) {
-        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        if (typeof key === "string" && /^\d+$/u.test(key)) {
+          ++reads;
+          ++visits[Number(key)]!;
+        }
         return Reflect.get(target, key);
       },
     });
     const empty = new Int8Array(sides.length);
     assert.deepEqual(spreadHumanRimSides(positions, triangles, empty, () => assert.fail("no rim")), empty);
     assert.equal(reads, 0);
-    const spread: Int8Array = spreadHumanRimSides(positions, triangles, sides, () => true);
+    let nearby: number = 0;
+    const spread: Int8Array = spreadHumanRimSides(positions, triangles, sides, () => {
+      ++nearby;
+      return true;
+    });
     assert.equal(reads, indices.length);
+    assert.ok(visits.every((count) => count === 1));
+    assert.equal(nearby, sides.length);
+    for (const order of [indices.slice().reverse(), indices.slice(3).concat(indices.slice(0, 3)), indices.concat(indices)])
+      assert.deepEqual(spreadHumanRimSides(positions, order, sides, () => true), spread);
     for (let x: number = 0; x < 3; ++x) assert.deepEqual([...spread.slice(4 * x, 4 * x + 4)], [1, 1, -1, -1]);
     // Beyond the corner both rims are equally near, so the upper one takes the skin.
     for (let x: number = 3; x < WIDTH; ++x)

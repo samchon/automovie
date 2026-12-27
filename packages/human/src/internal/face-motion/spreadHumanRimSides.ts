@@ -1,4 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+
+import { visitHumanRimEdges } from "../skin-rig/visitHumanRimEdges";
+
 /**
  * Name the lip of each skin vertex beside the mouth by its nearest rim vertex
  * along the skin.
@@ -31,24 +34,16 @@ export function spreadHumanRimSides(
     (_side: number, v: number): number => Number(beside(v)),
   );
   const links: Map<number, Set<number>> = new Map();
-  for (let t: number = 0; t < indices.length; t += 3)
-    for (let k: number = 0; k < 3; ++k) {
-      const [a, b]: [number, number] = [
-        indices[t + k]!,
-        indices[t + (k + 1) % 3]!,
-      ];
-      if (near[a] === 0 || near[b] === 0) continue;
-      for (
-        const [from, to] of
-        [
-          [a, b],
-          [b, a],
-        ] as const
-      ) {
-        const list: Set<number> = links.get(from) ?? new Set();
-        links.set(from, list.add(to));
-      }
-    }
+  visitHumanRimEdges(indices, (a: number, b: number): void => {
+    if (near[a] === 0 || near[b] === 0) return;
+    connect(a, b);
+    connect(b, a);
+  });
+  function connect(from: number, to: number): void {
+    const list: Set<number> | undefined = links.get(from);
+    if (list) list.add(to);
+    else links.set(from, new Set([to]));
+  }
   // A vertex of the upper rim that follows one of the lower rim along the skin.
   const corners: Set<number> = new Set();
   sides.forEach((side: number, v: number): void => {
