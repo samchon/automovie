@@ -4,6 +4,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "../../draw/IAutoMovieRenderAccumulateFilmSamplesProps";
 import { readCameraLens } from "../camera-inspection/readCameraLens";
+import { prepareLensShadows } from "../environment-lighting/prepareLensShadows";
 import { offsetLens } from "./offsetLens";
 
 /**
@@ -53,6 +54,8 @@ export async function accumulateFilmSamples(
     await props.seek(seconds);
     placed = seconds;
   }
+  const fixed: boolean = samples.length > 1 && samples.every(({ seconds }) => seconds === props.seconds);
+  let reuse: ReturnType<typeof prepareLensShadows>;
   for (const [index, sample] of samples.entries()) {
     await place(sample.seconds);
     const base: THREE.Camera = props.camera(sample.seconds);
@@ -76,11 +79,17 @@ export async function accumulateFilmSamples(
         ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
       });
     }
-    if (props.around === undefined) draw();
-    else props.around(
-      { camera, seconds: sample.seconds, index, count: samples.length },
-      draw,
-    );
+    function render(): void {
+      if (props.around === undefined) draw();
+      else props.around(
+        { camera, seconds: sample.seconds, index, count: samples.length },
+        draw,
+      );
+    }
+    if (reuse) reuse(camera, render);
+    else render();
+    if (fixed && index === 0)
+      reuse = prepareLensShadows(props.scene, camera.layers.mask);
   }
   await place(props.seconds);
   return samples;

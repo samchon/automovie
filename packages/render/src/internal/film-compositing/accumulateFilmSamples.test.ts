@@ -4,6 +4,7 @@ import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import { AutoMovieRenderDrawFilm } from "../../index";
 import * as THREE from "three";
 
+import { addPanelCaster } from "../environment-lighting/addPanelCaster";
 import { createFilmResponseRendererDouble } from "../test/render/createFilmResponseRendererDouble";
 import { nclose } from "@automovie/config";
 
@@ -108,4 +109,62 @@ test("places shutter samples at stratum midpoints of the trailing interval, then
   );
   assert.deepEqual(flat.placed, shutter.placed);
   assert.ok(flat.seen.every((camera: THREE.Camera): boolean => camera === parallel));
+});
+
+test("four lens samples share fixed point and spot shadows only within one frame", async () => {
+  const scene = new THREE.Scene();
+  const panel = new THREE.RectAreaLight();
+  const lights = [new THREE.PointLight(), new THREE.SpotLight(), new THREE.DirectionalLight(), addPanelCaster(panel)];
+  scene.add(...lights.slice(0, 3), panel);
+  for (const light of lights) light.castShadow = true;
+  const camera = new THREE.PerspectiveCamera();
+  const counts: number[] = [];
+  async function frame(shutter: boolean, change?: (index: number) => void): Promise<number[]> {
+    counts.fill(0);
+    await AutoMovieRenderDrawFilm.accumulateSamples({
+      scene, camera: () => camera, scratch: new THREE.PerspectiveCamera(),
+      renderer: createFilmResponseRendererDouble({ toneMapping: THREE.NoToneMapping, exposure: 1 }).renderer,
+      seconds: 1, fps: 24, fovY: 45, width: 32, height: 16,
+      seek: async () => {},
+      optics: {
+        ev100: 10, toneMapping: "none", samples: 4,
+        lens: { fNumber: 2, focusDistance: 3 },
+        ...(shutter && { shutter: { angle: 180 } }),
+      },
+      stage: {
+        accumulate({ index }): void {
+          change?.(index);
+          for (const [i, { shadow }] of lights.entries()) {
+            if (!shadow.autoUpdate && !shadow.needsUpdate) continue;
+            shadow.map ??= new THREE.WebGLRenderTarget(1, 1);
+            shadow.needsUpdate = false;
+            counts[i] = (counts[i] ?? 0) + 1;
+          }
+        },
+      },
+    });
+    return counts;
+  }
+  try {
+    assert.deepEqual(await frame(false), [1, 1, 4, 4]);
+    assert.deepEqual(await frame(false), [1, 1, 4, 4]);
+    assert.deepEqual(await frame(true), [4, 4, 4, 4]);
+    assert.deepEqual(await frame(false, (index) => {
+      if (index === 0) camera.layers.enable(1);
+    }), [4, 4, 4, 4]);
+    camera.layers.disable(1);
+    assert.deepEqual(await frame(false, (index) => {
+      if (index === 1) lights[0]!.shadow.needsUpdate = true;
+    }), [2, 1, 4, 4]);
+    await assert.rejects(frame(false, (index) => {
+      if (index === 1) throw new Error("draw failed");
+    }), /draw failed/);
+    assert.ok(lights.every(({ shadow }) => shadow.autoUpdate));
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ transparent: true }));
+    mesh.castShadow = true;
+    scene.add(mesh);
+    assert.deepEqual(await frame(false), [4, 4, 4, 4]);
+  } finally {
+    for (const { shadow } of lights) shadow.dispose();
+  }
 });
