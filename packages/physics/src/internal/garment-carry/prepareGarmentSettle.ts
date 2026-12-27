@@ -171,7 +171,7 @@ export function prepareGarmentSettle(props: {
   let normals: number[] | undefined;
   // In a narrow slot the opposite wall still obstructs the cloth, even
   // though it carries neither the cloth nor the lattice.
-  let opposite: Map<number, { face: number; gap: number }> | undefined;
+  let opposite: Map<number, { touch: IGarmentTouch; face: number; gap: number }> | undefined;
   const prepare = ({ touch, gap, solid }: (typeof props.under)[number]) => {
     const own: Int32Array = new Int32Array(total).fill(-1);
     const rooms: Float64Array = new Float64Array(total).fill(Infinity);
@@ -193,6 +193,7 @@ export function prepareGarmentSettle(props: {
       const [x, y, z] = [spot[0]!, spot[1]!, spot[2]!];
       let face: number = touch.own(x, y, z);
       let room: number = touch.near(face, x, y, z, place);
+      if (room !== Infinity) face = place[7]!;
       const reach = target(i);
       if (solid && room > 0 && room < Math.max(reach, reach + place[6]! + RISE)) {
         // A neighbouring limb may be nearer at the middle of a face even
@@ -220,7 +221,7 @@ export function prepareGarmentSettle(props: {
             place[1]!) * place[4]! +
             (z -
             place[2]!) * place[5]!;
-          const barrier = Math.min(original, reach + Math.max(0, place[6]!));
+          const clearance = reach + Math.max(0, place[6]!);
           const step = reach / AutoMovieGeometryMath.hypot(nx, ny, nz);
           const inner = touch.own(x - step * nx, y - step * ny, z - step * nz);
           if (inner !== face) {
@@ -230,8 +231,14 @@ export function prepareGarmentSettle(props: {
                 x) * nx + (place[1]! -
                 y) * ny + (place[2]! -
                 z) * nz < 0) {
-              (opposite ??= new Map()).set(i, { face, gap: barrier });
-              face = inner;
+              // Only a sample worn inside the opposite wall's clearance
+              // belongs to a narrow slot. A farther face centre still
+              // rebinds to its inner carrier without gaining a tighter stop.
+              if (original < clearance)
+                (opposite ??= new Map()).set(i, { touch, face, gap: original });
+              // The offset probe selects a side. At the cloth itself a
+              // different face of that side may own the closest point.
+              face = place[7]!;
               room = distance;
             } else room = touch.near(face, x, y, z, place);
           }
@@ -268,7 +275,7 @@ export function prepareGarmentSettle(props: {
   // move from there before any skin can come within its gap.
   const aside = {
     planes: new Float64Array(4 * total),
-    on: new Uint8Array(total),
+    faces: new Int32Array(total).fill(-1),
     seen: new Float64Array(3 * total),
     clear: new Float64Array(total),
   };
@@ -302,6 +309,11 @@ export function prepareGarmentSettle(props: {
     const walls: readonly IGarmentWall[] = under.slice(0, 1);
     let weight: number = 1;
     aside.clear.fill(-1);
+    // An incoming displacement into a stop is real. Remove it from both
+    // histories before stretching the cloth, including the normal velocity.
+    // Trial stretches below are internal to the solve. A stop that nobody
+    // touches in the settled pose must not accelerate the cloth during them.
+    if (opposite) projectStops(positions, history);
     for (let round: number = 0; round < ROUNDS; ++round) {
       const since: number = round % EVERY;
       if (round > 0 && since === 0) {
@@ -343,7 +355,7 @@ export function prepareGarmentSettle(props: {
         last[i] = positions[i]!;
       }
       // Immediately at round 0 if already in equilibrium, or after at least one patch pass.
-      if (since === 0 && maxDelta <= CONVERGED) break;
+      if (since === 0 && Math.max(maxDelta, history.displacement) <= CONVERGED) break;
     }
     finish(positions, last);
     for (let turn: number = 0;; ++turn) {
@@ -431,6 +443,36 @@ export function prepareGarmentSettle(props: {
       if (still) break;
       if (wider && loose) part = partOf(loose);
     }
+    if (opposite) closeSlot(positions);
+  }
+
+  /** Read each stop at the current sample, even beyond the search radius. */
+  function projectStops(positions: Float64Array, history?: IHistory): Set<number> {
+    const moved = new Set<number>();
+    for (const [i, { touch, face, gap }] of opposite!) {
+      if (history && i >= count) continue;
+      locate(positions, i);
+      if (touch.near(face, spot[0]!, spot[1]!, spot[2]!, place) >= gap) continue;
+      keep(aside.planes, i);
+      if (!lift(positions, aside.planes, i, gap, history)) continue;
+      for (let k = 0; k < partsOf(i); ++k) moved.add(samples[3 * i + k]!);
+    }
+    return moved;
+  }
+
+  /** Resolve both sides of a slot on the actual candidate, without momentum. */
+  function closeSlot(positions: Float64Array): void {
+    for (let round = 0; round < FINISH; ++round) {
+      const moved = projectStops(positions);
+      if (moved.size === 0) break;
+      // A shared vertex moves the edges and faces incident on it. Keep
+      // the same stretch limit and reread the carrier before projecting
+      // those samples, even when the stop was on the other side.
+      const part = partOf(moved);
+      for (const face of part.faces) limitGarmentFace(positions, face);
+      look(positions, part.samples);
+      push(positions, part.samples);
+    }
   }
 
   /** Everything that hangs on one of some particles. */
@@ -464,8 +506,8 @@ export function prepareGarmentSettle(props: {
 
   /** Read the plane of every surface that some samples may touch. */
   function look(positions: Float64Array, rows: Uint32Array): void {
-    if (rows === every || rows === particles) aside.on.fill(0, 0, rows.length);
-    else for (const i of rows) aside.on[i] = 0;
+    if (rows === every || rows === particles) aside.faces.fill(-1, 0, rows.length);
+    else for (const i of rows) aside.faces[i] = -1;
     for (
       const { touch, solid, own, planes, on, rooms, gaps, target, rise } of
       under
@@ -502,14 +544,6 @@ export function prepareGarmentSettle(props: {
           rise.planes.set(plane, 4 * (i - middle));
         }
         if (!solid) continue;
-        const other = opposite?.get(i);
-        if (other) {
-          if (touch.near(other.face, x, y, z, place) < watch) {
-            aside.on[i] = 1;
-            keep(aside.planes, i);
-          }
-          continue;
-        }
         if (distance < ASIDE) continue;
         const [u, v, w] = [place[0]!, place[1]!, place[2]!];
         // Another part of the skin may come nearer than the one that the point belongs to.
@@ -531,8 +565,13 @@ export function prepareGarmentSettle(props: {
           ASIDE
         )
           continue;
-        aside.on[i] = 1;
-        keep(aside.planes, i);
+        // The stop across a narrow slot has its own clearance. Its
+        // presence does not rule out a third surface crossing the cloth.
+        const candidate = place[7]!;
+        const stop = opposite?.get(i);
+        if (stop && touch.near(stop.face, x, y, z, place) !== Infinity && place[7] === candidate)
+          continue;
+        aside.faces[i] = candidate;
       }
   }
 
@@ -623,9 +662,20 @@ export function prepareGarmentSettle(props: {
     rows: Uint32Array,
     history?: IHistory,
   ): void {
-    for (const i of rows)
-      if (aside.on[i])
-        lift(positions, aside.planes, i, opposite?.get(i)?.gap ?? skinGap(i), history);
+    for (const i of rows) {
+      const face = aside.faces[i]!;
+      if (face < 0) continue;
+      // The cloth can slide off a nearby face during a stretch. A
+      // candidate found before the stretch is not a supporting plane
+      // until it still reaches the new sample. Never put that trial
+      // plane into either history when the sample has already cleared it.
+      locate(positions, i);
+      const gap = skinGap(i);
+      const distance = under[0]!.touch.near(face, spot[0]!, spot[1]!, spot[2]!, place);
+      if (distance >= gap) continue;
+      keep(aside.planes, i);
+      lift(positions, aside.planes, i, gap, history);
+    }
     rest(positions, rows, history);
   }
 
@@ -676,7 +726,7 @@ export function prepareGarmentSettle(props: {
     i: number,
     gap: number,
     history?: IHistory,
-  ): void {
+  ): boolean {
     locate(positions, i);
     const at: number = 4 * i;
     const short: number = gap + planes[at + 3]! -
@@ -685,7 +735,7 @@ export function prepareGarmentSettle(props: {
         1]! * spot[1]! +
         planes[at +
         2]! * spot[2]!);
-    if (short <= 0) return;
+    if (short <= 0) return false;
     for (let part: number = partsOf(i) - 1; part >= 0; --part) {
       const base: number = 3 * samples[3 * i + part]!;
       for (let axis: number = 0; axis < 3; ++axis)
@@ -708,6 +758,7 @@ export function prepareGarmentSettle(props: {
         history.before[base + axis]! += before * planes[at + axis]!;
       }
     }
+    return true;
   }
 
   function locate(positions: ArrayLike<number>, i: number): void {
