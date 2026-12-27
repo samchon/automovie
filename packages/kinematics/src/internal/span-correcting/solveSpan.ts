@@ -582,8 +582,9 @@ function takeJoints(
     const { position: a, rotation: r } = solved.root;
     const { position: b, rotation: s } = current.root;
     if (a.x !== b.x || a.y !== b.y || a.z !== b.z) return null;
-    if (!(r.x === s.x && r.y === s.y && r.z === s.z && r.w === s.w) &&
-      !(r.x === -s.x && r.y === -s.y && r.z === -s.z && r.w === -s.w)) return null;
+    const sameRotation = (r.x === s.x && r.y === s.y && r.z === s.z && r.w === s.w) ||
+      (r.x === -s.x && r.y === -s.y && r.z === -s.z && r.w === -s.w);
+    if (!sameRotation) return null;
     if (solved.values.every((value, i) => value === current.values[i])) continue;
     const open = span.unknowns.find((one) => one.body === body);
     if (open === undefined) return null;

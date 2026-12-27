@@ -90,8 +90,9 @@ test("opposed sites on coupled branches agree at the solve, target knot and both
       const b = frames[1]!.at;
       return { stage, a, b, distance: V.distance(a.position, b.position), angle: Q.angle(a.rotation, b.rotation) };
     });
-    if (violations.length || observations.some(({ distance, angle }) =>
-      !(distance <= tolerance.distance && angle <= tolerance.angle * Math.PI / 180)))
+    const aligned = observations.every(({ distance, angle }) =>
+      distance <= tolerance.distance && angle <= tolerance.angle * Math.PI / 180);
+    if (violations.length || !aligned)
       misses.push({ sign, observations, detail });
   }
   assert.deepEqual(misses, []);

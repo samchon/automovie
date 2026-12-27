@@ -88,9 +88,10 @@ test("a root keeps its table displacement when the driving hinge stops or goes o
           driver: bodies.find(({ body }) => body === 0)?.values[0] };
       }));
     const final = observe(movement.pieces);
-    if (violations.length || final.some(({ second, driver, x }) =>
-      x === undefined || !(Math.abs(x - 0.02) <= tolerance.distance) ||
-      (second !== 1.5 && (driver === undefined || !(Math.abs(driver - (second === 1 ? 10 : next)) <= tolerance.angle))))) {
+    const held = final.every(({ second, driver, x }) =>
+      x !== undefined && Math.abs(x - 0.02) <= tolerance.distance &&
+      (second === 1.5 || (driver !== undefined && Math.abs(driver - (second === 1 ? 10 : next)) <= tolerance.angle)));
+    if (violations.length || !held) {
       const { made } = movement;
       failures.push({ next, final, carried: made && observe(made.carried.pieces), folded: made && observe(made.kept.given),
         held: made && observe(made.kept.pieces), corrections: movement.corrections.filter(({ body }) => body === 1), detail });

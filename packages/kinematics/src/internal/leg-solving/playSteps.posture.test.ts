@@ -157,8 +157,8 @@ test.each(["hold", "key", "table"])("an unreachable %s reports a miss and stays 
   ]);
   assert.ok(played.misses.length > 0);
   const value = played.at(0.65)[0]!;
-  if (!(value >= -160 && value <= -5))
-    assert.fail(`elbow at ${value} ${[0.5, 0.65, 0.8].map(played.trace).join(" ")}`);
+  const within = value >= -160 && value <= -5;
+  assert.ok(within, within ? undefined : `elbow at ${value} ${[0.5, 0.65, 0.8].map(played.trace).join(" ")}`);
   if (kind === "hold") near(value, -5, 0.51, "nearest bend");
 });
 
