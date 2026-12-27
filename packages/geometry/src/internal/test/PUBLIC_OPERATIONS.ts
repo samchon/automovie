@@ -4,10 +4,6 @@
  * commit that takes it from the public surface.
  */
 export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
-  AutoMovieGeometryAffordanceAdmissionOperations: [
-    "ARTICULATION_KINDS",
-    "affordanceTravelRange",
-  ],
   AutoMovieGeometryAnimationChannelsOperations: [
     "SCENE_CHANNELS",
     "SHOT_CHANNELS",
@@ -64,14 +60,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "restartCubicPiece",
     "writeCubicPiece",
   ],
-  AutoMovieGeometryCurveInterpolationOperations: [
-    "createNaturalSpline",
-    "prepareMonotonePath",
-    "readSplineWeights",
-  ],
-  AutoMovieGeometryCurveMath64Operations: [
-    "sub",
-  ],
   AutoMovieGeometryDenseLinearAlgebraOperations: [
     "prepareBasisGramFactor",
     "prepareDenseCholesky",
@@ -101,10 +89,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "planFilmResponseTargets",
     "planFilmSampleTargets",
   ],
-  AutoMovieGeometryFormCheckOperations: [
-    "checkFormExpectation",
-    "countAtLeast",
-  ],
   AutoMovieGeometryFrameRuleOperations: [
     "fixFrame",
     "meetFrameSurfaces",
@@ -119,11 +103,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "prepareGradedGround",
   ],
   AutoMovieGeometryHarmonicFieldOperations: ["prepareHarmonicField"],
-  AutoMovieGeometryInterpolationOperations: [
-    "cubicHermiteBasis",
-    "cubicHermiteValue",
-    "quinticHermiteBasis",
-  ],
   AutoMovieGeometryKeyframesOperations: [
     "ClipPlaybackInputError",
     "prepareClipSequence",
@@ -200,9 +179,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "prepareMeshGapSurface",
     "triangleDistance2",
   ],
-  AutoMovieGeometryMeshSweepOperations: [
-    "chordShares",
-  ],
   AutoMovieGeometryMeshTopologyOperations: [
     "admitTriangleIndicesOf",
     "preparePhysicalSources",
@@ -222,26 +198,12 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "validateTransformScalars",
     "validateUniqueValues",
   ],
-  AutoMovieGeometryNumericSearchOperations: [
-    "GOLDEN_SHARE",
-    "MINIMUM_ARGUMENT_TOLERANCE",
-    "searchBracketedCrossing",
-  ],
-  AutoMovieGeometryObservationOperations: [
-    "chooseViewpoints",
-  ],
   AutoMovieGeometryOutwardIntervalOperations: [
     "addOutwardIntervals",
     "divideOutwardIntervals",
     "encloseOutwardInterval",
     "multiplyOutwardIntervals",
     "pointOutwardInterval",
-  ],
-  AutoMovieGeometryPeriodicBsplineOperations: [
-    "periodicBSplineWeights",
-  ],
-  AutoMovieGeometryPhysicalGeometryOperations: [
-    "segmentBoxBound",
   ],
   AutoMovieGeometryPhysicalMassPropertiesOperations: [
     "physicalPrincipalAxes",
@@ -280,9 +242,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "interiorQuadraticRoots",
     "quadraticRoots",
   ],
-  AutoMovieGeometryPopulationFormationOperations: [
-    "assertFormationSlot",
-  ],
   AutoMovieGeometryPrimitiveMeshingOperations: [
     "circleDirections",
     "deriveAreaWeightedNormals32",
@@ -307,9 +266,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "placementNodePrefix",
     "productionRuntimeModelId",
     "separateMeshSequence",
-  ],
-  AutoMovieGeometryQuadraticProgramOperations: [
-    "addCompensatedProduct",
   ],
   AutoMovieGeometryRefusalOperations: [
     "SolverRefusal",
@@ -430,9 +386,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieGeometryShadowAdmissionOperations: [
     "resolveShadowProfile",
   ],
-  AutoMovieGeometryShapeValidationOperations: [
-    "appendMeshTopology",
-  ],
   AutoMovieGeometryShortestPathOperations: [
     "searchShortestPaths",
   ],
@@ -464,11 +417,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "meetSurfaceLine",
     "prepareSurfaceLine",
   ],
-  AutoMovieGeometrySurfacePlacementOperations: [
-    "normalizeSurfaceFrame",
-    "placeSurfaceFrame",
-    "prepareSurfaceFrame",
-  ],
   AutoMovieGeometryTextureAdmissionOperations: [
     "PNG_SIGNATURE",
   ],
@@ -495,9 +443,5 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   ],
   AutoMovieGeometryVectorsOperations: [
     "UP",
-  ],
-  AutoMovieGeometryWorldSurfaceHeightOperations: [
-    "boundWorldPoints",
-    "prepareReadGroundHeight",
   ],
 };
