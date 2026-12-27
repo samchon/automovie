@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { tapeHumanPoints } from "./tapeHumanPoints";
@@ -20,7 +21,7 @@ export function tapeHumanShoulders(
   const nape: number = napeOf(trunk.map((row) => row[0]!), height);
   const [side, forward]: readonly [number, number] = acromion;
   const [rise, run]: [number, number] = [(topHumanSkin([trunk, arm], acromion) ?? height) - height, forward - nape];
-  const reach: number = Math.hypot(rise, run) || 1;
+  const reach: number = AutoMovieGeometryMath.hypot(rise, run) || 1;
   /** From the back neck point towards the shoulder points, and out of the plane that holds all three. */
   const along = ([, y, z]: AutoMovieVector3Tuple): number => ((y - height) * rise + (z - nape) * run) / reach;
   const off = ([, y, z]: AutoMovieVector3Tuple): number => ((z - nape) * rise - (y - height) * run) / reach;

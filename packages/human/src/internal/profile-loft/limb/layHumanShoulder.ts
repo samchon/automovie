@@ -1,6 +1,7 @@
 import { AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
+import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import type { IHumanMeasurePlane } from "../../measure-landmarks/IHumanMeasurePlane";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
@@ -31,7 +32,7 @@ const SEARCHES: number = 40;
 
 type IMeasures = Partial<Pick<IAutoMovieHumanBodyMeasures,
   "axillaHeight" | "acromialHeight" | "biacromialBreadth" | "bideltoidBreadth" | "axillaryArmCircumference" | "upperArmCircumference"
-  | "sideNeckPointHeight" | "neckCircumference" | "sex">>;
+  | "sideNeckPointHeight" | "neckCircumference" | "cervicaleForward" | "sex">>;
 
 /**
  * Lay the root of the arm on the person's own shoulder.
@@ -63,7 +64,7 @@ export function layHumanShoulder(form: IHumanLimbForm, joints: readonly AutoMovi
   const [, shoulder, elbow] = joints as readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
   const frame: ReturnType<typeof frameHumanLimb> = frameHumanLimb(joints, AHEAD);
   // Half way down the bone the sections stand square to it. The side axis of a limb that runs down points to the body.
-  const { along, side }: ReturnType<typeof frame> = frame(1.5);
+  const { along, side, front }: ReturnType<typeof frame> = frame(1.5);
   const outer: AutoMovieVector3Tuple = V.scale(side, -1);
   const placeOf = (point: AutoMovieVector3Tuple, [from, to]: readonly [number, number]): number =>
     AutoMovieGeometryIllinois.root((place) => frame.ahead(point, place), from, to, LEVEL, SEARCHES)
@@ -84,7 +85,12 @@ export function layHumanShoulder(form: IHumanLimbForm, joints: readonly AutoMovi
   if (acromialHeight === undefined || biacromialBreadth === undefined || bideltoidBreadth === undefined
     || axillaryArmCircumference === undefined || upperArmCircumference === undefined) return { ...form, stations };
 
-  const acromion: AutoMovieVector3Tuple = V.sub([biacromialBreadth / 2, acromialHeight, shoulder[2]], shoulder);
+  // The acromion and the centre of the humeral head have different depths.
+  // Use the same shoulder point as the skeleton and the tape across the back.
+  const forward: number = body.cervicaleForward === undefined ? shoulder[2]
+    : humanAcromionForward({ cervicaleForward: body.cervicaleForward, biacromialBreadth });
+  const acromion: AutoMovieVector3Tuple = V.sub([biacromialBreadth / 2, acromialHeight, forward], shoulder);
+  const offset: number = V.dot(acromion, front);
   /** Where the line starts, along the humerus from its joint and out from it. */
   const [from, start]: [number, number] = [V.dot(acromion, along), V.dot(acromion, outer)];
   const humerus: number = V.norm(V.sub(elbow, shoulder));
@@ -99,7 +105,12 @@ export function layHumanShoulder(form: IHumanLimbForm, joints: readonly AutoMovi
   const arc = (way: number): AutoMovieVector3Tuple => {
     const up: number = way < level ? (level - way) / (level - from) : 0;
     const down: number = Math.min(1, Math.max(0, (way - level) / (to - level)));
-    return V.add(shoulder, V.combine([[way, along], [cap - (cap - start) * up * up - (cap - end) * down * down * (3 - 2 * down), outer]]));
+    // Carry the depth of the starting point on the same parabola. At
+    // the widest section both offsets level out in the humeral plane.
+    return V.add(shoulder, V.combine([
+      [way, along], [offset * up * up, front],
+      [cap - (cap - start) * up * up - (cap - end) * down * down * (3 - 2 * down), outer],
+    ]));
   };
   const outside = (place: number): number => {
     const way: number = AutoMovieGeometryIllinois.root((one) => frame.ahead(arc(one), place), from, to, LEVEL, SEARCHES)

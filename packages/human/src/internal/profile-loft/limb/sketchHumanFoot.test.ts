@@ -21,8 +21,7 @@ const FELT: number = 0.5;
 
 test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan", "heavyMan"] as const)(
   "the leg of %s lies inside the foot from half the height of the ankle down", (name): void => {
-    const { joints, body, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params);
-    const { sole } = sketchHumanFoot(joints, body, { girdle: body.ankleCircumference / (2 * Math.PI) }, []);
+    const { joints, sketches, sole } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "leg");
     const outside: string[] = sketches.leg!.rows.flat().flatMap((point) => {
       const place: number | null = point[1] < joints.leftFoot![1] / 2 ? sole.placeOf(point) : null;
       const out: number = place === null ? 0 : sole.over(point, place);

@@ -18,6 +18,9 @@ export function leanHumanLimb(
 ): number {
   if (!band?.near) return 0;
   const own: number = U.smoothstepBetween(0, 1, (place - band.from) / (band.to - band.from));
-  const share: number = Math.max(0, gap) / (band.near * girdle);
+  // A negative gap has an inward crossing on the way to the bone.
+  // Even oblique sections must meet there at the buried end of the band.
+  if (gap < 0) return (1 - own) * gap;
+  const share: number = gap / (band.near * girdle);
   return (1 - own) * AutoMovieGeometryMath.exp(-share * share) * faceHumanSkins(facing) * gap;
 }

@@ -16,7 +16,7 @@ const HEAD: readonly number[] = [-20, -10, 0, 10, 20];
 type Cut = readonly [aside: number, behind: number];
 
 test.each(["averageWoman", "averageMan"] as const)("the shoulder of %s covers its joint behind", (name): void => {
-  const { joints, body, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params);
+  const { joints, body, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "arm");
   const [out, up, ahead]: AutoMovieVector3Tuple = joints.leftUpperArm!;
   const rows: readonly (readonly AutoMovieVector3Tuple[])[] = sketches.arm!.rows;
   const told: string[] = [];

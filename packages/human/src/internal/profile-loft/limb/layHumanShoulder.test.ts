@@ -1,9 +1,10 @@
-import { AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
+import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
@@ -19,7 +20,7 @@ const SHOULDER: AutoMovieVector3Tuple = [160, 1290, 0];
 const HUMERUS: number = 250;
 /** The joints of an arm that is raised from the side by an angle in degrees. */
 const raised = (angle: number): AutoMovieVector3Tuple[] => {
-  const [out, down]: [number, number] = [Math.sin(angle * Math.PI / 180), -Math.cos(angle * Math.PI / 180)];
+  const [out, down]: [number, number] = [AutoMovieGeometryMath.sin(angle * Math.PI / 180), -AutoMovieGeometryMath.cos(angle * Math.PI / 180)];
   return [[20, 1290, 0], SHOULDER, ...[HUMERUS, 2 * HUMERUS].map((way): AutoMovieVector3Tuple => [SHOULDER[0] + way * out, SHOULDER[1] + way * down, 0])];
 };
 const ARM: readonly AutoMovieVector3Tuple[] = raised(45);
@@ -49,6 +50,18 @@ describe("layHumanShoulder", (): void => {
     assert.ok(Math.abs(frameHumanLimb(joints, AHEAD).ahead(armpit, form.stations[ARMPIT]!.place)) <= CALLIPER);
   });
 
+  test("the root starts at the measured acromion behind the joint when the clavicle runs back", (): void => {
+    const ahead: number = humanAcromionForward(BODY);
+    const joints: AutoMovieVector3Tuple[] = ARM.map(([x, y], i) => [x, y, ahead + 12 + (i === 0 ? 24 : 0)]);
+    const acromion: AutoMovieVector3Tuple = [BODY.biacromialBreadth / 2, BODY.acromialHeight, ahead];
+    const form = layHumanShoulder(HUMAN_ARM_FORM, joints, BODY);
+    const first = form.stations[ARMPIT - 2]!;
+    const frame = frameHumanLimb(joints, AHEAD);
+    const { origin, side } = frame(first.place);
+    assert.ok(Math.abs(frame.ahead(acromion, first.place)) <= CALLIPER);
+    assert.ok(Math.abs(first.outside! + V.dot(side, V.sub(acromion, origin))) <= CALLIPER);
+  });
+
   test("stands out farthest over the deltoid and runs without a corner into the upper arm", (): void => {
     const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, ARM, BODY);
     const { at }: IHumanLimbTube = prepareHumanLimbTube(form, ARM, AHEAD, BODY);
@@ -67,7 +80,7 @@ describe("layHumanShoulder", (): void => {
     assert.ok(farthest >= 50 && farthest <= 80, `${farthest}`);
     assert.ok(Math.abs(Math.max(...course) - (BODY.bideltoidBreadth / 2 - SHOULDER[0])) <= 1, course.join(" "));
     // ESTIMATE: against the arm the line falls by 8 to 12 degrees on a woman, and it has no corner.
-    const falls: number[] = course.slice(1).map((way, i) => Math.atan((course[i]! - way) / 10) * 180 / Math.PI);
+    const falls: number[] = course.slice(1).map((way, i) => AutoMovieGeometryMath.atan2((course[i]! - way) / 10, 1) * 180 / Math.PI);
     assert.ok(Math.max(...falls) <= 12, falls.join(" "));
     // Over its farthest point the muscle is a round of some 60 mm, which turns by 10 degrees in 10 mm.
     const down: number[] = falls.slice((farthest - 50) / 10);

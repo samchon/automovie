@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -8,10 +9,10 @@ const JOINT: IAutoMovieVector3 = { x: 90, y: 69, z: -20 };
 
 /** Points of an ellipse about a place ahead of the joint, turned outwards with the foot. */
 function oval(across: number, along: number, ahead: number, outwards: number): IAutoMovieVector3[] {
-  const [c, s]: [number, number] = [Math.cos(outwards * Math.PI / 180), Math.sin(outwards * Math.PI / 180)];
+  const [c, s]: [number, number] = [AutoMovieGeometryMath.cos(outwards * Math.PI / 180), AutoMovieGeometryMath.sin(outwards * Math.PI / 180)];
   return Array.from({ length: 180 }, (_, i) => {
     const turn: number = 2 * i * Math.PI / 180;
-    const [x, z]: [number, number] = [across * Math.cos(turn), ahead + along * Math.sin(turn)];
+    const [x, z]: [number, number] = [across * AutoMovieGeometryMath.cos(turn), ahead + along * AutoMovieGeometryMath.sin(turn)];
     return { x: JOINT.x + c * x + s * z, y: JOINT.y, z: JOINT.z + c * z - s * x };
   });
 }

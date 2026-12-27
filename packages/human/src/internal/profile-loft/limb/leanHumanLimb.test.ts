@@ -38,7 +38,8 @@ test("skins that are far apart or face each other stay two skins", (): void => {
 });
 
 test("a limb that stands out of the trunk goes in however far", (): void => {
-  for (const gap of [-1, -10, -30]) near(leanHumanLimb(LIMB, 0.5, gap, 1), gap);
+  for (const gap of [-1, -10, -30])
+    for (const facing of [1, 0.2, 0]) near(leanHumanLimb(LIMB, 0.5, gap, facing), gap);
   near(leanHumanLimb(LIMB, 1, -30, 1), 0);
 });
 
