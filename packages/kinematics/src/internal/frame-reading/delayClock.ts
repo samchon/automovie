@@ -6,7 +6,7 @@ export function delayClock(
 ): (second: number, ago: number) => number {
   let known: number[] | undefined;
   return (second, ago) => {
-    if (second === ago || !Number.isFinite(ago)) return ago;
+    if (second === ago) return ago;
     if (!known) {
       const times = new Set<number>();
       for (const instant of motion.instants)

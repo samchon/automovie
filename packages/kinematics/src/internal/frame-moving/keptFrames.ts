@@ -1,15 +1,16 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedFrame,
-  IAutoMovieResolvedFrameDerived,
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { bodiesRead } from "../frame-owners/bodiesRead";
+import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ILooseFollowed } from "../loose-running/ILooseFollowed";
+import { frameSecond } from "./frameSecond";
 import { placeFramesIn } from "./placeFramesIn";
 import { relationsRead } from "./relationsRead";
 import { startsAt } from "./startsAt";
@@ -40,40 +41,13 @@ export function keptFrames(
   looseAt: ILooseFollowed["placeAt"] = () => [],
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IKept[]> {
   const { passes, staging, schedule: { seconds }, tracks = [] } = timed;
-  /** When a frame of another second is read, or `null` for one of this second. */
-  const thenOf = (
-    frame: IAutoMovieResolvedFrameDerived,
-  ): AutoMovieKinematicsFrameReading.IDelayed | null => {
-    const { rule, moment } = frame;
-    if (rule.type === "held")
-      return { second: seconds[moment]!, side: "left", stands: true };
-    if (rule.type !== "delayed") return null;
-    const ago: number = second - rule.seconds;
-    // A knot is a sum of two seconds. Its difference misses the moment by the rounding, and then one side would be read as the other.
-    let then: number = ago;
-    const radius = ROUNDING * Math.max(1, Math.abs(second));
-    if (ago !== second) for (const time of seconds) {
-      if (!(Math.abs(time - ago) <= radius)) continue;
-      if (time === ago || (then !== ago && then !== time)) {
-        then = ago;
-        break;
-      }
-      then = time;
-    }
-    return AutoMovieKinematicsFrameReading.delay(
-      { ...frame, rule: { ...rule, seconds: 0 } },
-      then,
-      side,
-      seconds[0]!,
-      (body) => seconds[staging.bodies[body]!.from]!,
-    );
-  };
+  const warnings: IPasses.IFinding[] = [];
   const kept: AutoMovieKinematicsFrameReading.IKept[] = [];
   const keep = (
     frame: IAutoMovieResolvedFrame,
   ): IAutoMovieStagingResult<null> => {
     if (frame.type !== "derived") return { success: true, value: null };
-    const then: AutoMovieKinematicsFrameReading.IDelayed | null = thenOf(frame);
+    const then: AutoMovieKinematicsFrameReading.IDelayed | null = frameSecond(timed, frame, second, side);
     if (then === null) {
       for (const inner of frame.of) {
         const one: IAutoMovieStagingResult<null> = keep(inner);
@@ -85,12 +59,14 @@ export function keptFrames(
     const starts: ReturnType<typeof startsAt> = frame.rule.type === "held"
       ? startsAt(timed, seconds, then.second)
       : { success: true, value: [] };
+    if (starts.warnings) warnings.push(...starts.warnings);
     if (!starts.success) return starts;
     const stands: ReadonlySet<number> = new Set(starts.value.map(({ body }) => body));
     const read: readonly number[] = bodiesRead(staging, inner);
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read.length > 0 && read.every((body) => stands.has(body))
       ? { success: true, value: { bodies: starts.value } }
       : poseAt(then.second, then.side);
+    if (pose.warnings) warnings.push(...pose.warnings);
     if (!pose.success) return pose;
     const within: ReturnType<typeof keptFrames> = keptFrames(
       timed,
@@ -100,6 +76,7 @@ export function keptFrames(
       poseAt,
       looseAt,
     );
+    if (within.warnings) warnings.push(...within.warnings);
     if (!within.success) return within;
     const placed: ReturnType<typeof placeFramesIn> = placeFramesIn({
       passes,
@@ -110,6 +87,7 @@ export function keptFrames(
       kept: within.value,
       loose: looseAt(then.second, then.side),
     });
+    if (placed.warnings) warnings.push(...placed.warnings);
     if (!placed.success) return placed;
     const { at, velocity } = placed.value[0]!;
     kept.push(
@@ -123,14 +101,12 @@ export function keptFrames(
   };
   for (const frame of frames) {
     const one: IAutoMovieStagingResult<null> = keep(frame);
-    if (!one.success) return one;
+    if (!one.success) return warnings.length ? { ...one, warnings } : one;
   }
   // The same frame may be read inside of one that stays, at another second. That reading ends there.
   return {
     success: true,
+    ...(warnings.length ? { warnings } : {}),
     value: [...kept, ...tracksAt(tracks, frames, second, side)],
   };
 }
-
-/** Greatest share by which the sum and the difference of two seconds may be rounded. */
-const ROUNDING: number = 4 * Number.EPSILON;

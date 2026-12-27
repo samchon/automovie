@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { stagingFinding } from "../finding-placing/stagingFinding";
+import type { IPasses } from "../leg-solving/IPasses";
 import { acceptStaged } from "../test/acceptStaged";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
@@ -9,6 +12,7 @@ import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { timeStaging } from "../test/trial/timeStaging";
+import { keptFrames } from "./keptFrames";
 import { placeStarts } from "./placeStarts";
 import { startsAt } from "./startsAt";
 
@@ -40,5 +44,41 @@ test("one start per shared ancestor even when both halves of each frame read it"
     assert.equal(visits, size);
     const later = bodies.map((body, i) => i + 1 === size ? body : { ...body, from: 1 });
     assert.deepEqual(acceptStaged(startsAt({ staging: { ...timed.staging, bodies: later }, passes }, seconds, 1)), []);
+  }
+});
+
+test("warnings stay with each declared start before a later failure and through a hold", () => {
+  const rig = createBlockRig({ id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "line", end: atMoment("end"),
+    statements: [momentAt("end", 1)],
+    bodies: [placeBody("first", rig), placeBody("next", rig)],
+  });
+  const warning = stagingFinding({
+    severity: "warning", kind: "uncalculated", segments: ["axis"], value: 0,
+    expected: "A direction", reason: "The axis was left open.", fix: "State its direction.",
+  });
+  for (const fails of [false, true]) {
+    let calls = 0;
+    const passes: IPasses = {
+      ...timed.passes,
+      placeFrames: (props) => {
+        ++calls;
+        if (calls > 2) return timed.passes.placeFrames(props);
+        if (fails && calls === 2)
+          return { success: false, errors: [{ ...warning, severity: "error" }], warnings: [warning] };
+        return { ...timed.passes.placeFrames(props), warnings: [warning] };
+      },
+    };
+    const found = keptFrames({ ...timed, passes }, [{
+      type: "derived", rule: { type: "held", at: atMoment("start"), frame: onBody("first") },
+      of: [{ type: "fixed", body: 0, link: 0, site: -1, transform: TRIAL_ORIGIN }],
+      statements: new Int32Array(), bodies: new Int32Array(), moment: 0,
+    }], 1, "left", () => { throw new Error("A declared start needs no later pose."); });
+    assert.equal(found.success, !fails);
+    assert.deepEqual(found.warnings?.map(({ segments }) => segments),
+      [0, 1].map((body) => ["bodies", body, "start", "in", "axis"]));
+    if (!found.success)
+      assert.deepEqual(found.errors.map(({ segments }) => segments), [["bodies", 1, "start", "in", "axis"]]);
   }
 });

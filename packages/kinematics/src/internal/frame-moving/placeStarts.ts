@@ -32,6 +32,7 @@ export function placeStarts(props: {
 }): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
   const { passes, staging } = props;
   if (passes.startsOf !== undefined) return passes.startsOf(staging);
+  const warnings: IPasses.IFinding[] = [];
   const placed: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
   for (let more: boolean = true; more; ) {
     more = false;
@@ -54,10 +55,15 @@ export function placeStarts(props: {
         frames: [start.in],
         relations: [],
       });
+      const atStart = (one: IPasses.IFinding): IPasses.IFinding => ({
+        ...one, segments: ["bodies", body, "start", "in", ...one.segments],
+      });
+      if (found.warnings) warnings.push(...found.warnings.map(atStart));
       if (!found.success)
         return {
           ...found,
-          errors: found.errors.map((error) => ({ ...error, segments: ["bodies", body, "start", "in", ...error.segments] })),
+          ...(warnings.length ? { warnings } : {}),
+          errors: found.errors.map(atStart),
         };
       placed.set(body, startIn(body, start, found.value[0]!));
       more = true;
@@ -65,6 +71,7 @@ export function placeStarts(props: {
   }
   return {
     success: true,
+    ...(warnings.length ? { warnings } : {}),
     value: {
       bodies: staging.bodies.flatMap((_, body) => placed.get(body) ?? []),
     },

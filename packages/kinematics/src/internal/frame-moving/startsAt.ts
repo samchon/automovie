@@ -39,5 +39,5 @@ export function startsAt(
     }
     return standing[body] === 2;
   };
-  return { success: true, value: placed.value.bodies.filter(({ body }) => stands(body)) };
+  return { ...placed, value: placed.value.bodies.filter(({ body }) => stands(body)) };
 }
