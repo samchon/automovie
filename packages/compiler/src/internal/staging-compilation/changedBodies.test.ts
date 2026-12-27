@@ -87,6 +87,18 @@ describe("The bodies that a decision concerns", (): void => {
     assert.deepEqual(changed(play([reaches(1)]), play([reaches(2)]), 1), ["box"]);
   });
 
+  test("an adjacent instant can change which side of a piece supplies a goal", () => {
+    const original = play([reaches(1)]);
+    const at = original.staging.statements.at(-1)!.from;
+    const seconds = original.schedule.seconds.slice();
+    assert.equal(seconds[at], 2);
+    seconds[at] = 2.0000000000000004;
+    const later = { ...original, schedule: { ...original.schedule, seconds } };
+    assert.deepEqual(changed(original, later, 2), ["box"]);
+    assert.deepEqual(changed(later, original, 2), ["box"]);
+    assert.deepEqual(changed(later, original, 3), []);
+  });
+
   test("a statement that comes or goes concerns its body as long as it lies behind the second", (): void => {
     const [without, whole] = [play([]), play([reaches(2)])];
     assert.deepEqual(changed(without, whole, 1), ["box"]);
@@ -252,4 +264,60 @@ describe("The bodies that a decision concerns", (): void => {
     // A group reaches as far as the groups of its members.
     assert.deepEqual(begins([["cart", "crate"], ["box", "crate"]]), ["box", "cart", "crate"]);
   });
+});
+
+test("a removed directed read propagates once, then only the new graph remains", () => {
+  const plan = play([reaches(1)]);
+  const sample = plan.steps.find(({ stretches }) => stretches.length)!;
+  const step = (id: string, after: Int32Array) => ({
+    ...sample, runs: [], after,
+    stretches: [{ ...sample.stretches[0]!, body: plan.staging.bodies.findIndex((body) => body.id === id) }],
+  });
+  const was = { ...plan, steps: [step("cart", new Int32Array()), step("box", Int32Array.of(0))] };
+  const now = { ...plan, steps: [step("cart", new Int32Array()), step("box", new Int32Array())] };
+  const reached = (before: typeof was, source: string) =>
+    [...changedBodies({ before, after: now, second: 1, tracked: [], begun: [source] })];
+  assert.deepEqual(reached(was, "cart"), ["cart", "box"]);
+  assert.deepEqual(reached(was, "box"), ["box"]);
+  assert.deepEqual(reached(now, "cart"), ["cart"]);
+  const unknown = {
+    ...plan,
+    steps: [
+      { stretches: [], runs: [], after: new Int32Array() },
+      step("box", Int32Array.of(0)),
+      step("crate", Int32Array.of(1)),
+    ],
+  };
+  assert.deepEqual(changedBodies({ before: unknown, after: now, second: 1, tracked: [], begun: ["cart"] }),
+    new Set(["cart", "box", "crate"]));
+  const reversed = { ...now, steps: [step("box", new Int32Array()), step("cart", Int32Array.of(0))] };
+  const cycle = changedBodies({ before: was, after: reversed, second: 1, tracked: [], begun: ["cart"] });
+  assert.deepEqual([...cycle], ["cart", "box"]);
+  assert.deepEqual([...changedBodies({ before: reversed, after: reversed, second: 1, tracked: [], begun: ["cart"] })], ["cart"]);
+  assert.deepEqual([...changedBodies({ before: reversed, after: reversed, second: 1, tracked: [], begun: ["box"] })], ["box", "cart"]);
+});
+
+test("independent wanted edit follows a removed and an added read in their own body numbering", () => {
+  const plan = play([reaches(1)]);
+  const stretch = plan.steps.flatMap(({ stretches }) => stretches)[0]!;
+  const choose = (source: string, reverse: boolean) => {
+    const bodies = reverse ? [...plan.staging.bodies].reverse() : plan.staging.bodies;
+    const step = (id: string, ...after: number[]) => ({
+      stretches: [{ ...stretch, body: bodies.findIndex((body) => body.id === id) }],
+      after: Int32Array.from(after), runs: [],
+    });
+    return { ...plan, staging: { ...plan.staging, bodies }, steps: [step(source), step("box", 0)] };
+  };
+  const a = choose("cart", false);
+  const b = choose("crate", true);
+  for (const [before, after, removed, added] of [[a, b, "cart", "crate"], [b, a, "crate", "cart"]] as const) {
+    const reached = (body: string, prior = before) => changedBodies({
+      before: prior, after, second: 1, tracked: [], begun: [body],
+    });
+    assert.deepEqual(reached(removed), new Set([removed, "box"]));
+    assert.deepEqual(reached(added), new Set([added, "box"]));
+    assert.deepEqual(reached("box"), new Set(["box"]));
+    assert.deepEqual(reached(removed, after), new Set([removed]));
+    assert.deepEqual(reached(added, after), new Set([added, "box"]));
+  }
 });

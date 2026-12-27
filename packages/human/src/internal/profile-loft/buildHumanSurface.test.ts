@@ -8,6 +8,8 @@ import type { IHumanSkinNode } from "./IHumanSkinNode";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
 import type { IHumanSurface } from "./IHumanSurface";
 import { buildHumanSurface } from "./buildHumanSurface";
+import { composeHumanSkin } from "./composeHumanSkin";
+import { meshHumanSurface } from "./meshHumanSurface";
 
 /** A round rod along an axis through the origin. */
 function rod(axis: 0 | 1, radius: number, long: number): IHumanSkinSketch {
@@ -72,10 +74,56 @@ test("a right part of its own shapes the right side alone", (): void => {
   assert.deepEqual([longer!.parts.includes("arm.right"), longer!.notes], [true, []]);
 });
 
+test("separate arms both appear for inspection and only the larger sheet survives assembly", (): void => {
+  const detached = (radius: number): IHumanSkinSketch => {
+    const { rows, start, end, ...rest } = rod(1, radius, 6);
+    const move = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [x + 12, y, z];
+    return { ...rest, rows: rows.map((row) => row.map(move)), start: move(start!), end: move(end!) };
+  };
+  const pair: IHumanSkinNode = { type: "pair", radius: 0, child: "arm" };
+  const sketches = { arm: detached(3), "arm.right": detached(1.5), unused: rod(1, 2, 6) };
+  const raw: IHumanSurface = meshHumanSurface(pair, sketches);
+  let left: number = 0;
+  let right: number = 0;
+  for (let i: number = 0; i < raw.indices.length; i += 3) {
+    const side: number = Math.sign(raw.positions[3 * raw.indices[i]! + 2]!);
+    for (let j: number = i; j < i + 3; ++j) {
+      const vertex: number = raw.indices[j]!;
+      assert.ok(side * raw.positions[3 * vertex + 2]! > 0);
+      assert.equal(raw.parts[raw.owners[vertex]!], side < 0 ? "arm" : "arm.right");
+    }
+    if (side < 0) ++left;
+    else ++right;
+  }
+  assert.ok(left > 0 && right > 0);
+  assert.ok(raw.notes.some(({ node }) => node === "unused"));
+  const skin: IHumanSurface = buildHumanSurface(pair, sketches);
+  assert.equal(skin.indices.length, 3 * left);
+  assert.ok(skin.positions.every((v, i) => i % 3 !== 2 || v < 0));
+  assert.deepEqual(skin.notes.slice(0, raw.notes.length), raw.notes);
+  assert.equal(skin.notes.length, raw.notes.length + 1);
+  const loose = skin.notes[raw.notes.length]!;
+  assert.equal(loose.node, "arm.right");
+  assert.equal(loose.contract, "one piece of skin");
+  assert.ok(loose.detail.startsWith(`A loose piece of ${right} triangles`));
+});
+
 test("a part that the assembly does not name is named", (): void => {
   const notes = (sketches: ReturnType<typeof cross>): string[] => buildHumanSurface(joined(1), sketches).notes.map(({ node }) => node);
   assert.deepEqual(notes(cross(1)), []);
   assert.deepEqual(notes({ ...cross(1), tail: rod(0, 1, 9) }), ["tail"]);
+});
+
+test("hiding the unequal lids preserves both sides of the head", (): void => {
+  const { rows, start, end, ...rest } = rod(1, 4, 12);
+  const shift = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [x + 2, y, z];
+  const head = { ...rest, rows: rows.map((row) => row.map(shift)), start: shift(start!), end: shift(end!) };
+  const sketches = { head, lids: rod(0, 1, 3), "lids.right": rod(0, 2, 3) };
+  assert.equal(composeHumanSkin("head", sketches).mirror, undefined);
+  const surface = buildHumanSurface("head", sketches);
+  const across = surface.positions.filter((_, i) => i % 3 === 2);
+  // In the skin frame the 2 mm left shift is negative Z. A mirrored half has centre zero.
+  assert.ok(nclose((Math.max(...across) + Math.min(...across)) / 2, -0.002, head.detail / 1000));
 });
 
 test("a part that is missing or has no breadth is refused by name", (): void => {

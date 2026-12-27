@@ -32,6 +32,19 @@ export function compareRows(
   const measured: IMotionRow[] = [...base, ...head].filter(
     (row: IMotionRow): boolean => row.outcome === "measured",
   );
+  if (measured.some(row => row.workload !== measured[0]!.workload ||
+      row.case !== measured[0]!.case || !isDeepStrictEqual(row.input, measured[0]!.input)))
+    faults.push("different workload, request or input");
+  if (workload.compare && measured.length === base.length + head.length) {
+    if (measured[0]?.workload === "sessions") {
+      // Equality of typed observations is transitive. Check repetitions on each side first.
+      for (const rows of [base, head])
+        for (const row of rows.slice(1)) faults.push(...workload.compare(rows[0]!, row, read));
+      if (base[0] && head[0]) faults.push(...workload.compare(base[0], head[0], read));
+    } else
+      for (const former of base)
+        for (const latter of head) faults.push(...workload.compare(former, latter, read));
+  }
   for (const row of measured)
     for (const field of ["inputHash", ...workload.required(row)])
       if (!isPresent(row[field], field))
@@ -53,6 +66,8 @@ export function compareRows(
   const lacking: IMotionRow[] = base.filter(
     (row: IMotionRow): boolean => row.outcome !== "measured",
   );
+  if (lacking.some((row) => row.workload === "sessions"))
+    faults.push("the older session has no comparable measurement");
   for (const row of lacking)
     if (
       row.outcome === "refused" &&
@@ -61,10 +76,6 @@ export function compareRows(
       faults.push("the older version refused another input");
   if (lacking.length !== 0 && lacking.length !== base.length)
     faults.push("the older version answers differently from run to run");
-  if (workload.compare !== undefined && lacking.length === 0)
-    for (const former of base)
-      for (const latter of head)
-        faults.push(...workload.compare(former, latter, read));
   return {
     status: faults.length !== 0
       ? "fault"

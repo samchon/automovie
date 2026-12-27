@@ -35,7 +35,9 @@ export function roundCorners(
       (second - times[knot - 1]!) / 2,
       (times[knot + 1]! - second) / 2,
     );
-    if (reach <= 0) continue;
+    // Both sides need a distinct writable second for the rounding cubic.
+    if (!(second - reach < second && second < second + reach) ||
+      second - reach < from || second + reach > times[knot + 1]!) continue;
     const [begin, end]: readonly [ICurveKnot, ICurveKnot] = [
       readKnot(curve, second - reach, "right"),
       readKnot(curve, second + reach, "left"),

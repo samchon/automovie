@@ -16,6 +16,8 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { createDrive } from "../test/trial/createDrive";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
@@ -114,6 +116,59 @@ const chooseAt = (staging: IAutoMovieStaging, second: number): IAutoMovieStaging
       }],
     },
   ],
+});
+
+test("independent wanted edit follows a changed starting frame through a fixed carrier in one direction", () => {
+  const stage = (x: number, y: number): IAutoMovieStaging => {
+    const drive = createDrive([goalOnPlace("raise", atMoment("half"), onBody("probe"), { x: 1, y, z: 0 })]);
+    const [cart, crate, box] = drive.bodies;
+    const probe = createBlockRig({ id: "probe", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, sites: [] });
+    return {
+      ...drive,
+      bodies: [
+        cart!,
+        { ...box!, start: { in: TRIAL_WORLD, place: { ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } } } },
+        { ...crate!, start: { ...crate!.start!, in: onBody("box") } },
+        placeBody("probe", probe, { in: onBody("crate") }, true),
+      ],
+    };
+  };
+  const first = stage(1, 1);
+  const shifted = stage(1.2, 1);
+  const moved = stage(1, 2);
+  const from = timeStaging(first);
+  const to = timeStaging(shifted);
+  const changes = (second: number) => changedBodies({
+    before: from, after: from, tracked: [], second, begun: ["box"],
+  });
+  assert.deepEqual(changes(0), new Set(["box", "crate", "probe"]));
+  assert.deepEqual(changes(1), new Set(["box"]));
+  assert.deepEqual(sameBodies(from, to, []), new Set([0]));
+  assert.deepEqual(sameBodies(to, from, []), new Set([0]));
+  assert.deepEqual(sameBodies(from, timeStaging(moved), []), new Set([0, 1, 2]));
+  const ambiguous = {
+    ...from,
+    staging: {
+      ...from.staging,
+      statements: from.staging.statements.map((one, index) =>
+        index === 1 ? { ...one, address: from.staging.statements[0]!.address } : one),
+    },
+  };
+  assert.deepEqual(sameBodies(from, ambiguous, []), new Set());
+  assert.deepEqual(sameBodies(ambiguous, from, []), new Set());
+  const session = openSession();
+  try {
+    for (const stage of [first, shifted, first, moved]) {
+      const fresh = openSession();
+      try {
+        assert.deepEqual(session.compile(stage), fresh.compile(stage));
+      } finally {
+        fresh.close();
+      }
+    }
+  } finally {
+    session.close();
+  }
 });
 
 describe("Another edition of a staging of two that walk side by side", (): void => {

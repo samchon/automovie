@@ -10,6 +10,66 @@ import type { IMassLoad } from "./IMassLoad";
 import { prepareBearingReader } from "./prepareBearingReader";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 
+test("a point support uses the lever arm of the load for rounding, even at the origin", (): void => {
+  const zero: Vector = { x: 0, y: 0, z: 0 };
+  const gravity: Vector = { x: 0, y: -1, z: 0 };
+  for (const scale of [1 / 16, 1, 8]) {
+    const corner: Vector = scale === 1 ? zero : { x: 3, y: -2, z: 1 };
+    const contact: AutoMovieKinematicsMassSupport.IContact = {
+      normal: { x: 0, y: 1, z: 0 }, friction: 0.5, relation: 0, corners: [corner],
+      force: null, share: null, most: null, pull: null, habit: null,
+    };
+    const tolerance: number = 1e-6 * scale;
+    const reader: IBearingReader = prepareBearingReader([contact], gravity, tolerance);
+    for (const height of [scale, 0, scale])
+      for (const x of [Number.EPSILON, -1 / 8, 0, 1 / 8, -Number.EPSILON]) {
+        const centre: Vector = { ...corner, y: corner.y + height };
+        const force: Vector = { x, y: 1, z: 0 };
+        const full = acceptStaged(AutoMovieKinematicsMassSupport.measure({
+          mass: 1, gravity, centre, acceleration: { x, y: 0, z: 0 },
+          turning: zero, force: zero, moment: zero, contacts: [contact], tolerance, loads: true,
+        }));
+        // At a height h the force line meets the plane h*x metres away.
+        const miss: boolean = height > 0 && Math.abs(x) === 1 / 8;
+        assert.equal(full.loads === null, miss);
+        for (const exact of [false, true]) {
+          const reserve: number = acceptStaged(reader.read({ force, moment: zero }, centre, exact));
+          assert.equal(reserve < 0, miss);
+          assert.ok(Math.abs(reserve - full.reserve) <= Number.EPSILON * scale);
+          if (miss) assert.ok(Math.abs(reserve + height / 8) <= Number.EPSILON * scale);
+        }
+      }
+  }
+});
+
+test("a diagonal force through a point imposes no yaw couple at any height", (): void => {
+  const zero: Vector = { x: 0, y: 0, z: 0 };
+  const gravity: Vector = { x: 0, y: -9.81, z: 0 };
+  const contact: AutoMovieKinematicsMassSupport.IContact = {
+    normal: { x: 0, y: 1, z: 0 }, friction: 0.5, relation: 0, corners: [zero],
+    force: null, share: null, most: null, pull: null, habit: null,
+  };
+  const reader = prepareBearingReader([contact], gravity, 1e-6);
+  for (const y of [0.1, 2.5, 0.1]) {
+    for (const x of [1, -1, 0.75]) {
+      const acceleration: Vector = { x, y: 0, z: 1.25 };
+      const force: Vector = V.subtract(acceleration, gravity);
+      const centre: Vector = V.scale(force, y / force.y);
+      const full = acceptStaged(AutoMovieKinematicsMassSupport.measure({
+        mass: 1, gravity, centre, acceleration, turning: zero, force: zero, moment: zero,
+        contacts: [contact], tolerance: 1e-6, loads: true,
+      }));
+      assert.ok(full.loads);
+      assert.equal(full.reserve, 0);
+      for (const exact of [true, false]) {
+        assert.equal(acceptStaged(reader.read({ force, moment: zero }, centre, exact)), 0);
+        const twist = { ...zero, y: 0.01 };
+        assert.equal(acceptStaged(reader.read({ force, moment: twist }, centre, exact)), -Infinity);
+      }
+    }
+  }
+});
+
 test.each([1, 4])("a yaw couple on a square of half-width %i preserves the reachable edge", (size: number): void => {
   const gravity: Vector = { x: 0, y: -1, z: 0 };
   const up: Vector = { x: 0, y: 1, z: 0 };

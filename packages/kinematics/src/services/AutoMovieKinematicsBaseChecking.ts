@@ -11,6 +11,7 @@ import type {
   IAutoMovieResolvedViolation,
   IAutoMovieStagedCurve,
   IAutoMovieStagingOpponent,
+  IAutoMovieStagingOutcomeUndecided,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -318,6 +319,9 @@ export namespace AutoMovieKinematicsBaseChecking {
 
     /** What is missing. */
     readonly missing: string;
+
+    /** A proven local comparison that cannot be placed on the motion clock. */
+    readonly local?: IAutoMovieStagingOutcomeUndecided.ILocal;
   }
 
   /**

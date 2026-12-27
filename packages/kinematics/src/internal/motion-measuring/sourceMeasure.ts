@@ -85,7 +85,7 @@ export function sourceMeasure(
             shortest,
           );
     case "coordinate":
-      return sourceCoordinate(context.motion, inner.use, interval, order, unit);
+      return sourceCoordinate(context.motion, inner.use, interval, order, unit, context.ranges);
     case "slip":
       if (order === 2) return sourceOpen(unit, "a second rate of a slip");
       return sourceSlip(

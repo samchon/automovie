@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryOutwardIntervalOperations as Interval,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieStagingOpponentLimit,
   IAutoMovieVector3 as Vector,
@@ -6,6 +9,7 @@ import type {
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IMassLoad } from "./IMassLoad";
+import { exceedsTwist } from "./exceedsTwist";
 import { widestPair } from "./widestPair";
 
 /**
@@ -29,7 +33,8 @@ export function limitsOfLoad(
   const normal: Vector | null | undefined = contacts[0]?.normal;
   if (
     !normal ||
-    contacts.some((one) => !one.normal || one.friction === null || V.dot(one.normal, normal) < ALONG)
+    contacts.some((one) => !one.normal || (one.friction === null && one.slides === undefined) ||
+      one.normal.x !== normal.x || one.normal.y !== normal.y || one.normal.z !== normal.z)
   )
     return [];
   const limit = (
@@ -56,14 +61,17 @@ export function limitsOfLoad(
   for (const one of contacts) {
     pull += one.pull ?? 0;
     most += one.most ?? Infinity;
-    friction = Math.max(friction, one.friction!);
+    friction = Math.max(friction, one.slides?.friction ?? one.friction!);
   }
-  if (-push > pull) return limit("pull", pull, -push, "N");
-  if (push > most) return limit("load", most, push, "N");
+  if (-push > pull)
+    return exceedsLoad(force, normal, contacts, friction, "pull") ? limit("pull", pull, -push, "N") : [];
+  if (push > most)
+    return exceedsLoad(force, normal, contacts, friction, "load") ? limit("load", most, push, "N") : [];
   const room = push + pull;
   const across: Vector = V.addScaled(force, normal, -push);
   const shear = V.length(across);
   if (friction < Infinity && room !== Infinity && shear > friction * room) {
+    if (!exceedsLoad(force, normal, contacts, friction, "friction")) return [];
     // The friction ratio can overflow at vanishing pressure.
     const ratio = room === 0 ? null : shear / room;
     return limit("friction", friction, ratio === Infinity ? null : ratio, "1");
@@ -71,13 +79,18 @@ export function limitsOfLoad(
 
   const corners = contacts.flatMap((one) => one.corners);
   if (!corners.length) return [];
+  // Tangential reactions at different heights can also move the centre
+  // of pressure. Their moments require the complete contact solve.
+  if (shear > 0 && corners.some((corner) => V.dot(normal, V.subtract(corner, corners[0]!)) !== 0)) return [];
   const wide = widestPair(corners, V.distance);
+  const separated = (): boolean =>
+    exceedsTwist({ force, moment }, centre, contacts, normal, corners, friction, wide === 0);
   if (!wide) {
     const arm = V.subtract(corners[0]!, centre);
     const twist = Math.abs(
       V.dot(normal, V.subtract(moment, V.cross(arm, force))),
     );
-    return twist > 0 ? limit("moment", 0, twist, "N*m") : [];
+    return twist > 0 && separated() ? limit("moment", 0, twist, "N*m") : [];
   }
   // The centre of pressure need not be inside the hull under tension.
   // Only a pure couple has a known bound there without a separate solve.
@@ -85,10 +98,10 @@ export function limitsOfLoad(
     if (shear > 0 || room === Infinity) return [];
     const turn = Math.abs(V.dot(normal, moment));
     if (turn === 0 || friction === Infinity) return [];
-    if (room === 0) return limit("friction", friction, null, "1");
+    if (room === 0) return separated() ? limit("friction", friction, null, "1") : [];
     // The moment per unit of compression can overflow.
     const needed = turn * Math.sqrt(3) / (room * wide);
-    return needed > friction
+    return needed > friction && separated()
       ? limit("friction", friction, needed === Infinity ? null : needed, "1")
       : [];
   }
@@ -103,10 +116,59 @@ export function limitsOfLoad(
   );
   // The moment per unit of compression can overflow.
   const asked: number = (twist * Math.sqrt(3)) / (push * wide);
-  return asked > friction && asked !== Infinity
+  return asked > friction && asked !== Infinity && separated()
     ? limit("friction", friction, asked, "1")
     : [];
 }
 
-/** Cosine of the angle between two normals up to which contacts press along one direction. */
-const ALONG: number = 1 - 1e-6;
+/**
+ * Bound the tangential force and all the pressure that could oppose it.
+ * With distinct normals a second contact can supply a transverse force
+ * even at zero friction, so the caller leaves that case to the full solve.
+ */
+function exceedsLoad(
+  force: Vector,
+  normal: Vector,
+  contacts: readonly AutoMovieKinematicsMassSupport.IContact[],
+  friction: number,
+  field: "load" | "pull" | "friction",
+): boolean {
+  const { pointOutwardInterval: point, multiplyOutwardIntervals: times, addOutwardIntervals: add } = Interval;
+  const axes = ["x", "y", "z"] as const;
+  try {
+    let pressure: Interval.IOutwardInterval = point(0);
+    for (const axis of axes)
+      pressure = add(pressure, times(point(force[axis]), point(normal[axis])));
+    if (field === "load") {
+      let most: Interval.IOutwardInterval = point(0);
+      for (const contact of contacts) {
+        const capacity: number = contact.most ?? Infinity;
+        if (capacity === Infinity) return false;
+        most = add(most, point(capacity));
+      }
+      return pressure[0] > most[1];
+    }
+    for (const { pull } of contacts)
+      if (pull) pressure = add(pressure, point(pull));
+    if (field === "pull") return pressure[1] < 0;
+
+    // The cross product with a unit normal measures shear directly.
+    // It also vanishes when the force is parallel to a rounded normal.
+    let least: Interval.IOutwardInterval = point(0);
+    for (let i: number = 0; i < axes.length; ++i) {
+      const a = axes[i]!;
+      const b = axes[(i + 1) % axes.length]!;
+      const [lo, hi] = add(
+        times(point(force[a]), point(normal[b])),
+        times(point(-force[b]), point(normal[a])),
+      );
+      const size: Interval.IOutwardInterval = point(Math.max(0, lo, -hi));
+      least = add(least, times(size, size));
+    }
+    const most: Interval.IOutwardInterval = times(point(friction), pressure);
+    return least[0] > times(most, most)[1];
+  } catch {
+    // The outward arithmetic overflowed. Keep the full support decision.
+    return false;
+  }
+}

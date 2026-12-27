@@ -50,18 +50,39 @@ export function aimHumanBreast(
       AutoMovieGeometryMath.sin(direction * DEGREE);
     const rise: number = steep((at) => ribs.radius(place, at), direction) +
       radius * turn;
-    /** How much the skin still comes forward towards the median, on a degree. */
-    const ahead = (off: number): number => rise +
-      steep(lift, off) +
-      lift(off) * turn;
+    // The drawing adds both projections. With closely spaced points the
+    // other base can still be rising here. Its centre is the reflection
+    // of (direction - off) in the median, fixed while the slope is read.
+    const other = (off: number): number => 2 * direction - 180 - off;
+    const ahead = (off: number): number => {
+      const own: number = rise + steep(lift, off) + lift(off) * turn;
+      const across: number = other(off);
+      return across <= -half - NEAR ? own : own + steep(lift, across) + lift(across) * turn;
+    };
     const most: number = FARTHEST * half;
-    const off: number = AutoMovieGeometryIllinois.root(ahead, -most, most, EXACT, ROUNDS) ??
-      (ahead(0) > 0 ? most : -most);
-    return { radius: radius + lift(off), off, slant: ahead(off) };
+    // A centre on the other half would exchange the two breasts.
+    const least: number = Math.max(-most, direction - 90);
+    let last: number | undefined;
+    let slant: number = 0;
+    const read = (off: number): number => {
+      last = off;
+      slant = ahead(off);
+      return slant;
+    };
+    const off: number = AutoMovieGeometryIllinois.root(read, least, most, EXACT, ROUNDS) ??
+      (ahead(0) > 0 ? most : least);
+    return { radius: radius + lift(off) + lift(other(off)), off, slant: Object.is(last, off) ? slant : ahead(off) };
+  };
+  // Keep the direction's complete reading when the solver accepts it.
+  let last: { direction: number; value: ReturnType<typeof stand> } | undefined;
+  const miss = (direction: number): number => {
+    const value = stand(direction);
+    last = { direction, value };
+    return value.radius * AutoMovieGeometryMath.cos(direction * DEGREE) - width / 2;
   };
   const point: number = AutoMovieGeometryIllinois.root(
-    (direction) => stand(direction).radius * AutoMovieGeometryMath.cos(direction * DEGREE) - width / 2, SIDE, 90, EXACT, ROUNDS) ?? SIDE;
-  const { radius, off, slant } = stand(point);
+    miss, SIDE, 90, EXACT, ROUNDS) ?? SIDE;
+  const { radius, off, slant } = last && Object.is(last.direction, point) ? last.value : stand(point);
   return {
     direction: point - off,
     ahead: radius * AutoMovieGeometryMath.sin(point * DEGREE),

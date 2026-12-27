@@ -102,15 +102,15 @@ export function shapeHumanEar(
   };
   const [low, high, far, crown] = ends(line.edge.reach, outline ? knots : 0);
   const tall: number = length / (high - low);
-  const middle: readonly [number, number] = [
+  const origin: readonly [number, number] = [
     form.middle * wide,
     form.from * length - tall * low,
   ];
-  const across: number = (form.breadth * wide - middle[0]) / far;
+  const across: number = (form.breadth * wide - origin[0]) / far;
   const requested = (turn: number): readonly [number, number] => {
     const [back, up] = ray(turn);
     const reach: number = line.edge.reach(turn);
-    return [middle[0] + reach * back * across, middle[1] + reach * up * tall];
+    return [origin[0] + reach * back * across, origin[1] + reach * up * tall];
   };
 
   // The protrusion is taken at the tragion. Towards both ends the plate turns back to the head, as far as brings its top to its own share of it.
@@ -150,12 +150,25 @@ export function shapeHumanEar(
   const bowl: number = conchaLength === undefined
     ? baseTall
     : conchaLength / (top - bottom);
-  const broad: number = conchaBreadth === undefined
-    ? (form.breadth * wide - middle[0]) / baseFar
-    : (conchaBreadth - middle[0]) / wall;
+  // Cho b–k starts at the porion. Scale the entire bowl from that point.
+  // A fixed floor centre would reverse the rim on a narrow concha and put
+  // the radial sections of the hollow outside the shell.
+  const baseBroad: number = (form.breadth * wide - origin[0]) / baseFar;
+  const lateral: number = conchaBreadth === undefined
+    ? 1
+    : conchaBreadth / (origin[0] + wall * baseBroad);
+  const broad: number = baseBroad * lateral;
   const notch: number = lobuleLength === undefined
-    ? middle[1] + baseTall * bottom
+    ? origin[1] + baseTall * bottom
     : form.from * length + lobuleLength;
+  // The floor, foot and crus follow the same transform from the notch
+  // to the superior concha. The external helix keeps its own outline.
+  const middle: readonly [number, number] = [
+    origin[0] * lateral,
+    lobuleLength === undefined && conchaLength === undefined
+      ? origin[1]
+      : notch - bottom * bowl,
+  ];
   const inner = (turn: number): readonly [number, number] => {
     const [back, up] = ray(turn);
     const reach: number = line.rim.reach(turn);
@@ -286,8 +299,8 @@ export function shapeHumanEar(
   // The crus starts on the rim in front and ends on the floor.
   const [fromBack, fromUp]: readonly [number, number] = inner(form.crus.turn);
   const [toBack, toUp]: readonly [number, number] = [
-    middle[0] + form.crus.back * wide,
-    middle[1] + form.crus.up * wide,
+    middle[0] + form.crus.back * wide * lateral,
+    middle[1] + form.crus.up * wide * (bowl / baseTall),
   ];
   const crus: IHumanEar["crus"] = (back, up) => {
     const [x, y]: readonly [number, number] = [

@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedPieces } from "@automovie/interface";
+import type { IAutoMovieResolvedPieces, IAutoMovieStagingPath } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -22,6 +22,74 @@ import { findRequirements } from "./findRequirements";
 import { keepAnswers } from "./keepAnswers";
 import { prepareCheck } from "./prepareCheck";
 import { prepareHeldReads } from "./prepareHeldReads";
+
+test("independent wanted edit keeps both earlier sides and the other prescribed track at a late seam", () => {
+  for (const duration of [10, 100]) {
+    const ids = ["near", "far"];
+    const { staging, reads, schedule, passes } = timeStaging({
+      ...TRIAL_SETTING, id: "lines", end: atMoment("end"),
+      bodies: ids.map((id) => placeBody(id, createBlockRig({
+        id, mass: 1, half: { x: 0.1, y: 0.1, z: 0.1 }, sites: [],
+      }))),
+      statements: [
+        momentAt("start", 0), momentAt("end", duration),
+        ...ids.map((id): IAutoMovieStagingPath => ({
+          type: "path", id: id + "Path", during: spanOf(atMoment("start"), atMoment("end")), pace: { type: "eased" },
+          course: {
+            type: "points", in: TRIAL_WORLD, frame: onBody(id), attitude: { type: "free" },
+            points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 0, y: 0, z: 1 } }],
+          },
+        })),
+      ],
+    });
+    const interval = { start: 0, end: duration };
+    const wanted = ids.map((_, body) => ({
+      statement: body + 2, target: 0, place: standCurve("place", [body, 0, 0], interval), attitude: null,
+    }));
+    const pieces = ids.flatMap((_, body) =>
+      Array.from({ length: duration }, (__, start): IAutoMovieResolvedPieces => {
+        const time = { start, end: start + 1 };
+        return {
+          body, interval: time, holder: -1, coordinates: [], still: new Float64Array(0),
+          place: standCurve("place", [body, 0, 0], time),
+          attitude: standCurve("attitude", [0, 0, 0, 1], time),
+        };
+      }));
+    const changed = pieces.map((piece) => piece.body === 0 && piece.interval.end === duration
+      ? { ...piece, place: lineCurve("place", duration - 1, duration, [0, 0, 0], [0, 0, 1]) } : piece);
+    const input: Checking.IProps = { staging, schedule, reads, pieces, interval, wanted, last: null, clearances: [], masses: [] };
+    const base = prepareCheck(input);
+    const asked: number[] = [];
+    const prepared: Checking.IPrepared = {
+      ...base,
+      parts: (props, rig, statement) => base.parts(props, rig, (number) => {
+        asked.push(number);
+        return statement(number);
+      }),
+    };
+    const parts = (checked: Checking.IChecked, number: number) => {
+      const row = checked.answers.requirements.find((one) => one.asked?.name === `${number}/0/`);
+      assert.equal(row?.parts?.length, duration);
+      return row!.parts!;
+    };
+    const first = acceptStaged(passes.checkBase("lines", { ...input, prepared }));
+    assert.deepEqual(asked.splice(0), [0, 1, 2, 3]);
+    let last: Checking.ILast = { ...input, checked: first };
+    for (const now of [changed, pieces]) {
+      const next: Checking.IProps = { ...input, pieces: now };
+      const checked = acceptStaged(passes.checkBase("lines", { ...next, prepared, last }));
+      assert.deepEqual(checked, acceptStaged(passes.checkBase("lines", next)));
+      assert.deepEqual(asked.splice(0), [2]);
+      assert.equal(parts(checked, 3), parts(last.checked, 3));
+      const previous = parts(last.checked, 2);
+      const current = parts(checked, 2);
+      assert.deepEqual(current.flatMap((part, i) => part === previous[i] ? [] : [part.start]), [duration - 1]);
+      assert.equal(current[duration - 1]!.faults.length > 0, now === changed);
+      last = { ...next, checked };
+    }
+    assert.deepEqual(last.checked, first);
+  }
+});
 
 test("work at a held boundary follows the side that the contact reads", () => {
   const rig = createBlockRig({

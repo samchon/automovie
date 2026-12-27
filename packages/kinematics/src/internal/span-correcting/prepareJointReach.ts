@@ -1,8 +1,10 @@
+import { AutoMovieGeometryOutwardIntervalOperations as Interval } from "@automovie/geometry";
 import type { IAutoMovieResolvedSpan } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { coordinateName } from "../least-work/coordinateName";
+import { rateAllowance } from "../least-work/rateAllowance";
 import type { ITimed } from "../leg-solving/ITimed";
 import { strikesOf } from "../strike-resolving/strikesOf";
 import type { ISolvedKnot } from "./ISolvedKnot";
@@ -62,23 +64,26 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
       const right = knots[i]!;
       const start = left.second;
       const end = right.second;
-      if (cut(start, end)) continue;
+      if (end <= start || cut(start, end)) continue;
+      let phases: ITimed["schedule"]["phases"] | undefined;
       for (const { body, coordinate, speed, part, ambiguous } of joints) {
         const a = left.pose.bodies.find(
           (one) => one.body === body,
         )?.values[coordinate];
-        const b = right.pose.bodies.find(
+        const b = (right.before ?? right.pose).bodies.find(
           (one) => one.body === body,
         )?.values[coordinate];
         if (a === undefined || b === undefined) continue;
-        // Allow the rounding of both differences and the product before ruling out a pose.
-        const round = 4 *
-          Number.EPSILON *
-          (Math.abs(a) +
-          Math.abs(b) +
-          speed * (Math.abs(start) +
-          Math.abs(end)));
-        if (Math.abs(a - b) > speed * (end - start) + round)
+        if (Math.abs(a - b) <= speed * (end - start)) continue;
+        // Only a phase spanning the whole gap imposes its time allowance
+        // on every possible subdivision of that gap.
+        phases ??= timed.schedule.phases.filter(({ interval }) =>
+          interval.start <= start && end <= interval.end);
+        if (phases.length === 0) break;
+        const allowed: number = rateAllowance(
+          phases, { start, end }, speed, 1, timed.staging.staging.tolerance.time,
+        );
+        if (beyondReach(a, b, start, end, speed, allowed))
           missed.push({ start, end, body, part, ...(ambiguous && { ambiguous: true }) });
       }
     }
@@ -96,11 +101,10 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
         !one || one.second === second || cut(Math.min(second, one.second), Math.max(second, one.second))
       )
         return [];
-      if (
-        span.unknowns.some(({ body }) => !one.pose.bodies.some((item) => item.body === body))
-      )
+      const from = one.second > second ? (one.before ?? one.pose) : one.pose;
+      if (span.unknowns.some(({ body }) => !from.bodies.some((item) => item.body === body)))
         return [];
-      return [{ from: one.pose, over: Math.abs(one.second - second) }];
+      return [{ from, over: Math.abs(one.second - second) }];
     });
     const [first, other] = beside;
     return first === undefined
@@ -108,4 +112,17 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
       : { ...first, jointsOnly: true, ...(other && { other }) };
   };
   return { between, unreachable };
+}
+
+/** A speed or an elapsed time rounded up cannot exclude a reachable endpoint. */
+function beyondReach(a: number, b: number, start: number, end: number, speed: number, allowed: number): boolean {
+  const { pointOutwardInterval: point, addOutwardIntervals: add, multiplyOutwardIntervals: times } = Interval;
+  try {
+    const distance = add(point(Math.max(a, b)), point(-Math.min(a, b)));
+    const seconds = add(point(end), point(-start));
+    return distance[0] > times(seconds, add(point(speed), point(allowed)))[1];
+  } catch {
+    // An overflow leaves no finite enclosure to rule out this gap.
+    return false;
+  }
 }

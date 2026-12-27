@@ -11,6 +11,9 @@ export interface IMeasureOpen {
   /** Whether a shorter span could have one. What is missing is missing in every part else. */
   readonly halve: boolean;
 
+  /** The inputs exist but an intervening change has no representable motion time. */
+  readonly unresolved?: true;
+
   /** How much of what is missing was needed there, at least 0. Absent where nothing tells it. */
   readonly needed?: IAutoMovieQuantity;
 }

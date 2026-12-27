@@ -1,5 +1,5 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieHumanInput,
   IAutoMovieInstantReference,
@@ -215,6 +215,6 @@ function upright(
   const half: number = (facing * Math.PI) / 360;
   return {
     position: { x, y, z },
-    rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
+    rotation: { x: 0, y: AutoMovieGeometryMath.sin(half), z: 0, w: AutoMovieGeometryMath.cos(half) },
   };
 }

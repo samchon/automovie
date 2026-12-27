@@ -343,7 +343,7 @@ type Drawing = Omit<IHumanSkinForms, "head" | "ear">;
 type Notes = IAutoMovieConstructionDiagnostic[];
 
 interface IDrawing {
-  arm(joints: Joints, notes: Notes, drawing?: Drawing): IHumanLimbTube;
+  arm(joints: Joints, notes: Notes, drawing?: Drawing, ridge?: IHumanLimbForm.IShoulder): IHumanLimbTube;
   leg(
     trunk: IHumanTrunk,
     joints: Joints,
@@ -387,16 +387,16 @@ function scaleOf(stature: number) {
 }
 
 export namespace prepareHumanBodyDrawing {
-  /** Only the measures and bones of an arm and hand enter their drawing. */
+  /** Each arm meets the shared shoulder line in the frame of its own bones. */
   export function upper(body: Pick<Body, "stature" | "elbowBreadth" | "elbowCircumference" | "handCircumference" | "wristCircumference">
     & Partial<IAutoMovieHumanBodyMeasures>): Pick<IDrawing, "arm" | "hand" | "shoulder"> {
     const { detail, step, palmStep } = scaleOf(body.stature);
-    const arm: IDrawing["arm"] = (own, notes, drawing) => {
+    const arm: IDrawing["arm"] = (own, notes, drawing, ridge) => {
       const armJoints: AutoMovieVector3Tuple[] = ["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"].map(
         (name) => readHumanJoint(own, name),
       );
       return prepareHumanLimbTube(
-        layHumanShoulder(drawing?.arm ?? HUMAN_ARM_FORM, armJoints, body),
+        layHumanShoulder(drawing?.arm ?? HUMAN_ARM_FORM, armJoints, body, ridge),
         armJoints,
         AHEAD,
         {

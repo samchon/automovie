@@ -2,14 +2,18 @@ import type { IAutoMovieResolvedRig, IAutoMovieResolvedStaging } from "@automovi
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { findReads } from "../staging-reading/findReads";
 import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import { EXCAVATOR_RIG } from "../test/EXCAVATOR_RIG";
 import { FOUR_LEGGED_RIG } from "../test/FOUR_LEGGED_RIG";
+import { drawChain } from "../test/drawChain";
 import { relateBodies } from "../test/relateBodies";
+import { prepareChainTies } from "./prepareChainTies";
 import { rigTies } from "./rigTies";
 
 test("a sum ties the coordinate that multiplies a term to the one that it multiplies", (): void => {
-  for (const rig of [EXCAVATOR_RIG, FOUR_LEGGED_RIG]) {
+  const hinges = drawChain("hinges", [{ length: 1 }, { length: 1 }]);
+  for (const rig of [EXCAVATOR_RIG, FOUR_LEGGED_RIG, hinges]) {
     const { staging }: relateBodies.IRelated = relateBodies({ end: 1, bodies: [{ rig }], relations: [] });
     const body = staging.bodies[0]!;
     const [first, second] = body.rig.coordinates.flatMap(({ least, most }, number): readonly number[] => (least === most ? [] : [number]));
@@ -32,7 +36,57 @@ test("a sum ties the coordinate that multiplies a term to the one that it multip
       unknowns: [first! + 1, second! + 1],
       moves: true,
     });
+    if (rig !== hinges) continue;
+    const chainTies = prepareChainTies();
+    const reads = findReads(staging);
+    const chain = new Set([first!]);
+    const open = new Set([first!, second!]);
+    const rigs = [body.rig];
+    chainTies({ staging: tied, reads, rigs }, 0, open, chain);
+    assert.deepEqual(chain, open);
+    const rebound = { ...tied, bodies: [{ ...body, rig: { ...body.rig, couplings: [] } }] };
+    const released = new Set([first!]);
+    chainTies({ staging: rebound, reads, rigs }, 0, open, released);
+    assert.deepEqual(released, new Set([first!]));
   }
+});
+
+test("a sum ties an attachment through only open ends and indexes unrelated bodies once", () => {
+  const { staging } = relateBodies({
+    end: 1, relations: [],
+    bodies: ["first", "second"].map((id) => ({
+      rig: drawChain(id, [{ length: 1 }, { length: 1 }, { length: 1 }]),
+    })),
+  });
+  const observed: number[] = [];
+  const ties = [[1, 2], [2, 3], [5, 6], [6, 7]].map((pair, index) => {
+    const row = Int32Array.from(pair);
+    return {
+      by: "coupling" as const, reads: row, moves: false,
+      get unknowns() {
+        observed.push(index);
+        return row;
+      },
+    };
+  });
+  const reads = { ...findReads(staging), ties };
+  const expand = prepareChainTies();
+  const take = (body: number, open: number[]) => {
+    const chain = new Set([0]);
+    expand({ staging, reads }, body, new Set(open), chain);
+    return [...chain];
+  };
+  assert.deepEqual(take(0, [0, 1, 2]), [0, 1, 2]);
+  assert.deepEqual(observed, [0, 1, 2, 3, 0, 1]);
+  observed.length = 0;
+  assert.deepEqual(take(1, [0, 2]), [0]);
+  assert.deepEqual(observed, [2]);
+  observed.length = 0;
+  assert.deepEqual(take(1, [0, 1, 2]), [0, 1, 2]);
+  assert.deepEqual(observed, [2, 3]);
+  const chain = new Set([0]);
+  expand({ staging, reads: { ...reads, ties: [] } }, 1, new Set([0, 1, 2]), chain);
+  assert.deepEqual([...chain], [0]);
 });
 
 test("parts that stay apart or inside each other tie nothing, and a surface on another one does", (): void => {

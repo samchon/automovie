@@ -5,8 +5,10 @@ import type {
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IPairTable } from "../clearance-measuring/IPairTable";
+import { pairSearch } from "../clearance-measuring/pairSearch";
 import { preparePairTable } from "../clearance-measuring/preparePairTable";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
+import { sameInput } from "../span-recalling/sameInput";
 import type { IAskedPair } from "./IAskedPair";
 import type { IPairFinding } from "./IPairFinding";
 import type { IPairMeeting } from "./IPairMeeting";
@@ -75,7 +77,7 @@ export function collectPairFindings(
     }
   }
 
-  const recall = preparePairRecall(measured);
+  const recall = preparePairRecall(measured, staging.staging.tolerance.time);
 
   const nameLinksFast = (a: ISolidUnit, b: ISolidUnit): string | null => {
     if (singleLinkBody[a.body] === 1 && singleLinkBody[b.body] === 1)
@@ -188,7 +190,6 @@ export function collectPairFindings(
     };
 
     const asked: IAskedPair[] = [];
-    const recalled: IPairFinding[] = [];
 
     const evaluatePair = (idxA: number, idxB: number): void => {
       const one: ISolidUnit = units[idxA]!;
@@ -203,25 +204,7 @@ export function collectPairFindings(
             ? 0
             : getDistance()(one.body, one.link, other.body, other.link);
         if (law.type === "inside" || !(sep > 0 && sep > listedGap(law, near))) {
-          const known =
-            near ||
-            law.type === "inside" ||
-            (law.type === "solid" && law.statement >= 0)
-              ? null
-              : recall(law, one, other, interval);
-          if (known === null) {
-            asked.push({ a: idxA, b: idxB, law });
-          } else {
-            const part: string | null = nameLinksFast(one, other);
-            for (let k: number = 0; k < known.length; ++k)
-              recalled.push({
-                a: one.body,
-                b: other.body,
-                statement: law.statement,
-                part,
-                ...known[k]!,
-              });
-          }
+          asked.push({ a: idxA, b: idxB, law });
         }
       }
     };
@@ -487,8 +470,6 @@ export function collectPairFindings(
     }
 
     for (let i: number = 0; i < missing.length; ++i) findings.push(missing[i]!);
-    for (let i: number = 0; i < recalled.length; ++i)
-      findings.push(recalled[i]!);
     if (asked.length === 0) continue;
 
     // Filter `units` to only those referenced by `asked` so placeUnits never prepares unasked bodies.
@@ -507,6 +488,38 @@ export function collectPairFindings(
       b: remap(b),
       law,
     }));
+    // Do not remove a single pair from a shared walk. The remaining pairs
+    // would inherit its poses and could lose a knot of its movement.
+    if (!near && measured.length > 0) {
+      const recalled: IPairFinding[] = [];
+      let previous: AutoMovieKinematicsClearanceMeasuring.IPairSearch | undefined;
+      const complete = remappedAsked.every(({ a, b, law }, index) => {
+        if (law.type === "inside" || (law.type === "solid" && law.statement >= 0)) return false;
+        const one = askedUnits[a]!;
+        const other = askedUnits[b]!;
+        const known = recall(law, one, other, interval, ({ search, pair, rigs }) => {
+          if (!search || pair !== index || search.size !== remappedAsked.length) return false;
+          // Staging supplies the shapes. Played rigs alone only identify the placement.
+          if (!rigs || !sameInput(rigs[0], staging.bodies[one.body]!.rig) ||
+              !sameInput(rigs[1], staging.bodies[other.body]!.rig)) return false;
+          previous ??= search;
+          return previous === search;
+        });
+        if (known === null) return false;
+        for (const found of known)
+          recalled.push({
+            a: one.body, b: other.body, statement: law.statement,
+            part: nameLinksFast(one, other), ...found,
+          });
+        return true;
+      });
+      if (complete && previous && sameInput(previous, pairSearch(
+        motion, interval, remappedAsked.length, askedUnits.map(({ body }) => body),
+      ))) {
+        for (const found of recalled) findings.push(found);
+        continue;
+      }
+    }
     const placed = placeUnits(motion, askedUnits, interval, shapes);
     const read = readPairs(
       placed,

@@ -16,6 +16,8 @@ import { refreshInputCharge } from "./refreshInputCharge";
 /** Keep an answer with what it read. `input` is given when the record held another version. */
 export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, props: {
   readonly answer: IAnswer;
+  /** The preceding execution of this unit may now be in a different record. */
+  readonly before?: IAnswer | null;
   readonly edges: readonly IEdge[];
   readonly lent?: readonly IRecord[];
   readonly input?: Pick<IRecord, "version" | "key"> & {
@@ -27,7 +29,7 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
 }): IAnswer {
   const { store }: IRequest = request;
   const { answer, edges, lent = [], input, fromShared }: typeof props = props;
-  const accepted: IAnswer = acceptAnswer(store, record, answer);
+  const accepted: IAnswer = acceptAnswer(store, record, answer, props.before);
   if (input) {
     // If execution (a child query or `acceptAnswer`) newly marked any owned input
     // object as `kept`, re-measure via `measureValue` so shared elements are

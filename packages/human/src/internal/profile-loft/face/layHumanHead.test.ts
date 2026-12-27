@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -12,20 +13,38 @@ import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { HUMAN_HEAD_FORM } from "../limb/HUMAN_HEAD_FORM";
 import type { IHumanLimbForm } from "../limb/IHumanLimbForm";
+import type { IHumanNeck } from "../limb/IHumanNeck";
 import type { IHumanHead } from "./IHumanHead";
 import { layHumanHead } from "./layHumanHead";
 import { measureHumanHead } from "./measureHumanHead";
 
-test("swapping the fissures preserves the common cheek and orbit and names both missed tapes", () => {
-  const { params } = HUMAN_TEST_PEOPLE.smallWoman;
+/** Isolate the skull from trunk preparation with circular sections on the neck axis. */
+function fixture(name: "smallWoman" | "averageWoman" | "averageMan") {
+  const { params } = HUMAN_TEST_PEOPLE[name];
   const body = humanBodyAnatomyResolve(params);
   const identity = humanHeadAnatomyResolve(params, body);
-  const joints = humanCanonicalJointsOf(params);
-  const neck = layHumanTestNeck(joints, body, identity);
   const skeleton = humanHeadJointsOf(body, identity);
+  const { neck: root, atlas, eyes } = skeleton;
+  const radius = body.neckCircumference / (2 * Math.PI);
+  const neck: IHumanNeck = {
+    at: (place, turn) => [
+      radius * M.cos(M.radians(turn)),
+      root[1] + (atlas[1] - root[1]) * place / 2,
+      root[0] + (atlas[0] - root[0]) * place / 2 + radius * M.sin(M.radians(turn)),
+    ],
+  };
+  const skin = ([forward, up, left]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [left, up, forward];
+  return { body, identity, skeleton, neck, joints: {
+    leftEye: skin(eyes.left.centre), rightEye: skin(eyes.right.centre), head: skin(skeleton.skull),
+  } };
+}
+
+test("swapping the fissures preserves the common cheek and orbit and names both missed tapes", () => {
+  const { body, identity, skeleton, neck, joints } = fixture("smallWoman");
   const landmarks = humanHeadLandmarksOf(body, identity, skeleton);
+  const brow: AutoMovieVector3Tuple = [0, landmarks.glabella[1], landmarks.glabella[0]];
   const vault = { vertex: joints.head!, opisthocranion: joints.head!, eurion: joints.head! };
-  const measure = (left: number, right: number, tape = true) => {
+  const measure = (left: number, right: number, tape = true, lift = 0) => {
     const notes: IAutoMovieConstructionDiagnostic[] = [];
     const eyePair = {
       left: { ...identity.face.eyePair.left, palpebralFissureLength: left },
@@ -33,9 +52,13 @@ test("swapping the fissures preserves the common cheek and orbit and names both 
     };
     const rest = { ...identity };
     delete rest.bitragionSubnasaleArc;
-    const { goals } = measureHumanHead(vault, joints.leftEye!, joints.rightEye!, skeleton, landmarks, neck, body, {
+    const { goals } = measureHumanHead(vault, joints.leftEye, brow, skeleton, {
+      ...landmarks, tragion: [landmarks.tragion[0], landmarks.tragion[1] + lift],
+    }, neck, body, {
       ...rest, bitragionMentonArc: 1, ...(tape && { bitragionSubnasaleArc: 1000 }), face: { ...identity.face, eyePair },
     }, notes);
+    if (lift && tape) assert.ok(notes.some(({ contract, detail }) =>
+      contract === "bitragionSubnasaleArc" && detail.includes("estimated profile")));
     assert.deepEqual(notes.filter(({ contract }) => contract.startsWith("bitragion")).map(({ contract }) => contract),
       tape ? ["bitragionMentonArc", "bitragionSubnasaleArc"] : ["bitragionMentonArc"]);
     return goals;
@@ -44,6 +67,13 @@ test("swapping the fissures preserves the common cheek and orbit and names both 
   const b = measure(32, 28);
   const c = measure(28, 28);
   const untaped = measure(28, 32, false);
+  for (const lift of [-500, 500])
+    assert.deepEqual(measure(28, 32, true, lift), measure(28, 32, false, lift));
+  for (const goals of [a, b, c, untaped]) {
+    const { orbitale, subpupil, alarBase } = goals;
+    assert.equal(subpupil![0], orbitale![0]);
+    assert.ok(Math.abs(subpupil![1] - (orbitale![1] + alarBase![1]) / 2) < 1e-9);
+  }
   assert.notEqual(a.cheekbone![2], untaped.cheekbone![2]);
   for (const site of ["zygion", "gonion", "orbitale"] as const)
     assert.deepEqual(a[site], untaped[site]);
@@ -51,6 +81,83 @@ test("swapping the fissures preserves the common cheek and orbit and names both 
   assert.equal(a.cheekbone![0] - c.cheekbone![0], 2);
   assert.ok(Math.abs(a.orbitSide![0] - c.orbitSide![0] - 2 * 1.17) < 1e-9);
 });
+
+test("exchanging unequal eye spacings leaves the reflected skull unchanged between landmarks", () => {
+  const { body, identity, neck, joints } = fixture("averageMan");
+  const [, up, forward] = joints.leftEye!;
+  const lay = (left: number, right: number) => layHumanHead({
+    ...joints, leftEye: [left, up, forward], rightEye: [-right, up, forward],
+  }, body, identity, neck, []);
+  const first = lay(30, 34);
+  const second = lay(34, 30);
+  const balanced = lay(32, 32);
+  const wide = lay(34, 34);
+  // The same two centres exchange sides at a fixed calibration.
+  const tilt = (sign: number) => layHumanHead({
+    leftEye: [32, up + sign, forward - 2 * sign], rightEye: [-32, up - sign, forward + 2 * sign],
+  }, body, identity, neck, []);
+  for (const sign of [-1, 1]) assert.deepEqual(tilt(sign).landmarks, balanced.landmarks);
+  const axial = (left: number, right: number) => {
+    const face = { ...identity.face, eyeGlobe: { left: { axialLength: left }, right: { axialLength: right } } };
+    const head = { ...identity, face };
+    const { eyes } = humanHeadJointsOf(body, head);
+    assert.notEqual(eyes.left.centre[0], eyes.right.centre[0]);
+    return layHumanHead({
+      leftEye: [32, up, eyes.left.centre[0]], rightEye: [-32, up, eyes.right.centre[0]],
+    }, body, head, neck, []);
+  };
+  const long = axial(22, 26);
+  const short = axial(26, 22);
+  for (const site of ["nasion", "pronasale", "vertex", "menton", "orbitale"] as const)
+    assert.ok(V.norm(V.sub(long.landmarks[site], short.landmarks[site])) < 1e-9, site);
+  assert.ok(V.norm(V.sub(long.tragion, short.tragion)) < 1e-9);
+  assert.notEqual(first.landmarks.orbitale[0], wide.landmarks.orbitale[0]);
+  for (const place of [1.91, 2.03, 2.11, 2.16]) for (const turn of [54, 65, 74, 81]) {
+    const point = first.at(place, turn);
+    assert.deepEqual(point, second.at(place, turn));
+    assert.deepEqual(point, balanced.at(place, turn));
+  }
+});
+
+test("the lip seam follows the sagittal inclination at the mirror plane", () => {
+  const { body, identity, neck, joints } = fixture("averageWoman");
+  const head = layHumanHead(joints, body, identity, neck, []);
+  const span = 0.5 * identity.height / 220;
+  for (const name of ["labraleSuperius", "stomion", "labraleInferius"] as const) {
+    const y = head.landmarks[name][1];
+    const rise = (head.front(0, y + span) - head.front(0, y - span)) / (2 * span);
+    // The side tangents of a smooth reflected graph cancel exactly.
+    assert.ok(Math.abs(head.steep(0, y) - Math.sqrt(1 + rise * rise)) < 1e-9, name);
+  }
+});
+
+test.each(["averageWoman", "averageMan"] as const)(
+  "the cheek supports of %s meet the stated tape in the plane through both ears and subnasale",
+  (name) => {
+    const { body, identity, neck, joints } = fixture(name);
+    delete identity.bitragionSubnasaleArc;
+    const tape = ({ tragion, landmarks }: IHumanHead): number => {
+      const { subnasale, zygion, cheekbone, buccal } = landmarks;
+      const normal = V.cross(V.sub(tragion, subnasale), [1, 0, 0]);
+      const cut = (from: AutoMovieVector3Tuple, direction: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
+        V.add(from, V.scale(direction, V.dot(normal, V.sub(subnasale, from)) / V.dot(normal, direction)));
+      const side = cut(zygion, [0, 1, 0]);
+      const cheek = cut(cheekbone, V.sub(buccal, cheekbone));
+      assert.ok(cheek[1] < cheekbone[1] && cheek[1] > buccal[1]);
+      return 2 * (V.norm(V.sub(tragion, side)) + V.norm(V.sub(side, cheek)) + V.norm(V.sub(cheek, subnasale)));
+    };
+    const usual = layHumanHead(joints, body, identity, neck, []);
+    const length = tape(usual);
+    for (const scale of [0.99, 1.01]) {
+      const arc = length * scale;
+      const fitted = layHumanHead(joints, body, { ...identity, bitragionSubnasaleArc: arc }, neck, []);
+      // TAPE.exact resolves the support polygon to under 0.1 mm.
+      assert.ok(Math.abs(tape(fitted) - arc) < 0.1);
+      // Interpolation of the unchanged support still accumulates roundoff.
+      assert.ok(V.norm(V.sub(fitted.landmarks.zygion, usual.landmarks.zygion)) < 1e-9);
+    }
+  },
+);
 
 test.each(["smallWoman", "largeMan"] as const)(
   "each cranial lookup builds its own search grid only at first use on %s",

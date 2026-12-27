@@ -9,6 +9,7 @@ import type {
 
 import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import { HUMAN_HEAD_ANATOMY_FACE } from "../head-anatomy/HUMAN_HEAD_ANATOMY_FACE";
+import { shareHumanHeadMean } from "../head-anatomy/shareHumanHeadMean";
 import { humanHeadArcsTragionDrop } from "../head-arcs/humanHeadArcsTragionDrop";
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import type { HumanHeadboardLandmark } from "../head-prior/HumanHeadboardLandmark";
@@ -57,6 +58,12 @@ export function humanHeadMidlineOf(
 
   // Forward places from the nasion on.
   const menton: number = measures.stature - head.height;
+  const upperOffset: number = head.upperLipProtrusion ??
+    shareHumanHeadMean(measures.sex, "upperLipProtrusion", "faceHeight") * head.faceHeight;
+  const lowerOffset: number = head.lowerLipProtrusion ??
+    shareHumanHeadMean(measures.sex, "lowerLipProtrusion", "faceHeight") * head.faceHeight;
+  const profile = (sn: number, pg: number): IChain =>
+    close(head, mean, menton, sn, pg, upperOffset, lowerOffset);
   const gx: number = head.glabellaAheadOfNasion ??
     (1 -
     hollow) * ahead("glabella", "sellion");
@@ -97,17 +104,17 @@ export function humanHeadMidlineOf(
     const chinOf = (forward: number): number => bottom === undefined || head.pogonionAheadOfGlabella !== undefined
       ? chin
       : find((back) => {
-          const { n, turn } = close(head, mean, menton, forward, back);
+          const { n, turn } = profile(forward, back);
           return way(n, back - turn, menton) - bottom;
         }, chin);
     if (middle !== undefined && head.subnasaleAheadOfGlabella === undefined)
       snx = find((forward) => {
-        const { n, sn } = close(head, mean, menton, forward, chinOf(forward));
+        const { n, sn } = profile(forward, chinOf(forward));
         return way(n, forward, sn) - middle;
       }, nose);
     pgx = chinOf(snx);
   }
-  const chain: IChain = close(head, mean, menton, snx, pgx);
+  const chain: IChain = profile(snx, pgx);
   const { noseRise, sn, n } = chain;
   function over(p: HumanHeadboardLandmark): number {
     return sn + (mean.subnasale[1] - mean[p][1]) / meanRise * noseRise;
@@ -120,6 +127,8 @@ export function humanHeadMidlineOf(
     : n - head.exocanthionBelowNasion;
   return {
     ...chain,
+    upperOffset,
+    lowerOffset,
     gx,
     rx: -hollow * ahead("glabella", "sellion"),
     snx,
@@ -138,7 +147,7 @@ const ASIDE: number = 0.3;
 const EXACT: number = 1e-9;
 
 /** Heights of a face over its menton that its own chords give. */
-type IChain = Pick<IHumanHeadMidline, "noseRise" | "turn" | "sto" | "sn" | "n" | "measured">;
+type IChain = Pick<IHumanHeadMidline, "noseRise" | "turn" | "sto" | "sn" | "n" | "measured" | "stoOffset">;
 
 /**
  * Close the heights of the midline for one place of the subnasale and one of the pogonion.
@@ -150,6 +159,7 @@ type IChain = Pick<IHumanHeadMidline, "noseRise" | "turn" | "sto" | "sn" | "n" |
  */
 function close(
   head: IAutoMovieHumanHeadIdentity, mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1], menton: number, snx: number, pgx: number,
+  upperOffset: number, lowerOffset: number,
 ): IChain {
   const face: number = head.faceHeight;
   const nose: number = head.face.nose.height;
@@ -165,9 +175,8 @@ function close(
   // subnasale, where both mean heads of the survey have it. Its drop does not
   // depend on the subnasale's level, so it enters the same closure.
   let measured: P2 | undefined;
-  if (head.upperFacialHeight !== undefined && head.upperLipHeight !== undefined) {
-    const upper: number = head.upperFacialHeight;
-    const lip: number = head.upperLipHeight;
+  const { upperFacialHeight: upper, upperLipHeight: lip } = head;
+  if (upper !== undefined && lip !== undefined) {
     if (upper < Math.abs(nose - lip) || upper > nose + lip)
       throw new Error("The measured stomion chords cannot intersect");
     const projection: number =
@@ -179,6 +188,27 @@ function close(
     if (drop <= 0)
       throw new Error("The measured stomion must lie below subnasale");
     measured = [snx - (behind * noseRise + projection * snx) / nose, drop];
+  } else if (upper !== undefined || lip !== undefined) {
+    // One chord fixes the distance but leaves the direction open. Use
+    // the Frankfort profile of the same survey as the lower face. Its
+    // Sn–Sto line runs down and back from this person's subnasale.
+    const back: number = mean.subnasale[0] - mean.stomion[0];
+    const down: number = mean.stomion[1] - mean.subnasale[1];
+    const length: number = AutoMovieGeometryMath.hypot(back, down);
+    const retreat: number = back / length;
+    const fall: number = down / length;
+    let distance: number;
+    if (lip !== undefined) distance = lip;
+    else {
+      // Intersect the ray with the circle about N. With N behind the
+      // starting plane of the ray, only the farther root is positive.
+      if (upper === undefined || upper <= nose)
+        throw new Error("The measured stomion must lie below subnasale");
+      const along: number = noseRise * fall - snx * retreat;
+      const excess: number = (upper - nose) * (upper + nose);
+      distance = excess / (Math.sqrt(along * along + excess) + along);
+    }
+    measured = [snx - distance * retreat, distance * fall];
   }
 
   // The chin's circular turn puts the menton one radius behind the pogonion. With a measured
@@ -196,7 +226,49 @@ function close(
   const slope: number = turnHeight === undefined
     ? chin * (measured === undefined ? 1 - lipShare : 1)
     : 0;
-  const offset: number = (turnHeight ?? -chin * (measured?.[1] ?? 0)) - pgx;
+  const { upperVermilionHeight: top, lowerVermilionHeight: bottom } = head.face.mouth;
+  // A contact on the line between the borders divides their offsets like
+  // the two vermilion chords. This is also the unconstrained fallback
+  // when the survey direction alone would make a measured lip impossible.
+  const straight: number = (bottom * upperOffset + top * lowerOffset) / (top + bottom);
+  const place = (point: P2 | undefined): IChain => {
+    const drop: number = point?.[1] ?? 0;
+    const lower: number = lowerFace((turnHeight ?? -chin * drop) - pgx, slope, noseRise, face);
+    const sn: number = menton + lower;
+    const sto: number = sn - (point?.[1] ?? lipShare * lower);
+    const turn: number = turnHeight ?? chin * (sto - menton);
+    const up: number = sn - (menton + turn);
+    const forward: number = snx - pgx;
+    const stoOffset: number = point === undefined ? straight :
+      ((point[0] - snx) * up + drop * forward) / AutoMovieGeometryMath.hypot(forward, up);
+    return { noseRise, turn, sto, sn, n: sn + noseRise, measured: point, stoOffset };
+  };
+  const preferred: IChain = place(measured);
+  if (!measured || (lip !== undefined && upper !== undefined)) return preferred;
+  // The projection of either border on the normal must be closer than
+  // its distance from Sto. Both measured chords would fix Sto outright.
+  const least: number = Math.max(upperOffset - top, lowerOffset - bottom);
+  const most: number = Math.min(upperOffset + top, lowerOffset + bottom);
+  if (preferred.stoOffset > least && preferred.stoOffset < most) return preferred;
+  // Intersect the lower circular arc of the one chord with the line
+  // through the lip borders. The chin radius changes with the drop, so
+  // recompute the lower face at each abscissa, including in a tragion fit.
+  const radius: number = lip ?? upper!;
+  const rise: number = lip === undefined ? noseRise : 0;
+  const origin: number = lip === undefined ? 0 : snx;
+  const reach: number = Math.sqrt((radius - rise) * (radius + rise));
+  const on = (x: number): IChain => place([
+    origin + x, Math.sqrt(Math.max(0, (radius - x) * (radius + x))) - rise,
+  ]);
+  const low: number = Math.max(least, on(-reach).stoOffset);
+  const high: number = Math.min(most, on(reach).stoOffset);
+  if (low >= high) return preferred;
+  const target: number = straight > low && straight < high ? straight : (low + high) / 2;
+  return on(AutoMovieGeometryMath.bracketedRoot((x) => on(x).stoOffset - target, -reach, reach, EXACT));
+}
+
+/** Vertical separation of Sn and Me from the nasion–menton chord and the chin's radius. */
+function lowerFace(offset: number, slope: number, noseRise: number, face: number): number {
   const a: number = slope * slope + 1;
   const b: number = 2 * (offset * slope + noseRise);
   const c: number = offset * offset + noseRise * noseRise - face * face;
@@ -206,17 +278,7 @@ function close(
       "Head face height cannot span its generating nasion and menton",
     );
   const root: number = Math.sqrt(discriminant);
-  const lower: number = b >= 0 ? (-2 * c) / (b + root) : (-b + root) / (2 * a);
-  const sn: number = menton + lower;
-  const sto: number = sn - (measured?.[1] ?? lipShare * lower);
-  return {
-    noseRise,
-    turn: turnHeight ?? chin * (sto - menton),
-    sto,
-    sn,
-    n: sn + noseRise,
-    measured,
-  };
+  return b >= 0 ? (-2 * c) / (b + root) : (-b + root) / (2 * a);
 }
 
 /** A landmark's forward place and height. */

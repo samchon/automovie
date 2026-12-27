@@ -21,6 +21,6 @@ export interface IAutoMovieStagingAnswer {
   /** The outcome. */
   readonly outcome: IAutoMovieStagingOutcome;
 
-  /** The second at which it is worst. `null` for an untested one. */
+  /** The worst second, or `null` when untested or when no absolute witness can be represented. */
   readonly worst: number | null;
 }

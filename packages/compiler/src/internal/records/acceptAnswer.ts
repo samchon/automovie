@@ -11,6 +11,7 @@ import { isPlainShape } from "./inputs/isPlainShape";
 import { inspectOpaque } from "./inspectOpaque";
 import { keepValue } from "./keepValue";
 import { measureValue } from "./measureValue";
+import { shareLists } from "./shareLists";
 
 const ARRAY_BUFFER_BYTE_LENGTH: (() => number) | undefined =
   Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")?.get;
@@ -29,32 +30,44 @@ export function acceptAnswer(
   store: IStore,
   record: IRecord,
   answer: IAnswer,
+  previous: IAnswer | null = record.answer,
 ): IAnswer {
   const { query, answer: before }: IRecord = record;
-  // Compared as it comes, because owning an answer walks and often copies all of it.
-  if (before && !query.opaque && equalValues(before, answer)) return before;
+  // Frozen answers need a single snapshot of their accessors and alias graph
+  // before deciding whether this record may keep its earlier serial.
+  if (before && !query.opaque && !query.frozen && equalValues(before, answer)) return before;
   const fresh: {
     readonly answer: IAnswer;
     readonly owners: ReadonlyMap<object, number>;
     readonly valueOwners: ReadonlyMap<object, number>;
+    readonly immutable?: ReadonlySet<object> | undefined;
   } = query.opaque
     ? ownOpaque(store, answer)
-    : ownPlain(store, answer, query.key !== undefined);
+    : ownPlain(store, answer, query, previous);
   if (before && (query.opaque
     ? equalObjects(query, before, fresh.answer)
-    : equalValues(before, fresh.answer)))
+    : equalValues(before, fresh.answer, query.frozen)))
     return before;
   const spine: Set<object> | null = !query.opaque && query.frozen
     ? new Set()
     : null;
-  if (spine) freezePlain(fresh.answer, { spine });
+  if (spine) freezePlain(fresh.answer, { spine, immutable: fresh.immutable });
+  const value = fresh.answer.value;
+  const added = !query.opaque && value !== null && typeof value === "object" && !store.kept.has(value)
+    ? value : undefined;
+  if (added) keepValue(store, added, fresh.valueOwners);
+  let same: boolean = false;
+  if (!before && record.digest !== null) {
+    // Encode with the same kept root as at eviction. If encoding fails,
+    // the old digest and its readers must survive without a new owner.
+    try {
+      same = record.digest === digestAnswer(store, fresh.answer, query.frozen);
+    } catch (error) {
+      if (added) store.kept.delete(added);
+      throw error;
+    }
+  }
   record.spine = spine;
-  if (!query.opaque && fresh.answer.value !== null && typeof fresh.answer.value === "object"
-      && !store.kept.has(fresh.answer.value))
-    keepValue(store, fresh.answer.value, fresh.valueOwners);
-  const same: boolean = !before &&
-    record.digest !== null &&
-    record.digest === digestAnswer(store, fresh.answer);
   if (!same) ++record.serial;
   record.digest = null;
   record.answer = fresh.answer;
@@ -116,26 +129,31 @@ function readBufferByteLength(item: object): number | null {
   return null;
 }
 
-/** Take the value apart from its warnings and errors, because an input is made of the value alone. */
+/** Normalize aliases across both sides, but charge the findings to the answer alone. */
 function ownPlain(
   store: IStore,
   answer: IAnswer,
-  detach: boolean,
+  query: IQuery,
+  previous: IAnswer | null,
 ): {
   readonly answer: IAnswer;
   readonly owners: ReadonlyMap<object, number>;
   readonly valueOwners: ReadonlyMap<object, number>;
+  readonly immutable: ReadonlySet<object> | undefined;
 } {
-  const value: ReturnType<typeof measureValue> = measureValue(
-    store,
-    answer.value,
-    detach ? { detach: true } : undefined,
-  );
-  const rest: ReturnType<typeof measureValue> = measureValue(
-    store,
-    { ...answer, value: null },
-    detach ? { detach: true } : undefined,
-  );
+  const findings = { ...answer };
+  const raw = findings.value;
+  findings.value = null;
+  const lists = query.frozen && previous
+    ? shareLists(store, previous.value, raw, findings)
+    : undefined;
+  const value = measureValue(store, raw, {
+    detach: query.key !== undefined,
+    snapshot: query.frozen,
+    lists: lists?.matches,
+    findings,
+  });
+  const rest = value.findings!;
   const kept: IKept | undefined = value.value !== null && typeof value.value === "object"
     ? store.kept.get(value.value)
     : undefined;
@@ -157,5 +175,6 @@ function ownPlain(
     answer: { ...(rest.value as IAnswer), value: value.value } as IAnswer,
     owners,
     valueOwners,
+    immutable: lists?.immutable,
   };
 }

@@ -18,6 +18,7 @@ import type { IHumanTrunk } from "./IHumanTrunk";
 import { findHumanNeckSide } from "./findHumanNeckSide";
 import { layHumanShoulder } from "./layHumanShoulder";
 import { layHumanTrunk } from "./layHumanTrunk";
+import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 
@@ -89,10 +90,54 @@ function turnsOf(from: number, to: number, read: (place: number) => number): num
   return turns;
 }
 
+// Read the section and its actual drawing independently. A bright or
+// dark horizontal edge alone cannot locate the foremost skin.
+test.each([
+  ["imani", HUMAN_CAST.imani!.parameters],
+  ["averageWoman", HUMAN_TEST_PEOPLE.averageWoman.params],
+] as const)("the fitted and drawn chest of %s keep the foremost skin through the fold", (_, params) => {
+  const body = humanBodyAnatomyResolve(params);
+  const joints = humanCanonicalJointsOf(params);
+  const floor = floorHumanChin(joints.leftEye!, body, humanHeadAnatomyResolve(params, body));
+  const trunk = layHumanTrunk(joints, body, [], undefined, floor);
+  const { tube, form } = trunk;
+  const { place, fold } = form.breast!;
+  const { rows } = prepareHumanBodyDrawing(body).torso(trunk);
+  const read = (points: readonly AutoMovieVector3Tuple[]) => {
+    const median = Math.max(...points.filter(([x]) => Math.abs(x) < 1e-6).map((p) => p[2]));
+    const peak = (sign: number) => points.filter(([x]) => sign * x >= -1e-6)
+      .reduce((a, b) => a[2] >= b[2] ? a : b);
+    const left = peak(1);
+    const right = peak(-1);
+    return { median, front: Math.max(left[2], right[2]), width: left[0] - right[0] };
+  };
+  // Follow the whole lower pole and continue equally far onto the ribs.
+  const levels = Array.from({ length: 17 }, (__, i) => {
+    const at = place - fold * i / 8;
+    const height = tube.at(at, 90)[1];
+    const raw = read(Array.from({ length: 721 }, (___, j) => tube.at(at, j / 4)));
+    const drawn = read(rows.slice(1).flatMap((row, j) => row.flatMap((point, k) =>
+      cut([rows[j]![k]!, point], 1, height))));
+    return { height, raw, drawn };
+  });
+  const profile = JSON.stringify(levels, (_key, value) =>
+    typeof value === "number" ? Number(value.toFixed(2)) : value);
+  const { raw, drawn } = levels[0]!;
+  for (const peak of [raw, drawn]) {
+    assert.ok(peak.front > peak.median, profile);
+    assert.ok(Math.abs(peak.width - body.bustPointWidth) <= BUDGET, profile);
+  }
+  for (const level of levels) {
+    assert.ok(Math.abs(level.drawn.front - level.raw.front) <= BUDGET, profile);
+    assert.ok(Math.abs(level.drawn.median - level.raw.median) <= BUDGET, profile);
+  }
+});
+
 // The net of the skin is cut on one person and carried to the next by the places and directions of the trunk.
 describe.each([
   ["averageWoman", HUMAN_TEST_PEOPLE.averageWoman.params], ["hana", HUMAN_CAST.hana!.parameters], ["F1", F1_PARAMETERS],
   ["averageMan", HUMAN_TEST_PEOPLE.averageMan.params], ["heavyMan", HUMAN_TEST_PEOPLE.heavyMan.params],
+  ["caio", HUMAN_CAST.caio!.parameters],
 ] as const)("layHumanTrunk before the neck of %s", (_, params): void => {
   test("turns no face over from the notch up to the end of the throat", (): void => {
     const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
@@ -134,7 +179,8 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
   const layArm = (): NonNullable<typeof shoulder> => {
     if (shoulder) return shoulder;
     const way: AutoMovieVector3Tuple[] = ["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"].map((name) => joints[name]!);
-    shoulder = { way, tube: prepareHumanLimbTube(layHumanShoulder(HUMAN_ARM_FORM, way, body), way, [0, 0, 1], body, undefined, undefined, true) };
+    const form = layHumanShoulder(HUMAN_ARM_FORM, way, body, lay().trunk.form.shoulder);
+    shoulder = { way, tube: prepareHumanLimbTube(form, way, [0, 0, 1], body, undefined, undefined, true) };
     return shoulder;
   };
 
@@ -217,7 +263,12 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
   });
 
   test("has its shoulder on the stated acromion, where the arm goes on", (): void => {
-    const { whole } = lay();
+    const { whole, trunk: { form } } = lay();
+    const depths = form.shoulder?.depths;
+    assert.ok(depths && depths.length >= 2);
+    const sidePoint = form.stations.find(({ level, also }) => level === "sideNeck" || also === "sideNeck")!;
+    assert.equal(depths.at(-1)![1], whole.at(sidePoint.place, 0)[2]);
+    for (let i = 1; i < depths.length; ++i) assert.ok(depths[i - 1]![0] < depths[i]![0]);
     const { biacromialBreadth, acromialHeight, sideNeckPointHeight } = body;
     // The skin lies over the bone at the stated breadth. Above it the shoulder has fallen from the neck in one line.
     const side = (height: number): number => {
@@ -289,7 +340,7 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
     // The section over the chest is the last one that no girth of the neck sizes.
     const chest: number = stations.findIndex(({ section }) => section === "chest");
     // Another trial of the tape moves only the sections from the side neck points on whose two sides the median sets.
-    const side: number = stations.find(({ level }) => level === "sideNeck")!.place;
+    const side: number = stations.find(({ level, also }) => level === "sideNeck" || also === "sideNeck")!.place;
     const trial: IHumanLimbForm = {
       ...trunk.form,
       stations: stations.map((station) => station.place < side || station.median?.front === undefined || station.median.behind === undefined ? station : { ...station, ratio: 0.9 * station.ratio }),

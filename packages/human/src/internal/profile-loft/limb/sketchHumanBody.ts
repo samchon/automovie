@@ -78,7 +78,7 @@ export function sketchHumanBody(
     draw.leg(trunk, own, legNotes[side]!, drawing),
   );
   const { hands, shoulders, armNotes } = readArms(
-    drawHumanArms.input(body, sides, separate, fingers),
+    drawHumanArms.input(body, sides, separate, fingers, trunk.form.shoulder),
   );
   draw.shoulders(trunk, shoulders, notes);
   // A single drawing serves both sides, even when the part it carries has two.

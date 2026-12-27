@@ -34,12 +34,99 @@ import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import { correctSpans } from "./correctSpans";
+import { correctionRoots } from "./correctionRoots";
 import { joinSpan } from "./joinSpan";
 
 const ZERO_VEL = {
   linear: { x: 0, y: 0, z: 0 },
   angular: { x: 0, y: 0, z: 0 },
 } as const;
+
+test("a joined coordinate stays free only over the base that states and permits it", () => {
+  const interval = { start: 0, end: 4 };
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "split", end: atMoment("end"),
+    bodies: [placeBody("chain", drawChain("chain", [{ length: 1 }, { length: 1 }]), {}, true)],
+    statements: [
+      momentAt("start", 0), momentAt("middle", 2), momentAt("end", 4),
+      {
+        ...baseOf("protect", "chain", spanOf(atMoment("start"), atMoment("end")), [
+          { at: atMoment("start"), values: [{ of: "joint-2", value: 0 }] },
+        ]),
+        correction: { by: [{ body: "chain", of: "joint-2" }] },
+      },
+      baseOf("free", "chain", spanOf(atMoment("start"), atMoment("middle")), [
+        { at: atMoment("start"), values: [{ of: "joint-1", value: 0 }] },
+      ]),
+    ],
+  });
+  const pieces: IAutoMovieResolvedPieces[] = [{
+    body: 0, interval, holder: -1, coordinates: [null, null], still: new Float64Array(2),
+    place: standCurve("place", [0, 0, 0], interval),
+    attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+  }];
+  const unknowns = [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }];
+  const permission = correctionRoots(timed, unknowns);
+  assert.equal(permission.open(unknowns, 1), unknowns);
+  for (const [at, from] of [[2, 2], [3, 3], [3, 1], [1, 3]] as const)
+    assert.deepEqual(permission.open(unknowns, at, from), [{ body: 0, root: false, coordinates: Int32Array.of(1) }]);
+  const knots: ISolvedKnot[] = [1, 3].map((second) => ({
+    second, asked: [], parts: [],
+    pose: { bodies: [{
+      body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(15, 30),
+      rates: new Float64Array(2), velocity: ZERO_VEL,
+    }] },
+  }));
+  const joined = joinSpan(timed, { interval, violated: interval, unknowns }, pieces, knots);
+  assert.deepEqual(joined.findings, []);
+  const sections = (index: number) => joined.corrections.filter((one) => one.coordinates[index])
+    .map((one) => one.interval);
+  assert.deepEqual(sections(0), [{ start: 0, end: 2 }]);
+  assert.deepEqual(sections(1), [interval]);
+});
+
+test("a joined correction grows only outside a declared root and keeps its movable joint", (): void => {
+  const interval = { start: 0, end: 4 };
+  const timed = timeStaging({
+    ...TRIAL_SETTING,
+    id: "protected",
+    end: atMoment("end"),
+    bodies: [placeBody("chain", drawChain("chain", [{ length: 1 }]))],
+    statements: [
+      momentAt("start", 0), momentAt("enter", 1), momentAt("leave", 3), momentAt("end", 4),
+      baseOf("stand", "chain", spanOf(atMoment("enter"), atMoment("leave")), [], {
+        root: { in: { type: "world" }, keys: [{ at: atMoment("enter"), place: TRIAL_ORIGIN }] },
+      }),
+    ],
+  });
+  const pieces: IAutoMovieResolvedPieces[] = [{
+    body: 0, interval, holder: -1, coordinates: [null], still: Float64Array.of(0),
+    place: standCurve("place", [0, 0, 0], interval),
+    attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+  }];
+  const knots: ISolvedKnot[] = [0.5, 2, 3.5].map((second) => ({
+    second, asked: [], parts: [],
+    pose: { bodies: [{
+      body: 0, root: { ...TRIAL_ORIGIN, position: { x: second === 2 ? 0 : 1, y: 0, z: 0 } },
+      values: Float64Array.of(30), rates: Float64Array.of(0), velocity: ZERO_VEL,
+    }] },
+  }));
+  const unknowns = [{ body: 0, root: true, coordinates: Int32Array.of(0) }];
+  const permission = correctionRoots(timed, unknowns);
+  for (const [from, second] of [[0.5, 3.5], [3.5, 0.5], [0.5, 1], [3, 3.5]] as const)
+    assert.deepEqual(permission.open(unknowns, second, from),
+      [{ body: 0, root: false, coordinates: Int32Array.of(0) }]);
+  assert.equal(permission.open(unknowns, 0.5, 0), unknowns);
+  assert.equal(permission.open(unknowns, 3.5, 4), unknowns);
+  const joined = joinSpan(timed, {
+    interval, violated: { start: 0.5, end: 3.5 },
+    unknowns,
+  }, pieces, knots);
+  assert.deepEqual(joined.findings, []);
+  assert.deepEqual(joined.corrections.filter((one) => one.place !== null).map((one) => one.interval),
+    [{ start: 0, end: 1 }, { start: 3, end: 4 }]);
+  assert.deepEqual(joined.corrections.filter((one) => one.coordinates[0]).map((one) => one.interval), [interval]);
+});
 
 function makeCarryScene(
   holdEnd: "mid" | "end",

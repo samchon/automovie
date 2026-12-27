@@ -33,17 +33,26 @@ export function fillHumanBust(
       slant,
     };
   };
-  const over = (out: number): number => tapeHumanSkin(fill(out).full) - girth;
-  const search = (from: number, to: number): number | null => AutoMovieGeometryIllinois.root(
-    over,
-    from,
-    to,
-    EXACT,
-    ROUNDS,
-  );
-  return fill(
-    (height > NEAR ? search(height - NEAR, height + NEAR) : null) ?? search(0, girth / (2 * Math.PI)) ?? 0,
-  );
+  // Illinois reads both ends even when the first is a root. Keep the
+  // lower end and the last trial only, local to this cage and bracket.
+  const search = (from: number, to: number): IFilled | null => {
+    let lower: IFilled | undefined;
+    let last: IFilled | undefined;
+    const over = (out: number): number => {
+      last = fill(out);
+      if (Object.is(out, from)) lower = last;
+      return tapeHumanSkin(last.full) - girth;
+    };
+    const root = AutoMovieGeometryIllinois.root(over, from, to, EXACT, ROUNDS);
+    if (root === null && from !== 0) return null;
+    const chosen = root ?? 0;
+    if (last && Object.is(chosen, last.mound.height)) return last;
+    if (lower && Object.is(chosen, lower.mound.height)) return lower;
+    // Rebuild only if the returned estimate is neither retained argument.
+    return fill(chosen);
+  };
+  return (height > NEAR ? search(height - NEAR, height + NEAR) : null)
+    ?? search(0, girth / (2 * Math.PI))!;
 }
 /** Millimetres beside the last height between which the next one is looked for first. */
 const NEAR: number = 1;

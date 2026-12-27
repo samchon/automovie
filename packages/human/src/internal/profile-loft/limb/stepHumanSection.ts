@@ -16,10 +16,12 @@ import { tapeHumanSkin } from "./tapeHumanSkin";
  * @param size The breadth and the depth that were asked for, in millimetres, at least one of them.
  * @param error How much longer than the tape round the skin the one that was asked for is.
  * @param last A section that has stood at the limit of its corners and wants to pass it gives up its size.
+ * @param outline The family of curves whose corners are being fitted.
  */
 export function stepHumanSection(
   { radius, ratio, square, held }: ISection, behind: readonly [half: number, more: number] | null,
   radii: ArrayLike<number>, size: readonly [number | undefined, number | undefined], error: number, last: boolean,
+  outline: typeof roundHumanSection = roundHumanSection,
 ): ISection {
   const [breadth, depth]: [number, number] = [
     spanHumanSkin(radii, 0),
@@ -49,7 +51,8 @@ export function stepHumanSection(
     return { ...lay([breadth + rest - (size[1]! - depth), size[1]!]), square, held };
   if (size[1] === undefined)
     return { ...lay([size[0], depth + rest - (size[0] - breadth)]), square, held };
-  const [now, trial] = [square, square + TRIAL].map(roundHumanSection) as [ReturnType<typeof roundHumanSection>, ReturnType<typeof roundHumanSection>];
+  const now = outline(square);
+  const trial = outline(square + TRIAL);
   const more: number = tapeHumanSkin(
     Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ cos, sin }, i) => {
       const [x, y]: [number, number] = [

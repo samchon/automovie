@@ -7,7 +7,6 @@ import { unknownNumbers } from "../solve-order/unknownNumbers";
 import type { IBodyHolder } from "../staging-reading/IBodyHolder";
 import { limitUnknowns } from "../staging-reading/limitUnknowns";
 import { listAtoms } from "../staging-reading/listAtoms";
-import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import { prepareWays } from "../staging-reading/prepareWays";
 import { prepareWishes } from "../staging-reading/prepareWishes";
 import { readSources } from "../staging-reading/readSources";
@@ -25,48 +24,57 @@ import { walkUp } from "../staging-reading/walkUp";
  */
 export function prepareCarriedMoves(
   staging: IAutoMovieResolvedStaging,
+  roots: Int32Array,
   carried: ReadonlyMap<number, { readonly holder: IBodyHolder }>,
   open: readonly IAutoMovieResolvedPart.IUnknown[],
-): (statement: number, body: number) => boolean {
-  const roots: Int32Array = numberUnknowns(staging);
+): ICarriedMoves {
   const holders: readonly (IBodyHolder | null)[] = staging.bodies.map(
     (_, body) => carried.get(body)?.holder ?? null,
   );
-  const wished = prepareWishes(staging);
-  const ways: ReturnType<typeof prepareWays> = prepareWays(
-    staging,
-    roots,
-    holders,
-  );
-  const free: ReadonlySet<number> = new Set(
-    open.flatMap((one) => unknownNumbers(roots, one)),
-  );
+  let wished: ReturnType<typeof prepareWishes> | undefined;
+  let ways: ReturnType<typeof prepareWays> | undefined;
+  let free: ReadonlySet<number> | undefined;
   const chains: Map<number, readonly number[]> = new Map();
   const moves: Map<number, ReadonlySet<number>> = new Map();
   const chainOf = (body: number): readonly number[] => {
     let chain: readonly number[] | undefined = chains.get(body);
-    if (chain === undefined)
-      chains.set(body, chain = [...walkUp(staging, roots, holders, { body, link: holders[body]!.link }).unknowns].filter((
-        one,
-      ) => free.has(one)));
+    if (chain === undefined) {
+      const movable = free ??= new Set(open.flatMap((one) => unknownNumbers(roots, one)));
+      const walked = walkUp(staging, roots, holders, { body, link: holders[body]!.link });
+      chains.set(body, chain = [...walked.unknowns].filter((one) => movable.has(one)));
+    }
     return chain;
+  };
+  const walk = (statement: number) => {
+    const resolved = staging.statements[statement]!;
+    const atoms = listAtoms(resolved);
+    wished ??= prepareWishes(staging);
+    ways ??= prepareWays(staging, roots, holders);
+    return { resolved, atoms, ...ways(readSources(staging, roots, resolved, atoms, wished)) };
   };
   const movedBy = (statement: number): ReadonlySet<number> => {
     let may: ReadonlySet<number> | undefined = moves.get(statement);
     if (may === undefined) {
-      const resolved = staging.statements[statement]!;
-      const atoms = listAtoms(resolved);
-      moves.set(
-        statement,
-        may = limitUnknowns(staging, roots, resolved, atoms, ways(readSources(staging, roots, resolved, atoms, wished)).may),
-      );
+      const source = walk(statement);
+      moves.set(statement, may = limitUnknowns(staging, roots, source.resolved, source.atoms, source.may));
     }
     return may;
   };
-  return (statement, body) => {
-    const chain: readonly number[] = chainOf(body);
-    if (chain.length === 0) return false;
-    const may: ReadonlySet<number> = movedBy(statement);
-    return chain.some((one) => may.has(one));
+  return {
+    reads: (statement) => walk(statement).reads,
+    moves: (body) => chainOf(body).length !== 0,
+    takesAlong: (statement, body) => {
+      const chain: readonly number[] = chainOf(body);
+      if (chain.length === 0) return false;
+      const may: ReadonlySet<number> = movedBy(statement);
+      return chain.some((one) => may.has(one));
+    },
   };
+}
+
+/** A common mass reads every movable holder. A goal may permit only some of them. */
+interface ICarriedMoves {
+  readonly reads: (statement: number) => ReadonlySet<number>;
+  readonly moves: (body: number) => boolean;
+  readonly takesAlong: (statement: number, body: number) => boolean;
 }

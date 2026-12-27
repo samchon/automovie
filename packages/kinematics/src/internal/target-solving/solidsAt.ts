@@ -62,7 +62,7 @@ export function solidsAt(
     )
       explicitStatements.add(number);
   }
-  return (second, side, open, alternate) => {
+  return (second, side, open, alternate, tell = passes.tell) => {
     const moves: ReadonlySet<number> = new Set(
       open.filter(({ root, coordinates }) => root || coordinates.length > 0).map(
         ({ body }) => body,
@@ -133,7 +133,7 @@ export function solidsAt(
       named,
       ...(alternate?.size && { alternate }),
     });
-    for (const finding of findings) passes.tell(finding, second);
+    for (const finding of findings) tell(finding, second);
     // A touch that lasts states on which side the pair stays. Its shapes alone would part it on the nearer one.
     const kept: readonly (readonly [number, number])[] = (timed.touches ?? []).flatMap((
       { outside, a, b },
@@ -225,4 +225,5 @@ type SolidsAt = (
   side: AutoMovieCompilerSide,
   open: readonly IAutoMovieResolvedPart.IUnknown[],
   alternate?: ReadonlySet<number>,
+  tell?: ITimed["passes"]["tell"],
 ) => IPoseSolids | null;

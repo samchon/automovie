@@ -39,6 +39,25 @@ test.each([true, false])("a repeated distance keeps findings with its measured p
     const moved = measureClearance(input, { pieces: [...base.value.pieces] }, null, first.value);
     assert.deepEqual(moved, first);
     assert.equal(calls, 2);
+    const changed = {
+      ...input,
+      staging: {
+        ...input.staging,
+        staging: {
+          ...input.staging.staging,
+          tolerance: {
+            ...input.staging.staging.tolerance,
+            time: input.staging.staging.tolerance.time / 2,
+          },
+        },
+      },
+    };
+    const edited = measureClearance(changed, base.value, null, first.value);
+    assert.equal(calls, 3);
+    assert.deepEqual(edited, measureClearance(changed, base.value, null, null));
+    assert.equal(calls, 4);
+    assert.deepEqual(measureClearance(input, base.value, null, edited.value), first);
+    assert.equal(calls, 5);
   });
 });
 

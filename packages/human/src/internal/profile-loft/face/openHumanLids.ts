@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanFace,
 } from "@automovie/interface";
@@ -35,8 +36,8 @@ const CREASE_DEPTH: number = 0.00347;
 const UPPER: number = 0.508;
 const LOWER: number = 0.492;
 /**
- * Course of the margins: (4 t (1 - t)) ^ fullness with t the share of the way
- * from the inner corner to the power of the skew.
+ * Course of the margins in a coordinate centred on the pupil. Skew retains
+ * the difference in curvature at the medial and lateral corners.
  */
 const SKEW: number = 1.056;
 const FULLNESS: number = 0.739;
@@ -76,6 +77,7 @@ export function openHumanLids(
   sex: IAutoMovieHumanBodyMeasures["sex"],
   { face }: { readonly face: Pick<IAutoMovieHumanFace, "eyePair" | "eyeGlobe" | "intercanthalWidth"> },
   side: "left" | "right" = "left",
+  notes?: IAutoMovieConstructionDiagnostic[],
 ): IHumanLidOpening {
   const {
     palpebralFissureLength: length, palpebralFissureHeight: height,
@@ -85,9 +87,12 @@ export function openHumanLids(
       length,
   } = face.eyePair[side];
   const rise: number = AutoMovieGeometryMath.tan(canthalTilt * Math.PI / 180);
+  // An absent crease has no fold or support to sample. Its dormant height
+  // must not widen the lid or move the junction on the brow.
+  const foldHeight: number = creaseDepth === 0 ? 0 : creaseHeight;
   const upward: number = Math.max(
     BREADTH.up * length,
-    (creaseHeight + OVER * length) / LAP,
+    (foldHeight + OVER * length) / LAP,
   );
   const inside: number = face.intercanthalWidth / 2 - eye[0];
   const globe = resolveHumanEyeGlobe(face.eyeGlobe?.[side]);
@@ -141,11 +146,25 @@ export function openHumanLids(
     length * CORNERS,
   ];
   const shell: IHumanLidOpening["shell"] = shellOf(middle[0]);
+  // The vertical measurement passes through the pupil (Gao et al., figure 1).
+  // In this frame its abscissa is zero. The two corners can be at unequal
+  // distances from it even for a horizontal fissure of a symmetric face.
+  const skew = (share: number): number =>
+    AutoMovieGeometryMath.pow(Math.min(1, Math.max(0, share)), SKEW);
+  const pupil: number = skew(-inside / across);
+  if (inside >= 0 || inside + across <= 0) notes?.push({
+    node: side === "left" ? "lids" : "lids.right",
+    contract: "the pupil lies strictly between the canthi",
+    detail: `The margins run from ${inside} to ${inside + across} mm relative to the pupil. The ${height} mm height is drawn across the arch instead.`,
+  });
   const fullness = (share: number): number => {
-    const t: number = AutoMovieGeometryMath.pow(
-      Math.min(1, Math.max(0, share)),
-      SKEW,
-    );
+    const at: number = skew(share);
+    // Rescale the odds at / (1 - at) so the pupil maps to 1/2, preserving
+    // both ends and a smooth arch. Where no pupil crosses the aperture the
+    // surveyed profile alone defines its course.
+    const medial: number = at * (1 - pupil);
+    const lateral: number = (1 - at) * pupil;
+    const t: number = pupil > 0 && pupil < 1 ? medial / (medial + lateral) : at;
     return AutoMovieGeometryMath.pow(Math.max(0, 4 * t * (1 - t)), FULLNESS);
   };
   const level = (
@@ -178,7 +197,8 @@ export function openHumanLids(
       (1 -
       aside) * (up > 0 ? upward : BREADTH.down * length);
   };
-  // Keep the upper margin first for ties. The two canthi belong to both margins.
+  // Share the two canthi. Walk the lower margin backwards to close the
+  // perimeter, keeping the upper margin first for ties.
   const rim: [number, number][] = new Array(2 * POINTS);
   for (let i: number = 0; i <= POINTS; ++i) {
     const share: number = (1 -
@@ -188,9 +208,14 @@ export function openHumanLids(
     const x: number = inside + share * across;
     rim[i] = [x, level(share, course, "upper", 0)];
     if (i > 0 && i < POINTS)
-      rim[POINTS +
-      i] = [x, level(share, course, "lower", 0)];
+      rim[2 * POINTS - i] = [x, level(share, course, "lower", 0)];
   }
+  const segments = rim.map(([x, y], i) => {
+    const [end, high] = rim[(i + 1) % rim.length]!;
+    const dx: number = end - x;
+    const dy: number = high - y;
+    return { x, y, dx, dy, squared: dx * dx + dy * dy };
+  });
   return {
     eye,
     radius: radial,
@@ -200,25 +225,42 @@ export function openHumanLids(
     breadth,
     lap: LAP,
     under: UNDER,
-    crease: { height: creaseHeight, depth: creaseDepth },
+    crease: { height: foldHeight, depth: creaseDepth },
     cornea: (radius, left, up) =>
       dome(radius, AutoMovieGeometryMath.hypot(left, up)),
     margin: (share, lid) => edge(share, lid, false),
     beside: (left, up) => {
       const share: number = (left - inside) / across;
-      if (share > 0 && share < 1) {
+      let x: number = 0;
+      let y: number = Infinity;
+      if (share >= 0 && share <= 1) {
         const course: number = fullness(share);
-        if (
-          up < level(share, course, "upper", 0) && up > level(share, course, "lower", 0)
-        )
-          return 0;
+        const high: number = level(share, course, "upper", 0);
+        const low: number = level(share, course, "lower", 0);
+        if (up <= high && up >= low) return 0;
+        // The analytic margin at this abscissa closes the small crescent
+        // between the actual opening and its polygon.
+        y = up - (up > high ? high : low);
       }
-      let [off, x, y]: [number, number, number] = [Infinity, 0, 0];
-      for (const [a, b] of rim) {
-        const way: number = AutoMovieGeometryMath.hypot(left - a, up - b);
-        if (way < off) [off, x, y] = [way, left - a, up - b];
+      // Sink the skull by distance to the whole margin. Using only the
+      // stations leaves a ridge halfway between each consecutive pair.
+      let least: number = y * y;
+      for (const edge of segments) {
+        const a: number = left - edge.x;
+        const b: number = up - edge.y;
+        const t: number = AutoMovieGeometryMath.clampUnitInterval(
+          (a * edge.dx + b * edge.dy) / edge.squared,
+        );
+        const off: number = a - t * edge.dx;
+        const over: number = b - t * edge.dy;
+        const squared: number = off * off + over * over;
+        if (squared < least) {
+          least = squared;
+          x = off;
+          y = over;
+        }
       }
-      return off / breadth(x, y);
+      return Math.sqrt(least) / breadth(x, y);
     },
     half: [across / 2, height / 2],
     inner: (share, lid) => edge(share, lid, true),

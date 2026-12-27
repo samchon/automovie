@@ -1,13 +1,15 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+} from "@automovie/geometry";
 
+import { rowPlane } from "../staging-reporting/rowPlane";
 import type { ICubicBounds } from "./ICubicBounds";
 import type { IFault } from "./IFault";
 import type { IJointStretch } from "./IJointStretch";
-import { cubicFaults } from "./cubicFaults";
-import { cubicLevels } from "./cubicLevels";
-import { restartCubic } from "./restartCubic";
+import { firstTableRow } from "./firstTableRow";
+import { planeFaults } from "./planeFaults";
 import { sumCubics } from "./sumCubics";
-import { tableLine } from "./tableLine";
 
 /**
  * Compare a coordinate with a table over another one, linear between its rows.
@@ -28,33 +30,19 @@ export function tableFaults(
   column: number,
   bounds: ICubicBounds,
 ): IFault[] {
-  const count: number = rows.length / width;
-  const cuts: number[] = [0, seconds];
-  for (let row: number = 0; row < count; ++row)
-    cuts.push(...cubicLevels(other!, seconds, rows[row * width]!));
-  cuts.sort((a: number, b: number): number => a - b);
-  const faults: IFault[] = [];
-  for (let index: number = 1; index < cuts.length; ++index) {
-    const [from, to]: readonly [number, number] = [
-      cuts[index - 1]!,
-      cuts[index]!,
-    ];
-    if (from === to && seconds > 0) continue;
-    const { base, rise } = tableLine(
-      rows,
-      width,
-      column,
-      AutoMovieGeometryCubicPieceOperations.cubicValue(
-        other!,
-        0,
-        (from + to) / 2,
-      ),
-    );
-    const line: Float64Array = sumCubics([own!, other!], [1, -rise], -base);
-    faults.push(
-      ...cubicFaults(restartCubic(line, from), start + from, to - from, bounds),
-    );
-    if (seconds === 0) break;
+  const origin: number = other![0]!;
+  const local = Float64Array.of(0, other![1]!, other![2]!, other![3]!);
+  const { min, max } = Cubic.cubicHullBounds(local, 0, seconds);
+  const borders: Polynomial.IGridRoot[] = [];
+  for (let row = firstTableRow(rows, width, origin, min); row < rows.length; row += width) {
+    const level: number = rows[row]!;
+    if (level - origin > max) break;
+    borders.push(...Polynomial.encloseCubicLevel(other!, seconds, level).interior);
   }
-  return faults;
+  return planeFaults(start, seconds, borders, (at) => {
+    const { base, slopes, origin: anchor } = rowPlane(rows, width, column, origin, Cubic.cubicValue(local, 0, at));
+    const rise: number = slopes[0]!;
+    const intercept: number = base + rise * (origin - (anchor?.[0] ?? origin));
+    return sumCubics([own!, local], [1, -rise], -intercept);
+  }, bounds);
 }

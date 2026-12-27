@@ -33,6 +33,7 @@ import { prepareWantedPlaces } from "./prepareWantedPlaces";
  */
 export function keepAnswers(
   props: AutoMovieKinematicsBaseChecking.IProps,
+  wanted?: ReturnType<typeof prepareWantedPlaces>,
 ): (
   list: Exclude<keyof IAnswers, "clearances">,
   name: string,
@@ -70,7 +71,7 @@ export function keepAnswers(
         read.stands?.(look.at) === false
       )
         continue;
-      const found: IStood | null = (look.keep ??= keepFrom(props, look.at))(
+      const found: IStood | null = (look.keep ??= keepFrom(props, look.at, wanted))(
         list,
         name,
         read,
@@ -99,12 +100,20 @@ export function keepAnswers(
 function keepFrom(
   props: AutoMovieKinematicsBaseChecking.IProps,
   last: ILast,
+  wanted?: ReturnType<typeof prepareWantedPlaces>,
 ): (
   list: Exclude<keyof IAnswers, "clearances">,
   name: string,
   read: IRead,
 ) => IStood | null {
   const { staging, pieces, masses } = props;
+  // Piece, contact and holder indices belong to one numbering. Do not
+  // index the current body table with a piece of a removed body.
+  const before = last.staging.bodies;
+  if (staging.bodies !== before &&
+      (staging.bodies.length !== before.length ||
+        staging.bodies.some(({ id }, index) => id !== before[index]!.id)))
+    return () => null;
   const likeness: ILookLikeness = compareLooks(props, last);
   const shorten = cutAnswer();
   const alike = prepareTrackComparison(last.tracks ?? [], props.tracks ?? []);
@@ -158,7 +167,7 @@ function keepFrom(
     target: number,
   ): readonly IAutoMovieMotionInterval[] | null => {
     wantedOf ??=
-      [prepareWantedPlaces({ staging, wanted: last.wanted }), prepareWantedPlaces(props)];
+      [prepareWantedPlaces(last), wanted ?? prepareWantedPlaces(props)];
     const [was, is]: readonly (IWanted | null)[] = wantedOf.map((placeOf) =>
       placeOf(number, target),
     );
@@ -217,6 +226,7 @@ function keepFrom(
       changes,
       reads,
     );
+    if (moved === null) return null;
     const strays = (time: IAutoMovieMotionInterval): boolean =>
       moved.some(({ intervals }): boolean =>
         intervals.some((one): boolean => touches(one, time)),
@@ -271,7 +281,8 @@ function keepFrom(
         const before: IPartFaults | undefined = parts[next];
         // One second alone is read from a side that the movement around it chooses.
         if (
-          before === undefined || time.start === time.end || before.start !== time.start || before.end !== time.end
+          before === undefined || time.start === time.end ||
+          !Object.is(before.start, time.start) || !Object.is(before.end, time.end)
         )
           return null;
         return time.end <= until && !wished.some((one): boolean => touches(one, time)) && standsWithin(time) ? before : null;

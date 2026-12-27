@@ -23,6 +23,7 @@ import { holdLocks } from "../joint-keeping/holdLocks";
 import { isRated } from "../joint-keeping/isRated";
 import { standLocked } from "../joint-keeping/standLocked";
 import { tiedAt } from "../joint-keeping/tiedAt";
+import { placedRoot } from "../least-work/placedRoot";
 import { statementMoments } from "../least-work/statementMoments";
 import type { ITimed } from "../leg-solving/ITimed";
 import { basesAt } from "../root-carrying/basesAt";
@@ -32,12 +33,15 @@ import { countsOnSide } from "../schedule-setting/countsOnSide";
 import { orderSeconds } from "../schedule-setting/orderSeconds";
 import { heldFrames } from "../solve-order/heldFrames";
 import { holdOf } from "../solve-order/holdOf";
+import { orderRings } from "../solve-order/orderRings";
+import { prepareChainTies } from "../solve-order/prepareChainTies";
 import { prepareLeaders } from "../solve-order/prepareLeaders";
 import type { prepareSolvePlan } from "../solve-order/prepareSolvePlan";
-import { rigTies } from "../solve-order/rigTies";
+import { unknownNumbers } from "../solve-order/unknownNumbers";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { solvedPrefix } from "../span-correcting/solvedPrefix";
 import type { IBodyHolder } from "../staging-reading/IBodyHolder";
+import { listUnknowns } from "../staging-reading/listUnknowns";
 import { waysAt } from "../way-playing/waysAt";
 import type { IPoseSolids } from "./IPoseSolids";
 import type { RepeatsAnswer } from "./RepeatsAnswer";
@@ -298,9 +302,11 @@ export function solveSecond(
   const presentBodies: ReadonlySet<number> = new Set(
     near.bodies.map(({ body }) => body),
   );
+  const bases = basesAt(staging, seconds, second);
   const { open: openForOrder, carried: carriedHolders } = expandCarriedOpen(
     staging,
     active,
+    bases,
     open,
     presentBodies,
     props.plan?.leaders ?? prepareLeaders,
@@ -309,7 +315,10 @@ export function solveSecond(
     props.guess === undefined ? null : standLocked(props.guess, locked);
   const solids: IPoseSolids | null = (
     props.solids ?? solidsAt(timed, pieces, [])
-  )(second, side, openForOrder, carriedHolders.size ? new Set(carriedHolders.keys()) : undefined);
+  )(second, side, openForOrder, carriedHolders.size ? new Set(carriedHolders.keys()) : undefined, passes.tell);
+  const joinedMasses = props.masses?.filter(({ centre, edges }) =>
+    edges.length > 0 || centre.some((value) => value !== null),
+  ) ?? [];
   const rows: Int32Array = carriedRows(
     passes,
     staging,
@@ -320,6 +329,7 @@ export function solveSecond(
     solids,
     near,
     guessPose,
+    joinedMasses,
   );
   const coupledCarried: ReadonlySet<number> = new Set(
     [...carriedHolders].filter(([, { relation }]) => rows.includes(relation)).map(
@@ -337,17 +347,20 @@ export function solveSecond(
     },
   );
   if (!order.success) return order;
+  for (const warning of order.warnings ?? []) passes.tell(warning);
   const resolvedOrder: IAutoMovieResolvedOrder =
-    rows.length === 0
+    rows.length === 0 && (joinedMasses.length === 0 || order.value.parts.length < 2)
       ? order.value
       : {
           ...order.value,
-          parts: coupleCarriedParts(
+          parts: coupleParts(
             followed,
-            order.value.parts,
+            order.value,
             carriedHolders,
             rows,
             openForOrder,
+            joinedMasses,
+            props.plan?.chainTies,
           ),
         };
   // The curves between the targets are laid already, so only a target can have led a bearer away from its load.
@@ -370,6 +383,7 @@ export function solveSecond(
       staging,
       reads,
       unit: props.unit,
+      ...(timed.replay?.poses && { history: timed.replay.poses }),
       second,
       side: arrives ? "left" : side,
       seconds,
@@ -399,7 +413,7 @@ export function solveSecond(
         ? props.stated
         : (body, freedom) => (freedom === "root" && coupledCarried.has(body) ? false : props.stated(body, freedom)),
       carried: coupledCarried,
-      bases: basesAt(staging, seconds, second),
+      bases,
       ...(timed.weights && { weights: timed.weights }),
       tracks: followed.tracks,
     },
@@ -597,6 +611,7 @@ function neededParts(
 function expandCarriedOpen(
   staging: ITimed["staging"],
   active: Int32Array,
+  bases: readonly number[],
   open: readonly IAutoMovieResolvedPart.IUnknown[],
   presentBodies: ReadonlySet<number>,
   prepare: typeof prepareLeaders,
@@ -612,6 +627,17 @@ function expandCarriedOpen(
   const openByBody: Map<number, IAutoMovieResolvedPart.IUnknown> = new Map(
     open.map((one) => [one.body, one]),
   );
+  // Bases are absent from the active pose rows. Reaching an open bearer
+  // cannot give its load permission to overwrite a placed root.
+  const placed = new Set<number>();
+  for (const number of bases) {
+    const body = placedRoot(staging.statements[number]!);
+    if (body !== null) placed.add(body);
+  }
+  for (const number of active) {
+    const body = placedRoot(staging.statements[number]!);
+    if (body !== null) placed.add(body);
+  }
   const candidates: Map<number, { readonly relation: number; readonly holder: IBodyHolder }> = new Map();
   for (let body: number = 0; body < staging.bodies.length; ++body) {
     const relation: number = leaders[body]!;
@@ -625,6 +651,7 @@ function expandCarriedOpen(
     const existing: IAutoMovieResolvedPart.IUnknown | undefined = openByBody.get(
       body,
     );
+    if (!existing?.root && placed.has(body)) continue;
     if (existing !== undefined && existing.coordinates.length > 0) continue;
     const holder: IBodyHolder | null = holdOf(
       staging.statements[relation]!,
@@ -686,7 +713,7 @@ function expandCarriedOpen(
 
 /**
  * Keep a carrying relation in `solvePose` rows whenever another active statement lets its holders
- * move for the carried body, or a global clearance pair lies within clearance margin at `near` or
+ * move for the carried body, a common mass moves with it, or a global clearance pair lies within clearance margin at `near` or
  * `guess` — except when the paired link rides rigidly inside the carrier's `holder.on` subtree
  * (e.g., fingers closing on a held object in the same hand), where moving `holder.on` or its
  * ancestors shifts both identically. Any other carried body follows its holder without a solve.
@@ -701,6 +728,7 @@ function carriedRows(
   solids: IPoseSolids | null,
   near: IAutoMovieResolvedPose,
   guess: IAutoMovieResolvedPose | null,
+  masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[],
 ): Int32Array {
   if (carried.size === 0) return new Int32Array(0);
   const ridesOnBearerSubtree = (
@@ -727,8 +755,11 @@ function carriedRows(
     }
     return false;
   };
-  const takesAlong = prepareCarriedMoves(staging, carried, open);
+  const { takesAlong, moves } = prepareCarriedMoves(staging, reads.roots, carried, open);
   const coupled: Set<number> = new Set();
+  for (const { bodies } of masses)
+    for (const body of bodies)
+      if (carried.has(body) && moves(body)) coupled.add(body);
   for (let i: number = 0; i < active.length; ++i) {
     const statement: number = active[i]!;
     const resolved = staging.statements[statement]!;
@@ -880,227 +911,201 @@ function carriedRows(
 /**
  * Couple each carried relation kept in `rows` with only its bearer's minimal open kinematic chain
  * (the ancestor links of `holder.on` plus any open rig-tied coordinates, and the bearer's root
- * only if open), merging only parts whose unknowns intersect that chain and condensing any induced
- * cycles to keep the part DAG topologically ordered.
+ * only if open). All writers of a common centre or support edge must also share one solve.
+ * Condense the resulting cycles before selecting the parts needed at this second.
  */
-function coupleCarriedParts(
-  { staging, reads, rigs }: ITimed,
-  parts: readonly IAutoMovieResolvedPart[],
+function coupleParts(
+  timed: ITimed,
+  { parts, carried: remaining }: IAutoMovieResolvedOrder,
   carried: ReadonlyMap<
     number,
     { readonly relation: number; readonly holder: IBodyHolder }
   >,
   rows: Int32Array,
   open: readonly IAutoMovieResolvedPart.IUnknown[],
+  masses: readonly AutoMovieKinematicsPoseSolve.IMassPlace[],
+  chainTies?: ReturnType<typeof prepareChainTies>,
 ): readonly IAutoMovieResolvedPart[] {
+  const { staging, reads } = timed;
   const n: number = parts.length;
-  if (n === 0 || rows.length === 0) return parts;
-  const openByBody: Map<number, IAutoMovieResolvedPart.IUnknown> = new Map(
-    open
-      .filter(({ root, coordinates }) => root || coordinates.length > 0)
-      .map((one) => [one.body, one]),
-  );
-  const adj: Set<number>[] = Array.from(
-    { length: n },
-    (_, i) => new Set(parts[i]!.after),
-  );
+  if (n === 0) return parts;
+  const openByBody = new Map<number, IAutoMovieResolvedPart.IUnknown>();
+  // Keep the prepared order intact. Most mass rows touch just one part.
+  const added = new Map<number, Set<number>>();
+  const requirePart = (reader: number, writer: number): void => {
+    let inputs = added.get(reader);
+    if (!inputs) added.set(reader, inputs = new Set(parts[reader]!.after));
+    inputs.add(writer);
+  };
+  const join = (a: number, b: number): void => {
+    requirePart(a, b);
+    requirePart(b, a);
+  };
   const extraUnknowns: Map<number, IAutoMovieResolvedPart.IUnknown[]> = new Map();
+  const owner = new Map<number, number>();
+  const opened = new Set<number>();
   const { roots } = reads;
   const activeRows = new Set(rows);
   const partOf = new Map<number, number>();
-  const partsOf = new Map<number, Map<number, IAutoMovieResolvedPart.IUnknown>>();
-  for (const [i, part] of parts.entries()) {
-    for (const number of part.statements)
-      if (activeRows.has(number) && !partOf.has(number)) partOf.set(number, i);
-    for (const own of part.unknowns) {
-      let byPart = partsOf.get(own.body);
-      if (byPart === undefined) partsOf.set(own.body, (byPart = new Map()));
-      if (!byPart.has(i)) byPart.set(i, own);
+  if (rows.length > 0) {
+    for (const one of open)
+      if (one.root || one.coordinates.length > 0) openByBody.set(one.body, one);
+    for (const [i, part] of parts.entries()) {
+      for (const number of part.statements)
+        if (activeRows.has(number)) partOf.set(number, i);
+      for (const own of part.unknowns)
+        for (const number of unknownNumbers(roots, own)) owner.set(number, i);
     }
   }
-  type Ties = ReadonlyMap<number, readonly (readonly number[])[]>;
-  const tiesByBody = new Map<number, Ties>();
-  const rigCoordTiesOf = (body: number): Ties => {
-    const cached = tiesByBody.get(body);
-    if (cached !== undefined) return cached;
-    const base: number = roots[body]! + 1;
-    const end: number = roots[body + 1]!;
-    // A leg can bind a rig differently. Its own ties then replace the declared ones.
-    const ties = rigs !== undefined && rigs[body] !== staging.bodies[body]!.rig
-      ? rigTies(staging, roots, body)
-      : reads.ties;
-    const indexed = new Map<number, (readonly number[])[]>();
-    for (const { unknowns } of ties) {
-      if (unknowns.length < 2 || unknowns[0]! < base || unknowns[0]! >= end)
-        continue;
-      const tie = Array.from(unknowns, (one) => one - base);
-      for (const coordinate of tie) {
-        const list = indexed.get(coordinate);
-        if (list === undefined) indexed.set(coordinate, [tie]);
-        else list.push(tie);
-      }
-    }
-    tiesByBody.set(body, indexed);
-    return indexed;
-  };
-  let changed: boolean = false;
-
-  for (const [, { relation, holder }] of carried) {
-    const carriedPart = partOf.get(relation);
-    if (carriedPart === undefined || holder.holder < 0) continue;
-    const bearerOpen: IAutoMovieResolvedPart.IUnknown | undefined =
-      openByBody.get(holder.holder);
-    if (bearerOpen === undefined) continue;
-
-    // Collect only the open coordinates on the ancestor link chain of `holder.on` (closed under
-    // any open rig ties on `holder.holder`), leaving unrelated limbs of the bearer uncoupled.
-    const bearerRig = staging.bodies[holder.holder]!.rig;
-    const openCoordSet: Set<number> = new Set(bearerOpen.coordinates);
+  // A link may hold several loads. They share the same open chain
+  // for this question, including any branches reached through rig ties.
+  const bearers = partOf.size > 1 ? new Map<number, {
+    readonly open: ReadonlySet<number>;
+    readonly links: Map<number, IAutoMovieResolvedPart.IUnknown>;
+  }>() : undefined;
+  const attachment = (
+    bearer: IAutoMovieResolvedPart.IUnknown,
+    on: number,
+  ): IAutoMovieResolvedPart.IUnknown => {
+    const { body, root, coordinates } = bearer;
+    if (coordinates.length === 0) return bearer;
+    const known = bearers?.get(body);
+    const prior = known?.links.get(on);
+    if (prior !== undefined) return prior;
+    const free = known?.open ?? new Set(coordinates);
+    const bearerRig = staging.bodies[body]!.rig;
     const chainCoords: Set<number> = new Set();
     for (
-      let link: number = holder.on;
+      let link: number = on;
       link > 0;
       link = bearerRig.links[link]!.parent
     ) {
       const info = bearerRig.links[link]!;
       for (let offset: number = 0; offset < info.count; ++offset) {
         const coord: number = info.first + offset;
-        if (openCoordSet.has(coord)) chainCoords.add(coord);
+        if (free.has(coord)) chainCoords.add(coord);
       }
     }
     if (chainCoords.size > 0) {
-      const coordTies = rigCoordTiesOf(holder.holder);
-      if (coordTies.size > 0) {
-        // A Set iterator visits newly added coordinates. Each tie opens its
-        // other eligible coordinates once even when several ties form a loop.
-        const used = new Set<readonly number[]>();
-        for (const coordinate of chainCoords) {
-          for (const tie of coordTies.get(coordinate) ?? []) {
-            if (used.has(tie)) continue;
-            used.add(tie);
-            for (const c of tie) if (openCoordSet.has(c)) chainCoords.add(c);
-          }
-        }
-      }
+      chainTies ??= prepareChainTies();
+      chainTies(timed, body, free, chainCoords);
     }
-    const chainRoot: boolean = bearerOpen.root;
-    if (!chainRoot && chainCoords.size === 0) continue;
+    const chain = { body, root, coordinates: Int32Array.from(chainCoords) };
+    if (known) known.links.set(on, chain);
+    else bearers?.set(body, { open: free, links: new Map([[on, chain]]) });
+    return chain;
+  };
+  for (const { relation, holder } of carried.values()) {
+    const carriedPart = partOf.get(relation);
+    if (carriedPart === undefined || holder.holder < 0) continue;
+    const bearerOpen = openByBody.get(holder.holder);
+    if (bearerOpen === undefined) continue;
+    const bearerChain = attachment(bearerOpen, holder.on);
+    if (!bearerChain.root && bearerChain.coordinates.length === 0) continue;
 
-    const bearing = partsOf.get(holder.holder);
-    for (const [i, own] of bearing ?? []) {
-      const intersects: boolean =
-        (chainRoot && own.root) ||
-        own.coordinates.some((c) => chainCoords.has(c));
-      if (!intersects) continue;
-      if (i !== carriedPart) {
-        adj[carriedPart]!.add(i);
-        adj[i]!.add(carriedPart);
-        changed = true;
-      }
+    // Two loads can open the same axis even when no earlier part wrote it.
+    // Register its first writer before inspecting the next carrying chain.
+    let adds: boolean = false;
+    for (const number of unknownNumbers(roots, bearerChain)) {
+      const other = owner.get(number);
+      if (other === carriedPart) continue;
+      if (other === undefined) {
+        owner.set(number, carriedPart);
+        opened.add(number);
+        adds = true;
+      } else join(carriedPart, other);
     }
-    const carriedOwn = bearing?.get(carriedPart);
-    let alreadyCovered: boolean =
-      carriedOwn !== undefined && (!chainRoot || carriedOwn.root);
-    if (alreadyCovered && carriedOwn !== undefined) {
-      for (const c of chainCoords) {
-        if (!carriedOwn.coordinates.includes(c)) {
-          alreadyCovered = false;
-          break;
-        }
-      }
-    }
-    if (!alreadyCovered) {
-      const bearerChain: IAutoMovieResolvedPart.IUnknown = {
-        body: holder.holder,
-        root: chainRoot,
-        coordinates: Int32Array.from([...chainCoords].sort((a, b) => a - b)),
-      };
+    if (adds) {
       const list = extraUnknowns.get(carriedPart) ?? [];
       list.push(bearerChain);
       extraUnknowns.set(carriedPart, list);
-      changed = true;
     }
   }
-  if (!changed) return parts;
+  if (masses.length > 0 && n > 1) {
+    // A mass row measures exactly the named bodies. Keeping a carried root
+    // above makes its holder a writer without adding the holder's mass.
+    const writers = new Map<number, Set<number>>();
+    for (const [i, part] of parts.entries()) {
+      const add = ({ body }: IAutoMovieResolvedPart.IUnknown): void => {
+        const set = writers.get(body);
+        if (set) set.add(i);
+        else writers.set(body, new Set([i]));
+      };
+      part.unknowns.forEach(add);
+      extraUnknowns.get(i)?.forEach(add);
+    }
+    for (const { bodies } of masses) {
+      let first: number | undefined;
+      for (const body of bodies)
+        for (const writer of writers.get(body) ?? []) {
+          first ??= writer;
+          if (first !== writer) join(first, writer);
+        }
+    }
+  }
+  if (added.size === 0 && opened.size === 0) return parts;
 
-  // Condense strongly connected components (Tarjan) on the directed dependency graph so merging
-  // coupled parts always yields an acyclic, topologically ordered DAG.
-  let nextIndex: number = 0;
-  const indices: Int32Array = new Int32Array(n).fill(-1);
-  const lowlink: Int32Array = new Int32Array(n);
-  const onStack: Uint8Array = new Uint8Array(n);
-  const stack: number[] = [];
-  const compOf: Int32Array = new Int32Array(n).fill(-1);
-  const components: number[][] = [];
-  const visit = (v: number): void => {
-    indices[v] = nextIndex;
-    lowlink[v] = nextIndex;
-    ++nextIndex;
-    stack.push(v);
-    onStack[v] = 1;
-    for (const w of adj[v]!) {
-      if (indices[w] === -1) {
-        visit(w);
-        if (lowlink[w]! < lowlink[v]!) lowlink[v] = lowlink[w]!;
-      } else if (onStack[w] === 1) {
-        if (indices[w]! < lowlink[v]!) lowlink[v] = indices[w]!;
+  // A newly opened axis may have been a fixed input of another part.
+  // Follow a reduced load through the holders that remain after retaining
+  // the rows. The statement by itself still names the load's root.
+  if (opened.size > 0) {
+    const reduced = new Map<number, { readonly holder: IBodyHolder }>();
+    for (const { body, statement } of remaining) {
+      const holder = holdOf(staging.statements[statement]!, body);
+      if (holder) reduced.set(body, { holder });
+    }
+    let walking: ReturnType<typeof prepareCarriedMoves> | undefined;
+    for (const [index, part] of parts.entries())
+      for (const statement of part.statements) {
+        const row = reads.statements[statement]!;
+        let inputs: Iterable<number> = row.reads;
+        if (reduced.size && row.unknowns.some(({ body, root }) => root && reduced.has(body))) {
+          walking ??= prepareCarriedMoves(staging, roots, reduced, open);
+          inputs = walking.reads(statement);
+        }
+        for (const number of inputs) {
+          if (!opened.has(number)) continue;
+          const producer = owner.get(number)!;
+          if (producer !== index) requirePart(index, producer);
+        }
+      }
+  }
+  // The previous order included edges now inside a ring. Resolve new ties by
+  // declaration order, independently of the order in which holders appeared.
+  const order = [...parts.keys()].sort((a, b) =>
+    parts[a]!.statements[0]! - parts[b]!.statements[0]!,
+  );
+  const position = new Int32Array(n);
+  order.forEach((part, i) => { position[part] = i; });
+  const needs = order.map((part) =>
+    Array.from(added.get(part) ?? parts[part]!.after, (dep) => position[dep]!),
+  );
+  return orderRings(needs).map(({ members, after }): IAutoMovieResolvedPart => {
+    if (members.length === 1) {
+      const index = order[members[0]!]!;
+      if (!extraUnknowns.has(index)) {
+        const part = parts[index]!;
+        return part.after.length === after.length && after.every((value, i) => part.after[i] === value)
+          ? part
+          : { ...part, after: Int32Array.from(after) };
       }
     }
-    if (lowlink[v] === indices[v]) {
-      const id: number = components.length;
-      const members: number[] = [];
-      for (;;) {
-        const w: number = stack.pop()!;
-        onStack[w] = 0;
-        compOf[w] = id;
-        members.push(w);
-        if (w === v) break;
-      }
-      components.push(members.sort((a, b) => a - b));
-    }
-  };
-  for (let i: number = 0; i < n; ++i) if (indices[i] === -1) visit(i);
-
-  // Tarjan emits components in reverse topological order with respect to `after` edges (i.e. a
-  // component's dependencies are emitted BEFORE the component itself), which is already valid
-  // topological order where every `dep` in `after` satisfies `dep < index`.
-  return components.map((members, compId): IAutoMovieResolvedPart => {
-    const unknownMap: Map<number, { root: boolean; coords: Set<number> }> =
-      new Map();
-    const addUnknown = (u: IAutoMovieResolvedPart.IUnknown): void => {
-      let entry = unknownMap.get(u.body);
-      if (entry === undefined) {
-        entry = { root: false, coords: new Set() };
-        unknownMap.set(u.body, entry);
-      }
-      if (u.root) entry.root = true;
-      for (let k: number = 0; k < u.coordinates.length; ++k)
-        entry.coords.add(u.coordinates[k]!);
+    const unknowns = new Set<number>();
+    const statements = new Set<number>();
+    const add = (own: IAutoMovieResolvedPart.IUnknown): void => {
+      for (const number of unknownNumbers(roots, own)) unknowns.add(number);
     };
-    const stmtSet: Set<number> = new Set();
-    const afterSet: Set<number> = new Set();
-    for (const m of members) {
-      const part = parts[m]!;
-      for (const u of part.unknowns) addUnknown(u);
-      const extras = extraUnknowns.get(m);
-      if (extras !== undefined) for (const u of extras) addUnknown(u);
-      for (let k: number = 0; k < part.statements.length; ++k)
-        stmtSet.add(part.statements[k]!);
-      for (const dep of part.after) {
-        const depComp: number = compOf[dep]!;
-        if (depComp !== compId) afterSet.add(depComp);
-      }
+    for (const slot of members) {
+      const index = order[slot]!;
+      const part = parts[index]!;
+      part.unknowns.forEach(add);
+      extraUnknowns.get(index)?.forEach(add);
+      for (const number of part.statements) statements.add(number);
     }
     return {
-      unknowns: [...unknownMap.entries()]
-        .sort(([a], [b]) => a - b)
-        .map(([body, { root, coords }]) => ({
-          body,
-          root,
-          coordinates: Int32Array.from([...coords].sort((a, b) => a - b)),
-        })),
-      statements: Int32Array.from([...stmtSet].sort((a, b) => a - b)),
-      after: Int32Array.from([...afterSet].sort((a, b) => a - b)),
+      unknowns: listUnknowns(roots, unknowns),
+      statements: Int32Array.from(statements).sort(),
+      after: Int32Array.from(after),
     };
   });
 }

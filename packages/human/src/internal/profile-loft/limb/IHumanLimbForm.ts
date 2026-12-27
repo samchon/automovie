@@ -20,12 +20,26 @@ export interface IHumanLimbForm {
   /** Fat under the skin, from the first station it is stated at to the last one. Swellings with a tissue need it. */
   readonly layer?: readonly IHumanLimbForm.ILayer[];
   readonly breast?: IHumanLimbForm.IBreast;
+  /** Shoulder line of a fitted trunk, shared with both arms in the standing frame. */
+  readonly shoulder?: IHumanLimbForm.IShoulder;
   /** Where the levels of the hip lie, which `layHumanHipLevels` takes to the person's heights. */
   readonly hip?: IHumanLimbForm.IHip;
   readonly reach: IHumanLimbForm.IReach;
 }
 
 export namespace IHumanLimbForm {
+  /** Standing shoulder shared by the trunk and either arm. */
+  export interface IShoulder {
+    /** Half the distance between the side neck points, in millimetres. */
+    readonly half: number;
+    /** Inward slope at the side neck point as a share of the mean slope. */
+    readonly turn: number;
+    /** Height of the base of a rising shoulder when the acromion could not be used. */
+    readonly base?: number;
+    /** Heights and forward coordinates of the fitted trunk's side in millimetres. */
+    readonly depths?: readonly (readonly [height: number, forward: number])[];
+  }
+
   /** Point of the neck base whose height the person states. */
   export type Level = "suprasternale" | "sideNeck" | "cervicale";
 
@@ -64,6 +78,8 @@ export namespace IHumanLimbForm {
      * person has it.
      */
     readonly outside?: number;
+    /** Upper bound on the outer side where the arm lies under the shoulder ridge, in millimetres from the bone. */
+    readonly ceiling?: number;
     /** Skin at the end of the side axis from the bone, in millimetres, where the person's own points set the half breadth. Together with `outside` the two are the farthest points of the section to either side. Only a form that is laid on a person has it. */
     readonly beside?: number;
     /** The station gives this side of the skin and nothing else. The lines of the others run on past it. */
@@ -88,6 +104,8 @@ export namespace IHumanLimbForm {
     readonly behind?: number;
     /** Point of the neck base at the level. `layHumanNeckBase` takes the station to the person's own one. */
     readonly level?: Level;
+    /** A side neck point in the section that also holds cervicale. */
+    readonly also?: "sideNeck";
     /**
      * Side of the median on which the skin bends here, as in front where the throat rises from the breastbone. The
      * line of that side ends here and another begins. Only a form that is laid on a person has it.

@@ -23,6 +23,7 @@ import { judgeSource } from "./judgeSource";
  * where none is stated, and any other unit has no answer without one.
  *
  * @param interval All seconds that may be asked for.
+ * @param every Require the bound throughout a correction interval.
  */
 export function judgeWithin(
   context: IMeasureContext,
@@ -30,6 +31,7 @@ export function judgeWithin(
   { bounds, holds, measure, tolerance: stated }: Extract<IPredicateLeaf, { readonly type: "within" }>,
   interval: IAutoMovieMotionInterval,
   side: AutoMovieCompilerSide,
+  every: boolean = false,
 ): IJudgedLeaf {
   const reader: IMeasureReader = readers[measure]!;
   const { angle, distance, time } = context.staging.staging.tolerance;
@@ -52,6 +54,7 @@ export function judgeWithin(
     source,
     question,
     resolution,
+    every,
     measure,
     side,
     time,

@@ -74,6 +74,47 @@ test("the jaw and the floor under the chin stay where they stand off the neck", 
   for (const [i, row] of seated.entries()) for (const [k, point] of row.entries()) assert.ok(V.norm(V.sub(point, rows[i + 1]![k]!)) < 0.1, `row ${i}: ${point} for ${rows[i + 1]![k]}`);
 });
 
+test.each([0, 100])("a root straddling the end plane still closes entirely inside one neck section at offset %i", (offset) => {
+  const root = TURNS.map((turn): AutoMovieVector3Tuple => {
+    const angle = turn * Math.PI / 180;
+    const place = TIP - 0.1 + 0.2 * AutoMovieGeometryMath.sin(angle);
+    return [80 * AutoMovieGeometryMath.cos(angle), BONE * place, offset + 80 * AutoMovieGeometryMath.sin(angle)];
+  });
+  const trunk: typeof TRUNK = {
+    ...TRUNK, reach: { ...TRUNK.reach, to: TIP + 0.05 },
+    at(place, turn) {
+      assert.ok(place >= 0 && place <= TIP + 0.05, String(place));
+      return at(place, turn);
+    },
+    placeOf: (point) => point[1] > BONE * (TIP + 0.05) ? null : TRUNK.placeOf(point),
+  };
+  const seated = seatHumanHead({ detail: 1, rows: [root] }, trunk, NECK, NECK);
+  const row = seated.rows[0]!;
+  const centre = seated.start!;
+  const place = centre[1] / BONE;
+  assert.ok(place < TIP);
+  for (const [i, point] of row.entries()) {
+    assert.ok(Math.abs(point[1] - centre[1]) < 1e-9);
+    assert.ok(wayTo(point) >= HUMAN_HEAD_REACH.depth * NECK - NET);
+    const next = row[(i + 1) % row.length]!;
+    assert.ok(V.cross(V.sub(point, centre), V.sub(next, centre))[1] < 0);
+  }
+});
+
+test("a doubly wound projection still makes one closing fan", () => {
+  const row = TURNS.map((turn) => at(FIRST, 2 * turn + 90));
+  const { rows, start } = seatHumanHead({ detail: 1, rows: [row] }, TRUNK, NECK, NECK);
+  const rays = rows[0]!.map((p) => V.sub(p, start!));
+  let angle = 0;
+  for (const [i, ray] of rays.entries()) {
+    const next = rays[(i + 1) % rays.length]!;
+    const sine = -V.cross(ray, next)[1];
+    assert.ok(sine > 0);
+    angle += AutoMovieGeometryMath.atan2(sine, V.dot(ray, next));
+  }
+  assert.ok(Math.abs(angle - 2 * Math.PI) < 1e-9);
+});
+
 test("the root of the head leaves the skin of the neck without a slope", (): void => {
   // At a tenth of its way down a root with a slope would already lie a tenth of its depth under the skin.
   const place: number = TIP - 0.1 * (TIP - FIRST);

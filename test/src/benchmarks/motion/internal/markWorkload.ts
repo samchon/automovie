@@ -7,6 +7,8 @@ export async function markWorkload(
   if (counts === undefined) return undefined;
   if (name === "sessions")
     return (await import("./markSessions.ts")).markSessions();
+  if (name === "formations")
+    return (await import("./markFormations.ts")).markFormations();
   if (name === "reach") return (await import("./markReach.ts")).markReach();
   if (castCounts && name === "cast")
     return (await import("./markCast.ts")).markCast();

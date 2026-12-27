@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieRigSolid,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,15 +13,29 @@ export interface ITraveller {
   /** Seconds of its first and of its last stop. */
   readonly start: number;
   readonly end: number;
+  /** Accepted stops in declaration order, before interpolation. */
+  readonly stops: readonly ITraveller.IStop[];
+  /** Index of the last accepted stop at or before a second, or -1. */
+  passed(time: number): number;
   /** Where it is at a second. Before its first stop and after its last one it rests there. */
   place(time: number): IAutoMovieRigidTransform;
   /** How it moves from a second on. */
   pace(time: number): ITraveller.IPace;
+  /** Upper bound on angular speed in radians per second. */
+  angularSpeed(time: number): number;
 }
 export namespace ITraveller {
+  export interface IStop extends IAutoMovieRigidTransform {
+    readonly time: number;
+  }
+
   export interface ISolid {
     readonly id: string;
+    readonly source: IAutoMovieRigSolid;
+    readonly path: readonly (string | number)[];
     readonly body: ISurfaceGapBody;
+    /** Half widths about the link origin, including the surface error. */
+    readonly widths: readonly number[];
     /** Metres from the origin of the traveller within which the solid lies. */
     readonly reach: number;
   }

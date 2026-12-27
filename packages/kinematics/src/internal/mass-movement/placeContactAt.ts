@@ -5,7 +5,6 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
   IAutoMovieRigidTransform,
   IAutoMovieVector3 as Vector,
@@ -21,14 +20,13 @@ import { readLinkFrame } from "./readLinkFrame";
 /** Give the contact at one second, or null when the sliding patches no longer intersect. */
 export function placeContactAt(
   contact: IMovingContact,
-  { start, end }: IAutoMovieMotionInterval,
   second: number,
   side: AutoMovieCompilerSide,
 ): AutoMovieKinematicsMassSupport.IContact | null {
   const at: AutoMovieKinematicsMassSupport.IContact = readContactAt(
     contact,
-    { begin: start, end },
-    second - start,
+    { begin: second, end: second, side },
+    0,
   );
   if (contact.patches) {
     const { sites, motions, tolerance } = contact.patches;

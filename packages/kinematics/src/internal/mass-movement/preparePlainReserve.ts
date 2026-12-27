@@ -11,7 +11,7 @@ import { measureRegionReserve } from "./measureRegionReserve";
 export function preparePlainReserve(
   region: ILevelRegion,
   near: number,
-): (point: ILevelPoint) => number {
+): (point: ILevelPoint, rounding?: () => number) => number {
   const { corners } = region;
   let x: number = 0;
   let z: number = 0;
@@ -23,8 +23,8 @@ export function preparePlainReserve(
   z /= corners.length;
   const radius: number = measureRegionReserve(region, { x, z }, near).reserve -
     near;
-  return (point) =>
+  return (point, rounding) =>
     Math.abs(point.x - x) + Math.abs(point.z - z) < radius
       ? 0
-      : measureRegionReserve(region, point, near).reserve;
+      : measureRegionReserve(region, point, rounding ?? near).reserve;
 }

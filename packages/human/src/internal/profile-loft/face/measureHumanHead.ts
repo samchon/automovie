@@ -41,11 +41,15 @@ interface IBeside {
  * orbit and the wing. The base of the wing is the hollow between the wing and the cheek,
  * and that is deepest at its upper end, where the groove over the wing of `drawHumanNose` runs into it, 12 mm over the subnasale.
  */
-const BESIDE: Readonly<Record<"orbitale" | "subpupil" | "cheekbone" | "alarBase", IBeside>> = {
+const BESIDE: Readonly<Record<"orbitale" | "cheekbone" | "alarBase", IBeside>> = {
   orbitale: { rise: 0.708, back: [0.173, 0.196] },
-  subpupil: { rise: 0.41, back: [0.14, 0.163] },
   cheekbone: { rise: 0.46, back: [0.198, 0.23] },
   alarBase: { rise: 0.3, back: [0.13, 0.143] },
+};
+/** Arnett's subpupil marker is halfway down from the orbital rim to the alar base. */
+const SUBPUPIL: IBeside = {
+  rise: (BESIDE.orbitale.rise + BESIDE.alarBase.rise) / 2,
+  back: [0.14, 0.163],
 };
 /**
  * How far the skin stands out halfway between two held places of the cheek, as a share of the way between them.
@@ -161,8 +165,8 @@ const TAPE: { readonly cheek: readonly [number, number]; readonly chin: readonly
  * ahead of them as the person's own does.
  *
  * @param own Landmarks of the form in the person's girths.
- * @param eye Middle of the left eyeball, in millimetres: left, up and forward.
- * @param right Middle of the right eyeball in the same frame.
+ * @param eye Mean globe centre after reflecting the right onto the left, mm.
+ * @param glabella Calibrated brow in the same frame as the vault.
  * @param joints Joints of the person's head by the same measures.
  * @param landmarks Landmarks of the person's midline in the frame of those joints.
  * @param neck Skin of the person's neck, in the frame of the eye.
@@ -170,7 +174,7 @@ const TAPE: { readonly cheek: readonly [number, number]; readonly chin: readonly
  * @returns The landmarks, the height of the line between the lips, the tip of the nose, and the notch over the tragus.
  */
 export function measureHumanHead(
-  own: Pick<ISites, "vertex" | "opisthocranion" | "eurion">, eye: AutoMovieVector3Tuple, right: AutoMovieVector3Tuple,
+  own: Pick<ISites, "vertex" | "opisthocranion" | "eurion">, eye: AutoMovieVector3Tuple, glabella: AutoMovieVector3Tuple,
   joints: IHumanSkeletonLaw.IHead, landmarks: IHumanHeadLandmarks,
   neck: IHumanNeck,
   measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity, notes: IAutoMovieConstructionDiagnostic[],
@@ -178,10 +182,8 @@ export function measureHumanHead(
   readonly goals: Partial<ISites>; readonly stomion: number; readonly pronasale: AutoMovieVector3Tuple; readonly tragion: AutoMovieVector3Tuple;
   readonly throat: number;
 } {
-  const height: number = eye[1] + landmarks.nasion[1] -
-    joints.eyes.left.centre[1];
-  const ahead: number = eye[2] + landmarks.nasion[0] -
-    joints.eyes.left.centre[0];
+  const height: number = glabella[1] + landmarks.nasion[1] - landmarks.glabella[1];
+  const ahead: number = glabella[2] + landmarks.nasion[0] - landmarks.glabella[0];
   const put = (
     [forward, up]: readonly [number, number],
   ): AutoMovieVector3Tuple =>
@@ -190,11 +192,10 @@ export function measureHumanHead(
       height + up - landmarks.nasion[1],
       ahead + forward - landmarks.nasion[0],
     ];
-  const glabella: AutoMovieVector3Tuple = put(landmarks.glabella);
   const sellion: AutoMovieVector3Tuple = put(landmarks.sellion);
   const subnasale: AutoMovieVector3Tuple = put(landmarks.subnasale);
   const { menton, way, shortest }: IHumanChinFloor = floorHumanChin(
-    eye,
+    put([joints.eyes.left.centre[0], joints.eyes.left.centre[1]]),
     measures,
     head,
     joints,
@@ -258,8 +259,8 @@ export function measureHumanHead(
   const fissure: number = (eyePair.left.palpebralFissureLength +
     eyePair.right.palpebralFissureLength) /
     2;
-  const pupil: number = (eye[0] - right[0]) / 2;
-  const orbit: number = (eye[2] + right[2]) / 2;
+  const pupil: number = eye[0];
+  const orbit: number = eye[2];
   const tragion: AutoMovieVector3Tuple = [
     humanBitragionBreadth(measures.sex, head) / 2,
     up,
@@ -433,17 +434,52 @@ export function measureHumanHead(
   // assumption. It gives no separate malar depth or jaw width. Without
   // the arc, keep the profile estimate at the held points. The section
   // between them is still a template, even with local reliefs removed.
-  const bone: AutoMovieVector3Tuple = cheekbone(1);
-  const soft: AutoMovieVector3Tuple = between(bone, jawMiddle);
-  const share: number = AutoMovieGeometryMath.clamp(
-    over(bone) / (over(bone) - over(soft)),
-    0,
-    1,
-  );
-  // The held places round it all move by the same share, so the skin there goes as far as the cheekbone does.
-  const off: AutoMovieVector3Tuple = V.scale(V.sub(soft, bone), share);
-  const flat: number = taped("bitragionSubnasaleArc", 1, TAPE.cheek, (part) =>
-    [[zygion[0], zygion[1] - over(zygion), zygion[2]], V.add(cheekbone(part), off), subnasale]);
+  const fitCheek = (): number => {
+    if (head.bitragionSubnasaleArc === undefined) return 1;
+    // A contact is possible only with the malar point above the tape
+    // and the buccal point below it. Each has a fixed height. Both move
+    // back monotonically: the midpoint follows half the displacement,
+    // its outward unit vector also turns back and FULL is below a half.
+    let [least, most] = TAPE.cheek;
+    const restrict = (room: (part: number) => number): boolean => {
+      const start: boolean = room(least) >= 0;
+      const end: boolean = room(most) >= 0;
+      if (start === end) return start;
+      // Keep the inside endpoint so even a limiting contact lies on
+      // the segment. Resolve the bound more finely than the tape fit.
+      let kept = start ? least : most;
+      let lost = start ? most : least;
+      while (Math.abs(kept - lost) > SECTION) {
+        const part = (kept + lost) / 2;
+        if (room(part) >= 0) kept = part;
+        else lost = part;
+      }
+      if (start) most = kept;
+      else least = kept;
+      return true;
+    };
+    if (!restrict((part) => over(cheekbone(part))) ||
+        !restrict((part) => -over(between(cheekbone(part), jawMiddle)))) {
+      notes.push({
+        node: "head", contract: "bitragionSubnasaleArc",
+        detail: "The ear-to-subnasale plane misses the cheek segment throughout its range. Kept the estimated profile.",
+      });
+      return 1;
+    }
+    return taped("bitragionSubnasaleArc", 1, [least, most], (part) => {
+      const bone = cheekbone(part);
+      const soft = between(bone, jawMiddle);
+      const high = over(bone);
+      const low = over(soft);
+      const share = high === low ? 0 : high / (high - low);
+      return [
+        [zygion[0], zygion[1] - over(zygion), zygion[2]],
+        V.combine([[1 - share, bone], [share, soft]]),
+        subnasale,
+      ];
+    });
+  };
+  const flat: number = fitCheek();
   // The inner edge of the orbit runs straight down into the cheek.
   const noseRoot: AutoMovieVector3Tuple = [
     ROOT.aside * intercanthalWidth,
@@ -467,7 +503,7 @@ export function measureHumanHead(
     zygion,
     frontotemporale: brow(1, landmarks.frontotemporale), zygofrontale, supraorbitale: ridge(1, BROW), superciliare: ridge(1, 1), browHead: ridge(...HEAD),
     orbitSide: [intercanthalWidth / 2 + (1 + EDGE) * fissure, eye[1], orbit],
-    orbitale: cheek(pupil, BESIDE.orbitale, 1), subpupil: cheek(pupil, BESIDE.subpupil, flat), cheekbone: cheekbone(flat), alarBase: alarBase(flat),
+    orbitale: cheek(pupil, BESIDE.orbitale, 1), subpupil: cheek(pupil, SUBPUPIL, flat), cheekbone: cheekbone(flat), alarBase: alarBase(flat),
     lipSide: between(lipSide(flat), buccal, ...PAST), lipFront: lipFront(lipSide(flat)), jowl: between(mouthSide, jawMiddle, JOWL),
     // Held here, no dent lies between the base of the wing and the place under the pupil.
     cheekFront: between(alarBase(flat), buccal, ...CHEEK),

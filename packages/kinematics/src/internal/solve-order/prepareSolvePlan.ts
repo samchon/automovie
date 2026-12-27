@@ -1,4 +1,5 @@
 import type { AutoMovieKinematicsSolveOrder } from "../../services/AutoMovieKinematicsSolveOrder";
+import { prepareChainTies } from "./prepareChainTies";
 import { prepareLeaders } from "./prepareLeaders";
 
 /**
@@ -32,6 +33,7 @@ export function prepareSolvePlan(order: Order): IPlan {
   }
 
   return {
+    chainTies: prepareChainTies(),
     leaders: (staging, statements) => {
       enter(staging, statements);
       return (leaders ??= prepareLeaders(staging, statements));
@@ -62,6 +64,7 @@ type Order = typeof AutoMovieKinematicsSolveOrder.order;
 
 /** The active declarations and the last ordering question for one span. */
 interface IPlan {
+  readonly chainTies: ReturnType<typeof prepareChainTies>;
   readonly leaders: typeof prepareLeaders;
   readonly order: Order;
 }

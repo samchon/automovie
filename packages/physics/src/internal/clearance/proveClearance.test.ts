@@ -1,8 +1,423 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieRigSolid } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
+import type { IClearanceGrounds } from "./IClearanceGrounds";
+import type { IClearancePart } from "./IClearancePart";
+import type { IClearanceWorkspace } from "./IClearanceWorkspace";
+import { prepareClearanceGrounds } from "./prepareClearanceGrounds";
+import { proveClearance } from "./proveClearance";
+
+interface IWork {
+  hulls: number;
+  corners: number;
+  candidates: number;
+  exact: number;
+  trees: number;
+  nodes: number;
+  poses: number[];
+}
+
+/** The direct walk keeps every hull for width, bend and separation checks. */
+function measuredProof(
+  grounds: IClearanceGrounds,
+  asked: AutoMoviePhysicsClearanceProof.IAsked,
+  direct: boolean,
+): readonly [ReturnType<typeof proveClearance>, IWork] {
+  const work: IWork = { hulls: 0, corners: 0, candidates: 0, exact: 0, trees: 0, nodes: 0, poses: [] };
+  const parts: Map<number, IClearancePart> = new Map();
+  const result: ReturnType<typeof proveClearance> = proveClearance({
+    ...grounds,
+    partOf(link, slack) {
+      let part: IClearancePart | undefined = parts.get(link);
+      if (part === undefined) {
+        const source: IClearancePart = grounds.partOf(link, slack);
+        const hull: Float64Array | null = !source.hull ? null : new Proxy(source.hull, {
+          get(target, name) {
+            // A grown corner has three coordinates and one radius.
+            if (typeof name === "string" && Number(name) % 4 === 3) ++work.corners;
+            return Reflect.get(target, name, target);
+          },
+        });
+        const { projectionError, ...shape } = source;
+        part = {
+          ...shape,
+          ...(!direct && projectionError !== undefined && { projectionError }),
+          get hull() {
+            ++work.hulls;
+            return hull;
+          },
+        };
+        parts.set(link, part);
+      }
+      return part;
+    },
+    workspace() {
+      const source: IClearanceWorkspace = grounds.workspace();
+      return {
+        ...source,
+        get held() { ++work.candidates; return source.held; },
+        get separation() { ++work.exact; return source.separation; },
+        get surfaceTriangles() { ++work.trees; return source.surfaceTriangles; },
+        get surfaceBalls() { ++work.nodes; return source.surfaceBalls; },
+      };
+    },
+  }, {
+    ...asked,
+    place(at, out) {
+      work.poses.push(at[0]!);
+      asked.place(at, out);
+    },
+  });
+  return [result, work];
+}
+
+function rails(count: number, scale: number, axis: 1 | 2): IClearanceGrounds {
+  const shape: IAutoMovieRigSolid = {
+    kind: "box", id: "rail", material: "wood",
+    halfExtents: { x: 5 * scale, y: 0.05 * scale, z: 0.05 * scale },
+    transform: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+  };
+  const prepared: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepare> =
+    AutoMoviePhysicsClearancePreparing.prepare({
+      links: Array.from({ length: count + 1 }, () => ({
+        parent: -1, line: axis === 1 ? { x: 0, y: 0, z: 1 } : { x: 0, y: 1, z: 0 }, solids: [shape],
+      })),
+    });
+  assert.equal(prepared.success, true);
+  return prepareClearanceGrounds()(prepared.value);
+}
+
+function passage(
+  count: number,
+  offset: number,
+  scale: number = 1,
+  axis: 1 | 2 = 1,
+  turns: number = 0,
+  shift: number = 0,
+): AutoMoviePhysicsClearanceProof.IAsked {
+  return {
+    pairs: Array.from({ length: count }, (_, index): AutoMoviePhysicsClearanceProof.IPair =>
+      ({ type: "apart", a: 0, b: index + 1, gap: 0.02 * scale })),
+    domain: [{ from: 0, to: 1 }],
+    most: 2, resolution: Float64Array.of(1 / 64), slack: 0.001 * scale, until: "whole",
+    place(at, out) {
+      out.fill(0);
+      out[6] = 1;
+      out[axis] = shift;
+      const half: number = Math.PI * turns * at[0]!;
+      for (let link: number = 1; link <= count; ++link) {
+        out[7 * link] = 0.1 * scale * at[0]!;
+        out[7 * link + axis] = shift + offset * scale;
+        out[7 * link + 6 - axis] = AutoMovieGeometryMath.sin(half);
+        out[7 * link + 6] = AutoMovieGeometryMath.cos(half);
+      }
+    },
+    vary(from, to, out) {
+      out.fill(0);
+      const width: number = to[0]! - from[0]!;
+      for (let link: number = 1; link <= count; ++link) {
+        out[3 * link] = 0.1 * scale * width;
+        out[3 * link + 1] = 2 * Math.PI * turns * width;
+      }
+    },
+  };
+}
+
+/** Compare each published row and every placement, including the budget cut. */
+function compareWalk(
+  grounds: IClearanceGrounds,
+  asked: AutoMoviePhysicsClearanceProof.IAsked,
+): readonly [readonly AutoMoviePhysicsClearanceProof.IAnswer[], IWork, IWork] {
+  const [direct, before] = measuredProof(grounds, asked, true);
+  const [indexed, after] = measuredProof(grounds, asked, false);
+  assert.deepEqual(indexed, direct);
+  assert.deepEqual(after.poses, before.poses);
+  assert.deepEqual(AutoMoviePhysicsClearanceProof.prove({ ...asked, bodies: grounds.bodies }), direct);
+  assert.equal(indexed.success, true);
+  return [indexed.value, before, after];
+}
+
+test("swept apart candidates reduce narrow calls only beyond the ball check", (): void => {
+  for (const count of [8, 16])
+    for (const axis of [1, 2] as const) {
+      const scale: number = axis === 1 ? 1 : 1024;
+      const grounds: IClearanceGrounds = rails(count, scale, axis);
+      const [answers, before, after] = compareWalk(grounds,
+        passage(count, 0.5, scale, axis, 0, axis === 1 ? 0 : 1_099_511_627_776));
+      assert.equal(answers.length, count);
+      for (const [index, answer] of answers.entries()) {
+        assert.equal(answer.pair, index);
+        assert.equal(answer.type, "clear");
+        // Both endpoint queries stop at the requested 0.02 plus 0.1 travel.
+        // Half of the travel remains in the published lower bound.
+        assert.ok(Math.abs(answer.least / scale - 0.07) <= Number.EPSILON);
+      }
+      assert.equal(before.candidates, 2 * count);
+      assert.equal(before.exact, 2 * count);
+      assert.equal(after.candidates, 0);
+      assert.equal(after.exact, 0);
+      assert.equal(after.hulls, count + 1);
+      assert.equal(after.corners, 8 * (count + 1));
+      assert.equal(after.nodes + after.trees, 0);
+      const [, far, skipped] = compareWalk(grounds, passage(count, 20, scale, axis));
+      assert.equal(far.candidates + skipped.candidates + skipped.exact, 0);
+      assert.equal(skipped.hulls + skipped.nodes + skipped.trees + skipped.corners, 0);
+      // Moving the same links back inside must reach every pair again.
+      const [dense, full, close] = compareWalk(grounds, passage(count, 0.05, scale, axis));
+      assert.ok(dense.every(({ type }) => type === "below"));
+      assert.equal(close.exact, full.exact);
+      assert.equal(close.exact, 2 * count);
+      assert.equal(close.hulls, 0);
+      assert.deepEqual(compareWalk(grounds, passage(count, 0.5, scale, axis))[0], answers);
+    }
+});
+
+test("swept apart candidates preserve the shared bend search, witnesses and budget", (): void => {
+  const grounds: IClearanceGrounds = rails(2, 1, 1);
+  for (const turns of [0, 1]) {
+    const sweep = passage(2, 0.5, 1, 1, turns);
+    const rates: [number, number][] = [];
+    const [answers, before, after] = compareWalk(grounds, {
+      ...sweep, until: "each", most: 512,
+      bend(from, to, out) {
+        rates.push([from, to]);
+        out.fill(0);
+        for (const link of [1, 2]) {
+          out[4 * link] = 0.1;
+          out[4 * link + 2] = turns * 2 * Math.PI;
+        }
+      },
+    });
+    const count: number = rates.length / 3;
+    assert.equal(Number.isInteger(count), true);
+    assert.deepEqual(rates.slice(count, 2 * count), rates.slice(0, count));
+    assert.deepEqual(rates.slice(2 * count), rates.slice(0, count));
+    if (turns === 0) {
+      assert.ok(answers.every(({ type }) => type === "clear"));
+      assert.equal(before.exact, 4);
+      assert.equal(after.exact, 0);
+    } else {
+      assert.ok(count > 0 && after.poses.includes(0.25));
+      assert.ok(answers.every(({ type }) => type === "below"));
+      assert.ok(answers.every(({ spans }) => spans.some(({ worst }) => worst && worst.distance < 0)));
+    }
+  }
+});
+
+test("swept apart candidates project each shared link once across both transverse directions", (): void => {
+  for (const count of [8, 16]) {
+    const grounds: IClearanceGrounds = rails(count, 1, 1);
+    const sweep: AutoMoviePhysicsClearanceProof.IAsked = passage(count, 0.5);
+    const [answers, full, kept] = compareWalk(grounds, {
+      ...sweep,
+      place(at, out) {
+        sweep.place(at, out);
+        for (let link: number = 2; link <= count; link += 2) {
+          out[7 * link + 1] = 0;
+          out[7 * link + 2] = -0.5;
+        }
+      },
+    });
+    assert.ok(answers.every(({ type }) => type === "clear"));
+    assert.equal(full.exact, 2 * count);
+    assert.equal(kept.candidates, 0);
+    assert.equal(kept.hulls, count + 1);
+    assert.equal(kept.corners, 8 * (count + 1));
+  }
+});
+
+test("swept apart candidates retain intervening turns, first and deepest breaches, and unproven spans", (): void => {
+  const grounds: IClearanceGrounds = rails(2, 1, 1);
+  // At 0, 1/2 and 1 both rails lie along x. At 1/4 and 3/4 the moving
+  // rails lie along y and cut the stationary one.
+  const sweep: AutoMoviePhysicsClearanceProof.IAsked = passage(2, 0.5, 1, 1, 1);
+  const [limited] = compareWalk(grounds, sweep);
+  for (const answer of limited) {
+    assert.equal(answer.type, "undecided");
+    assert.match(answer.reason!, /2 poses/);
+    assert.equal(answer.spans.length, 1);
+  }
+  for (const until of ["first", "whole", "each"] as const) {
+    const [answers, , work] = compareWalk(grounds, { ...sweep, most: 512, until });
+    assert.ok(work.poses.includes(0.25));
+    for (const answer of answers) {
+      assert.equal(answer.type, "below");
+      assert.ok(answer.spans.some(({ worst }) => worst !== null && worst.distance < 0.019));
+      if (until === "first") assert.equal(answer.least, -Infinity);
+    }
+  }
+});
+
+test("swept apart candidates fall through at the travel cutoff and keep containment and closed loops direct", (): void => {
+  const grounds: IClearanceGrounds = rails(1, 1, 1);
+  for (const offset of [0.12, 0.22 - Number.EPSILON, 0.22]) {
+    const [, before, after] = compareWalk(grounds, passage(1, offset));
+    assert.equal(after.exact, before.exact);
+    assert.equal(after.candidates, 2);
+  }
+  const sweep: AutoMoviePhysicsClearanceProof.IAsked = passage(1, 0.5);
+  const [, , still] = compareWalk(grounds, { ...sweep, domain: [{ from: 0, to: 0 }] });
+  assert.equal(still.exact, 0);
+  const [, , inside] = compareWalk(grounds, {
+    ...sweep, pairs: [{ type: "inside", a: 0, b: 1, gap: 0 }],
+  });
+  assert.equal(inside.candidates, 2);
+  const ball: AutoMoviePhysicsClearanceProof.IBall = { centre: { x: 0, y: 0, z: 0 }, radius: 0 };
+  const [, , closed] = compareWalk(grounds, {
+    ...sweep, until: "first",
+    closed: [{ type: "measured", a: 0, b: 1, gap: 0, ballA: ball, ballB: ball, read: () => 0 }],
+  });
+  assert.equal(closed.candidates, 2);
+  assert.equal(closed.hulls, 0);
+});
+
+test("swept apart candidates respect both travellers, ordinal holes and changes on either side", (): void => {
+  const grounds: IClearanceGrounds = rails(2, 1, 1);
+  const sweep: AutoMoviePhysicsClearanceProof.IAsked = passage(2, 0.5);
+  const ask = (moving: number): AutoMoviePhysicsClearanceProof.IAsked => ({
+    ...sweep,
+    pairs: [
+      sweep.pairs[0]!,
+      { type: "apart", a: 0, b: 3, gap: 0.02 },
+      sweep.pairs[1]!,
+      { type: "apart", a: 0, b: 2, gap: -0.01 },
+    ],
+    place(at, out) {
+      sweep.place(at, out);
+      out[1] = 0.25 * at[0]!;
+      out[7 * moving + 1] = 0.5 - 0.25 * at[0]!;
+      out[7 * (3 - moving) + 1] = 1;
+    },
+    vary(from, to, out) {
+      sweep.vary(from, to, out);
+      const dt: number = to[0]! - from[0]!;
+      out[0] = 0.25 * dt;
+      out[3 * moving] = 0.35 * dt;
+    },
+  });
+  for (const moving of [1, 2, 1]) {
+    const asked: AutoMoviePhysicsClearanceProof.IAsked = ask(moving);
+    const [direct] = measuredProof(grounds, asked, true);
+    const [indexed, work] = measuredProof(grounds, asked, false);
+    assert.deepEqual(indexed, direct);
+    assert.equal(indexed.success, false);
+    assert.deepEqual(indexed.errors.map(({ segments }) => segments), [["pairs", 1, "b"]]);
+    assert.deepEqual(indexed.value.map(({ pair }) => pair), [0, 1, 2, 3]);
+    assert.equal(indexed.value[1]!.type, "untested");
+    assert.equal(indexed.value[moving === 1 ? 0 : 2]!.type, "below");
+    assert.equal(indexed.value[moving === 1 ? 2 : 0]!.type, "clear");
+    // Only the nonnegative request on the still link can be excluded.
+    assert.equal(work.candidates, 4);
+  }
+});
+
+test("swept apart candidates reuse widths without reusing a gap, witness or admission", (): void => {
+  const grounds: IClearanceGrounds = rails(1, 1, 1);
+  const sweep: AutoMoviePhysicsClearanceProof.IAsked = passage(1, 0.5);
+  const pairs: readonly AutoMoviePhysicsClearanceProof.IPair[] = [
+    { type: "apart", a: 0, b: 1, gap: 0.02 },
+    { type: "apart", a: 1, b: 0, gap: 0.45 },
+    { type: "apart", a: 0, b: 1, gap: 0.45 },
+    { type: "apart", a: 1, b: 0, gap: 0.02 },
+  ];
+  for (const order of [pairs, [...pairs].reverse()]) {
+    const [answers, full, kept] = compareWalk(grounds, {
+      ...sweep, pairs: order, empty: (from, to) => from[0] === 0 && to[0] === 0,
+    });
+    assert.deepEqual(answers.map(({ type }) => type), ["clear", "below", "below", "clear"]);
+    assert.equal(full.candidates, 8);
+    assert.equal(kept.candidates, 4);
+    assert.equal(kept.hulls, 2);
+    assert.equal(kept.corners, 16);
+    for (const index of [1, 2]) {
+      const witness: AutoMoviePhysicsClearanceProof.ISpan["worst"] = answers[index]!.spans[0]!.worst;
+      assert.ok(witness && witness.at[0] === 1);
+      assert.ok(Math.abs(witness.distance - 0.4) <= Number.EPSILON);
+      assert.equal(witness.normal.y, order[index]!.a === 0 ? 1 : -1);
+      assert.equal(answers[index]!.spans[0]!.missed.from, null);
+    }
+  }
+});
+
+test("swept apart candidates cover all rounded ends of compound links", (): void => {
+  const caps = (side: number, y: number): AutoMoviePhysicsClearancePreparing.ILink => ({
+    parent: -1, line: null,
+    solids: [0, y].map((offset, index): IAutoMovieRigSolid => ({
+      id: String(index), material: "wood", kind: "capsule", halfLength: 2, radius: 0.125,
+      transform: {
+        position: { x: 0, y: side * offset, z: 0 },
+        rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+      },
+    })),
+  });
+  const prepare: ReturnType<typeof prepareClearanceGrounds> = prepareClearanceGrounds();
+  const passageOfTwo: AutoMoviePhysicsClearanceProof.IAsked = passage(1, 1);
+  for (const offset of [0.25, 0.4, 0.25]) {
+    const { value, success } = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [caps(1, offset), caps(-1, offset)],
+    });
+    assert.equal(success, true);
+    const [answers, before, after] = compareWalk(prepare(value), passageOfTwo);
+    assert.equal(answers[0]!.type, offset === 0.25 ? "clear" : "below");
+    assert.equal(before.candidates, 2);
+    assert.equal(after.candidates, offset === 0.25 ? 0 : 2);
+    if (offset === 0.4) assert.ok(answers[0]!.spans.some(({ worst }) => worst !== null && worst.distance < 0));
+  }
+});
+
+test("swept apart candidates retain the original decision for a tilted near miss and a single pose", (): void => {
+  const grounds: IClearanceGrounds = rails(1, 1, 1);
+  const sweep: AutoMoviePhysicsClearanceProof.IAsked = passage(1, 0.5);
+  const [, , exhausted] = compareWalk(grounds, { ...sweep, most: 1 });
+  assert.deepEqual(exhausted.poses, [0]);
+  assert.equal(exhausted.candidates, 0);
+  const half: number = 0.035;
+  const [tilted, before, after] = compareWalk(grounds, {
+    ...sweep,
+    domain: [{ from: 0, to: 0 }],
+    place(at, out) {
+      sweep.place(at, out);
+      out[12] = AutoMovieGeometryMath.sin(half);
+      out[13] = AutoMovieGeometryMath.cos(half);
+    },
+  });
+  // The rotated half height is below 5 * 0.07 + 0.05 m. Together
+  // with the other half height this still leaves over the requested gap.
+  assert.equal(tilted[0]!.type, "clear");
+  assert.equal(after.exact, 1);
+  assert.equal(before.exact, 1);
+  assert.equal(after.hulls, 0);
+});
+
+test("swept apart candidates preserve exact readings and admission when the pose is excluded", (): void => {
+  const grounds: IClearanceGrounds = rails(1, 1, 1);
+  const sweep: AutoMoviePhysicsClearanceProof.IAsked = passage(1, 0.5);
+  const ball: AutoMoviePhysicsClearanceProof.IBall = { centre: { x: 0, y: 0, z: 0 }, radius: 5.1 };
+  let reads: number = 0;
+  const measured: AutoMoviePhysicsClearanceProof.IMeasured = {
+    type: "measured", a: 0, b: 1, gap: 0.02, ballA: ball, ballB: ball,
+    read(places) {
+      ++reads;
+      return places[8]! - places[1]! - 0.1;
+    },
+  };
+  const [answers, , work] = compareWalk(grounds, { ...sweep, pairs: [...sweep.pairs, measured] });
+  // Direct, indexed and the public service each read both endpoints.
+  assert.equal(reads, 6);
+  assert.equal(work.candidates, 0);
+  assert.ok(Math.abs(answers[1]!.least - 0.35) < Number.EPSILON);
+  assert.ok(answers[1]!.least > answers[0]!.least);
+  const [excluded] = compareWalk(grounds, { ...sweep, empty: () => true });
+  assert.equal(excluded[0]!.type, "undecided");
+  assert.match(excluded[0]!.reason!, /No pose of the domain is admitted/);
+});
 
 describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and linear cost guards", (): void => {
   const ball = { centre: { x: 0, y: 0, z: 0 }, radius: 0 } as const;

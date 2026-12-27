@@ -168,7 +168,7 @@ export function measureEffort(
   const influence: string | null = actingInfluence(context, [body], {
     start: second,
     end: second,
-  });
+  }, side);
   const direct = influence === null
     ? bearLoads(own, resolved.fixed, forces, gravity, tolerance.distance)
     : null;
@@ -265,6 +265,7 @@ export function measureEffort(
       context,
       system.members.map((member) => member.body),
       { start: second, end: second },
+      side,
     );
     if (pushed !== null) return open(pushed);
     const share: ReturnType<typeof leastShare> = leastShare(system, all, ties);

@@ -33,6 +33,8 @@ export function findRequirements(
   props: AutoMovieKinematicsBaseChecking.IProps,
   keep: ReturnType<typeof keepAnswers>,
   held: ReturnType<typeof prepareHeldReads>,
+  publish: (save: () => void) => void = (save) => save(),
+  wantedOf: ReturnType<typeof prepareWantedPlaces> = prepareWantedPlaces(props),
 ): readonly IFindings[] {
   const { staging, schedule, pieces, interval: looked } = props;
   const { rigs, statements, parts }: IPreparedCheck = props.prepared ??
@@ -79,10 +81,7 @@ export function findRequirements(
     };
   };
   const nameOf: ReturnType<typeof nameRequirements> = nameRequirements();
-  const wantedOf: ReturnType<typeof prepareWantedPlaces> = prepareWantedPlaces(
-    props,
-  );
-  return parts(props,
+  return parts({ ...props, wantedOf, publish },
     (body: number): readonly IFindings[] => {
       const own = rigs[body]!;
       let sorted: readonly IAutoMovieResolvedPieces[] | undefined;

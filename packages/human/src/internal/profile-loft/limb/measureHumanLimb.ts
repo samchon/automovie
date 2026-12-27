@@ -8,7 +8,7 @@ import { raiseHumanMark } from "./raiseHumanMark";
 
 /** Sizes of one person's trunk or limb: every share of the form times the person's own measures. */
 export function measureHumanLimb(
-  { stations, swellings, layer, breast }: IHumanLimbForm, body: Partial<IHumanGirths>,
+  { stations, swellings, layer, breast, hip }: IHumanLimbForm, body: Partial<IHumanGirths>,
 ): IHumanLimbMeasures {
   const read = <Key extends keyof IHumanGirths>(
     name: Key,
@@ -31,7 +31,12 @@ export function measureHumanLimb(
     i,
   ) =>
     (alone ? [] : [[place, girths[i]!] as const]));
-  const girthAt: IAutoMovieNaturalCubicSpline = Spline.create(
+  // On the trunk the shoulder narrows to the neck over closely spaced sections.
+  // Their girths size the relief there alone. A natural spline carries that steep
+  // slope down past the rib cage and can even give a negative radius between
+  // two positive tapes. ESTIMATE: interpolate tissue size locally, like fat share.
+  // The skin itself still follows the smooth lines through the fitted stations.
+  const spline: IAutoMovieNaturalCubicSpline | undefined = hip ? undefined : Spline.create(
     sized.map(([place]) => place),
     sized.map(([, girth]) => girth),
   );
@@ -58,7 +63,8 @@ export function measureHumanLimb(
     swellings: Object.fromEntries(Object.entries(swellings).map((
       [name, { place, height, width, tissue, bone, sex }],
     ) => {
-      const radius: number = Spline.evaluate(girthAt, place) / (2 * Math.PI);
+      const girth: number = spline ? Spline.evaluate(spline, place) : shareAt(sized, place);
+      const radius: number = girth / (2 * Math.PI);
       const lift: number = tissue ? raiseHumanMark({
         tissue, height, radius, bone: bone ? read(bone) : 0, layer: fatAt(place, radius), half: width * Math.PI / 180 * radius,
       }) : height * radius;

@@ -11,6 +11,9 @@ export function joinMeasured(
   measured: readonly IMeasured[],
 ): readonly IMeasured[] {
   const groups: Map<string, IMeasured[]> = new Map();
+  // A joined link answer can cover different solids on either side of a cut.
+  // Keep the original units and both boundary observations for the next look.
+  const joined: Map<IMeasured, IMeasured[]> = new Map();
   for (
     const one of
     [...measured].sort(
@@ -24,7 +27,7 @@ export function joinMeasured(
       b.body,
       b.link,
       statement,
-      gap,
+      Object.is(gap, -0) ? "-0" : gap,
       away,
       yields,
       answer,
@@ -45,8 +48,13 @@ export function joinMeasured(
       -Infinity) <
       (before.clearance.least ??
       -Infinity);
-    group[group.length - 1] = {
-      ...before,
+    const parts: IMeasured[] = joined.get(before) ?? [before];
+    parts.push(one);
+    joined.delete(before);
+    const combined: IMeasured = {
+      away,
+      yields,
+      parts,
       clearance: {
         ...(isNearer ? one : before).clearance,
         startsBelow: before.clearance.startsBelow,
@@ -54,6 +62,8 @@ export function joinMeasured(
         interval: { start: before.clearance.interval.start, end: Math.max(before.clearance.interval.end, interval.end) },
       },
     };
+    joined.set(combined, parts);
+    group[group.length - 1] = combined;
   }
   return [...groups.values()].flat().map((
     { clearance, ...duty }: IMeasured,

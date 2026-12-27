@@ -1,3 +1,6 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type { IAutoMovieStagedMotion } from "@automovie/interface";
+
 import { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
@@ -36,11 +39,7 @@ export function sessionTrials(
   }
   const played = playSquat();
   if (input !== "slides") return slideReport(played, input);
-  const seconds = [0, 1].flatMap((start) =>
-    seenSeconds({ start, end: start + 1 }, []).map((second) => ({
-      second, side: second === start + 1 ? "left" as const : "right" as const,
-    })),
-  );
+  const seconds = slideSeeks(played.motion);
   return {
     stage: { seconds, declaration: played.staging.staging, ways: played.motion.curves.slice(-2) },
     run: () => {
@@ -52,6 +51,20 @@ export function sessionTrials(
       return { answer: { motion: played.motion, answer }, calls: { bearing: answer.length } };
     },
   };
+}
+
+/** Preserve the picture samples and exercise each knot from both sides, including backward seeks. */
+function slideSeeks(motion: IAutoMovieStagedMotion) {
+  const knots = new Set<number>();
+  for (const { times, repeats } of motion.curves)
+    for (let pass = 0; pass < (repeats?.count ?? 1); ++pass)
+      for (let i = 0; i < times.length; ++i)
+        knots.add(AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, i, pass));
+  const forward = seenSeconds(motion.interval, knots);
+  const shuffled = forward.map((_, i) =>
+    forward[i % 2 ? (i - 1) / 2 : forward.length - 1 - i / 2]!);
+  return [...forward, ...forward.slice().reverse(), ...shuffled].flatMap(second =>
+    (["left", "right"] as const).map(side => ({ second, side })));
 }
 
 /** Weigh all four questions together, then repeat with the cold check, write and player included. */
@@ -106,12 +119,12 @@ function slideReport(
       const motion = acceptStaged(written);
       const prepared = AutoMovieKinematicsMotionPlaying.prepare({ motion });
       const reader = acceptStaged(prepared);
-      const samples = seenSeconds(interval, []).map((second) =>
-        reader.read({ second, side: second === interval.end ? "left" : "right" }));
+      const seeks = slideSeeks(motion);
+      const samples = seeks.map(({ second, side }) => reader.read({ second, side, rates: true }));
       const result = report(motion, checked);
       acceptStaged(result);
       const answer = {
-        written, samples, result, violations: checked.violations, untested: checked.untested, spans: checked.spans,
+        written, seeks, samples, result, violations: checked.violations, untested: checked.untested, spans: checked.spans,
         warnings: [check.warnings, prepared.warnings],
       };
       return { answer, calls: { playback: samples.length } };

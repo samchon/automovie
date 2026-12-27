@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagingOutcomeUndecided,
+} from "@automovie/interface";
 
 import type { IEnclosed } from "./IEnclosed";
 import type { IMeasureOpen } from "./IMeasureOpen";
@@ -19,8 +22,15 @@ export interface IMeasureSpan {
   readonly below: IEnclosed | null;
 
   /**
-   * Whether every value keeps the bounds within the tolerance, or none does. `null` where
-   * neither is known, and where nothing was asked.
+   * Whether the span keeps the bounds within the tolerance. A universal
+   * question can be disproved by one witnessed miss. Null without a decision or a question.
    */
   readonly keeps: boolean | null;
+
+  /** Retained when projecting the crossings loses an intervening sign. */
+  readonly local?: IAutoMovieStagingOutcomeUndecided.ILocal;
+
+  /** Absolute second and magnitude of a witnessed cubic miss in the measure's unit. */
+  readonly worst?: number;
+  readonly peak?: number;
 }

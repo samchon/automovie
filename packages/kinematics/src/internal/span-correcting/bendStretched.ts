@@ -13,9 +13,11 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { countsOnSide } from "../schedule-setting/countsOnSide";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import type { prepareSolvePlan } from "../solve-order/prepareSolvePlan";
 import { nameSecond } from "../staging-opening/nameSecond";
 import { solveSecond } from "../target-solving/solveSecond";
 import type { ISolvedKnot } from "./ISolvedKnot";
+import { correctionRoots } from "./correctionRoots";
 
 /**
  * Give a stretched chain the rate at which it bends towards the known seconds beside it.
@@ -41,6 +43,8 @@ export function bendStretched(
   { pieces, locks }: Pick<IMovement, "pieces" | "locks">,
   { interval, unknowns }: Pick<IAutoMovieResolvedSpan, "interval" | "unknowns">,
   knots: readonly ISolvedKnot[],
+  permission: ReturnType<typeof correctionRoots> = correctionRoots(timed, unknowns),
+  plan?: ReturnType<typeof prepareSolvePlan>,
 ): IAutoMovieStagingResult<readonly ISolvedKnot[]> {
   const { passes, reads, staging, schedule: { seconds } } = timed;
   if (knots.every(({ yields }) => yields === undefined))
@@ -172,6 +176,7 @@ export function bendStretched(
     const there: IAutoMovieResolvedPose = side === "right"
       ? (other.before ?? other.pose)
       : other.pose;
+    const allowed = permission.open(unknowns, second, other.second);
     for (const statement of knot.yields) {
       const { start, end } = statementInterval(staging, seconds, statement);
       if (
@@ -187,7 +192,7 @@ export function bendStretched(
         const next: IAutoMovieResolvedPose.IBody | undefined = there.bodies.find(
           (one) => one.body === body,
         );
-        const open: Int32Array | undefined = unknowns.find(
+        const open: Int32Array | undefined = allowed.find(
           (one) => one.body === body,
         )?.coordinates;
         if (!now?.rates || !next?.rates || open === undefined) continue;
@@ -241,7 +246,8 @@ export function bendStretched(
       unit: `${staging.staging.id}/${nameSecond(timed, second)}/bend/${side}`,
       second,
       pieces,
-      open: unknowns,
+        ...(plan && { plan }),
+      open: permission.open(unknowns, second),
       near,
       stated: () => true,
       solved: knots,

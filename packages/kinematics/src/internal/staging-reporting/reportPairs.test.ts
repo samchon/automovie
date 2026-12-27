@@ -166,7 +166,7 @@ function exhaustiveReportPairs(
               law.type === "inside" ||
               (law.type === "solid" && law.statement >= 0)
                 ? null
-                : preparePairRecall(measured)(law, one, other, interval);
+                : preparePairRecall(measured, time)(law, one, other, interval);
             if (known === null) asked.push({ a, b: a + 1 + step, law });
             else
               recalled.push(

@@ -86,3 +86,62 @@ test("a later statement hands no place to an earlier one, and what moves no fram
   assert.equal(wantedOf(0, 0), null);
   assert.equal(prepareWantedPlaces({ staging, wanted: [] })(THIRD, 0), null);
 });
+
+test("independent wanted edit selects the first earlier occurrence before translating its slot", () => {
+  const source = createStaging();
+  const arm = source.statements[FIRST]!;
+  const both = source.statements[SECOND]!;
+  const staging = { ...source, statements: [arm, source.statements[THIRD]!, both, arm] };
+  const a = wantOf(0, 0, 1);
+  const b = wantOf(2, 1, 2);
+  const direct = wantOf(3, 0, 3);
+  const duplicate = wantOf(3, 0, 4);
+  for (const [wanted, selected] of [
+    [[b, a], b], [[a, b], a], [[b], b], [[], null],
+    [[b, a, direct, duplicate], direct], [[duplicate, direct], duplicate],
+  ] as const) {
+    const read = prepareWantedPlaces({ staging, wanted });
+    assert.equal(read.origin(3, 0), selected);
+    assert.deepEqual(read(3, 0), selected && { ...selected, statement: 3, target: 0 });
+    assert.equal(read(0, 0), wanted.some((row) => row === a) ? a : null);
+    assert.equal(read(2, 0), null);
+  }
+});
+
+test("independent wanted edit indexes earlier frame slots once and repeats hits and absences without a search", () => {
+  const source = createStaging();
+  for (const [count, depth] of [[32, 5], [64, 6]] as const) {
+    const staging = {
+      ...source,
+      statements: Array.from({ length: count * 2 }, () => source.statements[FIRST]!),
+    };
+    let statements = 0;
+    let targets = 0;
+    const wanted = Array.from({ length: count }, (_, i) => {
+      const number = (count - 1 - i) * 2;
+      return {
+        ...wantOf(number, 0, number),
+        get statement() { ++statements; return number; },
+        get target() { ++targets; return 0; },
+      };
+    });
+    const read = prepareWantedPlaces({ staging, wanted });
+    assert.equal(targets, count);
+    assert.equal(read.origin(1, 0), wanted.at(-1));
+    assert.equal(targets, count * 2);
+    statements = 0;
+    for (let i = 0; i < count; ++i) {
+      assert.equal(read.origin(i * 2 + 1, 0), wanted[count - 1 - i]);
+      assert.equal(read.origin(i * 2 + 1, 1), null);
+    }
+    assert.ok(statements > 0 && statements <= count * (depth + 1));
+    assert.equal(targets, count * 2);
+    statements = 0;
+    for (let i = count - 1; i >= 0; --i) {
+      assert.equal(read.origin(i * 2 + 1, 1), null);
+      assert.equal(read.origin(i * 2 + 1, 0), wanted[count - 1 - i]);
+    }
+    assert.equal(statements, 0);
+    assert.equal(targets, count * 2);
+  }
+});

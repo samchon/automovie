@@ -45,6 +45,58 @@ test("two places name both goals only beyond the reach of the whole chain and bo
   }
 });
 
+test("two sites on one moving frame retain their local separation at a remote origin", () => {
+  const rotation = { x: 0, y: 0, z: 0, w: 1 };
+  const carried = drawChain("carried", [{ length: 1 }]);
+  for (const origin of [0, 9007199254740992]) {
+    const reference = drawChain("reference", [{ length: 1 }], {
+      sites: [0, 2].map((dy) => ({
+        id: `site-${dy}`, surface: { type: "point" as const },
+        on: { type: "link" as const, id: "base", frame: { position: { x: 0, y: origin + dy, z: 0 }, rotation } },
+      })),
+    });
+    for (const offset of [-1, 1]) {
+      const question = askPose(stateBodies({
+        bodies: [{ rig: reference }, { rig: carried }],
+        statements: [
+          wishFrame({ id: "first", of: onBody("carried", "base"), around: onBody("reference", "site-0"),
+            hold: { x: 0, y: 0, z: 0 } }),
+          wishFrame({ id: "farSite", of: onBody("carried", "tip"), around: onBody("reference", "site-2"),
+            hold: { x: 0, y: offset, z: 0 } }),
+        ],
+      }));
+      const found: IPasses.IFinding[] = [];
+      const impossible = proveTargets({ passes: {
+        tell: (finding) => { found.push(finding); },
+        boundReach: AutoMovieKinematicsReach.bound,
+      } }, question);
+      assert.equal(impossible, offset === 1);
+      assert.deepEqual(found.map(({ segments }) => segments),
+        offset === 1 ? [["statements", 2, "aim"], ["statements", 3, "aim"]] : []);
+      for (const { reason } of found) assert.match(reason, /places 3 m apart/);
+    }
+  }
+});
+
+test("targets on two moving reference frames leave their relative motion open", () => {
+  const rail = drawChain("moving", [{ length: 3 }]);
+  const carried = drawChain("carried", [{ length: 1 }]);
+  const goals = [
+    wishFrame({ id: "near", of: onBody("carried", "base"), around: onBody("moving", "base"),
+      hold: { x: 0, y: 0, z: 0 } }),
+    // A reference displaced by 3 m can put a local -2 m position 1 m from the origin.
+    wishFrame({ id: "far", of: onBody("carried", "tip"), around: onBody("moving", "tip"),
+      hold: { x: 0, y: -2, z: 0 } }),
+  ];
+  for (const statements of [goals, [...goals].reverse()]) {
+    const question = askPose(stateBodies({ bodies: [{ rig: rail }, { rig: carried }], statements }));
+    assert.equal(proveTargets({ passes: {
+      tell: (finding) => assert.fail(finding.reason),
+      boundReach: () => assert.fail("there is no common rigid reference for this comparison"),
+    } }, question), false);
+  }
+});
+
 test("turning a short return link outward must not prove a reachable goal impossible", () => {
   const length = 2147483648;
   const gap = 1 / 256;
@@ -86,6 +138,25 @@ test("a slide extends a chain beyond the sum of its fixed translations in either
       tell: (finding) => assert.fail(finding.reason),
       boundReach: AutoMovieKinematicsReach.bound,
     } }, question), false);
+  }
+});
+
+test("a periodic scalar pair leaves a complete turn open", () => {
+  const rig = drawChain("axis", [{ length: 1, freedom: { range: { least: -360, most: 360 } } }]);
+  for (const end of [359, 40]) {
+    const question = askPose(stateBodies({
+      bodies: [{ rig, fixed: true }],
+      statements: [-1, end].map((value, index) => goalOnValue({
+        id: `turn-${index}`, at: atMoment("start"), body: "axis", of: "joint-1", axis: "turn",
+        value, spread: 0,
+      })),
+    }));
+    const found: IPasses.IFinding[] = [];
+    assert.equal(proveTargets({ passes: {
+      tell: (finding) => { found.push(finding); },
+      boundReach: () => assert.fail("a scalar comparison has no reach query"),
+    } }, question), end === 40);
+    assert.equal(found.length, end === 40 ? 2 : 0);
   }
 });
 

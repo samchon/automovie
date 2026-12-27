@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsApproachLaying,
+  AutoMovieKinematicsBaseChecking as Checking,
   AutoMovieKinematicsBaseLaying,
   AutoMovieKinematicsClearanceMeasuring,
   AutoMovieKinematicsPoseSolve,
@@ -21,6 +22,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { createDatabase } from "../records/createDatabase";
+import { readStaging } from "../staging/readStaging";
 import { read } from "../test/read";
 import { borrowSurfaces } from "./borrowSurfaces";
 import { registerPasses } from "./registerPasses";
@@ -394,6 +396,99 @@ describe("The recorded passes of a compilation", (): void => {
       assert.equal(session.count("execute", "approach"), 2);
     } finally {
       session.close();
+    }
+  });
+
+  test("independent wanted edit keeps a prepared check behind the compiler surface binding for one request", () => {
+    const session = open();
+    try {
+      const { staging, reads } = openStaging(session, 30);
+      const schedule = session.ask((passes) =>
+        passes.cutPhases({ staging, seconds: Float64Array.of(0, 2, 0, 2), missed: [] }).value);
+      const base = Checking.prepare({ staging, reads, schedule });
+      const visits: number[] = [];
+      const prepared: Checking.IPrepared = {
+        ...base,
+        parts: (props, rig, statement) => base.parts(props,
+          (body) => { visits.push(-1 - body); return rig(body); },
+          (number) => { visits.push(number); return statement(number); }),
+      };
+      const movement = session.ask((passes) => passes.layBase("arm", { staging, schedule, carried: [] }));
+      assert.ok(movement.success && movement.value.length > 0);
+      for (const pieces of [[], movement.value]) {
+        const input: Checking.IProps = {
+          staging, reads, schedule, masses: [], pieces, wanted: [], clearances: [],
+          interval: { start: 0, end: 2 }, last: null,
+        };
+        const cold = Checking.check(input);
+        assert.ok(cold.success);
+        let last: Checking.ILast | null = null;
+        for (let request = 0; request < 2; ++request)
+          session.ask((passes) => {
+            for (let round = 0; round < 3; ++round) {
+              const result: ReturnType<typeof passes.checkBase> = passes.checkBase("arm", { ...input, prepared, last });
+              assert.ok(result.success);
+              assert.deepEqual(result.value, cold.value);
+              assert.deepEqual(visits.splice(0), round === 0 ? [-1, 0, 1, 2] : []);
+              const checked: Checking.IChecked = round === 1
+                ? { ...result.value, violations: result.value.violations.slice() }
+                : result.value;
+              last = { ...input, checked };
+            }
+          });
+      }
+      assert.equal(session.count("service", "check"), 12);
+    } finally {
+      session.close();
+    }
+  });
+
+  test("independent wanted edit records ordered declaration slots across insertion, reordering and undo", () => {
+    const db = createDatabase();
+    const original = hingedStaging(30);
+    let calls = 0;
+    const readOrder = db.register<string, string[], never>({
+      name: "staging.order",
+      execute(context, { input }) {
+        ++calls;
+        const data = readStaging(context.member("staging", input)!);
+        return {
+          success: true,
+          value: [...data.bodies, ...data.statements].map((one) => "id" in one ? one.id ?? "" : ""),
+        };
+      },
+    });
+    const at = (staging: IAutoMovieStaging, order: readonly string[], expected: number): void => {
+      const published = db.submit("", [staging]);
+      assert.ok(published.success, JSON.stringify(published.success ? [] : published.errors));
+      assert.deepEqual(read(db, (context) => readOrder(context, { input: original.id })).value, order);
+      assert.equal(calls, expected);
+      const record = [...db.store.records.values()].find(({ query }) => query.name === "staging.order")!;
+      const paths = record.edges.flatMap((edge) => edge.type === "input" && edge.mode === "value" &&
+        (edge.path[0] === "statements" || edge.path[0] === "bodies") ? [edge.path] : []);
+      assert.deepEqual(paths, [
+        ["bodies", "length"], ...staging.bodies.map((_, index) => ["bodies", index]),
+        ["statements", "length"],
+        ...staging.statements.map((_, index) => ["statements", index]),
+      ]);
+    };
+    const [start, stop, lift] = original.statements;
+    const added: IAutoMovieStaging = {
+      ...original, statements: [start!, stop!, { type: "instant", id: "middle", at: { type: "second", second: 1 } }, lift!],
+    };
+    try {
+      at(original, ["arm", "start", "stop", "lift"], 1);
+      at(added, ["arm", "start", "stop", "middle", "lift"], 2);
+      at({ ...added, statements: [stop!, start!, ...added.statements.slice(2)] }, ["arm", "stop", "start", "middle", "lift"], 3);
+      at(original, ["arm", "start", "stop", "lift"], 4);
+      at({ ...original, location: { file: "new.ts", line: 3, column: 1 } }, ["arm", "start", "stop", "lift"], 4);
+      const arm = original.bodies[0]!;
+      const second = { ...arm, id: "other", rig: { ...HINGED, id: "other-arm" } };
+      at({ ...original, bodies: [arm, second] }, ["arm", "other", "start", "stop", "lift"], 5);
+      at({ ...original, bodies: [second, arm] }, ["other", "arm", "start", "stop", "lift"], 6);
+      at(original, ["arm", "start", "stop", "lift"], 7);
+    } finally {
+      db.close();
     }
   });
 

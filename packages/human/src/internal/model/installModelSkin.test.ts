@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
+  AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryPlainContentOperations,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigPoseOperations as RigPose,
@@ -29,6 +30,7 @@ import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyA
 import { humanCanonicalJointsOf } from "../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { resolveHumanDesign } from "../parameter-resolution/resolveHumanDesign";
 import { drawHumanArms } from "../profile-loft/limb/drawHumanArms";
+import { layHumanTrunk } from "../profile-loft/limb/layHumanTrunk";
 import { decodeHumanSkin } from "../skin-rig/archive/decodeHumanSkin";
 import { digestHumanSkinSpec } from "../skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
@@ -41,6 +43,7 @@ import { humanSkinIdentity } from "./humanSkinIdentity";
 import { installHumanArms } from "./installHumanArms";
 import { installHumanParameters } from "./installHumanParameters";
 import { installModelSkin } from "./installModelSkin";
+import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 import { verifyHumanArchive } from "./verifyHumanArchive";
 import { verifyHumanPreparation } from "./verifyHumanPreparation";
 
@@ -61,7 +64,7 @@ const context: IAutoMovieCompilerQueryContext = {
 
 // Exercise the same isolation boundary as a top-level compiler read. A
 // retained function fails the clone, and a second query would repeat work.
-function recordingRegistry() {
+function recordingRegistry(onArm?: (input: unknown) => void) {
   const counts = new Map<string, number>();
   const registry: IAutoMovieCompilerRegistry = {
     register(definition) {
@@ -70,6 +73,7 @@ function recordingRegistry() {
         const digest: string = current.digest(key.input);
         let result: ReturnType<typeof definition.execute> | undefined = memo.get(digest);
         if (!result) {
+          if (definition.name === "human.armSketches") onArm?.(key.input);
           counts.set(definition.name, (counts.get(definition.name) ?? 0) + 1);
           result = definition.execute(current, structuredClone(key));
           memo.set(digest, result);
@@ -136,6 +140,68 @@ test("arm drawings follow their own joints and finger tapes across edits and und
 function identify(input: Omit<IPreparation, "identity">): IPreparation {
   return { ...input, identity: humanSkinIdentity(context, input) };
 }
+
+test("arm cache keys keep fitted width, turn and standing depth through undo", (): void => {
+  const { registry, executions } = recordingRegistry();
+  const read = installHumanArms(registry)(context);
+  const person = HUMAN_TEST_PEOPLE.averageWoman.params;
+  const body = humanBodyAnatomyResolve(person);
+  const own = humanCanonicalJointsOf(person);
+  const ridge = layHumanTrunk(own, body).form.shoulder;
+  assert.ok(ridge?.depths?.length);
+  const input = (line: typeof ridge) => drawHumanArms.input(
+    body, [{ own }], { arm: false, hand: false }, { left: {}, right: {} }, line,
+  );
+  const original = read(input(ridge));
+  const changed = [
+    { ...ridge, half: ridge.half + 2 },
+    { ...ridge, turn: ridge.turn + 0.05 },
+    { ...ridge, depths: ridge.depths.map(([y, z]) => [y, z + 2] as const) },
+  ];
+  for (const line of changed) {
+    const request = input(line);
+    const actual = read(request);
+    assert.deepEqual(actual, drawHumanArms(request));
+    assert.deepEqual(request.ridge, line);
+    assert.deepEqual(read(input(structuredClone(ridge))), original);
+  }
+  assert.equal(executions("human.armSketches"), 4);
+});
+
+test("the installed surface reads a new ridge for a neck tape edit and reuses the first on undo", (): void => {
+  const seen: unknown[] = [];
+  const { registry, executions } = recordingRegistry((input) => seen.push(input));
+  const queries = installModelSkin(registry);
+  const base = identify(createRegisteredHumanSurvey(HUMAN_TEST_PEOPLE.averageWoman));
+  const { parameters } = base;
+  const { body } = parameters;
+  const neck = humanBodyAnatomyResolve(parameters).neckBaseCircumference;
+  const changed = identify({
+    ...base,
+    parameters: { ...parameters, body: {
+      ...body, anatomy: { ...body.anatomy, neckBaseCircumference: neck * 1.04 },
+    } },
+  });
+  assert.notEqual(changed.identity, base.identity);
+  function read(input: IPreparation) {
+    const result = queries.wearer(context, input);
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    return result.value.neutral;
+  }
+  const original = read(base);
+  const edited = read(changed);
+  assert.equal(seen.length, 2);
+  const ridge = (key: unknown): unknown => {
+    assert.ok(key && typeof key === "object" && "ridge" in key && key.ridge);
+    return key.ridge;
+  };
+  assert.notDeepEqual(ridge(seen[0]), ridge(seen[1]));
+  assert.notDeepEqual(edited.positions, original.positions);
+  assert.deepEqual(read(structuredClone(base)), original);
+  assert.equal(executions("human.armSketches"), 2);
+  assert.equal(executions("human.skinSurface"), 2);
+  assert.equal(executions("human.boundSkin"), 0);
+});
 
 test("branch edits invalidate detached bindings and removal restores the original preparation", () => {
   const compiler = new AutoMovieCompiler();
@@ -527,6 +593,32 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.deepEqual(countsAfterEncode, [1, 1, 1]);
   });
 
+  test("the direct surface and installed archive agree on bind geometry and construction findings", (): void => {
+    assert.ok(state);
+    const { queries, fresh } = state;
+    const direct = prepareHumanSkinSurface(fresh);
+    assert.ok(direct.success, direct.success ? "" : JSON.stringify(direct.errors));
+    const encoded = queries.encode(context, fresh);
+    assert.ok(encoded.success, encoded.success ? "" : JSON.stringify(encoded.errors));
+    const { archive, identity } = encoded.value;
+    const restored = decodeHumanSkin(archive, identity, archive.length);
+    const { mesh, options } = direct.value;
+    const { vertices, rows } = AutoMovieGeometryMeshInspectionOperations.compactMeshVertices(
+      mesh.positions.length / 3, mesh.indices,
+    );
+    const positions = new Float32Array(3 * vertices.length);
+    vertices.forEach((v, row) => positions.set(mesh.positions.subarray(3 * v, 3 * v + 3), 3 * row));
+    assert.deepEqual(restored.bodyMesh.positions, positions);
+    assert.deepEqual(Uint32Array.from(restored.bodyMesh.indices!), Uint32Array.from(mesh.indices, (v) => rows[v]!));
+    assert.equal(options.accuracy, fresh.construction.accuracy);
+    assert.deepEqual(direct.value.bind, fresh.bind);
+    // Binding appends its own notes after the original construction's.
+    const notes = options.diagnostics ?? [];
+    assert.deepEqual(restored.constructionDiagnostics.slice(0, notes.length), notes);
+    assert.equal(queries.executions("human.armSketches"), 1);
+    assert.equal(queries.executions("human.skinSurface"), 1);
+  });
+
   test("one registered binding supplies detached archives, anatomical toes and material readers", (): void => {
     assert.ok(state);
     const { queries, fresh: input } = state;
@@ -584,6 +676,7 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     const restored: IAutoMovieHumanPreparedSkin = decodeHumanSkin(archive, identity, archive.length);
     assert.equal(restored.revision, identity);
     assert.deepEqual(restored.bodyMesh.positions, wearer.value.neutral.positions);
+    assert.deepEqual(Uint32Array.from(restored.bodyMesh.indices!), wearer.value.neutral.indices);
     assert.deepEqual(encodeHumanSkin(restored, identity, archive.length), archive);
     // A garment is fitted on the same bent person that the archive gives back.
     const fitted = queries.wearer(context, input, stance);

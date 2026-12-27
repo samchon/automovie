@@ -42,9 +42,7 @@ export function sourcePower(
   context: IMeasureContext,
   body: number,
   interval: IAutoMovieMotionInterval,
-  measure: ReturnType<typeof prepareBearingMeasure> = prepareBearingMeasure(
-    context,
-  ),
+  measure: ReturnType<typeof prepareBearingMeasure> = prepareBearingMeasure(context),
 ): IMeasureSource {
   const { motion, staging } = context;
   const { tolerance } = staging.staging;
@@ -78,7 +76,7 @@ export function sourcePower(
     const influence: string | null = actingInfluence(context, [body], {
       start: second,
       end: second,
-    });
+    }, side);
     if (influence !== null) return open(influence);
 
     let power: number = own.wrenches.reduce(
@@ -112,7 +110,7 @@ export function sourcePower(
   };
   return {
     unit: "W",
-    cuts: cutBodies(motion, [body], interval),
+    cuts: cutBodies(motion, [body], interval, context.influences),
     ...sampleSeen(read),
   };
 }

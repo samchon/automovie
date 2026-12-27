@@ -1,6 +1,7 @@
 import type { IAutoMovieCompiledFormationLod } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderFormationClipTake } from "../../scene/formation/IAutoMovieRenderFormationClipTake";
 import type { IPopulationMember } from "./IPopulationMember";
 
 /**
@@ -10,6 +11,17 @@ import type { IPopulationMember } from "./IPopulationMember";
 export interface IPopulationBatch {
   /** Whether its meshes are mirrored in x, as an odd number of reversed axes asks. */
   readonly mirrored: boolean;
+
+  /** A transparent or transmissive draw containing just one member. */
+  readonly ordered: boolean;
+
+  /** Which baked pose the visible member's local sort sphere describes. */
+  sorted?: {
+    sphere: THREE.Sphere;
+    take: IAutoMovieRenderFormationClipTake;
+    advance: number;
+    turn: number;
+  };
 
   /** Reach of the prototype at the largest scale of a member, metres. */
   readonly projectionRadius: number;

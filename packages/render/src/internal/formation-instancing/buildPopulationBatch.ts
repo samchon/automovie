@@ -29,6 +29,8 @@ export function buildPopulationBatch(props: {
   readonly population: IAutoMovieCompiledPopulation;
   readonly chunk: number;
   readonly prototype: IAutoMovieCompiledInstancePrototype;
+  /** Each depth-sorted member has a draw of its own. */
+  readonly ordered: boolean;
   readonly mirrored: boolean;
   readonly slots: readonly IAutoMoviePopulationSlot[];
   readonly representations: ReadonlyMap<
@@ -84,6 +86,7 @@ export function buildPopulationBatch(props: {
     );
     mesh.name =
       `${population.id}:${props.chunk}:${prototype.id}:${tier}${mirrored ? ":mirrored" : ""}`;
+    if (props.ordered) mesh.name += ":slot-" + members[0]!;
     if (mirrored) mesh.scale.x = -1;
     // The mask paints each instance as the member that it shows.
     mesh.userData.automovieSlots = [...members];
@@ -107,7 +110,11 @@ export function buildPopulationBatch(props: {
         mesh.setMatrixAt(index, props.matrix(slot));
         mesh.setColorAt(index, props.paint(slot.palette));
       }
-      mesh.instanceMatrix.needsUpdate = true;
+      const matrices: THREE.InstancedBufferAttribute = mesh.instanceMatrix;
+      // Three's first bufferData consumes the whole array without removing
+      // pending ranges. Later bufferSubData calls remove their own ranges.
+      matrices.onUpload((): void => matrices.clearUpdateRanges());
+      matrices.needsUpdate = true;
       mesh.instanceColor!.needsUpdate = true;
       first = mesh;
     } else {

@@ -11,14 +11,24 @@ Clean or reduce an asset only when a measured defect or cost warrants it.
 
 <!-- @reference `AutoMovieIngestGltf` in `@automovie/exchange` and `AutoMovieRenderImportedModel` in `@automovie/render`. -->
 
-1. Convert non-GLB formats (such as FBX) to GLB, recording the converter and any loss.
+1. Convert non-GLB formats (such as [OpenUSD](#openusd) or FBX) to GLB, recording the converter and any loss.
 2. Inspect with `AutoMovieIngestGltf.inspect` from `@automovie/exchange` and settle findings.
-3. Convert in one step to meters, right-handed axes, +Y up and +Z front, placing the origin at the base (or pivot for hinged or mounted parts).
+3. Verify meters, right-handed axes, +Y up and +Z front. Apply only conversions the exporter left undone, in one step. Place the origin at the base or at the pivot for hinged or mounted parts.
 4. Load with Three.js's glTF loader and wrap with `AutoMovieRenderImportedModel.create` from `@automovie/render`.
 5. Register collision and measurement proxies and place contact sites on them; the engine infers neither from the mesh.
 6. Drive moving parts (doors, wheels) by node path, [separating](parts.md#parts) fused parts first.
 
 Before adopting a rigged body, verify its skin follows a staged action; see [rigging](rigging.md) for binding a new skin.
+
+### OpenUSD
+
+<!-- @reference [NVIDIA interchange guidance](https://docs.omniverse.nvidia.com/simready/latest/exchange-simready-assets.html), [OpenUSD units](https://openusd.org/release/api/group___usd_geom_linear_units__group.html) and [axes](https://openusd.org/release/api/group___usd_geom_up_axis__group.html), the SimReady coffee mug's material bindings, circlip pliers' physics layer and [CodePawl conversion losses](https://huggingface.co/datasets/codepawl/simready-glb). -->
+
+Open the root layer in a USD tool. For SimReady, find it in `.metadata/com.nvidia.simready.root_usds.json`. Resolve references, payloads and textures for the selected variant. Read the composed stage's `metersPerUnit`, `upAxis` and transforms before exporting the visible parts to GLB. Keep collision helpers out of the drawing.
+
+Compare the GLB with the stage under the same light. Check UVs, base color, normals, roughness and metalness against the material bindings. Bake or rebuild any required MDL shading the exporter lost.
+
+Treat physics layers and GLB extras as references. Declare the joints and proxies the action uses in AutoMovie. For example, exercise both plier handles through their declared limits and check the tips at each end of travel.
 
 ## Cleanup
 

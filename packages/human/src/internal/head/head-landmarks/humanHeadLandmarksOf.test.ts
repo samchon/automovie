@@ -157,6 +157,55 @@ describe("humanHeadLandmarksOf", () => {
     near(chord(m.labraleSuperius, m.labraleInferius), 16, "ls-li");
   });
 
+  test("either stomion chord alone places both lip borders and the chin", () => {
+    for (const sex of ["female", "male"] as const) for (const scale of [0.75, 1.2]) {
+      const head = { upperLipProtrusion: 3, lowerLipProtrusion: 2 };
+      const a = place({ sex, scale, head: { ...head, upperLipHeight: 21 } });
+      const upper = chord(a.nasion, a.stomion) / scale;
+      const b = place({ sex, scale, head: { ...head, upperFacialHeight: upper } });
+      const both = place({ sex, scale, head: { ...head, upperFacialHeight: upper, upperLipHeight: 21 } });
+      for (const m of [a, b, both]) {
+        near(chord(m.subnasale, m.stomion), 21 * scale, "sn-sto");
+        near(chord(m.nasion, m.stomion), upper * scale, "n-sto");
+        near(chord(m.nasion, m.menton), 120 * scale, "n-gn");
+        near(chord(m.labraleSuperius, m.stomion), 7 * scale, "ls-sto");
+        near(chord(m.labraleInferius, m.stomion), 9 * scale, "li-sto");
+        near(ahead(m, m.labraleSuperius), 3 * scale, "ls");
+        near(ahead(m, m.labraleInferius), 2 * scale, "li");
+        assert.ok(m.stomion[0] < m.subnasale[0]);
+        near(chord(m.stomion, a.stomion), 0, "same contact");
+      }
+    }
+    assert.throws(() => place({ head: { upperFacialHeight: 49 } }), /stomion/);
+  });
+
+  test("one chord leaves room for a protruding lip but two fixed chords cannot move", () => {
+    const profile = {
+      glabellaAheadOfNasion: 4, subnasaleAheadOfGlabella: -4, pogonionAheadOfGlabella: -4,
+      upperLipProtrusion: 5, lowerLipProtrusion: 2,
+    };
+    for (const sex of ["female", "male"] as const) for (const scale of [0.75, 1.2]) {
+      for (const measured of [{ upperFacialHeight: 71 }, { upperLipHeight: 21 }]) {
+        const m = place({ sex, scale, head: { ...profile, ...measured } });
+        if (measured.upperFacialHeight !== undefined)
+          near(chord(m.nasion, m.stomion), 71 * scale, "n-sto");
+        else near(chord(m.subnasale, m.stomion), 21 * scale, "sn-sto");
+        near(chord(m.nasion, m.menton), 120 * scale, "n-gn");
+        near(chord(m.labraleSuperius, m.stomion), 7 * scale, "ls-sto");
+        near(chord(m.labraleInferius, m.stomion), 9 * scale, "li-sto");
+        near(chord(m.labraleSuperius, m.labraleInferius), 16 * scale, "ls-li");
+        near(ahead(m, m.labraleSuperius), 5 * scale, "ls");
+        near(ahead(m, m.labraleInferius), 2 * scale, "li");
+      }
+      // The two circles fix Sto 5 mm behind Sn. The upper border
+      // would have to bridge 10 mm horizontally with a 7 mm chord.
+      assert.throws(() => place({ sex, scale, head: {
+        ...profile, upperLipHeight: AutoMovieGeometryMath.hypot(20, 5),
+        upperFacialHeight: AutoMovieGeometryMath.hypot(70, 5),
+      } }), /vermilion/);
+    }
+  });
+
   test("locates stomion behind the line of the nose, retaining the chin chord", () => {
     // N is directly above Sn. Sto sits 5 mm behind and 20 mm below Sn.
     const m: IHumanHeadLandmarks = place({

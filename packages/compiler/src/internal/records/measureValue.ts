@@ -6,6 +6,12 @@ import { LONG_LIST } from "./LONG_LIST";
 import { SMALL_PART } from "./SMALL_PART";
 import { ownBinary } from "./ownBinary";
 
+interface IMeasured {
+  readonly value: unknown;
+  readonly bytes: number;
+  readonly owners: ReadonlyMap<object, number>;
+}
+
 /**
  * Walk plain data once: refuse what is none, and add up what it holds.
  *
@@ -23,14 +29,19 @@ import { ownBinary } from "./ownBinary";
 export function measureValue(
   store: IStore,
   value: unknown,
-  options?: { readonly detach?: boolean },
-): {
-  readonly value: unknown;
-  readonly bytes: number;
-  readonly owners: ReadonlyMap<object, number>;
-} {
+  options?: {
+    readonly detach?: boolean;
+    /** A frozen export may retain a data property, never a getter. */
+    readonly snapshot?: boolean;
+    /** Visit after the value with the same object identities and a separate charge. */
+    readonly findings?: object;
+    /** Exact, unambiguous matches in the last frozen value of this unit. */
+    readonly lists?: ReadonlyMap<object, object> | undefined;
+  },
+): IMeasured & { readonly findings?: IMeasured } {
   const detach: boolean = options?.detach === true;
-  const owners: Map<object, number> = new Map();
+  const snapshot = detach || options?.snapshot === true;
+  let owners: Map<object, number> = new Map();
   const active: Set<object> = new Set();
   /** What was walked, as the session keeps it. */
   const walked: Map<object, unknown> = new Map();
@@ -61,6 +72,16 @@ export function measureValue(
     if (known !== undefined) {
       ++elsewhere;
       return known;
+    }
+    const previous = Array.isArray(item) && options?.lists?.get(item);
+    if (previous) {
+      const held = store.charges.get(previous);
+      if (held) {
+        ++elsewhere;
+        walked.set(item, previous);
+        owners.set(previous, held.bytes);
+        return previous;
+      }
     }
     // A list with a charge of its own holds nothing else that is charged, and was walked when it got it.
     const charged = Array.isArray(item) && (!detach || Object.isFrozen(item))
@@ -127,6 +148,15 @@ export function measureValue(
       ? new Array(item.length)
       : undefined;
     for (let i: number = 0; i < item.length; ++i) {
+      // Freezing a getter does not freeze its result. Take that slot
+      // once and keep no reference to the caller's accessor.
+      if (snapshot && own === undefined) {
+        const slot = Object.getOwnPropertyDescriptor(item, i);
+        if (slot && !("value" in slot)) {
+          own = item.slice(0, i);
+          own.length = item.length;
+        }
+      }
       const part: unknown = item[i];
       if (part === undefined && !Object.hasOwn(item, i)) continue;
       const next: unknown = visit(part);
@@ -135,7 +165,8 @@ export function measureValue(
         continue;
       }
       if (Object.is(next, part)) continue;
-      own = item.slice();
+      own = item.slice(0, i);
+      own.length = item.length;
       own[i] = next;
     }
     return own ?? item;
@@ -165,27 +196,26 @@ export function measureValue(
     if (prototype !== null && prototype !== Object.prototype)
       throw new TypeError("Expected plain compiler data");
     let own: Record<string, unknown> | undefined = detach && !Object.isFrozen(item)
-      ? {}
+      ? prototype === null ? Object.create(null) : {}
       : undefined;
     // Names alone, because a pair for each field of each corner of a mesh costs more than its visit.
-    for (const name of Object.keys(item)) {
+    const names = Object.keys(item);
+    for (let index: number = 0; index < names.length; ++index) {
+      const name = names[index]!;
+      const descriptor = snapshot && own === undefined ? Object.getOwnPropertyDescriptor(item, name) : undefined;
       const part: unknown = (item as Readonly<Record<string, unknown>>)[name];
       const next: unknown = typeof part === "number"
         ? count(part)
         : visit(part);
-      if (own !== undefined) {
-        if (name === "__proto__")
-          Object.defineProperty(own, name, {
-            value: next,
-            enumerable: true,
-            writable: true,
-            configurable: true,
-          });
-        else own[name] = next;
-        continue;
+      if (own === undefined) {
+        if (Object.is(next, part) && (!descriptor || "value" in descriptor)) continue;
+        // Only earlier data fields are safe to read again. Spreading
+        // the input here would invoke the remaining getters twice.
+        own = Object.fromEntries(names.slice(0, index).map((key): [string, unknown] => [
+          key, (item as Readonly<Record<string, unknown>>)[key],
+        ]));
+        if (prototype === null) Object.setPrototypeOf(own, null);
       }
-      if (Object.is(next, part)) continue;
-      own = { ...item };
       if (name === "__proto__")
         Object.defineProperty(own, name, {
           value: next,
@@ -199,5 +229,12 @@ export function measureValue(
   }
 
   const own: unknown = visit(value);
-  return { value: own, bytes, owners };
+  const result = { value: own, bytes, owners };
+  if (options?.findings === undefined) return result;
+  // A diagnostic naming something already normalized adds only a reference.
+  // Its own allocations must never enter the value lent to a parent.
+  owners = new Map();
+  bytes = 0;
+  const findings = visit(options.findings);
+  return { ...result, findings: { value: findings, bytes, owners } };
 }

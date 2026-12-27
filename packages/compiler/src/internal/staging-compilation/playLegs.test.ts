@@ -36,6 +36,8 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
+import { stageLimbWalk } from "../test/trial/stageLimbWalk";
+import type { IEditionLeg } from "./IEditionLeg";
 import { compileStagingMotion } from "./compileStagingMotion";
 import { draftWindow } from "./draftWindow";
 import { keepDraft } from "./keepDraft";
@@ -254,6 +256,174 @@ describe("A loose run across a cancellation", (): void => {
 });
 
 describe("A staging that is played from one decision to the next", (): void => {
+  test("independent wanted edit in the last second of a ten second walk matches fresh sessions through undo", () => {
+    const walk = stageLimbWalk("flat", "walk");
+    const group = walk.statements[2]!;
+    assert.ok(group.type === "group");
+    const times = new Map<string, number>([
+      ["start", 0.4], ["off1", 0.6], ["high1", 2.1], ["land1", 3.6],
+      ["off2", 3.8], ["high2", 5.5], ["land2", 7.2],
+      ["off3", 8.4], ["high3", 9.2], ["land3", 10],
+    ] as const);
+    const atHeight = (height: number): IAutoMovieStaging => ({
+      ...walk,
+      statements: [momentAt("begin", 0), momentAt("last", 10), {
+        ...group,
+        statements: group.statements.map((one) => {
+          if (one.type === "instant") {
+            const second = times.get(one.id);
+            assert.notEqual(second, undefined);
+            return momentAt(one.id, second!);
+          }
+          if (one.type !== "goal" || one.id !== "swing3") return one;
+          return goalOnPlace("swing3", atMoment("high3"), onBody("a", "leftFoot"), { x: 2.1, y: height, z: 0.45 });
+        }),
+      }],
+    });
+    const request = { staging: walk.id };
+    const capture = (session: AutoMovieCompiler) => {
+      const compiled = session.staging.compile(request);
+      assert.ok(compiled.value);
+      const { motion, report } = compiled.value;
+      assert.deepEqual(motion.interval, { start: 0, end: 10 });
+      const swing = report.statements.find((one) => one.statement.path.join("/") === "walk/swing3");
+      assert.ok(swing && swing.answers.length > 0);
+      for (const answer of swing.answers) assert.deepEqual(answer.interval, { start: 9.2, end: 9.2 });
+      const playback = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+      const loads = session.staging.prepareLoads(request);
+      assert.ok(playback.success && loads.value);
+      const reader = loads.value;
+      const cuts = new Set<number>([0, ...times.values()]);
+      for (const { second } of [...motion.events, ...motion.instants])
+        if (second !== null) cuts.add(second);
+      for (const curve of motion.curves)
+        for (const second of curve.times)
+          if (second >= 0 && second <= 10) cuts.add(second);
+      for (const { interval } of [...motion.orders, ...motion.relations]) {
+        cuts.add(interval.start);
+        cuts.add(interval.end);
+      }
+      const sample = () => [...cuts].sort((a, b) => a - b).flatMap((second) =>
+        (["left", "right"] as const).map((side) => {
+          const props = { second, side, rates: true } as const;
+          // A reader can lend a view until its next call.
+          return structuredClone({ motion: playback.value.read(props), loads: reader.read(props) });
+        }));
+      return {
+        compiled, preparation: [{ ...playback, value: null }, { ...loads, value: null }],
+        samples: sample(), sample,
+      };
+    };
+    const session = new AutoMovieCompiler();
+    const history: ReturnType<typeof capture>[] = [];
+    try {
+      for (const height of [0.14, 0.17, 0.14]) {
+        const declaration = atHeight(height);
+        const published = history.length ? session.update(declaration) : session.add(declaration);
+        assert.ok(published.success);
+        const current = capture(session);
+        const fresh = new AutoMovieCompiler();
+        try {
+          assert.ok(fresh.add(structuredClone(declaration)).success);
+          const expected = capture(fresh);
+          assert.deepEqual(current.compiled, expected.compiled);
+          assert.deepEqual(current.preparation, expected.preparation);
+          assert.deepEqual(current.samples, expected.samples);
+        } finally {
+          fresh.close();
+        }
+        for (const prior of history) assert.deepEqual(prior.sample(), prior.samples);
+        history.push(current);
+      }
+      assert.notDeepEqual(history[0]!.samples, history[1]!.samples);
+      assert.deepEqual(history[0]!.samples, history[2]!.samples);
+    } finally {
+      session.close();
+    }
+    for (const prior of history) assert.deepEqual(prior.sample(), prior.samples);
+  });
+
+  test("independent wanted edit lends only solve candidates after a declaration tail changes", () => {
+    const first = stage([goes("first", "box", atMoment("end"), 1.3)]);
+    const second = { ...first, statements: [...first.statements, goes("second", "other", atMoment("end"), -1.4)] };
+    const db = createDatabase();
+    const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+    const run = (
+      staging: IAutoMovieStaging,
+      edition: readonly IEditionLeg[],
+      mode: "none" | "all" | "components",
+      session = { db, register },
+    ) =>
+      read(session.db, (context) => {
+        const passes = session.register(context);
+        const opened = AutoMovieKinematicsStagingOpening.read({ passes, staging, rig: () => assert.fail("Every rig is inline.") });
+        assert.ok(opened.success);
+        let plays = 0;
+        const given = playLegs({
+          passes, edition,
+          read: () => ({ success: true, value: opened.value }),
+          play: (asked, seen) => {
+            ++plays;
+            if (mode === "none") assert.deepEqual(seen, []);
+            else {
+              const earlier = edition[0]!.looks;
+              assert.ok(earlier.length > 0);
+              if (mode === "all") assert.equal(seen, earlier);
+              else {
+                assert.equal(seen.length, earlier.length);
+                assert.ok(earlier.some(({ looks }) => looks.size > 0));
+                for (const [index, { looks, solved }] of seen.entries()) {
+                  assert.equal(looks.size, 0);
+                  assert.equal(solved.componentsOnly, true);
+                  assert.equal(solved.targets, earlier[index]!.solved.targets);
+                  assert.equal(solved.spans, earlier[index]!.solved.spans);
+                  assert.deepEqual(solved.folds, []);
+                  assert.equal(solved.worlds, undefined);
+                }
+              }
+            }
+            return playLeg(asked, seen);
+          },
+          write: (timed, movement, loose) => AutoMovieKinematicsMovementWriting.write(timed, movement, { name: staging.id, loose }),
+          draft: (timed, movement, loose) => AutoMovieKinematicsMovementWriting.write(timed, movement, { name: null, loose }),
+        });
+        assert.ok(given.success);
+        assert.equal(plays, 1);
+        return given.value;
+      });
+    const cold = (staging: IAutoMovieStaging) => {
+      const current = createDatabase();
+      try {
+        return run(staging, [], "none", {
+          db: current, register: registerPasses(AutoMovieCompilerRecording.create({ registry: current })),
+        });
+      } finally {
+        current.close();
+      }
+    };
+    try {
+      const old = run(first, [], "none");
+      const added = run(second, old.legs, "components");
+      const fresh = cold(second);
+      assert.deepEqual(added.motion, fresh.motion);
+      assert.deepEqual(added.findings, fresh.findings);
+      assert.deepEqual(added.played.checked.violations, fresh.played.checked.violations);
+      assert.deepEqual(added.played.checked.untested, fresh.played.checked.untested);
+      const undone = run(first, added.legs, "components");
+      assert.deepEqual(undone.motion, old.motion);
+      assert.deepEqual(undone.findings, old.findings);
+      assert.deepEqual(undone.played.checked.violations, old.played.checked.violations);
+      assert.deepEqual(undone.played.checked.untested, old.played.checked.untested);
+      assert.deepEqual(run(first, old.legs, "all").motion, old.motion);
+      const swapped = { ...first, bodies: [...first.bodies].reverse() };
+      assert.deepEqual(run(swapped, old.legs, "none").motion, cold(swapped).motion);
+      const moved = { ...second, statements: [second.statements.at(-1)!, ...first.statements] };
+      assert.deepEqual(run(moved, added.legs, "none").motion, cold(moved).motion);
+    } finally {
+      db.close();
+    }
+  });
+
   const plain: Played = playInLegs(stage([]));
 
   test("a forward draft keeps the preceding piece and leaves the full movement intact", () => {

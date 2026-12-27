@@ -12,10 +12,13 @@ import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
 import { F1_PARAMETERS } from "../../executable/F1_PARAMETERS";
+import { HUMAN_CAST } from "../../executable/capture/people/HUMAN_CAST";
 import type { IAutoMovieHumanPartFactories } from "../../model";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanBodyAnatomySexOf } from "../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
+import { humanHeadJointsOf } from "../head/head-joints/humanHeadJointsOf";
+import { humanHeadLandmarksOf } from "../head/head-landmarks/humanHeadLandmarksOf";
 import { layHumanFace } from "../profile-loft/face/layHumanFace";
 import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
 import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
@@ -32,6 +35,29 @@ import { readHumanSkinJoints } from "./readHumanSkinJoints";
 
 useHumanTestSharedStore();
 const SURVEY: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey({ params: F1_PARAMETERS });
+
+const ADULTS: [string, IAutoMovieHumanParameters][] = [["f1", F1_PARAMETERS]];
+for (const [name, { parameters }] of Object.entries(HUMAN_CAST))
+  if ((parameters.body.ageYears ?? 0) >= 18) ADULTS.push([name, parameters]);
+
+test.each(ADULTS)("the jaw and measured facial chords of %s agree after parameter resolution", (_, parameters) => {
+  const body = humanBodyAnatomyResolve(parameters);
+  const head = humanHeadAnatomyResolve(parameters, body);
+  const joints = humanHeadJointsOf(body, head);
+  const m = humanHeadLandmarksOf(body, head, joints);
+  const chord = (a: readonly [number, number], b: readonly [number, number]): number =>
+    AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1]);
+  const near = (actual: number, expected: number, label: string): void =>
+    assert.ok(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual} vs ${expected}`);
+  near(joints.chin[0], m.menton[0], "jaw reach");
+  near(joints.chin[1], m.menton[1], "jaw height");
+  near(chord(m.nasion, m.menton), head.faceHeight, "n-gn");
+  const { upperLipHeight, upperFacialHeight } = parameters.head;
+  if (upperLipHeight !== undefined) near(chord(m.subnasale, m.stomion), upperLipHeight, "sn-sto");
+  if (upperFacialHeight !== undefined) near(chord(m.nasion, m.stomion), upperFacialHeight, "n-sto");
+  near(chord(m.labraleSuperius, m.stomion), head.face.mouth.upperVermilionHeight, "ls-sto");
+  near(chord(m.labraleInferius, m.stomion), head.face.mouth.lowerVermilionHeight, "li-sto");
+});
 
 function jointOf(survey: IAutoMovieModelProducts.ISkinPreparation): IHumanJawJoint {
   const result: ReturnType<typeof humanJawJoint> = humanJawJoint({ ...survey, bind: survey.bind! }, "human.rig");
@@ -256,6 +282,16 @@ test("measured cant and loss of the upper or lower edges survive a failed jaw re
     const station: IAutoMovieHumanSharedSkeleton.IStation = survey.bind!.flatMap(({ stations }) => stations).find(({ joints }) => joints.includes("jaw"))!;
     const { x, y, z } = station.position;
     const absent: Set<string> = new Set<string>(head.face.mouth.dentition?.missing);
+    if (absent.size === lower.length + upper.length) {
+      // Without incisor edges the opening is the displacement of Sto.
+      // Check the actual station in metres against the skin in mm.
+      const radius = AutoMovieGeometryMath.hypot(
+        face.mouth.front - 1000 * z, face.mouth.stomion - 1000 * y,
+      );
+      const angle = fast.range.flexion.max * Math.PI / 180;
+      const opened = 2 * radius * AutoMovieGeometryMath.sin(angle / 2);
+      assert.ok(Math.abs(opened - head.mouthOpening) <= 1e-9, String(opened));
+    }
     for (const name of [...lower, ...upper])
       assert.equal(face.mouth.teeth.some((tooth) => tooth.name === name && !tooth.crown.missing), !absent.has(name));
     const reference: IHumanJawRig = deriveHumanJawRig(face.mouth, head, [z, y, -x]);

@@ -137,6 +137,9 @@ async function prepareInputs(
   const marked = markers?.finish();
   print("module-load", {
     workload: workload.name,
+    revision: tree ?? "working copy",
+    inputs, target, overlay: expanded, counts: counts ?? null, castCounts,
+    threads: os.availableParallelism(),
     seed,
     node: process.version,
     v8: process.versions.v8,

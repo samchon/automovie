@@ -112,7 +112,7 @@ export function checkMovement(
     },
   );
   if (!checked.success) return checked;
-  const timing = retimeCorrections(timed, movement, checked.value);
+  const timing = retimeCorrections(timed, movement, checked.value, blows);
   return {
     success: true,
     value: {

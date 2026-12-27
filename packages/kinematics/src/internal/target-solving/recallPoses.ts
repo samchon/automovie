@@ -1,7 +1,9 @@
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { sameValue } from "../motion-measuring/sameValue";
+import { sameInput } from "../span-recalling/sameInput";
 import type { IPoseHistory } from "./IPoseHistory";
 
 /**
@@ -16,14 +18,31 @@ export function recallPoses(
   replay?: ITimed["replay"],
 ): Pick<IPasses, "solvePose"> {
   const known: Map<string, IPoseHistory.IAnswer> = new Map();
-  let recording: Map<string, IPoseHistory.IAnswer | undefined> | undefined;
+  let recording: Map<string, IRecorded> | undefined;
+  let preceding: ReadonlyMap<string, IPoseHistory.IChange> | undefined;
+  let moment: Pick<IPoseHistory.IComponent, "second" | "side"> | undefined;
   let previous: AutoMovieKinematicsPoseSolve.IProps["staging"] | undefined;
   let statements: readonly string[] = [];
   if (replay !== undefined) replay.poses = {
-    begin: () => { recording = new Map(); },
+    begin: (changes) => {
+      recording = new Map();
+      preceding = changes?.some((one) => one.components)
+        ? new Map(changes.map((one) => [one.unit, one]))
+        : undefined;
+    },
+    component: (second, side, run) => {
+      const outer = moment;
+      moment = { second, side };
+      try {
+        return run();
+      } finally {
+        moment = outer;
+      }
+    },
     end: () => {
-      const changes = Array.from(recording!, ([unit, before]) => ({ unit, before, after: known.get(unit) }));
+      const changes = Array.from(recording!, ([unit, entry]) => ({ unit, ...entry, after: known.get(unit) }));
       recording = undefined;
+      preceding = undefined;
       return changes;
     },
     restore: (changes) => {
@@ -41,10 +60,12 @@ export function recallPoses(
   };
   return {
     solvePose: (unit, asked) => {
-      if (asked.rounds === 0) return solvePose(unit, asked);
+      if (asked.rounds === 0 && !moment) return solvePose(unit, asked);
       const last = known.get(unit);
-      if (recording !== undefined && !recording.has(unit))
-        recording.set(unit, last);
+      let entry = recording?.get(unit);
+      if (recording !== undefined && entry === undefined)
+        recording.set(unit, entry = { before: last });
+      if (asked.rounds === 0) return answer(unit, asked, entry);
       const { staging, part: { unknowns, statements: active }, near, guess, masses, kept, bases, reach, rates, moved } = asked;
       if (previous !== staging) {
         statements = staging.statements.map(({ statement }) => statement.id);
@@ -55,12 +76,42 @@ export function recallPoses(
       const former = last === undefined || !sameValue(last.part, part) || !sameValue(last.statements, statements)
         ? undefined
         : sameValue(last.asked, question) ? last.former : last.pose;
-      const solved = solvePose(unit, former === undefined ? asked : { ...asked, former });
+      const solved = answer(unit, former === undefined ? asked : { ...asked, former }, entry);
       // A solve that stopped on its way supplies no starting pose.
-      if (solved.value?.stopped === "settled")
+      if (solved.success && !solved.warnings?.length && solved.value.stopped === "settled")
         known.set(unit, { asked: question, part, statements, former, pose: solved.value.pose });
       else known.delete(unit);
       return solved;
     },
   };
+
+  // Compare after selecting the starting pose and after narrowing the
+  // upstream bodies. A changed producer can still give an equal input.
+  function answer(
+    unit: string,
+    props: AutoMovieKinematicsPoseSolve.IProps,
+    entry: IRecorded | undefined,
+  ): ReturnType<IPasses["solvePose"]> {
+    if (!entry || !moment ||
+      (props.boundReach !== undefined && props.boundReach !== AutoMovieKinematicsReach.bound))
+      return solvePose(unit, props);
+    const { boundReach: _bound, ...asked } = props;
+    const components: (IPoseHistory.IComponent | null)[] = entry.components ??= [];
+    const prior = preceding?.get(unit)?.components?.[components.length];
+    if (prior && Object.is(prior.second, moment.second) && prior.side === moment.side &&
+      sameInput(prior.asked, asked)) {
+      components.push(prior);
+      return { success: true, value: prior.answer };
+    }
+    const result = solvePose(unit, props);
+    components.push(result.success && !result.warnings?.length && result.value.stopped === "settled"
+      ? { ...moment, asked, answer: result.value }
+      : null);
+    return result;
+  }
+}
+
+interface IRecorded {
+  readonly before: IPoseHistory.IAnswer | undefined;
+  components?: (IPoseHistory.IComponent | null)[];
 }

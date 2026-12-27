@@ -78,6 +78,8 @@ export function prepareReserveReader(
     bodies,
     more.filter((curve) => !!curve),
     schedule.phases[phase]!.interval,
+    contacts.flatMap(({ slides }) =>
+      (slides ?? []).flatMap(({ interval }) => [interval.start, interval.end])),
   );
   const supportSolver = prepareBoundedSupportSolver();
   const still: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(
@@ -221,7 +223,7 @@ export function prepareReserveReader(
     return { force, moment };
   }
   const placedAt = (second: number, side: AutoMovieCompilerSide) =>
-    contacts.map((contact) => placeContactAt(contact, part, second, side)).filter(
+    contacts.map((contact) => placeContactAt(contact, second, side)).filter(
       (one) => one !== null,
     );
   /** The reader of contacts at their places of a second, the one before where they stand alike. */

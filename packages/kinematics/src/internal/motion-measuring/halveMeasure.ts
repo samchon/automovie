@@ -51,25 +51,35 @@ export function halveMeasure(
   let before: IMeasureRange | null = null;
   let first: number = 0;
   let run: (readonly [number, number])[] | null = null;
-  const visit = (from: number, to: number): void => {
-    const span = compareSpan(
+  const visit = (
+    from: number,
+    to: number,
+    original: boolean = false,
+    prepared?: ReturnType<typeof compareSpan>,
+  ): void => {
+    const span = prepared ?? compareSpan(
       source,
       from,
       to,
       source.enclose(from, to, before),
       question,
     );
+    const middle: number = from + (to - from) / 2;
+    const universal: boolean = every && question !== null && question.tolerance >= 0;
     const parts: readonly IMeasureSpan[] | null =
-      every && question !== null && span.value.type === "range" && span.keeps === null && from < to
-        ? cutAtBounds(source, from, to, question)
+      original && question !== null && span.value.type === "range" && from < to
+        ? cutAtBounds(source, span, question, universal, shortest)
         : null;
     if (parts !== null) {
-      found.push(...parts);
+      for (const part of parts) {
+        if (!universal && !part.local && part.value.type === "range")
+          visit(part.interval.start, part.interval.end, false, { ...part, deviation: 0 });
+        else found.push(part);
+      }
       before = span.value.type === "range" ? span.value : null;
       run = null;
       return;
     }
-    const middle: number = from + (to - from) / 2;
     if (
       to - from > shortest &&
       middle > from &&
@@ -110,7 +120,7 @@ export function halveMeasure(
   };
   for (const [index, to] of borders.slice(1).entries()) {
     first = found.length;
-    visit(borders[index]!, to);
+    visit(borders[index]!, to, true);
   }
   return found;
 }

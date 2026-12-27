@@ -18,6 +18,7 @@ import { findParts } from "./findParts";
 import { findShared } from "./findShared";
 import { frameBodies } from "./frameBodies";
 import { groupMasses } from "./groupMasses";
+import { indexTies } from "./indexTies";
 import { leaveUnread } from "./leaveUnread";
 import { prepareLeaders } from "./prepareLeaders";
 import { unknownNumbers } from "./unknownNumbers";
@@ -35,17 +36,10 @@ export function prepareOrder(
   reads: IAutoMovieResolvedReads,
 ): (asked: IAsked) => IAutoMovieResolvedOrder {
   const { roots, ties: bonds } = reads;
-  const incident = new Map<number, number[]>();
+  const incident = indexTies(bonds);
   const tied = new Set<number>();
-  for (const [index, { reads: inputs, unknowns }] of bonds.entries()) {
+  for (const { reads: inputs } of bonds)
     for (const member of inputs) tied.add(member);
-    if (unknowns.length < 2) continue;
-    for (const unknown of unknowns) {
-      const rows = incident.get(unknown);
-      if (rows === undefined) incident.set(unknown, [index]);
-      else rows.push(index);
-    }
-  }
   const wished = prepareWishes(staging);
   const still: ReadonlySet<number> = new Set(
     staging.bodies.flatMap(

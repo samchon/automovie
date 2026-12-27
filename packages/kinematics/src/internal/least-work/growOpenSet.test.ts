@@ -7,6 +7,7 @@ import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinema
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
@@ -74,6 +75,56 @@ describe("What joins an open set", (): void => {
     );
     assert.deepEqual([...open.unknowns].sort(), [1]);
     assert.deepEqual([...open.statements].sort(), [0, 1]);
+  });
+
+  test("only the current holder joins a correction through a placed root, with both at the handover", () => {
+    const rig = createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+    const load = onBody("load");
+    const place = { x: 0, y: 0.5, z: 0 };
+    withTimed({
+      ...TRIAL_SETTING, id: "handover", end: atMoment("end"),
+      bodies: ["first", "second", "load"].map((id) => placeBody(id, rig)),
+      statements: [
+        momentAt("start", 0), momentAt("before", 0.5), momentAt("swap", 1),
+        momentAt("after", 1.5), momentAt("end", 2),
+        { type: "relation", id: "left", meet: "frames", a: onBody("first"), b: load,
+          during: spanOf(atMoment("start"), atMoment("swap")) },
+        { type: "relation", id: "right", meet: "frames", a: onBody("second"), b: load,
+          during: spanOf(atMoment("swap"), atMoment("end")) },
+        goalOnPlace("early", atMoment("before"), load, place),
+        goalOnPlace("handover", atMoment("swap"), load, place),
+        goalOnPlace("late", atMoment("after"), load, place),
+      ],
+    }, (timed) => {
+      const number = (id: string) => timed.staging.statements.findIndex((one) => one.statement.id === id);
+      const [first, second, held] = timed.reads.roots;
+      const placement = new Set([held!]);
+      const expand = growOpenSet({ staging: timed.staging, wanted: [] }, growOpenSet.prepare(timed),
+        new Map([[held!, [
+          { relation: number("left"), interval: { start: 0, end: 1 } },
+          { relation: number("right"), interval: { start: 1, end: 2 } },
+        ]]]));
+      const move = (...ids: string[]) => expand(placement, { start: 0, end: 2 }, {
+        unknowns: new Set(), statements: new Set(ids.map(number)),
+      });
+      assert.deepEqual(move("early").unknowns, new Set([first!]));
+      assert.deepEqual(move("late").unknowns, new Set([second!]));
+      for (const ids of [["handover"], ["early", "late"], ["late", "early"]])
+        assert.deepEqual(move(...ids).unknowns, new Set([first!, second!]));
+      for (const time of [{ start: 0, end: 1 }, { start: 1, end: 2 }])
+        for (const ids of [["handover"], ["left", "handover"], ["handover", "right"]]) {
+          const edge = expand(placement, time, {
+            unknowns: new Set(), statements: new Set(ids.map(number)),
+          });
+          assert.deepEqual(edge.unknowns, new Set([first!, second!]));
+          assert.deepEqual(edge.statements, new Set(["left", "right", "handover"].map(number)));
+        }
+      const holders = [number("left"), number("right")];
+      const point = { start: 1, end: 1 };
+      assert.deepEqual(expand(placement, { start: 1, end: 2 }, {
+        unknowns: new Set(), statements: new Set(holders),
+      }, new Map(holders.map((row) => [row, point]))).unknowns, new Set([first!, second!]));
+    });
   });
 
   test("placedUnknowns marks a carried root placed only when its holding relation fixes all six directions", (): void => {

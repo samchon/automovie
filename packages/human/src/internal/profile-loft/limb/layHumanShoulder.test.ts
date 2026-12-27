@@ -42,6 +42,52 @@ const outsideOf = (change: Partial<IAutoMovieHumanBodyMeasures>): number => {
 };
 
 describe("layHumanShoulder", (): void => {
+  test("the slanted clavicle meets the standing ridge at its fitted depth", () => {
+    // An inclined horizontal chain has section planes x + z = constant
+    // and a vertical outer axis. Intersect a straight ridge by its two ends.
+    const joints: AutoMovieVector3Tuple[] = [
+      [20, 1290, -125], [160, 1290, 15], [340, 1290, 195], [520, 1290, 375],
+    ];
+    const body = { ...BODY, sideNeckPointHeight: 1375, cervicaleForward: undefined };
+    const half = 60;
+    for (const depth of [-20, 35]) {
+      const ridge = { half, turn: 1, depths: [[1335, 15], [1375, depth]] } as const;
+      const form = layHumanShoulder(HUMAN_ARM_FORM, joints, body, ridge);
+      const { place, ceiling } = form.stations[ARMPIT - 3]!;
+      const { origin } = frameHumanLimb(joints, AHEAD)(place);
+      const ratio = (181 + 15 - origin[0] - origin[2]) / (181 + 15 - half - depth);
+      assert.ok(ratio > 0 && ratio < 1);
+      assert.ok(ceiling !== undefined && Math.abs(1290 + ceiling - (1335 + 40 * ratio)) < CALLIPER);
+    }
+  });
+
+  test.each([0, 12])("a ridge with a reported height replaces an invalid rise of %i mm on the arm", (over) => {
+    const body = { ...BODY, sideNeckPointHeight: 1375, acromialHeight: 1375 + over };
+    const ridge = { half: 60, turn: 1, base: 1335 };
+    const actual = layHumanShoulder(HUMAN_ARM_FORM, ARM, body, ridge);
+    const valid = layHumanShoulder(HUMAN_ARM_FORM, ARM, { ...body, acromialHeight: 1335 }, { half: 60, turn: 1 });
+    assert.deepEqual(actual, valid);
+    const alone = layHumanShoulder(HUMAN_ARM_FORM, ARM, body);
+    assert.ok(alone.stations.every((station) => station.ceiling === undefined));
+  });
+
+  test.each([150, 160])("the arm at %s mm meets the fitted neck in its own shoulder plane", (x): void => {
+    // Straight out to the side: each station lies in a vertical plane.
+    // Two different humeral heads cut the same standing outline at different heights.
+    const joints: AutoMovieVector3Tuple[] = [[20, 1290, 0], [x, 1290, 0], [x + HUMERUS, 1290, 0], [x + 2 * HUMERUS, 1290, 0]];
+    const body = { ...BODY, sideNeckPointHeight: 1375 };
+    for (const ridge of [{ half: 58, turn: 1 }, { half: 66, turn: 1 }, { half: 66, turn: 0.5 }]) {
+      const form = layHumanShoulder(HUMAN_ARM_FORM, joints, body, ridge);
+      const { place, ceiling } = form.stations[ARMPIT - 3]!;
+      assert.ok(ceiling !== undefined);
+      const { origin } = frameHumanLimb(joints, AHEAD)(place);
+      const rise = (origin[1] + ceiling - body.acromialHeight) / (body.sideNeckPointHeight - body.acromialHeight);
+      const acromion = body.biacromialBreadth / 2;
+      const run = ridge.turn === 1 ? rise : rise * (3 - rise) / 2;
+      assert.ok(Math.abs(origin[0] - (acromion + run * (ridge.half - acromion))) < CALLIPER);
+    }
+  });
+
   test.each([15, 45, 80])("takes the axillary girth as far down the humerus as the armpit lies under the joint, with an arm raised by %s degrees", (angle): void => {
     const joints: AutoMovieVector3Tuple[] = raised(angle);
     const form: IHumanLimbForm = layHumanShoulder(HUMAN_ARM_FORM, joints, BODY);

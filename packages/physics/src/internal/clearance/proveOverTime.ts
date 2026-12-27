@@ -17,6 +17,7 @@ import { joinUnproven } from "./joinUnproven";
 import { placeClearancePose } from "./placeClearancePose";
 import { preparePartBounds } from "./preparePartBounds";
 import { readClearanceEnd } from "./readClearanceEnd";
+import { sweptApart } from "./sweptApart";
 
 /**
  * Walk a domain of one parameter from its two ends.
@@ -42,6 +43,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   const moves: Float64Array = new Float64Array(3 * links.length);
   const rates: Float64Array = new Float64Array(4 * links.length);
   const scratch: Float64Array = new Float64Array(3);
+  const excludes: ReturnType<typeof sweptApart> | undefined =
+    closed.length === 0 ? sweptApart(links.length) : undefined;
   let passing: Float64Array | undefined;
   let placed: number = 0;
   /** The span of which `moves` tells. */
@@ -436,6 +439,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       enough,
       slack + gape,
       work,
+      excludes,
     );
     const finding: IClearanceFinding = found[index]!;
     if (reading.breach !== null)

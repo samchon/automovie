@@ -16,6 +16,7 @@ export function retimeCorrections(
   timed: ITimed,
   movement: IMovement,
   checked: AutoMovieKinematicsBaseChecking.IChecked,
+  blows: AutoMovieKinematicsBaseChecking.IProps["blows"],
 ): ReturnType<typeof limitsBelowAdded> {
   const { violations } = checked;
   // A fitted approach can introduce drawing knots even before the first correction.
@@ -26,5 +27,7 @@ export function retimeCorrections(
     movement,
     violations,
     rateCoordinates(checked),
+    checked.ranges,
+    blows,
   );
 }

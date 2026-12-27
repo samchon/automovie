@@ -517,6 +517,59 @@ test("the order in which two sessions ask one shared store changes no answer, an
   assert.deepEqual(runs, inputs);
 });
 
+test("independent wanted edit stops at the first changed choice and replaces the old directed read", () => {
+  const db = createDatabase();
+  const runs: string[] = [];
+  const source = query(db, "first.available", (context, id) => {
+    runs.push(id);
+    const value = nameOf(context, id);
+    if (value === "expired") throw new Error("expired source " + id);
+    return value!;
+  });
+  const selected = query(db, "first.selected", (context, id) => {
+    runs.push("choice");
+    return source(context, nameOf(context, id)!);
+  });
+  const parent = query(db, "first.result", (context, id) => {
+    runs.push("outer");
+    return selected(context, id).toUpperCase();
+  });
+  const show = () => read(db, (context) => parent(context, "choose"));
+  const change = (choice: string, a: string, b: string): void => {
+    assert.ok(db.submit("", [sequence("choose", choice), sequence("a", a), sequence("b", b)]).success);
+  };
+  const expect = (choice: string, result: string, calls: readonly string[]): number => {
+    assert.equal(show(), result);
+    assert.deepEqual(runs.splice(0), calls);
+    const current = [...db.store.records.values()].find(({ query }) => query.name === "first.selected")!;
+    assert.deepEqual(current.edges.flatMap((edge) =>
+      edge.type === "record" ? [edge.record.key.input] : edge.mode === "value" ? [edge.id] : []), ["choose", choice]);
+    return current.serial;
+  };
+  try {
+    change("a", "red", "red");
+    const first = expect("a", "RED", ["outer", "choice", "a"]);
+    change("b", "expired", "red");
+    assert.equal(expect("b", "RED", ["choice", "b"]), first);
+    change("b", "blue", "red");
+    assert.equal(expect("b", "RED", []), first);
+    change("b", "blue", "blue");
+    const next = expect("b", "BLUE", ["b", "choice", "outer"]);
+    assert.ok(next > first);
+    change("a", "blue", "expired");
+    assert.equal(expect("a", "BLUE", ["choice", "a"]), next);
+    change("a", "blue", "green");
+    assert.equal(expect("a", "BLUE", []), next);
+    change("a", "expired", "green");
+    assert.throws(show, /expired source a/);
+    assert.deepEqual(runs.splice(0), ["a"]);
+    change("a", "red", "green");
+    assert.ok(expect("a", "RED", ["a", "choice", "outer"]) > next);
+  } finally {
+    db.close();
+  }
+});
+
 test("another source with an equal answer is read from then on, and the reader stays", (): void => {
   const { db, names }: ReturnType<typeof observed> = observed();
   db.submit("", [sequence("selector", "left"), sequence("left", "red"), sequence("right", "red")]);

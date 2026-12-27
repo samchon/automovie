@@ -8,6 +8,7 @@ import type {
 import type { IHumanSkinForms } from "../IHumanSkinForms";
 import { readHumanJoint } from "../readHumanJoint";
 import { HUMAN_FINGER_FORMS } from "./HUMAN_FINGER_FORMS";
+import type { IHumanLimbForm } from "./IHumanLimbForm";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
 
 type Measures = Parameters<typeof prepareHumanBodyDrawing.upper>[0];
@@ -20,6 +21,7 @@ interface ISide {
 
 interface IInput {
   readonly body: Measures;
+  readonly ridge?: IHumanLimbForm.IShoulder;
   readonly hands: readonly (ISide & { readonly fingers: IAutoMovieHumanFingerGirths })[];
   readonly separateArm: boolean;
   readonly shoulders: boolean;
@@ -32,17 +34,17 @@ interface IArms {
 }
 
 /**
- * Draw one pair of arms, with their hands. The rows for the shoulder tape leave the arm independent of the trunk.
+ * Draw one pair of arms, with their hands. Only the fitted shoulder line enters from the trunk.
  * The caller reads its own findings on each side, even where two hands share one arm.
  */
 export function drawHumanArms(
-  { body, hands, separateArm, shoulders }: IInput,
+  { body, ridge, hands, separateArm, shoulders }: IInput,
 ): IArms {
   const draw = prepareHumanBodyDrawing.upper(body);
   const upper = separateArm ? hands : hands.slice(0, 1);
   const armNotes: IAutoMovieConstructionDiagnostic[][] = upper.map(() => []);
   const arms = upper.map(({ own, drawing }, i) =>
-    draw.arm(own, armNotes[i]!, drawing),
+    draw.arm(own, armNotes[i]!, drawing, ridge),
   );
   return {
     armNotes,
@@ -61,6 +63,7 @@ export namespace drawHumanArms {
   export function input(
     body: Measures, sides: readonly ISide[], separate: { readonly arm: boolean; readonly hand: boolean },
     fingers: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths>,
+    ridge?: IHumanLimbForm.IShoulder,
   ): IInput {
     const hands = (separate.hand ? sides : sides.slice(0, 1)).map(
       ({ own, drawing }, i) => {
@@ -92,6 +95,7 @@ export namespace drawHumanArms {
     } = body;
     return {
       hands, separateArm: separate.arm, shoulders: body.acrossBackShoulderWidth !== undefined,
+      ...(ridge && { ridge }),
       // A supplied station can name any tape. A reference arm reads just its own tapes and the base of the neck.
       body: hands.some(({ drawing }) => drawing) ? body : {
         stature, sex, bodyFatPercentage, cervicaleForward, axillaHeight, acromialHeight, biacromialBreadth, bideltoidBreadth,

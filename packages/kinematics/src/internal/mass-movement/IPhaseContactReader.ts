@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type { AutoMovieCompilerSide, IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
@@ -14,6 +14,7 @@ export interface IPhaseContactReader {
   /** Read full moving contacts anchored at one second of the phase. */
   readonly readAt: (
     second: number,
+    side?: AutoMovieCompilerSide,
   ) => IAutoMovieStagingResult<
     readonly AutoMovieKinematicsMassMovement.IContact[],
     readonly AutoMovieKinematicsMassMovement.IContact[]
@@ -22,6 +23,7 @@ export interface IPhaseContactReader {
   /** Read instant support contacts at one second of the phase, preserving all findings. */
   readonly readInstant: (
     second: number,
+    side?: AutoMovieCompilerSide,
   ) => IAutoMovieStagingResult<
     readonly AutoMovieKinematicsMassSupport.IContact[],
     readonly AutoMovieKinematicsMassSupport.IContact[]

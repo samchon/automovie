@@ -37,6 +37,35 @@ export function writeOutcome(
     );
     if (lacking !== undefined)
       return { interval, measure: leaves[lacking]!.measure, worst: null, outcome: { type: "untested", missing: partOf(lacking)!.missing! } };
+    const hidden: number | undefined = deciding.find((leaf) => partOf(leaf)?.local !== undefined);
+    if (hidden !== undefined) {
+      const local = partOf(hidden)!.local!;
+      const leaf: IJudgedLeaf = leaves[hidden]!;
+      return {
+        interval, measure: leaf.measure, worst: null,
+        outcome: {
+          type: "undecided", termination: "stalled", local,
+          reason: local.crossings.length > 0
+            ? "The motion clock cannot represent the local crossing or extremum."
+            : "The continuous comparison has no representable witness with a measurable difference.",
+          witness: {
+            task: `measure ${leaf.measure}`, interval, unit: leaf.unit, bound: leaf.tolerance,
+            ...(local.extreme === undefined ? {} : { measured: Math.abs(local.extreme[1]) }),
+          },
+        },
+      };
+    }
+    const stopped: number | undefined = deciding.find((leaf) => partOf(leaf)?.stalled !== undefined);
+    if (stopped !== undefined) {
+      const leaf: IJudgedLeaf = leaves[stopped]!;
+      return {
+        interval, measure: leaf.measure, worst: null,
+        outcome: {
+          type: "undecided", termination: "stalled", reason: partOf(stopped)!.stalled!,
+          witness: { task: `measure ${leaf.measure}`, interval, unit: leaf.unit, bound: leaf.tolerance },
+        },
+      };
+    }
     const open: IJudgedLeaf = leaves[deciding[0]!]!;
     return {
       interval,

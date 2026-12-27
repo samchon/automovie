@@ -4,7 +4,9 @@ import { describe, test } from "vitest";
 
 import { changesOfReads } from "./changesOfReads";
 import { curveChanges } from "./curveChanges";
+import { cutSeconds } from "./cutSeconds";
 import { findChanges } from "./findChanges";
+import { looseCuts } from "./looseCuts";
 
 const interval: IAutoMovieMotionInterval = { start: 0, end: 4 };
 const curve = (times: readonly number[], values: readonly number[]): IAutoMovieStagedCurve =>
@@ -42,6 +44,25 @@ describe("What of an earlier look still stands", (): void => {
     const reads = (body: number, coordinate: number) =>
       changesOfReads(changed, [{ body, root: true, coordinates: Int32Array.of(coordinate) }]);
     assert.deepEqual([reads(1, 0), reads(1, 1), reads(0, 0)], [[{ body: 1, intervals: [{ start: 2, end: 3 }] }], [], []]);
+  });
+
+  test("independent wanted edit compares the sign of the first coincident piece cut", () => {
+    const a = piece(0, null, { interval: { start: -1, end: -0 } });
+    const b = piece(1, null, { interval: { start: 0, end: 1 } });
+    const time = { start: -1, end: 1 };
+    assert.deepEqual(cutSeconds([], time, [a.interval.end, b.interval.start]), [-1, -0, 1]);
+    assert.deepEqual(cutSeconds([], time, [b.interval.start, a.interval.end]), [-1, 0, 1]);
+    assert.deepEqual(looseCuts([a, b], [b, a]), [-0]);
+    assert.deepEqual(looseCuts([b, a], [a, b]), [0]);
+    assert.deepEqual(looseCuts([a, b], [a, b, a]), []);
+  });
+
+  test("independent wanted edit cannot prove a coordinate unchanged without any piece for it", () => {
+    const empty = findChanges([], [], 1);
+    const read = { body: 0, root: false, coordinates: Int32Array.of(0) };
+    assert.equal(changesOfReads(empty, [read]), null);
+    assert.equal(changesOfReads(empty, [{ ...read, body: 1 }]), null);
+    assert.deepEqual(changesOfReads(empty, []), []);
   });
 
   test("coordinates that change at the same time count as one time, and a gap keeps two apart", (): void => {

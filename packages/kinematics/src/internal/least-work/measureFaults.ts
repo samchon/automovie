@@ -39,6 +39,7 @@ export function measureFaults(
     { type: "within", measure: 0, bounds, stated, tolerance, holds: true },
     interval,
     one.from === one.to ? "left" : "right",
+    true,
   );
   const beyond = (value: number, second: number): number => {
     const at = (bound: IMeasureBound | null, none: number): number => bound?.from(second)[0] ??
@@ -49,9 +50,19 @@ export function measureFaults(
   const faults: IFault[] = [];
   let missing: string | null = null;
   for (
-    const { interval: part, miss, missing: lacks, value } of
+    const { interval: part, miss, missing: lacks, value, local, stalled, worst } of
     judged.ask(interval)
   ) {
+    if (local || stalled) {
+      const remains: number = local?.extreme?.[1] ?? 0;
+      const weight: number = Math.abs(remains) / judged.tolerance;
+      faults.push({
+        interval: part, worst: null, ...(local ? { local } : {}),
+        remains: { value: remains, unit: judged.unit }, weight,
+        cells: fillCells(part, () => weight),
+      });
+      continue;
+    }
     if (lacks !== null || value === null) {
       missing ??= lacks;
       continue;
@@ -62,7 +73,19 @@ export function measureFaults(
       beyond(value.last, part.end),
     ];
     const later: boolean = Math.abs(last) > Math.abs(first);
-    const remains: number = later ? last : first;
+    let remains: number = later ? last : first;
+    let second: number = later ? part.end : part.start;
+    if (worst !== undefined && worst > part.start && worst < part.end) {
+      const peak = judged.enclose(worst, worst, null).value;
+      if (peak) {
+        const inside: number = beyond(peak.first, worst);
+        if (Math.abs(inside) > Math.abs(remains) ||
+          (Math.abs(inside) === Math.abs(remains) && worst < second)) {
+          remains = inside;
+          second = worst;
+        }
+      }
+    }
     const weight: number = Math.abs(remains) / judged.tolerance;
     // An open upper bound gives no stronger witness than the two ends.
     const cell: number = weight <= 1 && miss.most < Infinity
@@ -70,7 +93,7 @@ export function measureFaults(
       : weight;
     faults.push({
       interval: part,
-      worst: later ? part.end : part.start,
+      worst: second,
       remains: { value: remains, unit: judged.unit },
       weight,
       cells: fillCells(part, () => cell),

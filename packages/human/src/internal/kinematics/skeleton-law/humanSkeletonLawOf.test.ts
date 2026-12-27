@@ -71,6 +71,19 @@ describe("humanSkeletonLawOf", () => {
     assert.equal(get("neck").parent, "chest");
   });
 
+  test("moving menton redirects only the jaw and preserves its hinge", () => {
+    for (const chin of [[125, 1480, 0], [110, 1465, 0]] as AutoMovieVector3Tuple[]) {
+      const changed = humanSkeletonLawOf({
+        spine: { lordotic: 0, kyphotic: 0 },
+        limbs: { arm, leg },
+        sternoclavicular: [28, 1390, 25],
+        head: { ...HEAD, chin },
+      });
+      assert.deepEqual(changed, out.map((bone) => bone.bone === "jaw"
+        ? { ...bone, toward: chin, tip: chin } : bone));
+    }
+  });
+
   test("hangs each arm from the sternoclavicular joint through its shoulder, elbow and wrist", () => {
     for (const [side, s] of SIDES) {
       const { shoulder, elbow, wrist } = arm(side).bones;

@@ -42,11 +42,13 @@ const ARMPIT: readonly [number, number] = [1.06, 1.36];
  *
  * @param form Arm whose stations are, in turn, that over the joint, that of the deltoid, that of the axillary girth, one between and that of the upper arm's girth.
  * @param joints The clavicle's joint with the breastbone, the shoulder, the elbow and the wrist, in millimetres: left, up and forward.
+ * @param ridge The trunk's fitted width and slope at the side neck point. An isolated arm estimates the half width from a round neck.
  */
 export function layHumanShoulder(
   form: IHumanLimbForm,
   joints: readonly AutoMovieVector3Tuple[],
   body: IMeasures,
+  ridge?: IHumanLimbForm.IShoulder,
 ): IHumanLimbForm {
   const armpit: number = form.stations.findIndex(
     ({ girth }) => girth.axillaryArmCircumference === 1,
@@ -90,7 +92,8 @@ export function layHumanShoulder(
       1] =
       { ...stations[armpit + 1]!, place: (place + upper.place) / 2 };
   }
-  const { acromialHeight, biacromialBreadth, bideltoidBreadth, axillaryArmCircumference, upperArmCircumference, sideNeckPointHeight, neckCircumference } = body;
+  const { biacromialBreadth, bideltoidBreadth, axillaryArmCircumference, upperArmCircumference, sideNeckPointHeight, neckCircumference } = body;
+  const acromialHeight = ridge?.base ?? body.acromialHeight;
   if (acromialHeight === undefined || biacromialBreadth === undefined || bideltoidBreadth === undefined
     || axillaryArmCircumference === undefined || upperArmCircumference === undefined) return { ...form, stations };
 
@@ -206,36 +209,40 @@ export function layHumanShoulder(
     1] =
     { ...stations[armpit - 1]!, place: placeOf(arc(level), [first + APART, stations[armpit]!.place - APART]) };
   for (let i: number = armpit - 2; i < middle; ++i) layOutside(i);
-  if (sideNeckPointHeight === undefined || neckCircumference === undefined)
+  const half = ridge?.half ?? (neckCircumference === undefined ? undefined : neckCircumference / (2 * Math.PI));
+  if (sideNeckPointHeight === undefined || sideNeckPointHeight <= acromialHeight || half === undefined)
     return { ...form, stations };
 
+  // Read the same side of the standing trunk for both humeri. Between
+  // measured planes the chord remains within their two depths.
+  const depthAt = (up: number): number => {
+    const depths = ridge?.depths;
+    if (!depths?.length) return forward;
+    for (let i = 1; i < depths.length; ++i) {
+      const [end, next] = depths[i]!;
+      if (up > end) continue;
+      const [start, first] = depths[i - 1]!;
+      return first + (next - first) * (up - start) / (end - start);
+    }
+    return depths.at(-1)![1];
+  };
   /** Point of the line from the acromion to the side of the neck at a share of its height. */
-  const lineAt = (rise: number): AutoMovieVector3Tuple => V.combine([
-    [1, shoulder],
-    [1, acromion],
-    [
-      1,
-      [
-        lineHumanShoulder(rise) * (neckCircumference / (2 * Math.PI) - biacromialBreadth / 2),
-        rise * (sideNeckPointHeight - acromialHeight),
-        0,
-      ],
-    ],
-  ]);
+  const lineAt = (rise: number): AutoMovieVector3Tuple => {
+    const up = acromialHeight + rise * (sideNeckPointHeight - acromialHeight);
+    return [
+      biacromialBreadth / 2 + lineHumanShoulder(rise, ridge?.turn) * (half - biacromialBreadth / 2),
+      up,
+      depthAt(up),
+    ];
+  };
   for (let i: number = 0; i < armpit - 2; ++i) {
-    const { place, girth, ratio, side: aside }: IHumanLimbForm.IStation = stations[i]!;
+    const { place }: IHumanLimbForm.IStation = stations[i]!;
     const { origin, side: inner } = frame(place);
     const rise: number = AutoMovieGeometryIllinois.root((one) => frame.ahead(lineAt(one), place), 0, 1, LEVEL, SEARCHES)
       ?? (frame.ahead(lineAt(0), place) < 0 ? 0 : 1);
-    const line: number = -V.dot(inner, V.sub(lineAt(rise), origin));
-    const radius: number = (girth.axillaryArmCircumference ??
-      0) * axillaryArmCircumference /
-      (2 *
-      Math.PI);
-    if (radius * (2 / (1 +
-      ratio) -
-      aside) > line)
-      stations[i] = { ...stations[i]!, outside: line };
+    // The tape changes the radius and the deltoid can stand past the
+    // bare ellipse. Apply the limit to the fitted skin in fitHumanLimb.
+    stations[i] = { ...stations[i]!, ceiling: -V.dot(inner, V.sub(lineAt(rise), origin)) };
   }
   return { ...form, stations };
 }

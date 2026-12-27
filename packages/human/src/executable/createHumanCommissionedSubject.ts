@@ -1,3 +1,4 @@
+import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 import type {
   IAutoMovieRenderDrawScene,
   IAutoMovieRenderDrawSubject,
@@ -16,12 +17,15 @@ import { tellHumanSkinStage } from "./capture/tellHumanSkinStage";
  * one prepared archive, except that the pre-contact survey disables contact
  * projection. The archive belongs to the person's shape, so an edit of skin
  * finish, hair, brows or lashes prepares no skin again.
+ *
+ * @param inspect Read the restored meshes before the renderer splits them.
  */
 export function createHumanCommissionedSubject(
   name: string,
   pose: HumanCaptureMatrixName,
   { shape, parameters }: IHumanCapturePerson,
   survey?: readonly IHumanCaptureSurveyRequest[],
+  inspect?: (prepared: IAutoMovieHumanPreparedSkin) => void,
 ): IAutoMovieRenderDrawSubject {
   return {
     create: async (): Promise<IAutoMovieRenderDrawScene> => {
@@ -30,6 +34,7 @@ export function createHumanCommissionedSubject(
         parameters: bareHumanParameters(parameters),
         contact: pose !== "contact-matrix-before",
       }, { entry: "src/executable/prepareHumanSkinArchive.ts" });
+      inspect?.(prepared);
       return buildAuthoredPoseMatrix(
         name,
         pose,

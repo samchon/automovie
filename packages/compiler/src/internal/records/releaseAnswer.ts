@@ -10,7 +10,9 @@ import { digestAnswer } from "./digestAnswer";
 export function releaseAnswer(store: IStore, record: IRecord): void {
   if (!record.answer) return;
   record.digest =
-    record.readers && !record.query.opaque ? digestAnswer(store, record.answer) : null;
+    record.readers && !record.query.opaque
+      ? digestAnswer(store, record.answer, record.query.frozen)
+      : null;
   record.answer = null;
   // A reader may retain this record, including every path to a mutable buffer.
   record.spine = null;

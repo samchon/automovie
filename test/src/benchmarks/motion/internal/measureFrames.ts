@@ -12,6 +12,7 @@ export function measureFrames(
   read: (time: number) => void,
   times: readonly number[],
   warmup: number = 12,
+  budgetMs?: number,
 ): measureFrames.IFrameTiming {
   for (const time of times.slice(0, warmup)) read(time);
   const frames: number[] = new Array<number>(times.length).fill(0);
@@ -29,6 +30,11 @@ export function measureFrames(
     p50Ms: percentile(frames, 0.5),
     p95Ms: percentile(frames, 0.95),
     p99Ms: percentile(frames, 0.99),
+    maxMs: percentile(frames, 1),
+    ...(budgetMs !== undefined && {
+      budgetMs,
+      missedFrames: frames.filter((duration) => duration > budgetMs).length,
+    }),
     heapUsedBeforeBytes,
     heapUsedAfterBytes: process.memoryUsage().heapUsed,
   };
@@ -49,6 +55,15 @@ export declare namespace measureFrames {
 
     /** Milliseconds that 99 of 100 reads did not exceed. */
     readonly p99Ms: number;
+
+    /** Slowest measured read, excluding warm-up. */
+    readonly maxMs: number;
+
+    /** Per-frame deadline, if the caller supplied one. */
+    readonly budgetMs?: number;
+
+    /** Reads strictly exceeding that deadline. */
+    readonly missedFrames?: number;
 
     /** Bytes of the JavaScript heap in use before the first measured read. */
     readonly heapUsedBeforeBytes: number;

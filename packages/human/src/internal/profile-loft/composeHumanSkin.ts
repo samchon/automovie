@@ -87,7 +87,9 @@ export function composeHumanSkin(assembly: IHumanSkinNode, sketches: Readonly<Re
   return {
     tree,
     used,
-    mirror: [...used].some((name) => name.endsWith(".right"))
+    // An isolated carrier still follows its person's unequal sides. For
+    // example, the two sockets remain distinct when the lids are hidden.
+    mirror: Object.keys(sketches).some((name) => name.endsWith(".right"))
       ? undefined
       : MIDDLE,
   };

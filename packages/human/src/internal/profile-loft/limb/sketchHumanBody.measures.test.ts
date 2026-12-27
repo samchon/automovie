@@ -26,6 +26,7 @@ import { reflectHumanJoints } from "../reflectHumanJoints";
 import { selectHumanLimbs } from "../limb/selectHumanLimbs";
 import { floorHumanChin } from "../face/floorHumanChin";
 import { sketchHumanSkin } from "../sketchHumanSkin";
+import { drawHumanArms } from "./drawHumanArms";
 import { layHumanTrunk } from "./layHumanTrunk";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
 import { sketchHumanFoot } from "./sketchHumanFoot";
@@ -190,7 +191,15 @@ function draw(name: Name, survey: (typeof SURVEYS)[number]) {
   const joints = humanCanonicalJointsOf(person);
   const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(person);
   const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(person, body);
-  return { joints, body, stated, chin: floorHumanChin(joints.leftEye!, body, head), ...sketchHumanSkin(joints, body, head) };
+  // Keep the actual shoulder fit for the wrist comparison below. A
+  // different shoulder would change the rows even with an identical wrist.
+  let ridge: Parameters<typeof drawHumanArms>[0]["ridge"];
+  const readArms: drawHumanArms.Read = (input) => {
+    ridge = input.ridge;
+    return drawHumanArms(input);
+  };
+  const skin = sketchHumanSkin(joints, body, head, undefined, undefined, undefined, undefined, undefined, readArms);
+  return { joints, body, stated, chin: floorHumanChin(joints.leftEye!, body, head), ...skin, ridge };
 }
 
 function landmarks({ joints, stated, sketches, notes }: ReturnType<typeof draw>): void {
@@ -307,7 +316,7 @@ test.each(PEOPLE)(
   },
 );
 
-function independent({ joints, stated, body, sketches, chin }: ReturnType<typeof draw>): void {
+function independent({ joints, stated, body, sketches, chin, ridge }: ReturnType<typeof draw>): void {
   const lost: string[] = [];
   for (const key of Object.keys(stated) as (keyof typeof stated)[])
     if (!Object.is(stated[key], body[key]))
@@ -336,7 +345,7 @@ function independent({ joints, stated, body, sketches, chin }: ReturnType<typeof
       draw.back(torso, notes);
       after = torso.rows;
     } else {
-      const hand = draw.hand(draw.arm(joints, notes), joints, {});
+      const hand = draw.hand(draw.arm(joints, notes, undefined, ridge), joints, {});
       notes.push(...hand.told);
       after = hand.arm.rows;
     }

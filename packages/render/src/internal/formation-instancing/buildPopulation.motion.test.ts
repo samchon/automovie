@@ -10,10 +10,16 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 import { Group, PerspectiveCamera } from "three";
+import { WebGLAttributes } from "three/src/renderers/webgl/WebGLAttributes.js";
 
-import { AutoMovieRenderPopulation, AutoMovieRenderInspection } from "../../index";
+import { AutoMovieRenderPopulation, AutoMovieRenderInspection, AutoMovieRenderPreparedModel, AutoMovieRenderScenePass } from "../../index";
 
+import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { createFormationShadowInputs } from "../test/render/createFormationShadowInputs";
+import { createScenePassRendererDouble } from "../test/render/createScenePassRendererDouble";
+import { foldStagedTube } from "../test/render/foldStagedTube";
+import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
+import { createModel } from "../test/engine/createModel";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { createFilmProductionCollisionCache } from "../production-admission/createFilmProductionCollisionCache";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
@@ -23,8 +29,330 @@ import type { IAutoMovieRenderBuildPopulationProps } from "../../scene/formation
 import type { IAutoMovieRenderPopulationObject } from "../../scene/formation/IAutoMovieRenderPopulationObject";
 
 import { buildPopulation } from "./buildPopulation";
+import { readBoundFormationClip } from "./readBoundFormationClip";
 
 describe("cues of a population", (): void => {
+  test("shared population edit keeps the edge and detail of a rotated member under a nonuniform parent", (): void => {
+    const model = createModel(null);
+    model.parts[0]!.geometry = {
+      type: "primitive", shape: { type: "box", width: 0.4, height: 0.01, depth: 0.4 },
+    };
+    const population = AutoMovieGeometryPopulationRuntime.materializeCompiledPopulation({
+      projectionRadii: new Map([[model.id, 0.284]]),
+      population: {
+        id: "scaled", model: model.id, count: 1, facingDeg: 0, seed: 7,
+        anchor: { x: 0, y: 0, z: 0 },
+        layout: { kind: "grid", columns: 1, rows: 1, spacing: { x: 1, z: 1 } },
+      },
+    });
+    const tier = population.lod[0]!;
+    population.prototypes[0]!.lod = [
+      { ...tier, tier: "near", minimumPixels: 100, deadband: 0 },
+      { ...tier, tier: "far", minimumPixels: 0, deadband: 0 },
+    ];
+    const built = AutoMovieRenderPopulation.preparePopulation({
+      population, models: new Map([[tier.runtimeModel, model]]),
+    });
+    const parent = new THREE.Group();
+    const frame = new THREE.Group();
+    parent.add(frame);
+    frame.add(built.value.object);
+    frame.rotation.y = Math.PI / 4;
+    parent.scale.x = 4;
+    const camera = new THREE.OrthographicCamera(-0.08, 0.08, 1, -1, 0.1, 100);
+    try {
+      assert.ok(built.success);
+      // The front right corner is at 0.8 sqrt(2), inside this narrow window.
+      for (const x of [1.1, 2, 0, 1.1]) {
+        camera.position.set(x, 0, 10);
+        built.value.update(camera, 100, 0);
+        assert.equal(built.value.stats.culled, x === 2 ? 1 : 0);
+        assert.equal(built.value.stats.visible.near, x === 2 ? 0 : 1);
+      }
+      parent.scale.x = 1;
+      camera.position.x = 0;
+      built.value.update(camera, 100, 0);
+      assert.equal(built.value.stats.visible.far, 1);
+    } finally {
+      built.value.dispose();
+    }
+  });
+
+  test("shared population edit sorts a translucent baked motion across a stationary plane without matrix uploads", (): void => {
+    const { motion, staged } = foldStagedTube();
+    const model = createSkinnedTubeModel();
+    model.materials[0]!.opacity = 0.5;
+    const population = AutoMovieGeometryPopulationRuntime.materializeCompiledPopulation({
+      projectionRadii: new Map([[model.id, 2.1]]),
+      population: {
+        id: "gliding", model: model.id, count: 1, facingDeg: 0, seed: 7,
+        anchor: { x: 0, y: 0, z: 0 },
+        layout: { kind: "grid", rows: 1, columns: 1, spacing: { x: 1, z: 1 } },
+      },
+    });
+    const id = population.lod[0]!.runtimeModel;
+    const built = AutoMovieRenderPopulation.preparePopulation({
+      population, models: new Map([[id, model]]),
+      cycles: new Map([[id, [{
+        ...motion, name: "travel", shown: staged, once: true, samples: 2,
+        read(second: number, side: "left" | "right") {
+          const sample = motion.read(0, side);
+          assert.equal(sample.type, "present");
+          const frames = sample.frames.slice();
+          for (let i = 2; i < frames.length; i += 7) frames[i] = 2 * second;
+          return { ...sample, frames };
+        },
+      }]]]),
+    });
+    try {
+      assert.ok(built.success);
+      const mesh = built.value.object.children[0]!;
+      assert.ok(mesh instanceof THREE.InstancedMesh);
+      const version = mesh.instanceMatrix.version;
+      const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+      camera.position.z = 10;
+      const swept = mesh.geometry.boundingSphere!.clone();
+      const plane = new THREE.Vector3(0, 1, 2);
+      const cycle = readBoundFormationClip(mesh)!;
+      const scene = new THREE.Scene();
+      scene.add(built.value.object);
+      const original = mesh.material;
+      const inspect = (material: THREE.Material, base: typeof THREE.ShaderLib.physical | THREE.ShaderMaterial): void => {
+        const shader = compileMaterialShaderSource(material, base);
+        assert.equal(shader.uniforms.automovieCycleTexture, cycle.uniforms.automovieCycleTexture);
+        assert.equal(shader.uniforms.automovieCycleAdvance, cycle.uniforms.automovieCycleAdvance);
+        assert.equal(shader.uniforms.automovieCycleTurn, cycle.uniforms.automovieCycleTurn);
+        assert.match(shader.vertexShader, /automovieCycle \* vec4\(transformed/);
+        if (base.vertexShader.includes("<beginnormal_vertex>"))
+          assert.match(shader.vertexShader, /mat3\(automovieCycle\) \* objectNormal/);
+      };
+      const passes: string[] = [];
+      const renderer = createScenePassRendererDouble((): void => {
+        const material: THREE.Material = Array.isArray(mesh.material) ? mesh.material[0]! : mesh.material;
+        const pass = material instanceof THREE.ShaderMaterial ? "outline"
+          : material instanceof THREE.MeshNormalMaterial ? "normal" : "beauty";
+        passes.push(pass);
+        inspect(material, material instanceof THREE.ShaderMaterial ? material :
+          pass === "normal" ? THREE.ShaderLib.normal : THREE.ShaderLib.physical);
+      });
+      for (const second of [0, 2, 0.5, 1.5, 2, 0]) {
+        built.value.update(camera, 720, second);
+        assert.ok(mesh.visible);
+        const center = mesh.boundingSphere!.center.clone().applyMatrix4(mesh.matrixWorld);
+        assert.equal(center.project(camera).z < plane.clone().project(camera).z, second > 1);
+        assert.equal(mesh.instanceMatrix.version, version);
+        assert.deepEqual(mesh.geometry.boundingSphere, swept);
+      }
+      const positions = mesh.geometry.getAttribute("position");
+      const getX = positions.getX;
+      let visits = 0;
+      positions.getX = (index: number): number => {
+        ++visits;
+        return getX.call(positions, index);
+      };
+      try {
+        camera.position.z = 12;
+        built.value.update(camera, 720, 0);
+        assert.equal(visits, 0);
+        built.value.update(camera, 720, 2);
+        assert.equal(visits, positions.count);
+        built.value.update(camera, 720, 3);
+        assert.equal(visits, positions.count);
+      } finally {
+        positions.getX = getX;
+      }
+      try {
+        for (const pass of ["beauty", "normal", "outline"]) {
+          AutoMovieRenderScenePass.render(renderer, scene, camera, null, pass);
+          assert.equal(mesh.material, original);
+        }
+        assert.deepEqual(passes, ["beauty", "normal", "outline"]);
+        inspect(mesh.customDepthMaterial!, THREE.ShaderLib.depth);
+        inspect(mesh.customDistanceMaterial!, THREE.ShaderLib.distance);
+      } finally {
+        AutoMovieRenderScenePass.release(renderer);
+      }
+    } finally {
+      built.value.dispose();
+    }
+  });
+
+  test("shared population edit includes the travel of a one-shot clip in a mirrored member's bounds", (): void => {
+    const { motion, staged } = foldStagedTube();
+    const population = AutoMovieGeometryPopulationRuntime.materializeCompiledPopulation({
+      projectionRadii: new Map([["tube", 2.1]]),
+      population: {
+        id: "travelling", model: "tube", count: 1, facingDeg: 0, seed: 7,
+        anchor: { x: 0, y: 0, z: 0 },
+        layout: { kind: "explicit", transforms: [{
+          id: "one", translation: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: -2, y: 1, z: 1 },
+        }] },
+      },
+    });
+    const tier = population.lod[0]!;
+    const id: string = tier.runtimeModel;
+    population.prototypes[0]!.lod = [
+      { ...tier, tier: "near", minimumPixels: 2400, deadband: 0 },
+      { ...tier, tier: "far", minimumPixels: 0, deadband: 0 },
+    ];
+    let reads: number = 0;
+    const built = AutoMovieRenderPopulation.preparePopulation({
+      population,
+      models: new Map([[id, createSkinnedTubeModel()]]),
+      cycles: new Map([[id, [{
+        ...motion, name: "travel", shown: staged, once: true, samples: 2,
+        read(second: number, side: "left" | "right") {
+          ++reads;
+          const sample = motion.read(0, side);
+          assert.equal(sample.type, "present");
+          const frames: Float64Array = sample.frames.slice();
+          for (let i: number = 0; i < frames.length; i += 7) frames[i] = 5 * second;
+          return { ...sample, frames };
+        },
+      }]]]),
+    });
+    const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera(-1, 1, 3, -1, 0.1, 100);
+    try {
+      assert.ok(built.success);
+      const mesh = built.value.object.children[0]!;
+      assert.ok(mesh instanceof THREE.InstancedMesh);
+      const prepared: number = reads;
+      for (const second of [2, 0, 1, 2, 1, 0]) {
+        // The mirrored twofold scale carries the root ten metres to the left per second.
+        camera.position.set(-10 * second, 0, 10);
+        built.value.update(camera, 720, second);
+        assert.equal(built.value.stats.culled, 0);
+        // At 180 px/m the twofold rest diameter would cover 1512 px.
+        // The translated clip crosses the detail threshold.
+        assert.equal(built.value.stats.visible.near, 1);
+        assert.equal(mesh.visible, true);
+        assert.ok(mesh.geometry.boundingBox!.containsPoint(new THREE.Vector3(5 * second, 1, 0)));
+        assert.equal(reads, prepared);
+      }
+      camera.zoom = 0.1;
+      built.value.update(camera, 720, 0);
+      assert.equal(built.value.stats.visible.far, 1);
+      assert.equal(reads, prepared);
+      camera.zoom = 1;
+      camera.position.x = 100;
+      built.value.update(camera, 720, 2);
+      assert.equal(built.value.stats.culled, 1);
+    } finally {
+      built.value.dispose();
+    }
+  });
+
+  test("shared population edit sorts transparent exceptions individually and restores a failed pass", (): void => {
+    const model = createModel(null);
+    model.materials[0]!.opacity = 0.5;
+    const population = AutoMovieGeometryPopulationRuntime.materializeCompiledPopulation({
+      projectionRadii: new Map([[model.id, 0.5]]),
+      population: {
+        id: "cards", model: model.id, count: 2, facingDeg: 0, seed: 7,
+        anchor: { x: 0, y: 0, z: 0 },
+        layout: { kind: "explicit", transforms: [0, 1].map((slot: number) => ({
+          id: "card-" + slot, translation: { x: 0, y: 0, z: slot },
+          rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: -1, y: 1, z: 1 },
+        })) },
+      },
+    });
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+    camera.position.z = 10;
+    const scene: THREE.Scene = new THREE.Scene();
+    const alone = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.6, 0.2),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5 }));
+    alone.scale.x = -1;
+    const prepared = AutoMovieRenderPreparedModel.prepare(model);
+    const copy = prepared.instantiate();
+    const independent = copy.model.object;
+    independent.scale.x = -1;
+    const ray = new THREE.Raycaster(new THREE.Vector3(0.05, 0.1, 10), new THREE.Vector3(0, 0, -1));
+    try {
+      for (const failure of ["missing device", "allocation failed", "context lost"]) {
+        const built = AutoMovieRenderPopulation.preparePopulation({
+          population,
+          models: new Map([[population.lod[0]!.runtimeModel, model]]),
+          slotMotions: [{
+            id: "pass", formation: population.id, slots: [1], start: 0, end: 1, easing: "linear",
+            from: { present: true, offset: { x: 0, y: 0, z: 0 }, facingOffsetDeg: 0 },
+            to: { present: true, offset: { x: 0, y: 0, z: -2 }, facingOffsetDeg: 0 },
+          }],
+        });
+        const runtime = built.value;
+        const renderer = createScenePassRendererDouble((): never => { throw new Error(failure); });
+        let released: number = 0;
+        try {
+          assert.ok(built.success);
+          scene.add(runtime.object);
+          const [fixed, moving] = runtime.object.children;
+          assert.ok(fixed instanceof THREE.InstancedMesh && moving instanceof THREE.InstancedMesh);
+          assert.deepEqual([fixed.userData.automovieSlots, moving.userData.automovieSlots], [[0], [1]]);
+          const materials = moving.material;
+          assert.ok(Array.isArray(materials) && materials[0]!.transparent);
+          moving.addEventListener("dispose", (): void => { ++released; });
+          moving.geometry.addEventListener("dispose", (): void => { ++released; });
+          materials[0]!.addEventListener("dispose", (): void => { ++released; });
+          const version: number = fixed.instanceMatrix.version;
+          for (const [second, z] of [[0, 1], [1, -1], [0, 1]] as const) {
+            runtime.update(camera, 720, second);
+            alone.position.z = z;
+            alone.updateMatrixWorld();
+            independent.position.z = z;
+            independent.updateMatrix();
+            independent.updateMatrixWorld(true);
+            const matrix = new THREE.Matrix4();
+            moving.getMatrixAt(0, matrix);
+            matrix.premultiply(moving.matrixWorld);
+            assert.deepEqual(matrix.elements.map((x) => x + 0), alone.matrixWorld.elements.map((x) => x + 0));
+            const a: THREE.Intersection = ray.intersectObject(independent)[0]!;
+            const b: THREE.Intersection = ray.intersectObject(moving)[0]!;
+            assert.equal(b.instanceId, 0);
+            assert.equal(b.distance, a.distance);
+            assert.deepEqual(b.point, a.point);
+            assert.deepEqual(b.face!.normal, a.face!.normal);
+            // BoxGeometry starts the same +Z triangle at its top left.
+            // Compare the corners independently and intersect in the same
+            // cyclic order so the watertight barycentric sum is identical.
+            const boxHit = ray.intersectObject(alone)[0]!;
+            const corners = (hit: THREE.Intersection, geometry: THREE.BufferGeometry) =>
+              [hit.face!.a, hit.face!.b, hit.face!.c].map((index) =>
+                new THREE.Vector3().fromBufferAttribute(geometry.getAttribute("position"), index));
+            const [top, bottom, right] = corners(boxHit, alone.geometry);
+            assert.deepEqual(corners(b, moving.geometry), [bottom, right, top]);
+            const local = ray.ray.clone().applyMatrix4(alone.matrixWorld.clone().invert());
+            const hit = local.intersectTriangle(bottom!, right!, top!, true, new THREE.Vector3());
+            assert.ok(hit);
+            assert.equal(b.distance, hit.applyMatrix4(alone.matrixWorld).distanceTo(ray.ray.origin));
+            assert.deepEqual(b.face!.normal.toArray().map((n) => n + 0),
+              boxHit.face!.normal.toArray().map((n) => n + 0));
+            assert.equal(fixed.instanceMatrix.version, version);
+            // The renderer sorts each draw at the centre of its own sphere.
+            if (fixed.boundingSphere === null) fixed.computeBoundingSphere();
+            assert.equal(moving.boundingSphere!.center.z - fixed.boundingSphere!.center.z, z);
+          }
+          for (const pass of ["beauty", "normal", "outline"]) {
+            assert.throws(() => AutoMovieRenderScenePass.render(renderer, scene, camera, null, pass),
+              (error: unknown) => error instanceof Error && error.message === failure);
+            assert.equal(moving.material, materials);
+            assert.equal(renderer.shadowMap.enabled, true);
+          }
+        } finally {
+          AutoMovieRenderScenePass.release(renderer);
+          runtime.dispose();
+          runtime.dispose();
+        }
+        assert.equal(released, 3);
+        assert.equal(scene.children.length, 0);
+      }
+    } finally {
+      alone.geometry.dispose();
+      alone.material.dispose();
+      copy.dispose();
+      prepared.dispose();
+    }
+  });
+
   test("picks each original rigid part, preserving the slot across tier changes and withdrawal", (): void => {
     const { runtime, near, far, draw }: IPopulationFixture = prepareFixture();
     const scene: THREE.Scene = new THREE.Scene();
@@ -152,6 +480,187 @@ describe("cues of a population", (): void => {
       for (const seconds of [...frames].reverse()) draw(seconds);
       assert.deepEqual(versions(near, far), held);
       assert.deepEqual(readSlot(far, 1), [3, 0, 0, 1]);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
+  test("shared population edit writes no matrix elements for an unchanged interpolated turn", (): void => {
+    const { runtime, near, draw } = prepareFixture({ x: 0, y: 0, z: 1, w: 0 });
+    const matrices: THREE.InstancedBufferAttribute = near.instanceMatrix;
+    const original: THREE.TypedArray = matrices.array;
+    try {
+      draw(1.5, 30);
+      const version: number = matrices.version;
+      const before: THREE.TypedArray = original.slice();
+      upload(near);
+      const writes: number[] = [];
+      matrices.array = new Proxy(original, {
+        get: (array, key) => Reflect.get(array, key, array),
+        set(array, key, value): boolean {
+          writes.push(Number(key));
+          return Reflect.set(array, key, value);
+        },
+      });
+      draw(1.5, 30);
+      assert.deepEqual(writes, []);
+      assert.equal(matrices.version, version);
+      assert.deepEqual(matrices.updateRanges, []);
+      assert.deepEqual(original, before);
+      draw(1.75, 30);
+      assert.deepEqual(writes, Array.from({ length: 16 }, (_, i) => 16 + i));
+      assert.equal(matrices.version, version + 1);
+      assert.deepEqual(matrices.updateRanges, [{ start: 16, count: 16 }]);
+      assert.equal(original[28], 2);
+    } finally {
+      matrices.array = original;
+      runtime.dispose();
+    }
+  });
+
+  test("shared population edit sends one changed slot through Three after a pending first upload", (): void => {
+    const { runtime, near, far, draw } = prepareFixture({ x: 0, y: 0, z: 1, w: 0 });
+    const matrices: THREE.InstancedBufferAttribute = near.instanceMatrix;
+    const received: Float32Array = new Float32Array(matrices.array.length);
+    const calls: number[][] = [];
+    // Use the installed renderer's upload logic. Only the device is simulated.
+    const attributes: WebGLAttributes = new WebGLAttributes({
+      createBuffer: () => ({}),
+      bindBuffer: () => {},
+      deleteBuffer: () => {},
+      bufferData(_type: number, data: Float32Array): void {
+        received.set(data);
+        calls.push([0, data.byteLength]);
+      },
+      bufferSubData(
+        _type: number, byteOffset: number, data: Float32Array, start = 0, count = data.length,
+      ): void {
+        received.set(data.subarray(start, start + count), byteOffset / data.BYTES_PER_ELEMENT);
+        calls.push([byteOffset, count * data.BYTES_PER_ELEMENT]);
+      },
+    } as unknown as WebGL2RenderingContext);
+    try {
+      draw(4.5);
+      assert.deepEqual(matrices.updateRanges, [{ start: 0, count: 48 }]);
+      attributes.update(matrices, 0);
+      assert.deepEqual(calls, [[0, 192]]);
+      assert.deepEqual(received, matrices.array);
+      assert.deepEqual(matrices.updateRanges, []);
+      draw(1.5, 30);
+      attributes.update(far.instanceMatrix, 0);
+      const version: number = matrices.version;
+      draw(1.5, 30);
+      assert.equal(matrices.version, version);
+      attributes.update(far.instanceMatrix, 0);
+      draw(1.75, 30);
+      attributes.update(far.instanceMatrix, 0);
+      assert.deepEqual(calls, [[0, 192], [0, 192], [64, 64]]);
+      assert.deepEqual(received, matrices.array);
+    } finally {
+      attributes.remove(matrices);
+      runtime.dispose();
+    }
+  });
+
+  test("shared population edit writes a turning slot once across repeated times, culling and tier changes", (): void => {
+    const { runtime, near, far, draw }: IPopulationFixture =
+      prepareFixture({ x: 0, y: 0, z: 1, w: 0 });
+    try {
+      const matrices: THREE.InstancedBufferAttribute = near.instanceMatrix;
+      assert.equal(far.instanceMatrix, matrices);
+      const moved = [{ start: 16, count: 16 }];
+      draw(0.5);
+      // Three uploads the whole array on first use, even with queued edits.
+      matrices.onUploadCallback();
+      assert.deepEqual(matrices.updateRanges, []);
+      const initial: number = matrices.version;
+      draw(1.5, 30);
+      assert.equal(far.visible, true);
+      const first: number = matrices.version;
+      assert.equal(first, initial + 1);
+      const halfway = matrices.array.slice();
+      // The member at x = -1 moves two metres and turns a quarter circle.
+      assert.equal(halfway[16 + 12], 1);
+      assert.equal(halfway[16 + 1], 1);
+      assert.deepEqual(matrices.updateRanges, moved);
+      draw(1.5, 30);
+      assert.equal(matrices.version, first);
+      assert.deepEqual(matrices.updateRanges, moved);
+      assert.deepEqual(upload(far), moved);
+      draw(1.5, 30);
+      draw(1.5, 10);
+      assert.equal(near.visible, true);
+      assert.equal(matrices.version, first);
+      assert.deepEqual(matrices.updateRanges, []);
+      assert.deepEqual(matrices.array, halfway);
+
+      draw(1.75, 10, 20);
+      assert.equal(runtime.stats.culled, 3);
+      assert.equal(matrices.version, first + 1);
+      assert.equal(matrices.array[16 + 12], 2);
+      assert.notEqual(matrices.array[16 + 1], halfway[16 + 1]);
+      assert.deepEqual(matrices.array.slice(0, 16), halfway.slice(0, 16));
+      assert.deepEqual(matrices.array.slice(32), halfway.slice(32));
+      draw(1.75, 30);
+      assert.equal(matrices.version, first + 1);
+      assert.deepEqual(upload(far), moved);
+      draw(4.5);
+      draw(1.5);
+      assert.deepEqual(matrices.array, halfway);
+      assert.deepEqual(upload(near), [{ start: 0, count: 48 }]);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
+  test("shared population edit updates the sorting and ray bounds of every tier only on movement", (): void => {
+    const { runtime, near, far, draw }: IPopulationFixture = prepareFixture();
+    try {
+      draw(0.5);
+      for (const mesh of [near, far]) {
+        mesh.computeBoundingBox();
+        mesh.computeBoundingSphere();
+      }
+      const sphere: THREE.Sphere | null = near.boundingSphere;
+      draw(0.5, 30);
+      assert.equal(near.boundingSphere, sphere);
+      // The ray misses the old sphere. The new slot at x = 3 must be picked
+      // even on the tier that was hidden while it moved.
+      const ray: THREE.Raycaster = new THREE.Raycaster(
+        new THREE.Vector3(3, 0, 10),
+        new THREE.Vector3(0, 0, -1),
+      );
+      draw(2.5, 30);
+      for (const mesh of [far, near]) {
+        assert.equal(mesh.boundingBox, null);
+        const hits: THREE.Intersection[] = ray.intersectObject(mesh);
+        assert.equal(hits[0]?.instanceId, 1);
+        assert.ok(mesh.boundingSphere!.containsPoint(new THREE.Vector3(3, 0, 0)));
+      }
+      draw(4.5);
+      assert.equal(near.boundingSphere, null);
+      assert.equal(far.boundingSphere, null);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
+  test("shared population edit snapshots a held tilt even when its source is edited in place", (): void => {
+    const tilt = { x: 0, y: 0, z: 1, w: 0 };
+    const { runtime, near, draw }: IPopulationFixture = prepareFixture(tilt);
+    try {
+      draw(2.5);
+      const { instanceMatrix } = near;
+      const held: number = instanceMatrix.version;
+      assert.equal(instanceMatrix.array[16], -1);
+      tilt.x = -0;
+      draw(2.5);
+      assert.equal(instanceMatrix.version, held + 1);
+      tilt.z = 0;
+      tilt.w = 1;
+      draw(2.5);
+      assert.equal(instanceMatrix.array[16], 1);
+      assert.equal(instanceMatrix.version, held + 2);
     } finally {
       runtime.dispose();
     }
@@ -430,7 +939,7 @@ interface IPopulationFixture {
   draw: (seconds: number, distance?: number, lookAtZ?: number) => void;
 }
 
-function prepareFixture(): IPopulationFixture {
+function prepareFixture(tilt?: IAutoMovieFormationSlotState["tilt"]): IPopulationFixture {
   const input: IAutoMovieRenderBuildPopulationProps = createFormationShadowInputs(
     4,
     false,
@@ -490,7 +999,7 @@ function prepareFixture(): IPopulationFixture {
       start: 1,
       end: 2,
       from: { ...shifted, offset: { x: 0, y: 0, z: 0 } },
-      to: shifted,
+      to: tilt === undefined ? shifted : { ...shifted, tilt },
       easing: "linear",
     },
     {
@@ -505,7 +1014,7 @@ function prepareFixture(): IPopulationFixture {
     },
   ];
   const prepared: ReturnType<typeof buildPopulation> =
-    buildPopulation(input);
+    AutoMovieRenderPopulation.preparePopulation(input);
   assert.ok(prepared.success);
   const runtime: IAutoMovieRenderPopulationObject = prepared.value;
   const [near, far] = runtime.object.children;
@@ -548,6 +1057,7 @@ function upload(
     else merged.push({ ...range });
   }
   attribute.clearUpdateRanges();
+  attribute.onUploadCallback();
   return merged.length === 0
     ? [{ start: 0, count: attribute.array.length }]
     : merged;

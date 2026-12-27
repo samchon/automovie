@@ -1,18 +1,22 @@
+import type { IAutoMovieStagingAddition, IAutoMovieStagingPath } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { lineCurve } from "../curve-writing/lineCurve";
+import { standCurve } from "../curve-writing/standCurve";
 import { layBase } from "../root-carrying/layBase";
 import { acceptStaged } from "../test/acceptStaged";
 import { drawChain } from "../test/drawChain";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { partStaging } from "./partStaging";
 
@@ -66,4 +70,220 @@ test("a changed arm prepares only its own checks and preserves the order and val
   assert.ok(next.violations.some(({ statement }) => statement === 4));
   assert.deepEqual(bodies, [2]);
   assert.deepEqual(statements, [4]);
+});
+
+test("independent wanted edit cannot take a check from a removed or reordered body by its former number", () => {
+  const inputs = (ids: readonly string[]): Checking.IProps => {
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "numbering", end: atMoment("end"),
+      bodies: ids.map((id) => placeBody(id, drawChain(id, [{ length: 1 }]), {}, true)),
+      statements: [
+        momentAt("begin", 0), momentAt("end", 1),
+        goalOnValue({ body: "kept", id: "goal", at: atMoment("end"), of: "joint-1", axis: "turn", value: 0, spread: 0 }),
+      ],
+    });
+    const { staging, schedule, reads } = timed;
+    return {
+      staging, schedule, reads, interval: { start: 0, end: 1 }, pieces: acceptStaged(layBase(timed)).pieces,
+      clearances: [], wanted: [], masses: [], last: null,
+    };
+  };
+  const initial = inputs(["removed", "kept"]);
+  const earlier = { ...initial, checked: acceptStaged(Checking.check(initial)) };
+  for (const ids of [["kept"], ["kept", "removed"]]) {
+    const current = inputs(ids);
+    const changed = {
+      ...current, pieces: current.pieces.map((piece) => piece.body === 0
+        ? { ...piece, coordinates: [lineCurve("scalar", 0, 1, [0], [45])] } : piece),
+    };
+    const fresh = acceptStaged(Checking.check(changed));
+    assert.ok(fresh.violations.some(({ statement }) => statement === 2));
+    for (const history of [{ last: earlier }, { beside: [earlier] }]) {
+      const checked = acceptStaged(Checking.check({ ...changed, ...history }));
+      assert.deepEqual(checked, fresh);
+      for (const row of checked.answers.requirements)
+        assert.ok(!earlier.checked.answers.requirements.includes(row));
+    }
+    const last = { ...changed, checked: fresh };
+    assert.deepEqual(acceptStaged(Checking.check({ ...initial, last })), earlier.checked);
+  }
+});
+
+test("independent wanted edit prepares just the changed path and reselects span targets", () => {
+  const ids = ["left", "right"];
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "paths", end: atMoment("end"),
+    bodies: ids.map((id) => placeBody(id, drawChain(id, [{ length: 1 }]), {}, true)),
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      ...ids.map((id): IAutoMovieStagingPath => ({
+        type: "path", id: id + "Path", during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "eased" },
+        course: {
+          type: "points", frame: onBody(id, "tip"), in: TRIAL_WORLD, attitude: { type: "free" },
+          points: [{ place: { x: 0, y: 1, z: 0 } }, { place: { x: 0, y: 0, z: 1 } }],
+        },
+      })),
+    ],
+  });
+  const { staging, reads, schedule } = timed;
+  const { pieces } = acceptStaged(layBase(timed));
+  const interval = { start: 0, end: 1 };
+  const input = { staging, reads, schedule, interval, clearances: [], masses: [] };
+  const base = Checking.prepare(input);
+  const bodies: number[] = [];
+  const statements: number[] = [];
+  let comparing = false;
+  let comparisons = 0;
+  const prepared: Checking.IPrepared = {
+    ...base, parts: (props, rig, statement) => {
+      comparing = true;
+      const rows = base.parts(props,
+        (body) => { comparing = false; bodies.push(body); return rig(body); },
+        (number) => { comparing = false; statements.push(number); return statement(number); });
+      comparing = false;
+      assert.deepEqual([...props.wantedOf.selected].map(([n, slots]) => [n, ...slots.keys()]).sort(), [[2, 0], [3, 0]]);
+      return rows;
+    },
+  };
+  let last: Checking.ILast | null = null;
+  const look = (wanted: Checking.IProps["wanted"], changed: "all" | "left" | "none", now = pieces) => {
+    const current = { ...input, wanted, pieces: now };
+    const checked = acceptStaged(Checking.check({ ...current, last, prepared }));
+    assert.deepEqual(checked, acceptStaged(Checking.check({ ...current, last: null })));
+    assert.deepEqual(bodies.splice(0), changed === "all" ? [0, 1] : changed === "left" ? [0] : []);
+    assert.deepEqual(statements.splice(0), changed === "all" ? [0, 1, 2, 3] : changed === "left" ? [2] : []);
+    last = { ...current, checked };
+    return checked;
+  };
+  const left = { statement: 2, target: 0, place: standCurve("place", [0, 1, 0], interval), attitude: null };
+  const right = { ...left, statement: 3 };
+  const moved = { ...left, place: standCurve("place", [0, 0, 1], interval) };
+  const turned = { ...moved, attitude: standCurve("attitude", [0, 0, 0, 1], interval) };
+  const initial = look([left, right], "all");
+  const first = { ...input, pieces, wanted: [left, right], checked: initial };
+  // Span selection follows the requirement walk. A failure there must
+  // leave the completed look available for a retry.
+  assert.throws(() => Checking.check({
+    ...input, pieces, wanted: [moved, right], last: first,
+    prepared: { ...prepared, graph: () => { throw new Error("interrupted span selection"); } },
+  }), /interrupted span selection/);
+  assert.deepEqual(bodies.splice(0), [0]);
+  assert.deepEqual(statements.splice(0), [2]);
+  look([left, right], "none");
+  look([moved, right], "left");
+  look([moved, left, right], "none");
+  look([left, right], "left");
+  look([moved, left, right], "left");
+  look([turned, right], "left");
+  assert.ok(look([right], "left").untested.length > 0);
+  look([right], "none");
+  const ordered = pieces.slice();
+  for (const [i, piece] of pieces.entries())
+    Object.defineProperty(ordered, i, { get() { if (comparing) ++comparisons; return piece; } });
+  look([left, right], "left", ordered);
+  assert.equal(comparisons, pieces.length);
+  look([moved, right], "left", ordered);
+  assert.equal(comparisons, pieces.length);
+
+  const split = pieces.flatMap((piece) => piece.body === 1 ? [
+    { ...piece, interval: { start: 0, end: 0.4 } }, { ...piece, interval: { start: 0.4, end: 1 } },
+  ] : [piece]);
+  const pathParts = (checked: Checking.IChecked, number: number) => {
+    const parts = checked.answers.requirements.find((one) => one.asked?.name === `${number}/0/`)?.parts;
+    assert.ok(parts?.length);
+    return parts;
+  };
+  for (const target of [moved, left]) {
+    const divided = look([target, right], "all", split);
+    const restored = look([moved, right], "all");
+    for (const number of [2, 3]) {
+      const cut = pathParts(divided, number);
+      const uncut = pathParts(restored, number);
+      assert.ok(cut.some(({ end }) => end === 0.4));
+      assert.ok(cut.some(({ start }) => start === 0.4));
+      assert.ok(uncut.some(({ start, end }) => start < 0.4 && end > 0.4));
+      assert.ok(uncut.every((part) => !cut.includes(part)));
+    }
+  }
+
+  const rising = lineCurve("place", 0, 0.5, [0, 0, 1], [0, 0, 2]);
+  const second = lineCurve("place", 0.5, 1, [0, 0, 2], [0, 0, 1]);
+  const bent = { ...left, place: {
+    ...rising, times: Float64Array.of(0, 0.5, 1),
+    coefficients: Float64Array.of(...rising.coefficients, ...second.coefficients),
+  } };
+  const corner = look([bent, right], "left");
+  const smooth = look([{ ...bent, bends: new Float64Array(0) }, right], "none");
+  assert.equal(pathParts(corner, 2), pathParts(smooth, 2));
+  assert.ok(corner.spans.some((span) => span.seconds.includes(0.5)));
+  assert.ok(smooth.spans.length > 0 && smooth.spans.every((span) => !span.seconds.includes(0.5)));
+  const stale: Checking.IProps = { ...input, pieces, wanted: first.wanted, prepared, last: first };
+  assert.deepEqual(acceptStaged(Checking.check(stale)), initial);
+  assert.deepEqual(bodies, [0, 1]);
+  assert.deepEqual(statements, [0, 1, 2, 3]);
+});
+
+test("independent wanted edit rotates missing and inherited addition slots even when a row survives", () => {
+  const add = (id: string, ...bodies: readonly string[]): IAutoMovieStagingAddition => ({
+    type: "addition", id, during: spanOf(atMoment("start"), atMoment("end")), ramp: 0,
+    law: { type: "keys", curve: { keys: [{ at: atMoment("start"), value: 1 }] } },
+    on: bodies.map((body) => ({ type: "frame", frame: onBody(body), in: TRIAL_WORLD, move: { x: 0, y: 0.1, z: 0 } })),
+  });
+  for (const clearance of [null, { margin: 0.01 }]) {
+    const ids = ["first", "second", "third"];
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "additions", clearance, end: atMoment("end"),
+      bodies: ids.map((id) => placeBody(id, createBlockRig({
+        id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [],
+      }), {}, true)),
+      statements: [
+        momentAt("start", 0), momentAt("end", 1),
+        add("pair", "first", "second"), add("again", "second"), add("apart", "third"),
+      ],
+    });
+    const { staging, schedule, reads } = timed;
+    const interval = { start: 0, end: 1 };
+    const input: Checking.IProps = {
+      staging, reads, schedule, pieces: acceptStaged(layBase(timed)).pieces, interval, masses: [],
+      clearances: [], wanted: [], last: null,
+    };
+    const base = Checking.prepare(input);
+    const bodies: number[] = [];
+    const statements: number[] = [];
+    let chosen: Checking.IWanted | null | undefined;
+    let slots = 0;
+    const prepared: Checking.IPrepared = {
+      ...base,
+      parts(props, rig, statement) {
+        const rows = base.parts(props,
+          (body) => { bodies.push(body); return rig(body); },
+          (number) => { statements.push(number); return statement(number); });
+        chosen = props.wantedOf.selected.get(3)?.get(0);
+        slots = [...props.wantedOf.selected.values()].reduce((count, row) => count + row.size, 0);
+        return rows;
+      },
+    };
+    const a = { statement: 2, target: 0, place: standCurve("place", [0, 0, 0], interval), attitude: null };
+    const source = { ...a, target: 1 };
+    const apart = { ...a, statement: 4 };
+    const direct = { ...a, statement: 3 };
+    const shifted = { ...source, place: standCurve("place", [0, 1, 0], interval) };
+    let last: Checking.ILast | null = null;
+    for (const [wanted, selected, change] of [
+      [[apart], null, "initial"], [[a, apart], null, "pair"],
+      [[a, source, apart], source, "pair"], [[a, source, direct, apart], direct, "none"],
+      [[a, source, apart], source, "none"], [[shifted, a, source, apart], shifted, "pair"],
+      [[a, source, apart], source, "pair"], [[apart], null, "pair"], [[apart], null, "none"],
+    ] as const) {
+      const current: Checking.IProps = { ...input, wanted };
+      const checked: Checking.IChecked = acceptStaged(Checking.check({ ...current, prepared, last }));
+      assert.deepEqual(checked, acceptStaged(Checking.check(current)));
+      assert.equal(chosen, selected);
+      assert.equal(slots, 4);
+      assert.deepEqual(bodies.splice(0), change === "none" ? [] : change === "initial" || clearance ? [0, 1, 2] : [0, 1]);
+      assert.deepEqual(statements.splice(0), change === "none" ? [] : change === "initial" ? [0, 1, 2, 3, 4] :
+        clearance ? [2, 3, 4] : [2, 3]);
+      last = { ...current, checked };
+    }
+  }
 });

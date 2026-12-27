@@ -66,6 +66,7 @@ export function halveSpan(
     within: IAutoMovieMotionInterval,
     worst: number,
   ) => readonly number[],
+  splits?: ReadonlyMap<IViolation, IAutoMovieMotionInterval>,
 ): IHalving {
   // Mostly the first and the last solve stand at the ends themselves.
   const solved: readonly number[] = [
@@ -81,6 +82,8 @@ export function halveSpan(
       readonly gap: IAutoMovieMotionInterval;
       readonly seconds: readonly number[];
       readonly beside: boolean;
+      /** The boundary pair that selected this midpoint on this movement. */
+      readonly midpoint?: IAutoMovieMotionInterval;
       /** How many of the divisions it uses up. A bend uses none. */
       readonly halvings: number;
     }
@@ -94,8 +97,16 @@ export function halveSpan(
     );
     const gap: IAutoMovieMotionInterval | null = around ??
       gapBeside(solved, violation);
-    if (gap === null || !isMended(work, violation, gap)) continue;
+    if (gap === null) continue;
     const { start, end } = gap;
+    const keys: IAutoMovieMotionInterval | undefined = splits?.get(violation);
+    const middle: boolean = keys?.start === start && keys.end === end;
+    const existing = chosen.get(start);
+    // Opposite peaks at the ends of one profile can request the same
+    // switch. Only a scheduled switch with no intervening bend answers
+    // both. An exhausted budget still reports each signed miss.
+    if (middle && around === null && existing?.midpoint === keys) continue;
+    if (!isMended(work, violation, gap)) continue;
     // Subdivision cannot increase the total distance available at the speed limit.
     // The finding stands. Other joints and other limits in the same gap still get a solve.
     const { of } = violation;
@@ -119,7 +130,7 @@ export function halveSpan(
     );
     // A quarter can round back to the endpoint even when the middle is still representable.
     const second: number = bend ??
-      (asked > 1 ? (start + end) / 2 : preferred <= start || preferred >= end ? start + (end - start) / 2 : preferred);
+      (asked > 1 ? (start + end) / 2 : middle || preferred <= start || preferred >= end ? start + (end - start) / 2 : preferred);
     if (
       (bend === null &&
       divided >= HALVINGS) ||
@@ -142,7 +153,6 @@ export function halveSpan(
       violation.of.field !== "clearance" &&
       !isRateLimit(violation)
     ) jointLimited = true;
-    const existing = chosen.get(start);
     const pieces: number = Math.min(
       Math.max(asked, 2),
       1 << (HALVINGS - divided),
@@ -167,6 +177,7 @@ export function halveSpan(
       gap,
       seconds,
       beside,
+      ...(middle && beside && bends.length === 0 ? { midpoint: keys } : {}),
       halvings: bend !== null
         ? 0
         : corners.length > 0

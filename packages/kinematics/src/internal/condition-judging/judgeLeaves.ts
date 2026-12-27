@@ -51,9 +51,12 @@ export function judgeLeaves(
   const combineCertain = (parts: readonly (ILeafPart | null)[]): IEnclosed =>
     combineMisses(
       predicate,
-      (leaf) => (parts[numbers.get(leaf)!]?.missing === null
-        ? reader(parts)(leaf)
-        : FALSE),
+      (leaf) => {
+        const part: ILeafPart | null | undefined = parts[numbers.get(leaf)!];
+        return part?.missing === null && part.local === undefined && part.stalled === undefined
+          ? reader(parts)(leaf)
+          : FALSE;
+      },
     );
 
   const known: (readonly ILeafPart[])[] = leaves.map(() => []);
@@ -83,12 +86,46 @@ export function judgeLeaves(
     pending = undefined;
   }
 
-  const found: number | null = first
+  let found: number | null = first
     ? findFirst(windows, leaves, combineCertain, time)
     : null;
-  const shown: readonly IJudgedWindow[] = found === null
+  let shown: readonly IJudgedWindow[] = found === null
     ? windows
     : endAt(windows, found);
+  // A true point can stand alone between false components, or at either
+  // end of the query. Read the requested side of a jump at the point.
+  if (first) {
+    const touches = (part: ILeafPart | null | undefined): boolean =>
+      part?.touch === true || part?.local !== undefined || part?.stalled !== undefined;
+    for (let index = 0; index <= windows.length; ++index) {
+      const before = windows[index - 1];
+      const after = windows[index];
+      const start: number = after?.interval.start ?? interval.end;
+      if (found !== null && start >= found) break;
+      // An ordinary crossing opens a true window. Its first admissible
+      // second still needs the quarter-tolerance refinement in findFirst.
+      if (after && answerMiss(after.miss) === true) continue;
+      if (!after?.parts.some((part) => part?.interval.start === start && touches(part)) &&
+        !before?.parts.some((part) => part?.interval.end === start && touches(part))) continue;
+      // A leaf can be skipped over a false component and still matter at
+      // the touch. Ask only those that can change the answer at this point.
+      const parts: (ILeafPart | null)[] = leaves.map(() => null);
+      for (const number of order) {
+        const needed = openLeaves(predicate, reader(parts));
+        if (!needed.length) break;
+        if (!needed.includes(declared[number]!)) continue;
+        const leaf = leaves[number]!;
+        parts[number] = leaf.follows
+          ? after?.parts[number] ?? before?.parts[number] ?? null
+          : leaf.enclose(start, start, null);
+      }
+      const miss: IEnclosed = combineCertain(parts);
+      if (answerMiss(miss) !== true) continue;
+      found = start;
+      shown = [...windows.slice(0, index), { interval: { start, end: start }, parts, miss }];
+      break;
+    }
+  }
 
   const runs: { readonly key: string; readonly from: number; readonly deciding: readonly number[] }[] = [];
   for (const [index, { miss, parts }] of shown.entries()) {
@@ -103,7 +140,10 @@ export function judgeLeaves(
       answer,
       deciding,
       answer === null
-        ? deciding.map((leaf) => parts[leaf]?.missing ?? null)
+        ? deciding.map((leaf) => {
+            const part: ILeafPart | null | undefined = parts[leaf];
+            return part?.local === undefined && part?.stalled === undefined ? part?.missing ?? null : part.interval.start;
+          })
         : null,
     ]);
     if (runs.at(-1)?.key !== key) runs.push({ key, from: index, deciding });

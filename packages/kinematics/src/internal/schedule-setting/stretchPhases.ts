@@ -14,6 +14,7 @@ import { coordinateName } from "../least-work/coordinateName";
 import { statementInterval } from "../least-work/statementInterval";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IAskedDuration } from "./IAskedDuration";
+import type { IClockViolation } from "./IClockViolation";
 import { firstPhaseEndingAfter } from "./firstPhaseEndingAfter";
 import { missingTime } from "./missingTime";
 import { needsTime } from "./needsTime";
@@ -36,9 +37,21 @@ import { needsTime } from "./needsTime";
  */
 export function stretchPhases(
   { staging, schedule }: Pick<ITimed, "staging" | "schedule">,
-  violations: readonly AutoMovieKinematicsBaseChecking.IViolation[],
+  violations: readonly IClockViolation[],
   tolerance: number,
 ): readonly IAskedDuration[] {
+  if (violations.length === 0) return [];
+  // Both peaks of one correction may be owned by different steps. Select
+  // the step first, then ask once for their common duration. A fixed-rate
+  // request has its own moments and needs no phase scaling.
+  let direct: Set<IAskedDuration> | undefined;
+  let firstScaled: number = 0;
+  for (; firstScaled < violations.length; ++firstScaled) {
+    const { duration } = violations[firstScaled]!;
+    if (duration === undefined) break;
+    (direct ??= new Set()).add(duration);
+  }
+  if (firstScaled === violations.length) return [...direct!];
   const { seconds, phases } = schedule;
   let lastPhaseEnd: number = -Infinity;
   const activePhases: IAutoMovieResolvedPhase[] = [];
@@ -53,18 +66,20 @@ export function stretchPhases(
     prevEnd = end;
     activePhases.push(phase);
   }
-  if (activePhases.length === 0 || violations.length === 0) return [];
-
-  const firstPhaseStart: number = activePhases[0]!.interval.start;
+  const firstPhaseStart: number = activePhases[0]?.interval.start ?? Infinity;
   const lastActiveEnd: number =
-    activePhases[activePhases.length - 1]!.interval.end;
+    activePhases[activePhases.length - 1]?.interval.end ?? -Infinity;
 
   // Pre-filter qualifying violations and gather only the bodies that actually need moment indexing.
   const activeViolations: AutoMovieKinematicsBaseChecking.IViolation[] = [];
   const neededBodies: Set<number> = new Set();
-  for (let i: number = 0; i < violations.length; ++i) {
-    const violation: AutoMovieKinematicsBaseChecking.IViolation =
-      violations[i]!;
+  for (let i: number = firstScaled; i < violations.length; ++i) {
+    const violation: IClockViolation = violations[i]!;
+    if (violation.duration !== undefined) {
+      (direct ??= new Set()).add(violation.duration);
+      continue;
+    }
+    if (activePhases.length === 0) continue;
     const { of, bodies, interval, certain = 0 } = violation;
     if (of.type !== "limit" || !needsTime({ of, certain })) continue;
     if (
@@ -81,7 +96,7 @@ export function stretchPhases(
     for (let b: number = 0; b < bodies.length; ++b)
       neededBodies.add(bodies[b]!);
   }
-  if (activeViolations.length === 0) return [];
+  if (activeViolations.length === 0) return direct === undefined ? [] : [...direct];
 
   const { byBody, ramps }: IIndexedBodies =
     neededBodies.size === 0
@@ -234,7 +249,7 @@ export function stretchPhases(
   }
 
   const ordered = [...asked.values()].sort((a, b) => a.start - b.start);
-  const result: IAskedDuration[] = [];
+  const result: IAskedDuration[] = direct === undefined ? [] : [...direct];
   for (let i: number = 0; i < ordered.length; ++i) {
     const { from, to, length, more, limit } = ordered[i]!;
     if (more <= tolerance) continue;

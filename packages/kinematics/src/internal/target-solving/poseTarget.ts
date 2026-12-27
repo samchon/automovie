@@ -244,7 +244,9 @@ export function poseTarget(
       near: seed,
       masses,
       ...(missed === null
-        ? { repeats: (part, near, solids) => repeatAnswer(timed, { pieces, part, second, near, starts, solids }, answered) }
+        ? { repeats: (part, near, solids) => repeatAnswer(
+            timed, { pieces, part, second, near, starts, solids }, answered, prepared.sameCosts,
+          ) }
         : { guess: missed.pose }),
     });
     return found.success

@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanNose,
 } from "@automovie/interface";
@@ -52,6 +53,7 @@ export function layHumanNose(
   sex: IAutoMovieHumanBodyMeasures["sex"],
   { width, nostrilLength, nostrilBreadth, nostrilAngle = NOSTRIL.angle }: IAutoMovieHumanNose,
   front: IHumanHead["front"],
+  notes?: IAutoMovieConstructionDiagnostic[],
 ): IHumanNose {
   const own: 0 | 1 = sex === "female" ? 0 : 1;
   const chord: number = AutoMovieGeometryMath.atan2(
@@ -83,34 +85,86 @@ export function layHumanNose(
   const turned: number = nostrilAngle * Math.PI / 180;
   const along: number = AutoMovieGeometryMath.cos(turned);
   const across: number = AutoMovieGeometryMath.sin(turned);
-  // Each edge is straight between samples. Its extrema are at the endpoints.
-  const limits = (length: number, breadth: number): AutoMovieVector2Tuple => {
+  // The drop is fuller at the back. After rotation neither pair of
+  // supports is necessarily symmetric about the intersection of its axes.
+  // Each edge is straight between samples, so its extrema are at the ends.
+  const limits = (length: number, breadth: number) => {
     let rear: number = 0;
     let front: number = 0;
+    let inner: number = 0;
+    let outer: number = 0;
     for (const [x, y] of HUMAN_NOSTRIL_DROP) {
-      const at: number = length / 2 * x * along + breadth / 2 * y * across;
+      const major: number = length / 2 * x;
+      const minor: number = breadth / 2 * y;
+      const at: number = major * along + minor * across;
+      const aside: number = minor * along - major * across;
       rear = Math.min(rear, at);
       front = Math.max(front, at);
+      inner = Math.min(inner, aside);
+      outer = Math.max(outer, aside);
     }
-    return [rear, front];
+    return { rear, front, inner, outer };
   };
-  const [back, far] = limits(NOSTRIL.length[own], NOSTRIL.breadth[own]);
-  const size: number = Math.min(width, ROOM * long / (far - back));
+  const septum: number = width * COLUMELLA[own] / 2;
+  const wing: number = width * (0.5 - BLADE[own]);
+  const room: number = ROOM * long;
+  // Each span subtracts two endpoints, each formed by two scaled axes
+  // and one addition. Include the final subtraction from the wall span.
+  const rounding = 8 * Number.EPSILON * Math.max(width, long);
+  const model = limits(NOSTRIL.length[own], NOSTRIL.breadth[own]);
+  let size: number = Math.min(
+    width,
+    room / (model.front - model.rear),
+    (wing - septum) / (model.outer - model.inner),
+  );
+  // When just one axis was measured, keep it fixed. The projected spans
+  // are convex in the remaining axis, so a feasible interval containing
+  // zero has a single upper endpoint. Never shorten a stated diameter.
+  if ((nostrilLength === undefined) !== (nostrilBreadth === undefined)) {
+    const clearance = (scale: number): number => {
+      const { rear, front, inner, outer } = limits(
+        nostrilLength ?? NOSTRIL.length[own] * scale,
+        nostrilBreadth ?? NOSTRIL.breadth[own] * scale,
+      );
+      return Math.min(room - (front - rear), wing - septum - (outer - inner));
+    };
+    // A measured axis can exhaust the available room before the missing
+    // one grows at all. The resulting zero-clearance plateau must end
+    // at its last fitting section, not a collapsed opening at zero.
+    if (clearance(size) < -rounding && clearance(0) >= -rounding) {
+      const fits = AutoMovieGeometryMath.bracketedBisection(
+        (scale) => clearance(scale) >= -rounding,
+        0, size, SEEN, "lower",
+      );
+      if (fits > 0) size = fits;
+    }
+  }
   const [length, breadth]: [number, number] = [
     nostrilLength ?? NOSTRIL.length[own] * size,
     nostrilBreadth ?? NOSTRIL.breadth[own] * size,
   ];
-  const deep: number = nostrilLength === undefined && nostrilBreadth === undefined
-    ? -back * size
-    : -limits(length, breadth)[0];
-  const middle: number = Math.max(NOSTRIL.ahead * long, SILL * long + deep);
+  const { rear, front: foremost, inner, outer } = limits(length, breadth);
+  // Preserve the axes even when the measured drop cannot fit. The two
+  // supports are independent of translation within the nasal base.
+  if (outer - inner > wing - septum + rounding || foremost - rear > room + rounding)
+    notes?.push({
+      node: "nostril",
+      contract: "the rotated nostril fits between the septum, wing, sill and tip",
+      detail: `The ${length} by ${breadth} mm opening at ${nostrilAngle} degrees spans ${outer - inner} by ${foremost - rear} mm across and forward. The walls leave ${wing - septum} by ${room} mm.`,
+    });
+  const sill: number = SILL * long;
+  const middle: number = Math.max(
+    sill - rear,
+    Math.min(NOSTRIL.ahead * long, sill + room - foremost),
+  );
+  const left: number = (septum + wing - inner - outer) / 2;
   const fall: number = rise - OPENING * Math.PI / 180;
   return {
     half: width / 2, long, rim: BLADE[own] * width / 2, tip, root: read(sellion), alare: place(width / 2, WING[0] * long, WING[1] * long), slope: sin / cos, out: [0, -cos, sin], place,
     nostril: {
-      left: width * (COLUMELLA[own] / 2 + 0.5 - BLADE[own]) / 2, ahead: middle, length, breadth, turned,
+      left, ahead: middle, length, breadth, turned,
       // An underside that lies as flat as the opening already carries it as it is.
-      rear: middle - deep, tilt: Math.max(0, AutoMovieGeometryMath.sin(fall) / AutoMovieGeometryMath.cos(fall)),
+      rear: middle + rear, tilt: Math.max(0, AutoMovieGeometryMath.sin(fall) / AutoMovieGeometryMath.cos(fall)),
     },
     skin: (left, out) => {
       let ahead: number = 0;

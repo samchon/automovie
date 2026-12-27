@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
+import { sameInput } from "../span-recalling/sameInput";
 import type { IAskedPair } from "../staging-reporting/IAskedPair";
 import type { IPairLaw } from "../staging-reporting/IPairLaw";
 import type { IPlacedUnits } from "../staging-reporting/IPlacedUnits";
@@ -17,6 +18,7 @@ import type { IProvenPair } from "./IProvenPair";
 import { boundApartLinks } from "./boundApartLinks";
 import { joinMeasured } from "./joinMeasured";
 import { openContext } from "./openContext";
+import { pairSearch } from "./pairSearch";
 import { prepareEarlier } from "./prepareEarlier";
 import { preparePairTable } from "./preparePairTable";
 import { provePlaced } from "./provePlaced";
@@ -24,9 +26,8 @@ import { provePlaced } from "./provePlaced";
 /**
  * Prove each pair of the bodies that are looked at, over each time in which its gap stays the same.
  *
- * A pair whose links have not moved to each other since the last look takes its answer from there, and
- * one that was clear is proven again only over the time in which they did. One whose boxes stay apart by
- * more than its gap is clear by them.
+ * Box bounds are independent. The remaining pairs share placement cuts and a pose budget.
+ * Replay their observations in order only for that entire search.
  */
 export function measureClearances(
   props: AutoMovieKinematicsClearanceMeasuring.IProps,
@@ -47,11 +48,36 @@ export function measureClearances(
   const earlier: ReturnType<typeof prepareEarlier> = prepareEarlier(props);
 
   const measured: AutoMovieKinematicsClearanceMeasuring.IMeasured[] = [];
-  const add = ({ a, b, law }: IPair, found: IKnownPair): void => {
+  const add = (
+    { a, b, law }: IPair,
+    found: IKnownPair,
+    domain: IAutoMovieMotionInterval = found.interval,
+    count: number = 1,
+    index: number = 0,
+    search: AutoMovieKinematicsClearanceMeasuring.IPairSearch | null = null,
+    pair: number = 0,
+    absent?: readonly [string | null, string | null],
+  ): void => {
     measured.push({
       clearance: { ...pairOf(a, b, law), ...found },
       away: law.away,
       yields: law.yields,
+      proof: {
+        a: a.numbers,
+        b: b.numbers,
+        type: law.type,
+        isFirstInside: law.isFirstInside,
+        slack: law.slack,
+        resolution: staging.staging.tolerance.time,
+        domain,
+        rigs: [staging.bodies[a.body]!.rig, staging.bodies[b.body]!.rig],
+        ...(search === null ? {} : { search, pair }),
+        ...(absent && { absent }),
+        count,
+        index,
+        ...(found.startsBelow === undefined ? {} : { startsBelow: found.startsBelow }),
+        ...(found.endsBelow === undefined ? {} : { endsBelow: found.endsBelow }),
+      },
     });
   };
   for (const interval of times) {
@@ -60,9 +86,7 @@ export function measureClearances(
     const open: ReadonlySet<number> = bodiesDuring(later, interval);
     const { lawOf, units, candidates }: IPairTable.IDuring = during(interval);
     const others: ((unit: number) => readonly number[]) | undefined = candidates?.();
-    // Units of one link with one gap were found together, so their answer counts once.
-    const taken: Set<AutoMovieKinematicsClearanceMeasuring.IMeasured> = new Set();
-    const asked: Map<string, { readonly time: IAutoMovieMotionInterval; readonly pairs: IPair[] }> = new Map();
+    const asked: IPair[] = [];
     // Units that wait for their movement are asked by nobody here, and two of others by nobody at all.
     const seen: number[] = [];
     const ownSeen: number[] = [];
@@ -93,35 +117,16 @@ export function measureClearances(
         const law: IPairLaw | string | null = lawOf(a, b);
         // Where nobody states a distance the report says so. There is nothing to keep here.
         if (law === null || typeof law === "string") continue;
-        const known: ReturnType<typeof earlier> = earlier(a, b, law, interval);
-        if (known !== null && "whole" in known) {
-          if (!taken.has(known.of))
-            for (const one of known.whole) add({ a, b, law, rest: null }, one);
-          taken.add(known.of);
-          continue;
-        }
-        const time: IAutoMovieMotionInterval = known?.changed ?? interval;
-        const key: string = `${time.start} ${time.end}`;
-        const group: IPair[] | undefined = asked.get(key)?.pairs;
-        const pair: IPair = { a, b, law, rest: known };
-        if (group === undefined) asked.set(key, { time, pairs: [pair] });
-        else group.push(pair);
+        asked.push({ a, b, law });
       }
     }
-    for (const { time, pairs } of asked.values())
-      measurePairs(pairs, time, interval);
+    if (asked.length > 0) measurePairs(asked, interval);
   }
   return { success: true, value: joinMeasured(measured) };
 
-  /**
-   * Measure pairs over a part of the time in which their gaps stay the same.
-   *
-   * @param interval All of that time. A pair that was asked for a part of it is known to be clear in the rest.
-   */
   function measurePairs(
     all: readonly IPair[],
     time: IAutoMovieMotionInterval,
-    interval: IAutoMovieMotionInterval,
   ): void {
     const apart: ReadonlySet<number> = new Set(
       all.flatMap(({ a, b, law }) => (law.type === "inside"
@@ -131,18 +136,9 @@ export function measureClearances(
     const distance: ReturnType<typeof boundApartLinks> | null = apart.size > 0
       ? boundApartLinks(motion, [...apart], time)
       : null;
-    const clear = (pair: IPair, least: number): void =>
-      add(pair, {
-        interval,
-        answer: "clear",
-        worst: null,
-        missing: null,
-        least: pair.rest === null
-          ? least
-          : pair.rest.least === null
-            ? null
-            : Math.min(pair.rest.least, least),
-      });
+    const clear = (least: number): IKnownPair => ({
+      interval: time, answer: "clear", worst: null, missing: null, least,
+    });
     const asked: IPair[] = [];
     for (const pair of all) {
       const { a, b, law } = pair;
@@ -150,13 +146,32 @@ export function measureClearances(
       const least: number = law.type === "inside" || distance === null
         ? 0
         : distance(a.body, a.link, b.body, b.link);
-      if (least > 0 && least > law.gap) clear(pair, least);
+      if (least > 0 && least > law.gap) add(pair, clear(least));
       else asked.push(pair);
     }
     if (asked.length === 0) return;
     const near: readonly ISolidUnit[] = [
       ...new Set(asked.flatMap(({ a, b }) => [a, b])),
     ];
+    const search = pairSearch(motion, time, asked.length, near.map(({ body }) => body));
+    if (search && props.last !== null) {
+      const rows: (readonly IKnownPair[])[] = [];
+      let previous: AutoMovieKinematicsClearanceMeasuring.IPairSearch | undefined;
+      for (const [index, { a, b, law }] of asked.entries()) {
+        const candidate = earlier(a, b, law, time);
+        if (!candidate || !("whole" in candidate) || candidate.proof?.pair !== index ||
+            !candidate.proof.search) break;
+        previous ??= candidate.proof.search;
+        if (previous !== candidate.proof.search || previous.size !== asked.length) break;
+        rows.push(candidate.whole);
+      }
+      if (rows.length === asked.length && sameInput(previous, search)) {
+        for (const [index, row] of rows.entries())
+          for (const [position, one] of row.entries())
+            add(asked[index]!, one, time, row.length, position, search, index);
+        return;
+      }
+    }
     const numbers: ReadonlyMap<ISolidUnit, number> = new Map(
       near.map((unit, number) => [unit, number]),
     );
@@ -178,7 +193,7 @@ export function measureClearances(
           least: null,
           worst: null,
           missing,
-        });
+        }, time, 1, 0, null, 0, [placed.missing[a] ?? null, placed.missing[b] ?? null]);
         continue;
       }
       known.push(pair);
@@ -190,8 +205,12 @@ export function measureClearances(
     ) {
       const pair: IPair = known[index]!;
       if (proven.breaches.length === 0 && proven.open.length === 0)
-        clear(pair, proven.least);
-      else for (const one of missesOf(proven)) add(pair, one);
+        add(pair, clear(proven.least), time, 1, 0, search, index);
+      else {
+        const misses: readonly IKnownPair[] = missesOf(proven);
+        for (const [position, one] of misses.entries())
+          add(pair, one, time, misses.length, position, search, index);
+      }
     }
   }
 }
@@ -201,9 +220,6 @@ interface IPair {
   readonly a: ISolidUnit;
   readonly b: ISolidUnit;
   readonly law: IPairLaw;
-
-  /** What is known of them in the rest of the time, where they are clear, or `null` when all of it is asked. */
-  readonly rest: { readonly least: number | null } | null;
 }
 
 /** The bodies that are named over the whole of a time. */

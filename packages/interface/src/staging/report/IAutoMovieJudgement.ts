@@ -34,7 +34,7 @@ export namespace IAutoMovieJudgement {
      */
     readonly measure: number | null;
 
-    /** The second at which it is worst, or `null` for an untested one. */
+    /** The worst second, or `null` when untested or when no absolute witness can be represented. */
     readonly worst: number | null;
   }
 }

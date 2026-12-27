@@ -19,7 +19,9 @@ export function samePrefix(
   ): boolean => {
     if (a === b) return true;
     if (!a || !b || a.kind !== b.kind || a.width !== b.width) return false;
-    if (a.repeats || b.repeats) return sameInput(a, b);
+    // A still pose may have a single key and no segment to advance through.
+    if (a.repeats || b.repeats || a.times.length < 2 || b.times.length < 2)
+      return sameInput(a, b);
     const stride: number = 4 * a.width;
     for (let i: number = 0;; ++i) {
       if (

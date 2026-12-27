@@ -1,0 +1,124 @@
+import type { IAutoMovieRigidTransform } from "@automovie/interface";
+
+import { adjacentFloat64 } from "../binary64/binary64Operations";
+import { representableBinary64 } from "../binary64/representableBinary64";
+import {
+  addMotionKeyFractions as add,
+  compareMotionKeyFractions as compare,
+  multiplyMotionKeyFractions as multiply,
+  roundMotionKeyFraction as round,
+  scaleMotionKeyFraction as scale,
+  subtractMotionKeyFractions as subtract,
+  toMotionKeyFraction as fraction,
+  type IMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
+import type { ISeparationCore } from "../shape-separation/ISeparationCore";
+import type { ISurfaceGap } from "../surface-gap/ISurfaceGap";
+import type { ISurfaceGapWorkspace } from "../surface-gap/ISurfaceGapWorkspace";
+import { readSurfaceGap } from "../surface-gap/readSurfaceGap";
+import { relatePlaced } from "../surface-gap/relatePlaced";
+import { sinkSurfaceFloors } from "../surface-gap/sinkSurfaceFloors";
+import type { ITraveller } from "./ITraveller";
+import { arcError } from "./arcError";
+import { enclosesTraveller } from "./enclosesTraveller";
+import { linearCentre } from "./linearCentre";
+import { pointGap } from "./pointGap";
+import { roundedSphereGap } from "./roundedSphereGap";
+import { squaredSurfaceGap } from "./squaredSurfaceGap";
+
+/**
+ * Enclose one surface reading. A strict upper bound supplies a witness.
+ * The lower bound alone can only authorize a step.
+ */
+export function surfaceInterval(
+  first: ITraveller,
+  own: ITraveller.ISolid,
+  second: ITraveller,
+  other: ITraveller.ISolid,
+  time: number,
+  margin: number,
+  work: ISurfaceGapWorkspace,
+  out: ISurfaceGap,
+): readonly [lower: number, witness: number | null] {
+  const a: IAutoMovieRigidTransform = first.place(time);
+  const b: IAutoMovieRigidTransform = second.place(time);
+  const leftError: number = arcError(a.rotation, own.reach);
+  const rightError: number = arcError(b.rotation, other.reach);
+  if (leftError === Infinity || rightError === Infinity) return [-Infinity, null];
+  const turn = add(fraction(leftError), fraction(rightError));
+  const threshold: IMotionKeyFraction = fraction(margin);
+  const point: ReturnType<typeof pointGap> = pointGap(first, own, a, second, other, b, time, margin);
+  if (point !== null) return bounds(point[0], point[1]);
+  const left: ISeparationCore | undefined = own.body.cores?.[0];
+  const right: ISeparationCore | undefined = other.body.cores?.[0];
+  const surface: boolean = left === undefined || right === undefined;
+  const origin = { x: 0, y: 0, z: 0 };
+  const x = linearCentre(first, origin, time, time)![0];
+  const y = linearCentre(second, origin, time, time)![0];
+  const walls: boolean = own.body.floor !== null || other.body.floor !== null;
+  if (walls) {
+    if (!readDepth()) return [-Infinity, null];
+    // The exit search restores placed, but its last trial may have left
+    // the relative frame and the bottoms of the walls at the exit.
+    if (!out.least) {
+      relatePlaced(work.placed, work.relative);
+      sinkSurfaceFloors(own.body, other.body, work);
+    }
+  }
+  const square: IMotionKeyFraction | null = squaredSurfaceGap(
+    own, x, a.rotation, other, y, b.rotation,
+    work.floors,
+  );
+  if (square === null) return [-Infinity, null];
+  const radii: IMotionKeyFraction = add(fraction(left?.radius ?? 0), fraction(right?.radius ?? 0));
+  const spread: IMotionKeyFraction = add(fraction(own.body.spread), fraction(other.body.spread));
+  const overhang: IMotionKeyFraction = add(fraction(left?.disc?.margin ?? 0), fraction(right?.disc?.margin ?? 0));
+  const error: IMotionKeyFraction = add(add(spread, overhang), turn);
+  if (square.numerator === 0n || (surface && (
+      enclosesTraveller(own.body, x, a.rotation, other.body, y, b.rotation) ||
+      enclosesTraveller(other.body, y, b.rotation, own.body, x, a.rotation)))) {
+    // Intersection gives an upper bound of zero for the proxy. Read the
+    // signed depth for delivery only after accounting for both errors.
+    if (compare(error, threshold) >= 0) return [-Infinity, null];
+    if (!walls && !readDepth()) return [-Infinity, null];
+    return [-Infinity, out.distance > -Infinity && out.distance <= 0 ? out.distance : null];
+  }
+  const limit: IMotionKeyFraction = add(radii, threshold);
+  if (spread.numerator === 0n && overhang.numerator === 0n)
+    return bounds(roundedSphereGap(square, radii), compare(square, multiply(limit, limit)));
+  // The polygon enclosing a disc can only reduce the distance. A proxy
+  // surface can lie on either side of the actual one.
+  const clear: IMotionKeyFraction = add(add(limit, spread), turn);
+  if (compare(square, multiply(clear, clear)) >= 0)
+    return bounds(roundedSphereGap(square, add(radii, spread)), 1);
+  const hit: IMotionKeyFraction = subtract(limit, error);
+  if (hit.numerator <= 0n || compare(square, multiply(hit, hit)) >= 0)
+    return [-Infinity, null];
+  if (!walls && !readDepth()) return [-Infinity, null];
+  return [-Infinity, out.distance > -Infinity && out.distance < margin ? out.distance : null];
+
+  function readDepth(): boolean {
+    const delta: number[] = y.map((value, i) => round(subtract(value, x[i]!)));
+    if (!delta.every(representableBinary64)) return false;
+    return readSurfaceGap(own.body, { position: origin, rotation: a.rotation }, other.body, {
+      position: { x: delta[0]!, y: delta[1]!, z: delta[2]! }, rotation: b.rotation,
+    }, Infinity, work, out);
+  }
+
+  function bounds(gap: number, sign: number): readonly [number, number | null] {
+    if (turn.numerator !== 0n) {
+      // The rounded gap lies within half a step of the proxy. Keep
+      // that half step exact when the next value is the margin.
+      if (!representableBinary64(gap) || gap === margin || Math.abs(gap) === Number.MAX_VALUE)
+        return [-Infinity, null];
+      const side = fraction(adjacentFloat64(gap, gap < margin));
+      const middle = scale(add(fraction(gap), side), 1n, 2n);
+      if (gap < margin)
+        return [-Infinity, compare(add(middle, turn), threshold) < 0 ? gap : null];
+      return [round(subtract(middle, turn), -1), null];
+    }
+    if (sign < 0) return [-Infinity, gap > -Infinity && gap < margin ? gap : null];
+    if (gap === Infinity) return [Number.MAX_VALUE, null];
+    return [gap > margin ? adjacentFloat64(gap, false) : margin, null];
+  }
+}

@@ -44,6 +44,7 @@ export function planSpans(
   targets: readonly Pick<ITarget, "second" | "statements">[] = [],
   tolerance?: Pick<IAutoMovieTolerance, "distance" | "angle">,
   cornersOf?: Parameters<typeof halveSpan>[4],
+  splits?: Parameters<typeof halveSpan>[5],
 ): IPlan {
   const older: readonly IAutoMovieResolvedSpan[] = works.map(
     ({ span }) => span,
@@ -117,6 +118,7 @@ export function planSpans(
           ids,
           tolerance,
           cornersOf,
+          splits,
         ),
       );
       continue;

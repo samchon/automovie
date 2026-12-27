@@ -25,6 +25,7 @@ import { vertexColourMesh } from "../test/render/vertexColourMesh";
 import { vertexColourModel } from "../test/render/vertexColourModel";
 import type { IRigidPrototype } from "./IRigidPrototype";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
+import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
 import { preparePopulationRepresentation } from "./preparePopulationRepresentation";
 
 describe("preparePopulationRepresentation", (): void => {
@@ -177,6 +178,64 @@ describe("preparePopulationRepresentation", (): void => {
     assert.deepEqual(built.errors.map((error): string => error.path), ["$input.population.prototypes[1].lod[1].runtimeModel"]);
     assert.equal(disposals, 0);
     assert.deepEqual([...prepared.entries()], [[model, shared]]);
+  });
+
+  test("shared population edit keeps a different joint palette and shadows for each animated source", (): void => {
+    const { model: tube, motion, staged } = foldStagedTube();
+    const prototype: IAutoMovieCompiledInstancePrototype = {
+      ...base,
+      lod: [
+        { ...base.lod[0]!, tier: "near", minimumPixels: 24 },
+        { ...base.lod[0]!, tier: "far", runtimeModel: "other" },
+      ],
+    };
+    const first = { ...motion, shown: staged, name: "fold", samples: 2 };
+    const second = { ...first, read: () => motion.read(0, "right") };
+    const built = preparePopulationRepresentation({
+      population,
+      models: new Map([[runtimeModel, tube], ["other", tube]]),
+      cycles: new Map([[runtimeModel, [first]], ["other", [second]]]),
+    }, prototype, 0, new Map());
+    assert.ok(built.value);
+    try {
+      assert.ok(built.success);
+      const near = built.value.get("near")!;
+      const far = built.value.get("far")!;
+      assert.ok(near.cycle && far.cycle && near.shadows && far.shadows);
+      assert.notEqual(near.shadows.depth, far.shadows.depth);
+      assert.notEqual(near.shadows.distance, far.shadows.distance);
+      const a = near.cycle.active.matrices;
+      const b = far.cycle.active.matrices;
+      // Both start at rest. Only the near tier bends on its second sample.
+      for (let row = 0; row < b.length; row += 8) {
+        assert.deepEqual(a.slice(row, row + 4), b.slice(row, row + 4));
+        assert.deepEqual(b.slice(row, row + 4), b.slice(row + 4, row + 8));
+      }
+      assert.notDeepEqual(a, b);
+    } finally {
+      disposeFormationRepresentations(built.value.values());
+    }
+  });
+
+  test("shared population edit preserves a partial bake finding at each source occurrence", (): void => {
+    const { model: tube, motion, staged } = foldStagedTube();
+    const built = preparePopulationRepresentation({
+      population,
+      models: new Map([[runtimeModel, tube]]),
+      cycles: new Map([[runtimeModel, [{ ...motion, shown: staged, name: "fold", samples: 0 }]]]),
+    }, {
+      ...base,
+      lod: [{ ...base.lod[0]!, tier: "near", minimumPixels: 24 }, base.lod[0]!],
+    }, 0, new Map());
+    assert.ok(built.value);
+    try {
+      assert.ok(!built.success);
+      assert.deepEqual(built.errors.map(({ path }) => path), [
+        "$input.motions[0].samples", "$input.motions[0].samples",
+      ]);
+    } finally {
+      disposeFormationRepresentations(built.value.values());
+    }
   });
 
   test("bakes cycles from a loaded model object with the same rows and matrices as a built model and leaves it at rest", (): void => {

@@ -53,6 +53,8 @@ export function sameBodies(
   const kept: ReadonlySet<string> = new Set(
     after.staging.bodies.map(({ id }) => id),
   );
+  if (bodies.size !== before.staging.bodies.length || kept.size !== after.staging.bodies.length)
+    return none;
   for (const id of bodies.keys()) if (!kept.has(id)) changed.add(id);
   for (const [number, { id }] of after.staging.bodies.entries()) {
     const earlier: number | undefined = bodies.get(id);
@@ -64,12 +66,16 @@ export function sameBodies(
   const known: ReadonlyMap<string, IStated> = new Map(
     old!.map((one) => [one.name, one]),
   );
+  if (known.size !== old!.length) return none;
   const met: Set<string> = new Set();
   for (const one of now!) {
+    if (met.has(one.name)) return none;
+    met.add(one.name);
     const earlier: IStated | undefined = known.get(one.name);
-    if (earlier !== undefined) met.add(one.name);
     if (
       earlier !== undefined &&
+      earlier.named.length === one.named.length &&
+      earlier.named.every((id, index) => id === one.named[index]) &&
       isSameStatement(before, earlier.number, after, one.number)
     )
       continue;
@@ -100,16 +106,17 @@ export function sameBodies(
     if (first !== id) leads.set(id, first);
     return first;
   };
-  const moved: Set<string> = new Set(
-    [...changed, ...edited].filter((id) => moving.has(id)),
-  );
+  const readers = new Map<string, Set<string>>();
+  const link = (source: string, reader: string): void => {
+    const next = readers.get(source);
+    if (next) next.add(reader);
+    else readers.set(source, new Set([reader]));
+  };
   for (const { named } of [...old!, ...now!]) {
     const group: readonly string[] = named.filter((id) => moving.has(id));
-    // A thing that stands still hands on only that it was changed itself.
-    if (named.some((id) => !moving.has(id) && changed.has(id)))
-      group.forEach((
-      id,
-    ) => moved.add(id));
+    if (!group.length) continue;
+    // A fixed frame can be read by several otherwise independent groups.
+    for (const id of named) if (!moving.has(id)) link(id, group[0]!);
     for (const id of group) {
       const [one, other]: readonly string[] = [groupOf(group[0]!), groupOf(id)];
       if (one === other) continue;
@@ -119,7 +126,8 @@ export function sameBodies(
       sizes.set(a >= b ? one : other, a + b);
     }
   }
-  const anew: Set<string> = new Set(Array.from(moved, groupOf));
+  const anew: Set<string> = new Set(Array.from(changed, groupOf));
+  for (const id of edited) if (moving.has(id)) anew.add(groupOf(id));
 
   // What is solved together is solved in the order in which it was written.
   const last: Map<string, number> = new Map();
@@ -138,13 +146,34 @@ export function sameBodies(
     }
   };
   for (const { name, named } of now!)
-    if (met.has(name)) follow("statement", named, known.get(name)!.number);
+    if (known.has(name)) follow("statement", named, known.get(name)!.number);
   for (const { id } of after.staging.bodies)
     follow("body", [id], bodies.get(id) ?? 0);
 
+  // A start in another body's frame reads that body even in the absence
+  // of a statement. Follow both editions toward the reader only. A fixed
+  // body can itself start on a carrier and give that place to a group.
+  for (const { staging } of [before, after])
+    for (const { id, start } of staging.bodies) {
+      if (start === null) continue;
+      const frame = start.in;
+      if (frame.type !== "derived" && frame.body === -1) continue;
+      if (frame.type === "derived") {
+        // Its mass or carried relations can read more than the named
+        // frames. Leave this body to the complete solve.
+        anew.add(groupOf(id));
+      } else {
+        const carrier = staging.bodies[frame.body];
+        if (carrier === undefined) anew.add(groupOf(id));
+        else link(groupOf(carrier.id), id);
+      }
+    }
+  for (const source of anew)
+    for (const target of readers.get(source) ?? []) anew.add(groupOf(target));
+
   const same: ReadonlySet<number> = new Set(
     after.staging.bodies.flatMap(({ id }, body) =>
-      (moving.has(id) ? anew.has(groupOf(id)) : changed.has(id)) ? [] : [body],
+      anew.has(groupOf(id)) ? [] : [body],
     ),
   );
   return after.staging.bodies.some(
@@ -216,6 +245,11 @@ function isSameBody(
   ];
   const { rig, from, to, ...rest } = a!;
   const { rig: rigNow, from: begins, to: ends, ...now } = b!;
+  // The same numeric slot can name a different carrier after a reorder.
+  const frame = rest.start?.in;
+  if (frame && frame.type !== "derived" && frame.body !== -1 &&
+      one.staging.bodies[frame.body]?.id !== other.staging.bodies[frame.body]?.id)
+    return false;
   return (rig === rigNow ||
     (rig.digest !== "" &&
     rig.digest === rigNow.digest)) &&

@@ -7,11 +7,71 @@ export function markSessions() {
   const files = new Set<string>();
   const compiler = "packages/compiler/src/internal/records/";
   const movement = "packages/kinematics/src/internal/";
+  const passes = "packages/compiler/src/internal/staging-compilation/registerPasses.ts";
+  const geometry = "packages/geometry/src/internal/";
+  const clearance = "packages/physics/src/internal/clearance/";
+  // Each entry names a source and the number of distinct substitutions it owes.
+  const expected = new Map<string, number>([
+    [compiler + "workOf.ts", 1],
+    [compiler + "register.ts", 1],
+    [compiler + "runRecord.ts", 5],
+    [compiler + "keepAnswer.ts", 1],
+    [compiler + "testRecord.ts", 2],
+    [compiler + "inputHolds.ts", 3],
+    [compiler + "measureValue.ts", 3],
+    [compiler + "ownInput.ts", 1],
+    [compiler + "charge.ts", 2],
+    [compiler + "createSharedStore.ts", 2],
+    [compiler + "createDatabase.ts", 2],
+    [compiler + "lendAnswer.ts", 1],
+    [passes, 3],
+    [movement + "target-solving/solveMoment.ts", 5],
+    [movement + "target-solving/bindPoses.ts", 3],
+    [movement + "target-solving/recallPoses.ts", 1],
+    [movement + "pose-solve/solvePose.ts", 2],
+    [movement + "pose-solve/holdPose.ts", 1],
+    [movement + "least-work/prepareParts.ts", 2],
+    [movement + "least-work/prepareWantedPlaces.ts", 4],
+    [movement + "piece-joining/groupPieces.ts", 1],
+    [movement + "piece-joining/isSameList.ts", 1],
+    [movement + "motion-measuring/sourceCubics.ts", 5],
+    [movement + "staging-reporting/coordinateLimits.ts", 2],
+    [movement + "schedule-setting/stretchTimes.ts", 1],
+    [movement + "span-correcting/correctSpans.ts", 1],
+    [geometry + "cubic-piece/cubicRange.ts", 1],
+    [clearance + "readLinkDistance.ts", 1],
+    [clearance + "readSolidDistance.ts", 1],
+    [clearance + "proveOverTime.ts", 3],
+    [movement + "mass-leading/weighPhase.ts", 1],
+    [movement + "mass-movement/leanMass.ts", 4],
+    [movement + "mass-movement/layMassCourse.ts", 2],
+    [movement + "mass-movement/writeMassRecords.ts", 1],
+    [movement + "leg-solving/settleStep.ts", 1],
+    [movement + "leg-solving/runRounds.ts", 3],
+  ]);
   function instrument(file: string, contents: string): string {
+    if (file === clearance + "sweptApart.ts" ||
+        (file.startsWith(clearance) && contents.includes('from "./sweptApart"')))
+      expected.set(clearance + "sweptApart.ts", 4);
+    if (file === compiler + "shareLists.ts" ||
+        (file.startsWith(compiler) && contents.includes('from "./shareLists"')))
+      expected.set(compiler + "shareLists.ts", 9);
+    if (file.startsWith(geometry) && contents.includes('/encloseCubicLevel"'))
+      expected.set(geometry + "exact-polynomials/encloseCubicLevel.ts", 2);
+    if (file === movement + "motion-measuring/readCubicEvidence.ts" ||
+        file === geometry + "exact-polynomials/encloseCubicLevel.ts")
+      expected.set(file, 2);
+    if (!expected.has(file)) return contents;
+    assert(!files.has(file), `Repeated session source ${file}`);
     let source = contents.replaceAll("\r\n", "\n");
+    const sites = new Set<string>();
+    const count = (name: string, amount = "1", mode = "add") =>
+      `ownerProbe.publish({ name: "${name}", amount: ${amount}, mode: "${mode}" })`;
     const note = (kind: string, fields: string) =>
       `sessionProbe.publish({ kind: "${kind}", value: { ${fields} } });`;
     function replace(site: string, text: string): void {
+      assert(!sites.has(site), `Repeated session site in ${file}: ${site}`);
+      sites.add(site);
       assert.equal(
         source.split(site).length,
         2,
@@ -21,6 +81,9 @@ export function markSessions() {
     }
     function before(site: string, kind: string, fields: string): void {
       replace(site, note(kind, fields) + "\n" + site);
+    }
+    function tally(site: string, name: string, amount?: string): void {
+      replace(site, count(name, amount) + ";\n" + site);
     }
     switch (file) {
       case compiler + "workOf.ts": {
@@ -33,21 +96,256 @@ export function markSessions() {
       case compiler + "register.ts": {
         const call = "const { record, answer } = find(request, frame, query, asked);";
         const pose = 'if (query.name === "stagingCompilation.pose") ';
-        replace(call, pose + note("pose-input", "unit: key.input.unit, props: key.input.props, version: asked.version") +
+        replace(call, pose + "{ " + count("pose.lookup") + "; " +
+          note("pose-input", "unit: key.input.unit, props: key.input.props, version: asked.version") + " }" +
           "\n" + call + "\n" + pose + note("pose-answer", "unit: key.input.unit, answer, version: asked.version, serial: record.serial"));
         break;
       }
       case compiler + "runRecord.ts": {
+        // A record about to replace an older version still carries the older
+        // stamp. The diagnostic belongs to the input being executed now.
+        replace('workOf({ ...record, key }, "execute",', 'workOf({ ...record, key, version }, "execute",');
+        tally("saved = restoreAnswer(request, record.query, version, place);", "store.restoreAttempts");
+        // An external hit can replace a prior version in this same record.
+        // Its key and answer are still the previous ones until keepAnswer.
+        for (const [condition, answer, name] of [
+          ["saved", "saved.answer", "store.restoredHit"],
+          ["shared !== undefined", "shared", "store.sharedHit"],
+        ] as const) {
+          const boundary = condition === "saved" ? "" : "try \\{\\s*";
+          const site = new RegExp("if \\(" + condition + "\\) \\{\\s*" + boundary +
+            'store\\.observe\\?\\.\\(\\s*workOf\\(record, "reuse",', "gu");
+          const matches = [...source.matchAll(site)];
+          assert.equal(matches.length, 1, "Unexpected external reuse site: " + name);
+          const original = matches[0]![0];
+          const current = '{ ...record, key: asked?.live ?? record.key, version, answer: ' + answer + ' }';
+          replace(original, original.replace("store.observe", count(name) + "; store.observe")
+            .replace("workOf(record,", 'workOf(record.query.name === "stagingCompilation.pose" ? ' + current + " : record,"));
+        }
         const run = "record.query.execute(request.context, liveKey, before?.value)";
         replace("return " + run + ";", "const executedPose = " + run + ";\n" +
           'if (record.query.name === "stagingCompilation.pose") ' +
-          note("pose-executed", "unit: liveKey.input.unit, answer: executedPose, version") + "\nreturn executedPose;");
+          note("pose-executed", "unit: liveKey.input.unit, props: liveKey.input.props, answer: executedPose, version") +
+          "\nreturn executedPose;");
         break;
       }
+      case compiler + "testRecord.ts": {
+        const miss = "if (!holds(request, record, place)) {";
+        replace(miss, miss + "\n" + count("records.invalidated") + ";");
+        const edge = "edgeHolds(request, edge, layOver(request, place, edge.inner))";
+        replace(edge, "(" + count("records.edgesVisited") + ", " + edge + ")");
+        break;
+      }
+      case compiler + "inputHolds.ts": {
+        tally("const group: ICollection | undefined = forest.collections.get(", "records.inputsVisited");
+        tally("const key: PropertyKey | undefined = selectChild(item, step, request);", "records.pathSteps");
+        const digest = "Plain.digestPlainContent(item)";
+        replace(digest, "(" + count("records.inputDigests") + ", " + digest + ")");
+        break;
+      }
+      case compiler + "keepAnswer.ts":
+        replace("store.shared[SHARED_STORE].write(",
+          'if (record.edges.length) throw new Error("Shared declaration-dependent answer");\n' +
+          count("store.writeAttempts") + ";\nstore.shared[SHARED_STORE].write(");
+        break;
+      case compiler + "shareLists.ts": {
+        for (const args of ["item, 0", "next, key", "parent, key", "before, i", "after, i"]) {
+          const call = "Object.getOwnPropertyDescriptor(" + args + ")";
+          replace(call, "(" + count("ownership.descriptors") + ", " + call + ")");
+        }
+        for (const name of ["before", "after", "next"]) {
+          const call = "Reflect.ownKeys(" + name + ")";
+          replace(call, "(" + count("ownership.keyScans") + ", " + call + ")");
+        }
+        const loop = "for (let i: number = 0; i < after.length; ++i) {";
+        replace(loop, loop + "\n" + count("ownership.comparedSlots") + ";");
+        break;
+      }
+      case compiler + "ownInput.ts": {
+        const copied = "const copy: unknown = own(item);";
+        replace(copied, copied + "\nif (Array.isArray(item) && copy !== item) { " +
+          count("input.listCopies") + "; " + count("input.listSlotBytes", "8 * item.length") +
+          "; } else if (ArrayBuffer.isView(copy) || copy instanceof ArrayBuffer) { " +
+          count("input.binaryCopies") + "; " + count("input.binaryBytes", "copy.byteLength") + "; }");
+        break;
+      }
+      case compiler + "charge.ts":
+        tally("store.bytes -= held.bytes;", "store.removedBytes", "held.bytes");
+        tally("store.bytes += bytes;", "store.chargedBytes", "bytes");
+        break;
+      case compiler + "createSharedStore.ts":
+        tally("return entries.get(compositeKey(name, codeVersion, inputVersion));", "store.readAttempts");
+        replace("entries.set(key, answer);",
+          count("store.insertions") + "; " + count("store.insertedBytes", "added") + ";\nentries.set(key, answer);");
+        break;
+      case compiler + "measureValue.ts":
+        if (source.includes("options?.lists?.get(item)")) {
+          expected.set(file, 6);
+          expected.set(compiler + "shareLists.ts", 9);
+          for (const key of ["i", "name"]) {
+            const site = "Object.getOwnPropertyDescriptor(item, " + key + ")";
+            replace(site, "(" + count("ownership.descriptors") + ", " + site + ")");
+          }
+          const site = "walked.set(item, previous);";
+          replace(site, count("ownership.sharedLists") + "; " +
+            count("ownership.sharedListSlotBytes", "8 * item.length") + "; " + site);
+        }
+        replace("const size: number = bytes - before;",
+          "if (Array.isArray(item) && own !== item) { " + count("ownership.listCopies") +
+          "; " + count("ownership.listSlotBytes", "8 * item.length") + "; }\nconst size: number = bytes - before;");
+        replace("owners.set(buffer, buffer.byteLength);",
+          "if (!whole) { " + count("ownership.binaryCopies") + "; " +
+          count("ownership.binaryBytes", "buffer.byteLength") + "; }\nowners.set(buffer, buffer.byteLength);");
+        tally("const next: unknown = visit(part);\n      if (own !== undefined) {", "ownership.listVisits");
+        break;
+      case compiler + "lendAnswer.ts":
+        replace("lent.set(item, copy);",
+          "if (ArrayBuffer.isView(copy) || copy instanceof ArrayBuffer) { " +
+          count("exports.binaryCopies") + "; " + count("exports.binaryBytes", "copy.byteLength") +
+          "; }\nelse if (Array.isArray(copy)) { " + count("exports.listCopies") + "; " +
+          count("exports.listSlotBytes", "8 * copy.length") + "; }\nlent.set(item, copy);");
+        break;
+      case compiler + "createDatabase.ts":
+        replace("active = undefined;", count("store.peakBytes", "store.peak", "peak") +
+          ";\n" + count("store.retainedBytes", "store.bytes", "set") + ";\nactive = undefined;");
+        replace("store.bytes = 0;", "store.bytes = 0;\n" + count("store.retainedBytes", "0", "set") + ";");
+        break;
+      case passes: {
+        const supplied = "const { boundReach, ...input } = props;";
+        replace(supplied, count("pose.supplied") + "; " + note("pose-supplied", "unit, props") + "\n" + supplied);
+        const custom = 'context.service("stagingCompilation.pose", AutoMovieKinematicsPoseSolve.solve, staged(context, props))';
+        replace("return " + custom + ";", "{ " + count("pose.custom") + "; " + note("pose-custom", "unit, props") +
+          " const answer = " + custom + "; " + note("pose-returned", "unit, answer") + " return answer; }");
+        const call = "solvePose(context, { unit, props: input })";
+        replace("return " + call + ";", "const answer = " + call + "; " +
+          note("pose-returned", "unit, answer") + " return answer;");
+        break;
+      }
+      case movement + "target-solving/bindPoses.ts": {
+        const binding = "const goal = repeatedGoal(props);";
+        replace(binding, count("pose.bound") + "; " + note("pose-bound", "unit, asked, props") + "\n" + binding);
+        replace("? previous.answer", "? (" + count("pose.localHit") +
+          ', sessionProbe.publish({kind: "pose-local", value: {unit, props, answer: previous.answer}}), previous.answer)');
+        const result = "answer.value === null ? answer : { ...answer, value: widen(answer.value) }";
+        replace("return " + result + ";", "const returned = " + result + "; " +
+          note("pose-widened", "unit, answer: returned") + " return returned;");
+        break;
+      }
+      case movement + "pose-solve/solvePose.ts":
+        replace("const reused = props.rounds === 0 && previous !== undefined",
+          count("pose.solve") + "; " + note("pose-solving", "props") +
+          "\nconst reused = props.rounds === 0 && previous !== undefined");
+        replace("const searched: ISolvedSteps = reused === null",
+          count("pose.variables", "problem.freedoms.length") +
+          "; if (reused === null) " + count("pose.search") + ";\nconst searched: ISolvedSteps = reused === null");
+        break;
+      case movement + "target-solving/recallPoses.ts":
+        tally("const last = known.get(unit);", "components.lookups");
+        if (source.includes("components.push(prior)")) {
+          expected.set(file, 2);
+          const hit = "return { success: true, value: prior.answer };";
+          replace(hit, count("components.hit") + "; " +
+            note("component-hit", "unit, asked, answer: prior.answer") + hit);
+        }
+        break;
+      case movement + "pose-solve/holdPose.ts":
+        tally("const gram: Float64Array = new Float64Array(m * m);", "pose.gramElements", "m * m");
+        break;
+      case movement + "least-work/prepareParts.ts":
+        replace("??= rig(body);", "??= (" + count("requirements.rig") + ", rig(body));");
+        replace("??= statement(n);", "??= (" + count("requirements.statement") + ", statement(n));");
+        if (source.includes("next.wantedOf.origin")) {
+          expected.set(file, 3);
+          tally("const now = next.wantedOf.origin(number, slot);", "requirements.originChecks");
+        }
+        break;
+      case movement + "piece-joining/groupPieces.ts":
+        tally("const { body } = piece;", "requirements.groupedPieces");
+        break;
+      case movement + "piece-joining/isSameList.ts":
+        replace("one === b[index]", "(" + count("requirements.listComparisons") + ", one === b[index])");
+        break;
+      case movement + "least-work/prepareWantedPlaces.ts":
+        tally("const stated = own.get(", "requirements.slotLookups");
+        tally("if (!own.has(name)) own.set(name, one);", "requirements.directEntries");
+        tally("const frame = frameOf(one.statement, one.target);", "requirements.indexEntries");
+        if (source.includes("const found: IWanted | null = source(number, target);")) {
+          expected.set(file, 5);
+          tally("const known: IWanted | null | undefined = row.get(target);", "requirements.slotVisits");
+          tally("const middle = Math.floor((low + high) / 2);", "requirements.predecessorChecks");
+        } else
+          replace("=> statement < number", "=> (" + count("requirements.predecessorChecks") + ", statement < number)");
+        break;
+      case movement + "motion-measuring/sourceCubics.ts": {
+        if (source.includes("known?.("))
+          expected.set(movement + "motion-measuring/readCubicEvidence.ts", 2);
+        replace("return curve;", "return (" + count("ranges.open") + ", curve);");
+        const endpoint = "read: (second, side) => {";
+        replace(endpoint, endpoint + "\n" + count("ranges.endpoint") + ";");
+        const raw = "cubicRange(curve, 0, 0, end - start, order)";
+        replace(raw, "(" + count("ranges.raw") + ", " + raw + ")");
+        for (const [key, args] of [["enclose", "start, end"], ["less", "start, end, bound"]] as const) {
+          const site = key + ": (" + args + ") => {";
+          replace(site, site + "\n" + count("ranges." + key) + ";");
+        }
+        break;
+      }
+      case movement + "staging-reporting/coordinateLimits.ts": {
+        const raw = "AutoMovieGeometryCubicPieceOperations.cubicRange(cubic, 0, 0, seconds, order)";
+        replace(raw, "(" + count("ranges.boundRaw") + ", " + raw + ")");
+        tally("const own: IBounds = bounds[order]!;", "ranges.boundOrders");
+        if (!source.includes("readCubicEvidence(")) {
+          expected.set(file, 4);
+          const query = "const evidence = ranges?.get(";
+          replace(query, "if (ranges) " + count("ranges.lookup") + ";\n" + query);
+          replace("? evidence.raw", "? (" + count("ranges.hit") + ", evidence.raw)");
+        }
+        break;
+      }
+      case movement + "motion-measuring/readCubicEvidence.ts":
+        tally("const row: ICubicEvidence | undefined = ranges.get(", "ranges.lookup");
+        replace("return row.raw;", "return (" + count("ranges.hit") + ", row.raw);");
+        break;
+      case geometry + "exact-polynomials/encloseCubicLevel.ts":
+        tally("const first: number = coefficients[offset + order]!;", "roots.level");
+        tally("const initial: IMotionKeyFraction = subtractMotionKeyFractions(", "roots.exact");
+        break;
+      case geometry + "cubic-piece/cubicRange.ts":
+        tally("const c1: number = coefficients[offset + 1]!;", "ranges.all");
+        break;
+      case clearance + "readLinkDistance.ts":
+        tally("const { trial, held, best } = work;", "clearance.linkDistance");
+        break;
+      case clearance + "readSolidDistance.ts":
+        tally("const { trial, found } = work;", "clearance.solidDistance");
+        break;
+      case clearance + "proveOverTime.ts":
+        tally("const { props, links, pairs, closed, open: gape, findings, work } = walk;", "clearance.overTime");
+        tally("++placed;", "clearance.poses");
+        tally("const reading: IClearanceEnd = readClearanceEnd(", "clearance.endpoints");
+        break;
+      case clearance + "sweptApart.ts":
+        tally("if (cutoff >= Number.MAX_VALUE", "clearance.sweepAttempts");
+        tally("const distance: number = Math.abs(places[i + axis]!", "clearance.axes");
+        tally("widths.fill(Infinity, slot, slot + 3);", "clearance.projections");
+        replace("return true;", "return (" + count("clearance.sweepExclusions") + ", true);");
+        break;
+      case movement + "schedule-setting/stretchTimes.ts":
+        tally("if (solve === null) return", "clock.stretchAttempts");
+        break;
+      case movement + "span-correcting/correctSpans.ts":
+        tally("const until: number = lookUntil(timed, targets);", "corrections.spans");
+        break;
       case movement + "target-solving/solveMoment.ts":
-        before("const { props: asked, widen } = narrowPose({", "target",
-          "unit: props.unit, second: props.second, side: props.side, columns: part.unknowns, " +
-          "addresses: Array.from(part.statements, n => staging.statements[n].address), near: pose");
+        replace("parts.push(known);", "parts.push((" + count("components.scalar") + ", known));");
+        replace("parts.push(again);", "parts.push((" + count("components.repeated") + ", again));");
+        tally("return placeCarried({", "components.carried");
+        {
+          const narrow = "const { props: asked, widen } = narrowPose({";
+          replace(narrow, count("components.narrowed") + "; " + note("target",
+            "unit: props.unit, second: props.second, side: props.side, columns: part.unknowns, " +
+            "addresses: Array.from(part.statements, n => staging.statements[n].address), near: pose") + "\n" + narrow);
+        }
         before(
           "take(part, found);",
           "wide",
@@ -62,7 +360,9 @@ export function markSessions() {
         );
         break;
       case movement + "mass-movement/leanMass.ts": {
-        const site = 'const there: Vector = readWay(way.filter(({ stretch }) => stretch === index), second, "left").place;';
+        const matches = [...source.matchAll(/const there: Vector = readWay\(\s*way\.filter\(\(\{ stretch \}\) => stretch === index\),\s*second,\s*"left",?\s*\)\.place;/gu)];
+        assert.equal(matches.length, 1, "Unexpected mass target site");
+        const site = matches[0]![0];
         replace(
           site,
           site + "\n" + note("mass-target", "index, second, there"),
@@ -116,18 +416,22 @@ export function markSessions() {
         before("if (!isNearer &&", "accepted", "rounds, isNearer");
         break;
       default:
-        return contents;
+        throw new Error("Missing session transformation for " + file);
     }
+    assert.equal(sites.size, expected.get(file), "Missing session site in " + file);
     assert(!contents.includes("sessionProbe"), `Already marked ${file}`);
     files.add(file);
     return source +
-      `\nimport { channel as openProbe } from "node:diagnostics_channel";\nconst sessionProbe = openProbe("${SESSION_CHANNEL}");\n`;
+      `\nimport { channel as openProbe } from "node:diagnostics_channel";\nconst sessionProbe = openProbe("${SESSION_CHANNEL}");\nconst ownerProbe = openProbe("automovie.benchmark.owner");\n`;
   }
   return {
     instrument,
+    // Iteration also reaches the optional owners identified by their callers.
+    sources: () => expected.keys(),
     finish() {
-      assert.equal(files.size, 10, "Missing session observation sites");
-      return { sessions: true };
+      const missing = [...expected.keys()].filter((file) => !files.has(file));
+      assert.deepEqual(missing, [], "Missing session observation sites: " + missing.join(", "));
+      return { sessions: true, sites: Object.fromEntries(expected) };
     },
   };
 }

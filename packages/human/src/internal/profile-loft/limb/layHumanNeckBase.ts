@@ -131,6 +131,17 @@ export function layHumanNeckBase(
     return tell("suprasternaleHeight", chest);
   if (sideNeck === null || sideNeck <= suprasternale)
     return tell("sideNeckPointHeight", suprasternale);
+  // A horizontal or descending ridge cannot be inverted into widths at
+  // successive heights. Use the measured notch as the lower end of both
+  // drawings and retain the original joint in the skeleton.
+  let baseHeight: number = body.acromialHeight;
+  if (body.sideNeckPointHeight - baseHeight <= LEVEL) {
+    if (body.sideNeckPointHeight - body.suprasternaleHeight <= LEVEL)
+      return tell("sideNeckPointHeight", suprasternale);
+    baseHeight = body.suprasternaleHeight;
+    miss?.("acromialHeight", suprasternale, body.acromialHeight, baseHeight,
+      "The shoulder must rise to the side neck point. Its outline starts at the height of the notch.");
+  }
   const level: IHumanLimbForm.IReach["level"] = form.reach.level &&
     { ...form.reach.level, turned: suprasternale };
   const frame: ReturnType<typeof frameHumanLimb> = level
@@ -322,9 +333,25 @@ export function layHumanNeckBase(
       const past = (skin: IHumanLimbTube["at"]): number => before(skin(stem.place, 90), stem.place) -
         most;
       if (past(at) <= 0) return { section: usual, own: at };
-      const ratio: number = AutoMovieGeometryIllinois.root((one) => past(stand(sectionOf(one))) + CHIN / 2, FLATTEST * stem.ratio, stem.ratio, CHIN / 2, ROUNDS)
-        ?? FLATTEST * stem.ratio;
-      return { section: sectionOf(ratio), own: stand(sectionOf(ratio)) };
+      // The upper bound has just been fitted. Keep the other bound
+      // for an unbracketed throat and the final accepted reading.
+      const least = FLATTEST * stem.ratio;
+      const flat = stand(sectionOf(least));
+      let last: number = least;
+      let own = flat;
+      const trial = (ratio: number): IHumanLimbTube["at"] => {
+        if (ratio === stem.ratio) return at;
+        if (ratio === least) return flat;
+        if (ratio !== last) {
+          last = ratio;
+          own = stand(sectionOf(ratio));
+        }
+        return own;
+      };
+      const ratio = AutoMovieGeometryIllinois.root(
+        (one) => past(trial(one)) + CHIN / 2, least, stem.ratio, CHIN / 2, ROUNDS,
+      ) ?? least;
+      return { section: sectionOf(ratio), own: trial(ratio) };
     };
     const { section, own }: { readonly section: IHumanLimbForm.IStation; readonly own: IHumanLimbTube["at"] } = clearChin();
     const neck: number = own(stem.place, 0)[0];
@@ -364,8 +391,12 @@ export function layHumanNeckBase(
       return origin[1] + front[1] * middleOf(place);
     };
     /** Place of the section whose sides are the side neck points. It leans, so its bone lies at another height. */
-    const ridge: number = AutoMovieGeometryIllinois.root((place) => heightOf(place) - body.sideNeckPointHeight, beside, stem.place, LEVEL, SEARCHES) ??
-      sideNeck;
+    // One section can hold both side neck points and cervicale. Keep
+    // the bend of the nape on it and use its width for the neck base.
+    const shared: boolean = Math.abs(heightOf(cervicale) - body.sideNeckPointHeight) <= LEVEL;
+    const ridge: number = shared
+      ? cervicale
+      : AutoMovieGeometryIllinois.root((place) => heightOf(place) - body.sideNeckPointHeight, beside, stem.place, LEVEL, SEARCHES) ?? sideNeck;
     /**
      * Half breadth of the shoulders at a place. Their upper line falls from the side neck point to the skin over the acromion as
      * `lineHumanShoulder` says, and below the acromion the arm carries the skin on. The sections lean across it, so one beside a flatter end
@@ -375,9 +406,8 @@ export function layHumanNeckBase(
      * @param turn How steeply the line ends there, against its mean.
      */
     const breadthOf = (place: number, side: number, turn: number): number => {
-      const part: number = Math.max(0, heightOf(place) - body.acromialHeight) /
-        (body.sideNeckPointHeight -
-        body.acromialHeight);
+      const part: number = Math.max(0, heightOf(place) - baseHeight) /
+        (body.sideNeckPointHeight - baseHeight);
       return body.biacromialBreadth / 2 +
         lineHumanShoulder(part, turn) * (side -
         body.biacromialBreadth / 2);
@@ -389,9 +419,14 @@ export function layHumanNeckBase(
       ({ ratio: girth / Math.PI / breadth - 1, beside: breadth });
     // The shoulder points need not lie at the height of the notch.
     const acromion: number | null = find(
-      (place) => heightOf(place) - body.acromialHeight,
+      (place) => heightOf(place) - baseHeight,
     );
+    // A level shoulder can put the acromion in the section of the
+    // notch or of a collar bone. That section already carries its width.
+    // Two width knots in one plane would give the spline a zero span.
+    const shoulderLevels: number[] = form.stations.slice(low, side).map(({ place }) => rise(place));
     const edge: readonly IHumanLimbForm.IStation[] = acromion === null || acromion <= chest || acromion >= beside
+      || shoulderLevels.some((place) => Math.abs(heightOf(place) - baseHeight) <= LEVEL)
       ? []
       : [
           {
@@ -422,7 +457,7 @@ export function layHumanNeckBase(
         1,
         Math.max(
           HUMAN_SHOULDER_TURN,
-          1.5 * (wide - neck) / (stem.place - ridge) / mean,
+          mean > 0 ? 1.5 * (wide - neck) / (stem.place - ridge) / mean : 1,
         ),
       );
       /** How much the sides narrow over one bone where the line of the shoulders ends. */
@@ -433,7 +468,7 @@ export function layHumanNeckBase(
        */
       const span: number = Math.max(
         LEAST * (stem.place - ridge),
-        Math.min(stem.place - ridge, 3 * (wide - neck) / slope),
+        slope > 0 ? Math.min(stem.place - ridge, 3 * (wide - neck) / slope) : stem.place - ridge,
       );
       const lead: number = Math.min(3 * (wide - neck), span * slope);
       const narrow = (
@@ -469,13 +504,14 @@ export function layHumanNeckBase(
         (other) => Math.abs(place - other) > APART,
       );
       const turned: readonly number[] = [ridge + span].filter((place) =>
-        free(place, [cervicale, stem.place]),
+        free(place, [ridge, cervicale, stem.place]),
       );
       const between: readonly number[] = BETWEEN.map((part) => bottom + part * (stem.place - bottom)).filter(
-        (place) => free(place, [cervicale, ...turned]),
+        (place) => free(place, [ridge, cervicale, ...turned]),
       );
       return {
         ...form,
+        shoulder: { half: wide, turn, ...(baseHeight !== body.acromialHeight && { base: baseHeight }) },
         // The dive counts in radii of the trunk's end, and the depth in those of the person's neck.
         swellings, reach: { ...reach, tipDepth: reach.tipDepth! / share },
         stations: [
@@ -490,9 +526,9 @@ export function layHumanNeckBase(
             const breadth: number = breadthOf(place, wide, turn);
             return { ...station, place, ...sideOf(girths[low + 1 + i]!, breadth), ...hollowOut(breadth, 0), median: { front, middle, behind: spine(place) ?? null } };
           }),
-          narrow({ ...form.stations[side]!, place: ridge }),
+          ...(shared ? [] : [narrow({ ...form.stations[side]!, place: ridge })]),
           ...[...between, ...turned].map((place) => narrow({ place, square, front: start })),
-          narrow({ ...form.stations[back]!, place: cervicale, corner: "behind" }),
+          narrow({ ...form.stations[back]!, place: cervicale, corner: "behind", ...(shared && { also: "sideNeck" as const }) }),
           // Over its own section the neck runs straight on.
           section, ...rest.map(narrow),
         ].sort((a, b) => a.place - b.place),
@@ -556,7 +592,7 @@ export function layHumanNeckBase(
     };
   };
   const { girth: { neckCircumference: share }, ratio }: Pick<IHumanLimbForm.IStation, "girth" | "ratio"> =
-    earlier?.stations.find(({ level }) => level === "sideNeck") ??
+    earlier?.stations.find(({ level, also }) => level === "sideNeck" || also === "sideNeck") ??
       { girth: { neckCircumference: 1 }, ratio: 2 / (1 + WIDER) - 1 };
   const fit = fitHumanNeckTapes<IDrawn>(
     draw,

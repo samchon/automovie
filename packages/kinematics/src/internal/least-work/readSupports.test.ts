@@ -11,6 +11,7 @@ import { test } from "vitest";
 
 import { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
+import { standCurve } from "../curve-writing/standCurve";
 import { viewPieces } from "../motion-measuring/viewPieces";
 import { acceptStaged } from "../test/acceptStaged";
 import { partedLoad } from "../test/partedLoad";
@@ -90,6 +91,46 @@ test("support answers distinguish an unknown force from a known zero in either e
       if (input === previous) assert.equal(next.answers.supports[1], checked.answers.supports[1]);
       else assert.notEqual(next.answers.supports[1], checked.answers.supports[1]);
     }
+});
+
+test("moving an applied load off the patch invalidates balance with unchanged bodies and force", (): void => {
+  const weight = { x: 0, y: -100, z: 0 };
+  const input = checkInput(1, [seat, {
+    type: "influence", id: "press", when: spanOf(atMoment("land"), atMoment("release")),
+    law: { type: "force", at: onBody("load0"), in: TRIAL_WORLD, force: weight },
+  }]);
+  const phase: number = 1;
+  const { interval } = input.schedule.phases[phase]!;
+  const statement = input.staging.statements.findIndex((one) => one.statement.type === "influence");
+  const force = standCurve("place", [weight.x, weight.y, weight.z], interval);
+  const at = (x: number): Checking.IProps => ({
+    ...input,
+    forces: [{
+      phase, bodies: Int32Array.of(1),
+      applied: [{ statement, force, moment: null, at: standCurve("place", [x, 0, 0], interval) }],
+    }],
+  });
+  let last: Checking.ILast | null = null;
+  for (const x of [0, 2, 2, 0, 0]) {
+    const props = at(x);
+    const fresh: Checking.IChecked = acceptStaged(Checking.check(props));
+    const next: Checking.IChecked = acceptStaged(Checking.check({ ...props, last }));
+    const support = next.answers.supports[phase]!;
+    assert.deepEqual(next, fresh);
+    assert.deepEqual(support.untested, []);
+    assert.equal(stands(support), x === 0);
+    if (x === 2) {
+      // 100 N at x = 2 m alone supplies more moment than the two
+      // downward loads together can place within the half-metre patch.
+      assert.deepEqual(support.violations.map((one) => one.interval), [interval]);
+      assert.ok(support.violations[0]!.remains.value < 0);
+    }
+    if (last !== null) {
+      const previous: IFindings = last.checked.answers.supports[phase]!;
+      assert.equal(support === previous, stands(previous) === stands(support));
+    }
+    last = { ...props, checked: next };
+  }
 });
 
 test("a second look reads each contact once for all bodies that stand", (): void => {

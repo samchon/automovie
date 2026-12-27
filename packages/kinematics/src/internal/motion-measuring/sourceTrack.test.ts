@@ -83,7 +83,7 @@ describe("The measures of two frames", (): void => {
 
   test("a distant origin cannot turn uniform motion into acceleration", () => {
     const rest = wheel(0, 0).read(0, "right") as ITrackEnd;
-    for (const origin of [0, 2 ** 40, -(2 ** 40)]) {
+    for (const origin of [0, 1_099_511_627_776, -(1_099_511_627_776)]) {
       const seen: string[] = [];
       const track: ITrack = {
         cuts: [0, 1, 2],
@@ -169,6 +169,35 @@ describe("The measures of two frames", (): void => {
     }
   });
 
+  test("curve interval witnesses of a rotating link stay sampled under a linear clock", () => {
+    const track: ITrack = wheel(2 * Math.PI, 1);
+    let reads: number = 0;
+    const source = sourceTrack({
+      cuts: [],
+      read(second, side) {
+        ++reads;
+        return track.read(second, side);
+      },
+    }, { type: "distance", ...between, along: X }, 0, "m", null, 0.001);
+    for (const least of [-1, 0, -1]) {
+      const spans = halveMeasure(source, { start: 0, end: 1 }, {
+        least: boundNumber(least), most: null, tolerance: 0,
+      }, 0.01, 0.001, true);
+      assert.ok(spans.every(({ value }) => value.type === "range" && value.by === "samples"));
+      const samples = known(spans);
+      assert.equal(samples[0]!.first, 1);
+      assert.equal(samples.at(-1)!.last, 1);
+      assert.equal(Math.min(...samples.map((one) => one.least)), -1);
+      assert.equal(spans.some(({ keeps }) => keeps === false), least === 0);
+      if (least === -1) assert.ok(spans.every(({ keeps }) => keeps === true));
+    }
+    const prepared: number = reads;
+    assert.ok(prepared >= 31);
+    const opposite = source.read(0.5, "right");
+    assert.ok(opposite.type === "range" && opposite.first === -1);
+    assert.equal(reads, prepared);
+  });
+
   test("a point on a turning wheel has the speed radius times turn", (): void => {
     const track: ITrack = wheel(3, 0.4);
     const speed = sourceTrack(track, { type: "speed", ...between, turning: false, want: { x: 0, y: 0, z: 0 } }, 0, "m/s", null, 1e-3).read(0.7, "right");
@@ -196,7 +225,7 @@ describe("The measures of two frames", (): void => {
     const far = ask(1);
     assert.ok(far.length === 1 && far[0]!.keeps === true);
     // The rim passes 0.3 m where the cosine of its angle is 0.75.
-    const passes: number = AutoMovieGeometryMath.atan2(Math.sqrt(1 - 0.75 ** 2), 0.75);
+    const passes: number = AutoMovieGeometryMath.atan2(Math.sqrt(1 - 0.75 * 0.75), 0.75);
     const near = ask(0.3).find(({ keeps }) => keeps === true)!;
     assert.ok(Math.abs(near.interval.start - passes) <= 2e-4);
     // Both ends keep a bound that the middle of the way does not.

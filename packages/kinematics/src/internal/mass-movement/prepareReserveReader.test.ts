@@ -631,6 +631,28 @@ describe("The support of a movement at single seconds", (): void => {
     }
   });
 
+  test("an applied force lasting one clock step keeps both sides of its cuts", (): void => {
+    const rig = chain([{ mass: point(1, ORIGIN.position) }], 0.3, 0.8);
+    const steady = stand(rig, [], 2);
+    const start = 1;
+    const end = start + Number.EPSILON;
+    const coefficients = new Float64Array(36);
+    // A horizontal 20 N push exceeds the available 0.8 * 9.81 N of friction.
+    coefficients[12] = 20;
+    const force: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.of(0, start, end, 2), coefficients,
+    };
+    const reader = prepare({ ...steady, applied: [{ statement: 0, force, moment: null }] });
+    assert.ok(reader.parts.some((part) => part.start === start && part.end === end));
+    for (const second of [end, start, end])
+      for (const side of ["left", "right"] as const) {
+        const during = (second === start) === (side === "right");
+        const reserve = acceptStaged(reader.read(second, side));
+        if (during) assert.equal(reserve, -Infinity);
+        else assert.ok(Math.abs(reserve - 0.3) < 1e-6);
+      }
+  });
+
   test("a real acceleration between equal endpoint rates still exceeds friction", (): void => {
     const rig = chain([{ mass: point(20, { x: 0, y: 0.5, z: 0 }) }], 0.3, 0.8);
     const steady = stand(rig, [], 1, plate(100, 0.8));

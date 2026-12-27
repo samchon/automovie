@@ -123,13 +123,29 @@ function turnsOf(line: readonly number[], step: number): number[] {
   return leans.slice(1).map((lean, i) => lean - leans[i]!);
 }
 
+test.each(["averageWoman", "averageMan"] as const)("the cheek of %s continues past the subpupil marker to the alar base without a furrow", (name: Name) => {
+  const { orbitale, subnasale, alarBase } = lay(name).head.landmarks;
+  const at = depth(name);
+  for (const left of [24, 28]) {
+    const top = orbitale[1] + 6;
+    let peak = -Infinity;
+    for (let y = top; ; y = Math.max(y - 3, alarBase[1])) {
+      const ahead = at(left, y - subnasale[1]);
+      peak = Math.max(peak, ahead);
+      assert.ok(peak - ahead < 1, JSON.stringify({ left, y, peak, ahead }));
+      if (y <= alarBase[1]) break;
+    }
+  }
+});
+
 test.each(["averageWoman", "averageMan"] as const)("the skin of %s runs from the lower lid to the cheek without a furrow, and the ridges of the philtrum end at the red", (name: Name): void => {
   const laid: Laid = lay(name);
   const at = depth(name);
-  const { subnasale, orbitale, subpupil, labraleSuperius } = laid.head.landmarks;
+  const { subnasale, orbitale, labraleSuperius } = laid.head.landmarks;
+  // Keep the former lower bound independent of the moved subpupil marker.
+  const bottom = subnasale[1] + 0.41 * (laid.lids[0].eye[1] - subnasale[1]);
   const found: string[] = [24, 28].flatMap((left): string[] => {
-    // Down from under the lid's margin over the edge of the orbit to the cheek.
-    const line: number[] = Array.from({ length: Math.floor((orbitale[1] - subpupil[1] + 6) / 3) }, (_, i) => at(left, orbitale[1] - subnasale[1] + 6 - 3 * i));
+    const line: number[] = Array.from({ length: Math.floor((orbitale[1] - bottom + 6) / 3) }, (_, i) => at(left, orbitale[1] - subnasale[1] + 6 - 3 * i));
     const most: number = Math.max(...line.map((deep, i) => Math.max(0, ...line.slice(0, i).map((over) => over - deep))));
     // ESTIMATE: skin that goes back by less than a millimetre before it comes forward is no furrow.
     return most < 1 ? [] : [`${left} aside ${most.toFixed(1)} back: ${line.map((ahead) => ahead.toFixed(1)).join(" ")}`];
@@ -190,6 +206,41 @@ test.each(["averageWoman", "averageMan"] as const)("the fold beside the nose of 
   });
   assert.deepEqual(found, []);
 });
+
+test.each(["averageWoman", "averageMan", "heavyMan"] as const)(
+  "the brow of %s stays on the original skull outside the lid recess", (name: Name) => {
+    const subject = subjects![name];
+    const { rows } = subject.head();
+    const { head, lids: [lid] } = subject.face();
+    const { browHead, glabella } = head.landmarks;
+    const half = rows[0]!.length / 2 + 1;
+    // Sample the actual sketch columns nearest the median, inner
+    // brow and pupil. Read the distance in the lid's local plane.
+    for (const left of [0, browHead[0], lid.eye[0]]) {
+      let checked = 0;
+      for (const [i, row] of rows.entries()) {
+        const raw = subject.raw.slice(i * half, (i + 1) * half);
+        let column = half - 1;
+        for (let j = column - 1; j >= 0; --j) {
+          if (Math.abs(raw[j]![0] - left) >= Math.abs(raw[column]![0] - left)) break;
+          column = j;
+        }
+        const before = raw[column]!;
+        const [x, y, z] = before;
+        if (z < lid.eye[2] || y < lid.eye[1] || y > glabella[1]) continue;
+        const distance = lid.beside(x - lid.eye[0], y - lid.eye[1]);
+        const after = row[column]!;
+        assert.equal(after[0], x);
+        assert.equal(after[1], y);
+        if (distance >= lid.under) {
+          assert.equal(after[2], z, JSON.stringify({ left, i, column, before, after, distance }));
+          ++checked;
+        } else assert.ok(after[2] <= z, JSON.stringify({ left, i, column, before, after, distance }));
+      }
+      assert.ok(checked > 0, JSON.stringify({ left, browHead, glabella }));
+    }
+  },
+);
 
 test.each(["averageWoman", "averageMan"] as const)("the forehead of %s runs on over the brow and goes back only to the fold of the lid", (name: Name): void => {
   const { head: { front, landmarks: { glabella } }, lids: [{ eye: [, eye] }] } = lay(name);

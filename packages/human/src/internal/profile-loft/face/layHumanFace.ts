@@ -37,5 +37,5 @@ export function layHumanFace(
     notes,
     prepareHumanHeadForm(features, headForm),
   );
-  return layHumanOpenings(head, joints, measures, identity, features);
+  return layHumanOpenings(head, joints, measures, identity, features, notes);
 }

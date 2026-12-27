@@ -1,3 +1,4 @@
+import { AutoMovieGeometryExactPolynomialsOperations as Polynomial } from "@automovie/geometry";
 import type { AutoMovieCompilerSide } from "@automovie/interface";
 
 import type { IEnclosed } from "../motion-measuring/IEnclosed";
@@ -5,6 +6,7 @@ import type { IMeasureQuestion } from "../motion-measuring/IMeasureQuestion";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import type { IMeasureSpan } from "../motion-measuring/IMeasureSpan";
 import { compareSpan } from "../motion-measuring/compareSpan";
+import { cutAtBounds } from "../motion-measuring/cutAtBounds";
 import { spanMeasure } from "../motion-measuring/spanMeasure";
 import type { IJudgedLeaf } from "./IJudgedLeaf";
 import type { ILeafPart } from "./ILeafPart";
@@ -14,9 +16,8 @@ import { missSpan } from "./missSpan";
 /**
  * Judge a prepared measure by its bounds.
  *
- * A span that is still open at the tolerance of time and that lies beside a false one is
- * false too, so the border of an answer is wrong by that time at most and never in favour of
- * what is asked.
+ * At a transition the time tolerance may place a short span beside a false
+ * one on the same side. This cannot settle a change that the clock cannot represent.
  *
  * What is asked of every second is false where one value misses it, however short that is. So
  * nothing stays open there but a bound that no value was found to reach.
@@ -33,14 +34,43 @@ export function judgeSource(
     : Infinity;
   const write = (span: IMeasureSpan): ILeafPart => {
     const { interval, value } = span;
+    if (value.type === "open" && value.unresolved)
+      return {
+        interval, missing: null, stalled: value.missing, value: null,
+        miss: { least: 0, most: Infinity, first: Infinity, last: Infinity },
+        reached: 0, by: "proof",
+      };
     if (value.type === "open")
       return { interval, miss: { least: 0, most: Infinity, first: Infinity, last: Infinity }, reached: 0, by: "proof", missing: value.missing, value: null };
     const miss: IEnclosed = missSpan(span, holds, half, tolerance);
+    if (source.crossesPlane?.(interval.start, interval.end)) {
+      const reached: number = Math.max(miss.first, miss.last);
+      const stalled: boolean = answerMiss(miss) === null && (!every || reached <= 1);
+      return {
+        interval, miss, reached, value, by: value.by, missing: null,
+        ...(stalled ? { stalled: "The motion clock cannot separate the leader's changes of plane." } : {}),
+      };
+    }
+    if (span.local !== undefined)
+      return {
+        interval, local: span.local, by: value.by, missing: null, value,
+        reached: Math.max(miss.first, miss.last),
+        miss: { ...miss, least: 0, most: Infinity },
+      };
+    if (span.worst !== undefined && span.peak !== undefined) {
+      const reached: number = span.peak / tolerance;
+      return {
+        interval, worst: span.worst, by: value.by, missing: null, value, reached,
+        miss: { ...miss, least: reached, most: reached },
+      };
+    }
     return {
       interval,
       miss,
-      // A cubic takes both ends of its range, and samples are values themselves.
-      reached: holds && (source.less !== undefined || value.samples !== null)
+      ...(!every && source.passes !== undefined && (miss.first === 1 || miss.last === 1) && miss.most > 1
+        ? { touch: true as const } : {}),
+      // A local extremum need not be readable on the absolute clock.
+      reached: holds && ((source.less !== undefined && source.passes === undefined) || value.samples !== null)
         ? miss.most
         : Math.max(miss.first, miss.last),
       by: value.by,
@@ -59,11 +89,27 @@ export function judgeSource(
     tolerance,
     cost,
     follows,
+    ...(source.passes && holds ? {
+      extrema(start: number, end: number): readonly number[] {
+        const instants = new Set<number>();
+        for (const [bound, level] of [[least, -tolerance], [most, tolerance]] as const) {
+          if (!bound) continue;
+          const piece = source.passes!(start, end, bound.from(start), level);
+          for (const root of piece?.turns() ?? []) {
+            const absolute = Polynomial.projectCubicRoot(root, start);
+            if (start < absolute.start && absolute.start < end) instants.add(absolute.start);
+            if (start < absolute.end && absolute.end < end) instants.add(absolute.end);
+          }
+        }
+        return [...instants].sort((a, b) => a - b);
+      },
+    } : {}),
     ask: (interval) => {
       const parts: readonly ILeafPart[] = spanMeasure(source, interval, side, question, resolution, time, every).map(
         (span) => {
           const part: ILeafPart = write(span);
-          return every && part.missing === null && part.reached > 1 && answerMiss(part.miss) === null
+          return every && part.local === undefined && part.stalled === undefined &&
+            part.missing === null && part.reached > 1 && answerMiss(part.miss) === null
             ? { ...part, miss: { ...part.miss, least: part.reached } }
             : part;
         },
@@ -88,7 +134,14 @@ export function judgeSource(
       const value = start < end
         ? source.enclose(start, end, before?.value ?? null)
         : source.read(start, side);
-      return write(compareSpan(source, start, end, value, question));
+      const span = compareSpan(source, start, end, value, question);
+      // A cut supplied by another leaf can shorten a proven component.
+      // Reuse its local question only on exactly the interval now asked.
+      if (start < end && source.passes && value.type === "range" && every && holds) {
+        const parts = cutAtBounds(source, span, question, true, time);
+        if (parts?.length === 1) return write(parts[0]!);
+      }
+      return write(span);
     },
   };
 }
@@ -133,7 +186,8 @@ function settleBorders(
     const { interval, miss, missing } = part;
     const isShort: boolean = interval.end - interval.start <= time;
     if (
-      missing !== null || !isShort || answerMiss(miss) !== null || !(isFalse(parts[index - 1]) || isFalse(parts[index + 1]))
+      part.local !== undefined || part.stalled !== undefined || missing !== null ||
+      !isShort || answerMiss(miss) !== null || !(isFalse(parts[index - 1]) || isFalse(parts[index + 1]))
     )
       return part;
     return { ...part, miss: { ...miss, least: miss.most } };

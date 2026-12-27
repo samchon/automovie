@@ -44,33 +44,47 @@ test("facial profiles keep each eye's globe at a fixed symmetric bind", (): void
   const { lids } = laid;
   assert.deepEqual(lids.map((lid: typeof lids[number]): number | undefined => lid?.radius), [12, 13]);
   assert.notDeepEqual(lids[0].margin(0.5, "upper"), lids[1]!.margin(0.5, "upper"));
-  let reads = 0;
+  const queries: [number, number][] = [];
   const open = (offset: number) => layHumanOpenings({
     ...laid.head,
     front: (x, y) => {
-      ++reads;
+      queries.push([x, y]);
       return laid.head.front(x, y) + offset;
     },
   }, joints, measures, { ...head, face });
   const first = open(0);
   const next = open(1);
   assert.deepEqual(first.lids[0].margin(0.5, "upper"), lids[0].margin(0.5, "upper"));
-  assert.equal(reads, 0);
+  assert.equal(queries.length, 0);
   assert.deepEqual(first.vermilion, laid.vermilion);
-  const probes = first.vermilion.upper.length + 1; // Both half borders include the midline.
-  assert.equal(reads, probes);
-  assert.equal(next.vermilion.upper[0]![2], laid.vermilion.upper[0]![2] + 1);
-  assert.equal(reads, 2 * probes);
+  // Both half borders read the measured midline directly. Only the
+  // lateral samples need a depth query on the fitted skin.
+  const expected = [...laid.vermilion.upper, ...laid.vermilion.lower]
+    .filter(([x]) => x > 0)
+    .map(([x, y]) => [x, y]);
+  const middle = (laid.vermilion.upper.length - 1) / 2;
+  assert.equal(middle, 12);
+  assert.equal(expected.length, 2 * middle);
+  assert.deepEqual(queries, expected);
+  for (const lip of ["upper", "lower"] as const)
+    assert.deepEqual(next.vermilion[lip], laid.vermilion[lip].map(([x, y, z]) => [x, y, x === 0 ? z : z + 1]));
+  for (const opening of [first, next]) {
+    assert.deepEqual(opening.vermilion.upper[middle], [0, ...laid.head.landmarks.labraleSuperius.slice(1)]);
+    assert.deepEqual(opening.vermilion.lower[middle], [0, ...laid.head.landmarks.labraleInferius.slice(1)]);
+    assert.equal(opening.landmarks.stomion[2], laid.head.landmarks.stomion[2]);
+  }
+  assert.deepEqual(queries, [...expected, ...expected]);
   assert.deepEqual(first.landmarks.stomion, laid.landmarks.stomion);
   assert.deepEqual(first.landmarks.cheilion, laid.landmarks.cheilion);
-  const total = reads;
-  assert.ok(total > 2 * probes);
+  const total = queries.length;
+  const corner = first.landmarks.cheilion;
+  assert.deepEqual(queries.slice(2 * expected.length), [[corner[0], corner[1]], [corner[0], corner[1]]]);
   for (let i = 0; i < 4; ++i) {
     assert.deepEqual(first.vermilion, laid.vermilion);
     assert.deepEqual(first.landmarks.cheilion, laid.landmarks.cheilion);
     assert.deepEqual(first.landmarks.stomion, laid.landmarks.stomion);
   }
-  assert.equal(reads, total);
+  assert.equal(queries.length, total);
 });
 
 test.each(["smallWoman", "largeMan"] as const)("the skin under the chin has the stated submental inclination on %s", (name: "smallWoman" | "largeMan"): void => {

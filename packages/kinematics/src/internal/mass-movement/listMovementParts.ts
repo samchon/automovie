@@ -20,6 +20,7 @@ export function listMovementParts(
   bodies: Int32Array,
   more: readonly IAutoMovieStagedCurve[],
   interval: IAutoMovieMotionInterval,
+  boundaries: readonly number[] = [],
 ): readonly IMovementPart[] {
   const { parts, knots } = selectMovement(
     staging,
@@ -27,6 +28,7 @@ export function listMovementParts(
     bodies,
     more,
     interval,
+    boundaries,
   );
   const starts = [...parts].sort((a, b) => a.interval.start - b.interval.start);
   const ends = [...parts].sort((a, b) => a.interval.end - b.interval.end);

@@ -98,13 +98,29 @@ export function drawHumanLids(
   ] as const;
   const corners = { lower: ends("lower"), upper: ends("upper") };
   const outside = opening.inner(1, "upper")[0];
+  // Keep both lids on the same abscissas. A fixed angular grid otherwise
+  // misses the pupil on nearly every head, dropping the measured height
+  // between two loft sections. Rescaling the odds fixes both endpoints
+  // and moves the same section continuously as the pupil moves.
+  const [inner, outer] = corners.upper;
+  const pupil: number = -inner[0] / (outer[0] - inner[0]);
+  const station = (i: number): number =>
+    (1 - AutoMovieGeometryMath.cos(Math.PI * (i + 0.5) / ALONG)) / 2;
+  const anchor: number = station(Math.floor(ALONG / 2));
+  const shares: readonly number[] = Array.from({ length: ALONG }, (_, i) => {
+    const at: number = station(i);
+    if (pupil <= 0 || pupil >= 1) return at;
+    if (at === anchor) return pupil;
+    const medial: number = at * (1 - anchor) * pupil;
+    const lateral: number = (1 - at) * anchor * (1 - pupil);
+    return medial / (medial + lateral);
+  });
   // From the outer corner under the eye to the inner one and back over it.
   const stations: (readonly [share: number, lid: "upper" | "lower"])[] = Array.from(
     { length: 2 * ALONG },
-    (_, i) => {
-      const share: number = (1 + AutoMovieGeometryMath.cos(Math.PI * (i % ALONG + 0.5) / ALONG)) / 2;
-      return i < ALONG ? [share, "lower"] : [1 - share, "upper"];
-    },
+    (_, i) => i < ALONG
+      ? [shares[ALONG - 1 - i]!, "lower"]
+      : [shares[i - ALONG]!, "upper"],
   );
   // The back edge of a margin is round, as the skin there is. A sharp one is finer than the cells and breaks into teeth in the inner corner.
   return {
@@ -133,14 +149,17 @@ function sketch(
   const length: number = 2 * half[0];
   const edge: AutoMovieVector3Tuple = margin(share, lid);
   const back: AutoMovieVector3Tuple = inner(share, lid);
-  // Way out of the opening, square to an ellipse of its length and height on the line between the corners.
+  // The two half ellipses have their vertical axis at the pupil, where
+  // crease height is measured vertically on the front view.
   const line: number = from[1] +
     (to[1] -
     from[1]) * (edge[0] -
     from[0]) / (to[0] -
     from[0]);
+  const centre: number = from[0] < 0 && to[0] > 0 ? 0 : middle[0];
+  const span: number = edge[0] < centre ? centre - from[0] : to[0] - centre;
   const [x, y]: [number, number] = [
-    (edge[0] - middle[0]) / (half[0] * half[0]),
+    (edge[0] - centre) / (span * span),
     (edge[1] - line) / (half[1] * half[1]),
   ];
   const size: number = AutoMovieGeometryMath.hypot(x, y) || 1;
@@ -154,8 +173,9 @@ function sketch(
   const upClamped: number = Math.max(0, up);
   const over: number = upClamped * upClamped;
   /** Share at which the points lie closest: over the eye the crease, and never the margin itself. */
+  const height: number = crease.depth === 0 ? 0 : crease.height;
   const close: number = CLOSE +
-    over * (Math.max(CLOSE / 2, crease.height / wide) -
+    over * (Math.max(CLOSE / 2, height / wide) -
     CLOSE);
   /** Keep the first skin station near the lash margin so a high crease never stretches the rounded margin upward. */
   const first: number = Math.min(OUTWARD[0]!, close / 2);
@@ -212,8 +232,8 @@ function sketch(
         : 1 - (1 - place) * (1 - close) / (1 - CLOSE);
     const off: number = part * wide;
     const at: [number, number] = [edge[0] + off * left, edge[1] + off * up];
-    const foldRatio: number = (off - crease.height - FOLD.over * length) / (FOLD.wide * length);
-    const creaseRatio: number = (off - crease.height) / (CREASE * length);
+    const foldRatio: number = (off - height - FOLD.over * length) / (FOLD.wide * length);
+    const creaseRatio: number = (off - height) / (CREASE * length);
     const fold: number = over * (
       folded * AutoMovieGeometryMath.exp(-(foldRatio * foldRatio))
       - crease.depth * AutoMovieGeometryMath.exp(-(creaseRatio * creaseRatio)));
@@ -237,9 +257,14 @@ function sketch(
     near[1],
     Math.min(near[2], back[2]) - BEHIND * length,
   ];
-  const inside: AutoMovieVector3Tuple = V.scale(
-    faceHumanEyeball(back, radius + FILM),
-    UNDER.wall * radius,
+  const [across, high, forward] = faceHumanEyeball(
+    back, radius + FILM, axial + FILM, cornea(radius + FILM, back[0], back[1]),
+  );
+  const inside: AutoMovieVector3Tuple = [
+    UNDER.wall * radius * across, UNDER.wall * radius * high, UNDER.wall * axial * forward,
+  ];
+  const radial: number = AutoMovieGeometryMath.hypot(
+    back[0] / radius, back[1] / radius, back[2] / axial,
   );
   // The wall from there back to the margin. In the inner corner the walls of both lids meet on the line between them and stand for the caruncle.
   const other: AutoMovieVector3Tuple = inner(
@@ -265,9 +290,14 @@ function sketch(
       ]),
   );
 
+  // Round in depth. Moving the visible edge towards the shorter back
+  // margin also shifts the pupil section and changes its measured height.
+  const rounded: AutoMovieVector3Tuple = [
+    edge[0], edge[1], edge[2] + ROUND * ((back[2] + skin[0]![2]) / 2 - edge[2]),
+  ];
   return [
-    back, V.combine([[0.5, back], [0.5, edge], [FULL * length, [0, 0, 1]]]), V.combine([[1 - ROUND, edge], [ROUND / 2, back], [ROUND / 2, skin[0]!]]), ...skin,
+    back, V.combine([[0.5, back], [0.5, edge], [FULL * length, [0, 0, 1]]]), rounded, ...skin,
     [far[0], far[1], far[2] - BEHIND * length] satisfies AutoMovieVector3Tuple,
-    body, V.scale(back, UNDER.deep * radius / V.norm(back)), inside, ...wall,
+    body, V.scale(back, UNDER.deep / radial), inside, ...wall,
   ].map((point) => V.add(eye, point));
 }

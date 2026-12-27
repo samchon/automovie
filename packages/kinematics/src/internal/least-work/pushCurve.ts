@@ -1,10 +1,14 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieRigRange,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { cubicLevels } from "./cubicLevels";
 import { curveStretch } from "./curveStretch";
 import { cutSeconds } from "./cutSeconds";
@@ -26,21 +30,23 @@ export function pushCurve(
   value: number,
   interval: IAutoMovieMotionInterval,
 ): IAutoMovieStagedCurve | null {
-  const { cubicTurns, cubicValue } = AutoMovieGeometryCubicPieceOperations;
+  const { cubicValue } = AutoMovieGeometryCubicPieceOperations;
   const times: number[] = [];
   const coefficients: number[] = [];
   let at: number = value;
   let isPushed: boolean = false;
-  const seconds: readonly number[] = cutSeconds([curve], interval, []);
+  const seconds: readonly number[] = cutSeconds([], interval, listCurveKnots(curve, interval.start, interval.end));
   for (let piece: number = 1; piece < seconds.length; ++piece) {
     const [start, end]: readonly [number, number] = [
       seconds[piece - 1]!,
       seconds[piece]!,
     ];
-    const own: Float64Array = curveStretch(curve, { start, end })!.coefficients;
+    const own: Float64Array = curveStretch(curve, { start, end: start })!.coefficients;
+    const strips: { from: number; to: number; initial: number; beside?: number }[] = [];
+    const turns = Polynomial.encloseCubicLevel(own, end - start, 0, 0, 1);
     const cuts: readonly number[] = [
       0,
-      ...cubicTurns(own, 0, 0, end - start),
+      ...turns.interior.flatMap((root) => [root.start, root.end]),
       end - start,
     ];
     for (let index: number = 1; index < cuts.length; ++index) {
@@ -59,7 +65,7 @@ export function pushCurve(
         ? after + beside > at
         : after < before && after + beside < at;
       if (!isReached) {
-        stand(start + from);
+        strips.push({ from, to, initial: at });
         continue;
       }
       const isMet: boolean = after > before
@@ -70,13 +76,47 @@ export function pushCurve(
         : (cubicLevels(own, end - start, at - beside).find((
           second: number,
         ): boolean => from < second && second < to) ?? to);
-      if (from < met) stand(start + from);
-      if (met < to) {
-        times.push(start + met);
-        coefficients.push(...restartCubic(sumCubics([own], [1], beside), met));
-      }
+      if (from < met) strips.push({ from, to: met, initial: at });
+      if (met < to) strips.push({ from: met, to, initial: at, beside });
       at = after + beside;
       isPushed = true;
+    }
+    const collapsed: boolean = strips.some(({ from, to }) => start + from === start + to);
+    if (!collapsed) {
+      for (const strip of strips) write(strip, start + strip.from);
+      continue;
+    }
+    // Several local changes can fit into one step of a late clock. Keep
+    // both readable neighbours and carry the ratchet through every change.
+    const borders: Set<number> = new Set([start, end]);
+    for (const { from } of strips) {
+      const root = Polynomial.projectCubicRoot({ start: from, end: from }, start);
+      if (root.start > start && root.start < end) borders.add(root.start);
+      if (root.end > start && root.end < end) borders.add(root.end);
+    }
+    const sorted: number[] = [...borders].sort((a, b) => a - b);
+    const valueAt = (time: number): number => {
+      const strip = strips.find(({ to }) => time < to);
+      if (!strip) return at;
+      if (time === strip.from || strip.beside === undefined) return strip.initial;
+      return cubicValue(own, 0, time) + strip.beside;
+    };
+    for (let i = 1; i < sorted.length; ++i) {
+      const left: number = sorted[i - 1]!;
+      const right: number = sorted[i]!;
+      const strip = strips.find(({ from, to }) => from <= left - start && right - start <= to);
+      if (strip) write(strip, left);
+      else {
+        const first: number = valueAt(left - start);
+        times.push(left);
+        coefficients.push(first, (valueAt(right - start) - first) / (right - left), 0, 0);
+      }
+    }
+
+    function write(strip: (typeof strips)[number], second: number): void {
+      times.push(second);
+      if (strip.beside === undefined) coefficients.push(strip.initial, 0, 0, 0);
+      else coefficients.push(...restartCubic(sumCubics([own], [1], strip.beside), second - start));
     }
   }
   if (!isPushed) return null;
@@ -86,9 +126,4 @@ export function pushCurve(
     times: Float64Array.of(...times, interval.end),
     coefficients: Float64Array.from(coefficients),
   };
-
-  function stand(second: number): void {
-    times.push(second);
-    coefficients.push(at, 0, 0, 0);
-  }
 }

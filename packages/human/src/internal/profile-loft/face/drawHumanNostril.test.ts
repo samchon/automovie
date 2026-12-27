@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath as M } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanNose } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanNose } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import type { IHumanNose } from "./IHumanNose";
@@ -32,6 +32,25 @@ function axis(points: ReturnType<typeof rim>, from: number): readonly [length: n
 }
 
 describe("drawHumanNostril", () => {
+  test("reports a measured axis crossing a wall without shortening or turning it", () => {
+    // At 45 degrees even the endpoints alone span 14 / sqrt(2) mm.
+    // The 36 mm nose has under 9 mm between septum and ala. A vertical
+    // 12 mm axis instead exceeds the available depth before the tip.
+    for (const [length, angle, breadth, fits] of [
+      [9, 0, 6, true], [14, 45, 5, false], [14, -45, undefined, false], [12, 0, 5, false],
+    ] as const) {
+      const notes: IAutoMovieConstructionDiagnostic[] = [];
+      const { nostril } = layHumanNose(LANDMARKS, "female", {
+        width: WIDTH, height: 50, protrusion: 20, nostrilAngle: angle, nostrilLength: length,
+        ...(breadth !== undefined && { nostrilBreadth: breadth }),
+      }, () => 132, notes);
+      assert.deepEqual(notes.map(({ node, contract }) => [node, contract]), fits ? [] :
+        [["nostril", "the rotated nostril fits between the septum, wing, sill and tip"]]);
+      assert.equal(nostril.length, length);
+      if (breadth !== undefined) assert.equal(nostril.breadth, breadth);
+      assert.ok(nclose(nostril.turned * 180 / Math.PI, angle, 1e-9));
+    }
+  });
   test("opens the nostril by the length, the breadth and the angle the person states, before the upper lip", () => {
     for (const [nostrilLength, nostrilBreadth, nostrilAngle] of [[9, 6, 0], [14, 5, 45], [7, 7, -10]] as const) {
       const points: ReturnType<typeof rim> = rim({ nostrilLength, nostrilBreadth, nostrilAngle });
@@ -48,6 +67,48 @@ describe("drawHumanNostril", () => {
     // 6.92 mm between both nostrils and 4.74 mm of wing on a nose 32.6 mm wide.
     assert.ok(Math.min(...aside) >= 6.92 / 32.6 * WIDTH / 2, `${Math.min(...aside)}`);
     assert.ok(WIDTH / 2 - Math.max(...aside) >= 4.74 / 32.6 * WIDTH, `${Math.max(...aside)}`);
+  });
+
+  test("centres the rotated contour between the columella and wing with room for the sill and tip", () => {
+    for (const nostrilAngle of [-90, -65, -33, 0, 33, 65, 90]) {
+      const nose = noseOf({ nostrilAngle });
+      const points = rim({ nostrilAngle });
+      const aside = points.map(([left]) => left);
+      const forward = points.map(([, ahead]) => ahead);
+      const medial = Math.min(...aside) - 0.212 * WIDTH / 2;
+      const lateral = WIDTH * (0.5 - 0.145) - Math.max(...aside);
+      assert.ok(nclose(medial, lateral, 1e-9));
+      assert.ok(medial >= -1e-9 && lateral >= -1e-9);
+      assert.ok(Math.min(...forward) >= 0.05 * nose.long - 1e-9);
+      assert.ok(Math.max(...forward) <= 0.535 * nose.long + 1e-9);
+    }
+  });
+
+  test("fits only the missing diameter when the stated one uses more room", () => {
+    const nostrilLength = 11.8;
+    const nostrilAngle = 45;
+    const points = rim({ nostrilLength, nostrilAngle });
+    const [length, angle] = axis(points, 0);
+    assert.ok(nclose(length, nostrilLength, 1e-9));
+    assert.ok(nclose(angle, nostrilAngle, 1e-9));
+    const [breadth] = axis(points, points.length / 4);
+    assert.ok(breadth > 0 && breadth < noseOf({ nostrilAngle }).nostril.breadth);
+    const left = points.map(([x]) => x);
+    assert.ok(nclose(Math.max(...left) - Math.min(...left), WIDTH * (0.5 - 0.145 - 0.212 / 2), 1e-3));
+  });
+
+  test("keeps a positive transverse diameter on an axis flush with both lateral walls", () => {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    // The major axis fills exactly the lateral room at 45 degrees.
+    // The sampled drop still has room to grow between its two endpoints.
+    const room = WIDTH * (0.5 - 0.145) - WIDTH * 0.212 / 2;
+    const nostrilLength = room / M.sin(Math.PI / 4);
+    const nose = layHumanNose(LANDMARKS, "female", {
+      width: WIDTH, height: 50, protrusion: 20, nostrilLength, nostrilAngle: 45,
+    }, () => 132, notes);
+    assert.deepEqual(notes, []);
+    assert.equal(nose.nostril.length, nostrilLength);
+    assert.ok(nose.nostril.breadth > 0 && nose.nostril.breadth < 1);
   });
 
   test("takes shares of the nose's width for a person who states nothing", () => {

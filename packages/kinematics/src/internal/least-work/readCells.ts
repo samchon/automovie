@@ -21,6 +21,6 @@ export function readCells(
     const last: number = before;
     before = read(to);
     // Use the extremum already isolated by the motion check, including a shared border.
-    return from <= worst && worst <= to ? Math.max(last, before, weight) : Math.max(last, before);
+    return worst !== null && from <= worst && worst <= to ? Math.max(last, before, weight) : Math.max(last, before);
   });
 }

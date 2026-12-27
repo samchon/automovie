@@ -14,7 +14,7 @@ import { massAt } from "../mass-leading/massAt";
 const SHARE: number = 1 - 1 / 512;
 
 /**
- * Whether each common mass is at its place and within its borders in a pose.
+ * Whether each common mass is at its place, moving as requested and within its borders.
  *
  * @param places What a solve would hear of the masses at the second of the pose.
  */
@@ -37,7 +37,14 @@ export function fitsMasses(
     if (!mass.success) return mass;
     const there: IAutoMovieVector3 = mass.value.centre;
     do {
-      const { centre, edges } = places[row++]!;
+      const { centre, edges, velocity } = places[row++]!;
+      // A position match gives no evidence about the tangent of the new curve.
+      // Only the axes that produce mass rows have a prescribed speed.
+      if (velocity !== null && (
+        (centre[0] !== null && velocity.x !== mass.value.velocity.x) ||
+        (centre[1] !== null && velocity.y !== mass.value.velocity.y) ||
+        (centre[2] !== null && velocity.z !== mass.value.velocity.z)
+      )) return { success: true, value: false };
       const isAt: boolean = [there.x, there.y, there.z].every(
         (value, axis) => Math.abs(value - (centre[axis] ?? value)) <= near,
       );

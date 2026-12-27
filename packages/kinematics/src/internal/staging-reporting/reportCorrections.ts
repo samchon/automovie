@@ -48,7 +48,8 @@ export function reportCorrections(
       const near: number = coordinateTolerance(rig, coordinate, tolerance);
       return times
         .flatMap((interval) => compareCoordinate(motion, laid, number, coordinate, near, interval))
-        .map(({ interval, most, worst }): IAutoMovieStagingReportCorrection => ({
+        .map(({ interval, most, worst, local }): IAutoMovieStagingReportCorrection => ({
+          ...(local ? { local } : {}),
           body: body.id, coordinate: rigCoordinate(rig, coordinate), interval, most: { value: most, unit }, turn: null, worst, for: causes(number, interval),
         }));
     });

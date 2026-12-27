@@ -51,10 +51,38 @@ export function seatHumanHead(
   if (!start.length) return head;
   // The rows of the head lean over the sections of the trunk. The whole first one lies at the full depth.
   const from: number = Math.max(...start);
-  const { middle, ring }: IRoom = roomOf(trunk, meanOf(start), depth * half);
+  const root: number = meanOf(start);
+  const { middle, ring }: IRoom = roomOf(trunk, root, depth * half);
   const rows: AutoMovieVector3Tuple[][] = head.rows.map((row, i) => {
-    const places = i === 0 ? firstPlaces : row.map((point) => trunk.placeOf(point));
-    const under: number[] = i === 0 ? start : places.flatMap((place) => (place === null || place >= tip ? [] : [place]));
+    // A tilted cap may straddle the tip plane or extend past the trunk.
+    // Its outside samples still belong to the buried ring. Leaving even
+    // one on the original outline exposes the fan that closes the head.
+    if (i === 0) {
+      const { origin, front, side, along } = trunk.frame(root);
+      const centre = V.add(origin, V.scale(front, middle));
+      // A displaced outline can pass entirely in front of the neck
+      // axis. A radial projection from that axis doubles back. Keep
+      // the original bearings only when they wind once in row order.
+      const rays = row.map((point) => trunk.bearing(point, root).out);
+      let crossings = 0;
+      const ordered: boolean = rays.every((ray, k) => {
+        const next = rays[(k + 1) % rays.length]!;
+        if (V.dot(ray, side) <= 0 && V.dot(next, side) > 0) ++crossings;
+        return V.dot(V.cross(ray, next), along) < 0;
+      }) && crossings === 1;
+      return rays.map((ray, k) => {
+        if (ordered) return V.add(centre, V.scale(ray, ring));
+        // The head row starts at the nape, passes the left side and
+        // reaches the throat halfway round, even on a tilted section.
+        const turn: number = 2 * Math.PI * k / rays.length;
+        return V.combine([
+          [1, centre], [ring * AutoMovieGeometryMath.sin(turn), side],
+          [-ring * AutoMovieGeometryMath.cos(turn), front],
+        ]);
+      });
+    }
+    const places = row.map((point) => trunk.placeOf(point));
+    const under: number[] = places.flatMap((place) => (place === null || place >= tip ? [] : [place]));
     if (!under.length) return [...row];
     // One ring lies in one section, so no two of them meet.
     const { origin, front } = trunk.frame(meanOf(under));
@@ -62,9 +90,7 @@ export function seatHumanHead(
       const place: number | null = places[k]!;
       if (place === null || place >= tip) return point;
       const { out } = trunk.bearing(point, place);
-      // The first row closes the buried root. Only later rows may
-      // stand off the neck to carry the floor of the chin.
-      const apart: number = i === 0 ? 0 : Math.max(0, trunk.over(point, place)) / (near * girdle);
+      const apart: number = Math.max(0, trunk.over(point, place)) / (near * girdle);
       const way: number = Math.min(1, (tip - place) / (tip - from));
       const share: number = way * way * AutoMovieGeometryMath.exp(-apart * apart);
       return V.combine([[1 - share, point], [share, origin], [share * middle, front], [share * ring, out]]);
@@ -91,7 +117,7 @@ function meanOf(values: readonly number[]): number {
 }
 
 /** @param deep How deep the first ring is to lie under the trunk's skin, in millimetres. */
-function roomOf({ at, frame }: ITrunk, from: number, deep: number): IRoom {
+function roomOf({ at, frame, reach }: ITrunk, from: number, deep: number): IRoom {
   const { origin, front } = frame(from);
   const fore = at(from, 90);
   const back = at(from, -90);
@@ -111,7 +137,7 @@ function roomOf({ at, frame }: ITrunk, from: number, deep: number): IRoom {
         ? fore
         : i === 0 && turn === -90
           ? back
-          : at(from + AROUND.place * i / AROUND.steps, turn);
+          : at(AutoMovieGeometryMath.clamp(from + AROUND.place * i / AROUND.steps, reach.from, reach.to), turn);
       room = Math.min(room, V.norm(V.sub(point, centre)));
     }
   return { middle, ring: Math.max(KEPT * room, room - deep) };

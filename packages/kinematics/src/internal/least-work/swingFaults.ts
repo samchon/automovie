@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryBernsteinAlgebra64,
   AutoMovieGeometryBernsteinSubdivision64,
   AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryExactPolynomialsOperations as Polynomial,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type { IAutoMovieRigRange } from "@automovie/interface";
@@ -9,7 +10,7 @@ import type { IAutoMovieRigRange } from "@automovie/interface";
 import { monomialControls } from "../motion-measuring/monomialControls";
 import type { IFault } from "./IFault";
 import type { IJointStretch } from "./IJointStretch";
-import { cubicLevels } from "./cubicLevels";
+import { fillCells } from "./fillCells";
 import { readCells } from "./readCells";
 import { restartCubic } from "./restartCubic";
 
@@ -76,9 +77,10 @@ export function swingFaults(
       shortest,
     );
     const { size, weight } = missAt(at);
+    const absolute = Polynomial.projectCubicRoot({ start: from, end: to }, start);
     const found: Pick<IFault, "interval" | "worst" | "weight"> = {
-      interval: { start: start + from, end: start + to },
-      worst: start + at,
+      interval: { start: absolute.start, end: absolute.end },
+      worst: start + at - start === at ? start + at : null,
       weight,
     };
     faults.push({
@@ -123,7 +125,7 @@ export function swingFaults(
       (level: number): number[] =>
         level === -Infinity || level === Infinity
           ? []
-          : cubicLevels(one, seconds, level),
+          : Polynomial.encloseCubicLevel(one, seconds, level).interior.flatMap((root) => [root.start, root.end]),
     );
   const cuts: readonly number[] = [
     0,
@@ -136,7 +138,31 @@ export function swingFaults(
       cuts[index]!,
     ];
     if (from === to && seconds > 0) continue;
-    const sides: readonly number[] = valueAt((from + to) / 2);
+    const middle: number = from + (to - from) / 2;
+    if (from < to && !(from < middle && middle < to)) {
+      // There is no readable interior point to choose a quadrant. Each
+      // half-angle gives a monotone square on its side of the origin.
+      const upper: number = swings.reduce((total, curve, slot) => {
+        const { min, max } = AutoMovieGeometryCubicPieceOperations.cubicHullBounds(
+          restartCubic(curve, from), 0, to - from,
+        );
+        const square = (value: number): number => {
+          const half: number = halfOf(value, slot);
+          const share: number = half > 0 ? value / (half + allowance) : 0;
+          return share * share;
+        };
+        return total + Math.max(square(min), square(max));
+      }, 0);
+      if (upper > 1 + ROUNDING) {
+        const interval = Polynomial.projectCubicRoot({ start: from, end: to }, start);
+        faults.push({
+          interval, worst: null, weight: 0, remains: { value: 0, unit: "share" },
+          cells: fillCells(interval, () => 0),
+        });
+      }
+      continue;
+    }
+    const sides: readonly number[] = valueAt(middle);
     // A swing that leaves its own range alone is named by that range already.
     if (
       sides.some(

@@ -20,6 +20,7 @@ import { placeCarried } from "../root-carrying/placeCarried";
 import type { IRateBound } from "../schedule-setting/IRateBound";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import type { IHung } from "./IHung";
+import type { IPoseHistory } from "./IPoseHistory";
 import type { IPoseSolids } from "./IPoseSolids";
 import type { IRigWeight } from "./IRigWeight";
 import type { RepeatsAnswer } from "./RepeatsAnswer";
@@ -164,7 +165,8 @@ export function solveMoment(
     pose = props.hung === undefined || masses.length > 0
       ? before.value
       : goAlong(staging, passes.sweepTree, before.value, part.unknowns, props.hung);
-    const again: AutoMovieKinematicsPoseSolve.ISolved | null = masses.length > 0 || props.rates !== undefined || props.reach !== undefined || props.repeats === undefined
+    const again: AutoMovieKinematicsPoseSolve.ISolved | null = masses.length > 0 || props.rates !== undefined ||
+      props.reach !== undefined || props.guess !== null || props.former !== undefined || props.repeats === undefined
       ? null
       : props.repeats(
           part,
@@ -207,10 +209,14 @@ export function solveMoment(
       rounds: ROUNDS,
       ...(passes.boundReach === undefined ? {} : { boundReach: passes.boundReach }),
     });
+    const run = (): ReturnType<IPasses["solvePose"]> =>
+      passes.solvePose(`${props.unit}/${staging.bodies[bodies[0]!]!.id}`, asked);
     const solved = locateFindings(
       staging,
       asked.staging.statements,
-      passes.solvePose(`${props.unit}/${staging.bodies[bodies[0]!]!.id}`, asked),
+      order.parts.length > 1 && props.history?.component
+        ? props.history.component(props.second, props.side, run)
+        : run(),
     );
     const found: AutoMovieKinematicsPoseSolve.ISolved | null = solved.value;
     if (found === null)
@@ -255,6 +261,7 @@ const ROUNDS: number = 20;
 
 /** What one moment is solved from. */
 interface IMomentRequest {
+  readonly history?: IPoseHistory;
   readonly passes: Pick<IPasses, "sweepTree" | "placeFrames" | "solvePose" | "tell"> &
     Partial<Pick<IPasses, "boundReach">>;
   readonly staging: IAutoMovieResolvedStaging;

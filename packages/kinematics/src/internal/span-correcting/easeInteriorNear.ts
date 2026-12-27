@@ -24,9 +24,10 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { findPieces } from "../pose-joining/findPieces";
 
 /**
- * Seed an interior halving knot near a 2-piece minimum-acceleration curve whenever the cubic piece
- * containing `second` exceeds a coordinate's acceleration limit while a feasible curve through its
- * endpoints exists (`certainExcess <= allowed`).
+ * Seed a split with two constant accelerations when they lower the peak.
+ *
+ * For equal endpoint rates the switch at half time minimizes the peak.
+ * Keep that improvement even when the minimum still exceeds the limit.
  *
  * When a bearer body's coordinates are eased, any open-root body held in position (`holdsPlace`)
  * by an active relation to that bearer is shifted in `near` by the bearer frame's exact position
@@ -103,13 +104,13 @@ export function easeInteriorNear(
       );
       if (maxCubicA <= aMax + allowed) continue;
       const own: Float64Array = Float64Array.of(c0, c1, c2, c3);
-      if (certainExcess(cubicDerivative(own, 2), h, 2, aMax) > allowed)
-        continue;
-
       const q0: number = c0;
       const v0: number = c1;
       const q1: number = c0 + h * (c1 + h * (c2 + h * c3));
       const v1: number = c1 + h * (2 * c2 + 3 * h * c3);
+      if ((v0 !== v1 || second !== t0 + h / 2) &&
+        certainExcess(cubicDerivative(own, 2), h, 2, aMax) > allowed)
+        continue;
       const dq: number = q1 - q0;
       const hh: number = h * h;
       // Exact symmetric 2-piece constant-acceleration profile switching at h/2.

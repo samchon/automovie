@@ -64,7 +64,7 @@ export function rateSides(
     readonly solved: readonly ISolvedKnot[];
     /** Active statements and the side already solved at a replayed contact. */
     readonly replay?: { readonly active: readonly number[]; readonly rated: AutoMovieCompilerSide | null };
-  } & Pick<Parameters<typeof solveSecond>[1], "locks" | "solids" | "ties">,
+  } & Pick<Parameters<typeof solveSecond>[1], "plan" | "locks" | "solids" | "ties">,
   knot: ISolvedKnot,
 ): IAutoMovieStagingResult<ISolvedKnot> {
   const { passes, staging, schedule: { seconds } } = timed;
@@ -104,11 +104,15 @@ export function rateSides(
   const differ: boolean = isSpoken ||
     (ending.length > 0 &&
     starting.length > 0);
-  const isMet: boolean = (timed.touches ?? []).some(
+  const meeting = (timed.touches ?? []).filter(
     ({ relation }) => relation !== -1 && statementInterval(staging, seconds, relation).start === second,
   );
+  const isMet = meeting.length > 0;
   const changesHolder = (body: number): boolean => {
-    if (isMet || ending.length === 0 || starting.length !== 0) return false;
+    if (ending.length === 0 ||
+      meeting.some(({ a, b }) => body === a.body || body === b.body) ||
+      starting.some((number) => staging.statements[number]!.bodies.includes(body)))
+      return false;
     const holder: number = findPieces(props.pieces, body, second, "right")?.holder ??
       -1;
     const prior = findPieces(props.pieces, body, second, "left")?.holder ?? -1;

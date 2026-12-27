@@ -61,7 +61,7 @@ describe("Where something that is asked does not hold", (): void => {
     assert.ok(miss !== undefined && others.length === 0);
     assert.ok(miss.interval.start <= 0.4 && miss.interval.start >= 0.4 - AutoMovieGeometryMotionSampling.FRAME_STEP - 1e-9);
     assert.ok(miss.interval.end >= 0.6 && miss.interval.end <= 0.6 + AutoMovieGeometryMotionSampling.FRAME_STEP + 1e-9);
-    assert.ok(Math.abs(miss.worst - 0.5) < 1e-9 && Math.abs(miss.weight - 3) < 1e-9);
+    assert.ok(miss.worst !== null && Math.abs(miss.worst - 0.5) < 1e-9 && Math.abs(miss.weight - 3) < 1e-9);
     assert.ok(Math.abs(Math.max(...miss.cells.weights) - miss.weight) < 1e-9);
   });
 
@@ -152,7 +152,7 @@ describe("Where something that is asked does not hold", (): void => {
     });
     assert.equal(found.faults.length, 1);
     const peak: number = (sign === 1 ? 1 : 2) * 0.02 / 3;
-    assert.ok(Math.abs(found.faults[0]!.worst - peak) < 1e-12);
+    assert.ok(found.faults[0]!.worst !== null && Math.abs(found.faults[0]!.worst - peak) < 1e-12);
     assert.ok(seen.includes(0.01));
   });
 
@@ -214,6 +214,30 @@ describe("Where something that is asked does not hold", (): void => {
     assert.ok(slip);
     assert.equal(slip.second, 1);
     assert.equal(slip.weight, 1.2);
+  });
+
+  test("two kept contact spans recompute the diameter and first tied witness across the join", (): void => {
+    const parts = [{ start: 0, end: 1, still: false }, { start: 1, end: 2, still: false }];
+    let reads: number = 0;
+    const read = (second: number) => {
+      ++reads;
+      return weighRows(second, [sizeRow("x", "m", (second - 1) * 0.75, [0, 0], 1)]);
+    };
+    const kept = parts.map((part) => {
+      const half = searchFaults({ parts: [part], side: "right", held: true, read });
+      assert.deepEqual(half.faults, []);
+      return half.parts![0]!;
+    });
+    const full = searchFaults({ parts, side: "right", held: true, read });
+    assert.equal(full.faults.length, 1);
+    assert.equal(full.faults[0]!.weight, 1.5);
+    assert.equal(full.faults[0]!.worst, 0);
+    reads = 0;
+    const joined = searchFaults({
+      parts, side: "right", held: true, read, kept: ({ start }) => kept[start]!,
+    });
+    assert.deepEqual(joined, full);
+    assert.equal(reads, 0);
   });
 
   test("a fixed contact can slip between two positions inside its tolerance", (): void => {

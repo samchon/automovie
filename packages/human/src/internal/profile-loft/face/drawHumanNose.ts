@@ -198,8 +198,12 @@ export function drawHumanNose(
       if (tip === 0) return [wall, ridge - under];
       // The tip is an oval, from whose side the wall goes on to the cheek.
       const [deep, broad]: [number, number] = [size * round, size * wide];
-      const inside: number = 1 - Math.min(1, under / deep);
-      const oval: number = broad * Math.sqrt(1 - inside * inside) + Math.max(0, under - deep) * (foot - broad) / (high - deep);
+      // At the equator the cheek may coincide with the end of the oval.
+      // Only a wall beyond it has a nonzero run to interpolate over.
+      const inside: number = 1 - under / deep;
+      const oval: number = under <= deep
+        ? broad * Math.sqrt(1 - inside * inside)
+        : broad + (under - deep) * (foot - broad) / (high - deep);
       return [wall + tip * (oval - wall), ridge - under];
     });
     const [last] = side.at(-1)!;

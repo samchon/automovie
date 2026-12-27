@@ -12,6 +12,7 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
 import { momentAt } from "../test/trial/momentAt";
@@ -23,6 +24,7 @@ import { turnBy } from "../test/trial/turnBy";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { IStartOf } from "./IStartOf";
 import { poseTarget } from "./poseTarget";
+import { prepareCostComparison } from "./prepareCostComparison";
 import { repeatAnswer } from "./repeatAnswer";
 import { solidsAt } from "./solidsAt";
 
@@ -82,6 +84,8 @@ test.each([
   { name: "it missed then and begins at its rest again", outcome: "impossible", taken: true },
   { name: "it missed then and begins where it was left", outcome: "impossible", begin: STOP, from: "movement", taken: false },
   { name: "the finger begins at another angle", begin: 10, from: "given", taken: false },
+  { name: "the departure changes by less than the angle tolerance", begin: 0.1, taken: false },
+  { name: "a small turn of the block changes the relative pose", block: { ...BLOCK, rotation: turnBy("y", 0.1) }, taken: false },
   { name: "the open finger closes on a block that has slipped by 5 mm in the hand", block: placed(0.129, 0, 0.69), taken: false },
   // The gap of 4 mm becomes 9 mm and 24 mm, and the goal allows 15 mm.
   { name: "the block has slipped by 5 mm from the closed finger", begin: STOP, from: "movement", block: placed(0.129, 0, 0.69), taken: true },
@@ -143,6 +147,10 @@ test("a pass from a different source cannot hide an earlier exact answer", () =>
   };
   const middle: IPosedTarget = { ...first, second: 1.5, starts: () => "given", knot: { ...first.knot, second: 1.5 } };
   const request = { pieces: [], part, second: 2, near, starts: () => "rest" as const, solids: null };
+  for (const stopped of ["stalled", "rounds"] as const) {
+    const unfinished = { ...first, knot: { ...first.knot, parts: [{ ...answer, stopped }] } };
+    assert.equal(repeatAnswer(timed, request, [unfinished]), null);
+  }
   for (const degrees of [-0.25, 0.25]) {
     const root = { ...TRIAL_ORIGIN, rotation: turnBy("y", degrees) };
     const rotated = { bodies: [{ ...near.bodies[0]!, root }] };
@@ -167,6 +175,57 @@ test("a pass from a different source cannot hide an earlier exact answer", () =>
     assert.deepEqual(repeatAnswer(timed, request, order), { ...answer, rounds: 0 });
   const changed = { ...first, near: { bodies: [{ ...near.bodies[0]!, values: Float64Array.of(0, 0, 0.01, 0) }] } };
   assert.equal(repeatAnswer(timed, request, [changed, middle]), null);
+});
+
+test("the last base at a shared end determines only its own joint cost", () => {
+  const original = stage(REACHES).staging.staging;
+  const cost = (id: string, from: string, to: string, value: number) => ({
+    ...baseOf(id, "claw", spanOf(atMoment(from), atMoment(to)), [
+      { at: atMoment(from), values: [{ of: "neck", axis: "turn", value: 0 }] },
+    ]),
+    correction: { costs: [{ coordinate: { body: "claw", of: "h2" }, cost: value }] },
+  });
+  const timed = timeStaging({
+    ...original, statements: [
+      ...original.statements, cost("first", "begin", "closed", 2),
+      cost("middle", "closed", "opens", 2), cost("last", "opens", "end", 4),
+    ],
+  });
+  const same = prepareCostComparison(timed);
+  assert.equal(same(0, FINGER.coordinates, 0, 1.5), true);
+  assert.equal(same(0, FINGER.coordinates, 1.5, 2), false);
+  assert.equal(same(0, FINGER.coordinates, 2, 3), true);
+  assert.equal(same(0, Int32Array.of(0), 2, 0), true);
+  assert.equal(same(0, Int32Array.of(0, 2), 2, 0), false);
+});
+
+test("a repeated joint answer respects a new local correction cost", () => {
+  const original = stage(REACHES).staging.staging;
+  for (const joint of ["h0", "h2"]) {
+    const timed = timeStaging({
+      ...original, statements: [
+        ...original.statements,
+        {
+          ...baseOf("cost", "claw", spanOf(atMoment("opens")), [
+            { at: atMoment("opens"), values: [{ of: "neck", axis: "turn", value: 0 }] },
+          ]),
+          correction: { costs: [{ coordinate: { body: "claw", of: joint }, cost: 4 }] },
+        },
+      ],
+    });
+    const statement = numberOf(timed, "holds");
+    const movement = acceptStaged(layBase(timed));
+    const target = acceptStaged(poseTarget(timed, movement, {
+      second: 1, statements: [statement], open: [FINGER], roots: [],
+    }, [], [], []))!;
+    const part = target.knot.asked[0]!;
+    const answer = repeatAnswer(timed, {
+      pieces: movement.pieces, part, second: 2, near: target.near,
+      starts: target.starts, solids: null,
+    }, [target]);
+    assert.equal(answer !== null, joint === "h0");
+    if (answer) assert.deepEqual(answer.answers, target.knot.parts[0]!.answers);
+  }
 });
 
 interface ICase {

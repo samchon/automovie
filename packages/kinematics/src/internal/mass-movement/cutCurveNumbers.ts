@@ -14,13 +14,13 @@ import type { IMassSpan } from "./IMassSpan";
  */
 export function cutCurveNumbers(
   { times, coefficients, width, repeats }: IAutoMovieStagedCurve,
-  { begin, end }: IMassSpan,
+  { begin, end, side }: IMassSpan,
 ): readonly (readonly number[])[] {
   const middle = begin + (end - begin) / 2;
   const { piece, pass, seconds, outside } = Cubic.locateCurvePiece(
     times,
     middle,
-    middle === end && end > begin ? "left" : "right",
+    begin === end ? side ?? "right" : middle === end ? "left" : "right",
     repeats?.count ?? 1,
   );
   const read: Float64Array = new Float64Array(4);

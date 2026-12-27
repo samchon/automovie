@@ -1,6 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanEye } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanEye } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { humanEyeGlobeDerive } from "../../head/eye-globe/humanEyeGlobeDerive";
@@ -22,36 +22,142 @@ function open(eye: Partial<IAutoMovieHumanEye> = {}, sex: "female" | "male" = "f
 }
 
 /** Forward place of the skin over the middle of the eye at each of its heights over the margin, on a flat face 12 mm before the eye. */
-function skin(eye: Partial<IAutoMovieHumanEye>): readonly (readonly [over: number, ahead: number])[] {
-  const { rows } = drawHumanLids(FLAT, open(eye));
+function skin(eye: Partial<IAutoMovieHumanEye>, plain: boolean): readonly (readonly [over: number, ahead: number])[] {
+  const opening = open(eye);
+  // Compare the same locations on the same support, removing just the fold.
+  const { rows } = drawHumanLids(FLAT, plain
+    ? { ...opening, crease: { ...opening.crease, depth: 0 } }
+    : opening);
   const row: readonly AutoMovieVector3Tuple[] = rows[33]!;
-  return row.slice(3, 12).map(([, up, forward]) => [up - row[2]![1], forward]);
+  return row.slice(2, 14).map(([, up, forward]) => [up - row[2]![1], forward]);
 }
 
 /** How far the skin goes back at the height nearest to one over the margin, against a lid without a crease of the same height. */
 function dent(eye: Partial<IAutoMovieHumanEye>): (over: number) => number {
-  const [creased, plain] = [skin(eye), skin({ ...eye, creaseDepth: 0 })];
+  const [creased, plain] = [skin(eye, false), skin(eye, true)];
   return (over) => {
-    const at: number = plain.reduce((best, [height], i) => (Math.abs(height - over) < Math.abs(plain[best]![0] - over) ? i : best), 0);
-    return plain[at]![1] - creased[at]![1];
+    // The uncreased surface has its own sampling. Compare the two
+    // polylines at the same physical height above the measured edge.
+    const at = (row: typeof plain): number => {
+      const i = row.findIndex(([height]) => height >= over);
+      if (i < 0) return row.at(-1)![1];
+      if (i === 0) return row[0]![1];
+      const [a, x] = row[i - 1]!;
+      const [b, y] = row[i]!;
+      return x + (y - x) * (over - a) / (b - a);
+    };
+    return at(plain) - at(creased);
   };
 }
 
 describe("openHumanLids", () => {
+  test("names an eye whose pupil touches or lies beyond a canthus", () => {
+    const eye = { palpebralFissureLength: 30, palpebralFissureHeight: 10 };
+    for (const [centre, side, node] of [
+      [16, "left", "lids"], [15, "right", "lids.right"], [47, "right", "lids.right"],
+      [31, "left", undefined],
+    ] as const) {
+      const notes: IAutoMovieConstructionDiagnostic[] = [];
+      const lid = openHumanLids([centre, 1600, 80], "female", {
+        face: { intercanthalWidth: 32, eyePair: { left: eye, right: eye } },
+      }, side, notes);
+      assert.deepEqual(notes.map(({ node, contract }) => [node, contract]),
+        node ? [[node, "the pupil lies strictly between the canthi"]] : []);
+      assert.ok(Math.abs(lid.margin(0, "upper")[0] + centre - 16) < 1e-9);
+    }
+  });
+
+  test("measures the open fissure on the pupil vertical independently of the canthi", () => {
+    for (const [centre, intercanthalWidth, length, height, canthalTilt] of [
+      [29, 35, 29, 9, -5], [33, 31, 31, 12, 8], [32, 33, 28, 10, 0],
+    ] as const) {
+      const eye = { palpebralFissureLength: length, palpebralFissureHeight: height, canthalTilt };
+      const opening = openHumanLids([centre, 1600, 80], "female", {
+        face: { intercanthalWidth, eyePair: { left: eye, right: eye } },
+      });
+      const { margin } = opening;
+      const inner = margin(0, "upper")[0];
+      const outer = margin(1, "upper")[0];
+      const pupil = -inner / (outer - inner);
+      assert.ok(pupil > 0 && pupil < 1);
+      const upper = margin(pupil, "upper");
+      const lower = margin(pupil, "lower");
+      assert.ok(Math.abs(upper[0]) < 1e-9 && Math.abs(lower[0]) < 1e-9);
+      assert.ok(Math.abs(upper[1] - lower[1] - height) < 1e-9);
+      for (const end of [0, 1]) assert.deepEqual(margin(end, "upper"), margin(end, "lower"));
+      const stations: { upper: number[]; lower: number[] } = { upper: [], lower: [] };
+      const { rows } = drawHumanLids(FLAT, {
+        ...opening,
+        margin: (share, lid) => {
+          const point = margin(share, lid);
+          if (share > 0 && share < 1) stations[lid].push(point[0]);
+          return point;
+        },
+      });
+      assert.deepEqual(stations.upper, stations.lower.reverse());
+      assert.equal(stations.upper.filter((x) => Math.abs(x) < 1e-9).length, 1);
+      assert.ok(stations.upper.every((x, i) => !i || x > stations.upper[i - 1]!));
+      // The third point is the front of the rounded margin. Read the
+      // actual loft in millimetres, allowing for the 1600 mm translation.
+      const edge = rows.map((row) => row[2]!).filter(([x]) => Math.abs(x - centre) < 1e-9);
+      assert.equal(edge.length, 2);
+      assert.ok(Math.abs(edge[1]![1] - edge[0]![1] - height) < 1e-9);
+    }
+  });
+
   test("the projected margins enclose the same opening as the tilted three-dimensional edges", () => {
     const opening = open({ canthalTilt: 12 });
-    const rim = (["upper", "lower"] as const).flatMap((lid) =>
-      Array.from({ length: 25 }, (_, i) => opening.margin((1 - AutoMovieGeometryMath.cos(Math.PI * i / 24)) / 2, lid)));
+    // A horizontal ray continuing past a corner meets that corner first.
+    // A vertical ray over the pupil of a level eye meets the apex first.
+    const level = open({ canthalTilt: 0 });
+    const pupil = -level.margin(0, "upper")[0] / (2 * level.half[0]);
+    for (const sign of [-1, 1]) {
+      const [x, y] = opening.margin(sign < 0 ? 0 : 1, "upper");
+      const [a, b] = level.margin(pupil, sign < 0 ? "lower" : "upper");
+      for (const distance of [0.25, 2, 5]) {
+        assert.ok(Math.abs(opening.beside(x + sign * distance, y) * opening.breadth(sign, 0) - distance) < 1e-9);
+        assert.ok(Math.abs(level.beside(a, b + sign * distance) * level.breadth(0, sign) - distance) < 1e-9);
+      }
+    }
+    const least = Math.min(opening.breadth(-1, 0), opening.breadth(1, 0), opening.breadth(0, -1), opening.breadth(0, 1));
+    // A normal through the midpoint of an oblique chord has its foot
+    // strictly between the two vertices. A nearest-station lookup cannot
+    // recover the known 2 mm distance. Choose the steep side of each lid.
+    for (const lid of ["upper", "lower"] as const) {
+      const sign = lid === "upper" ? 1 : -1;
+      const [x, y] = opening.margin(0.5 - sign * Math.SQRT1_2 / 2, lid);
+      const [end, high] = opening.margin(0.5 - sign * AutoMovieGeometryMath.cos(5 * Math.PI / 24) / 2, lid);
+      const dx = y - high;
+      const dy = end - x;
+      const norm = AutoMovieGeometryMath.hypot(dx, dy);
+      const left = (x + end) / 2 - 2 * dx / norm;
+      const up = (y + high) / 2 - 2 * dy / norm;
+      const distance = opening.beside(left, up) * opening.breadth(-dx, -dy);
+      assert.ok(Math.abs(distance - 2) < 1e-9, `${lid} normal: ${distance} mm`);
+    }
     for (const share of [0, 0.2, 0.5, 0.9, 1]) {
       const [left, high] = opening.margin(share, "upper");
       const [, low] = opening.margin(share, "lower");
       assert.equal(opening.beside(left, (high + low) / 2), 0);
       for (const y of [high + 2, low - 2]) {
-        const offsets = rim.map(([x, up]) => ({ x: left - x, y: y - up, gap: AutoMovieGeometryMath.hypot(left - x, y - up) }));
-        const near = offsets.reduce((a, b) => b.gap < a.gap ? b : a);
-        assert.equal(opening.beside(left, y), near.gap / opening.breadth(near.x, near.y));
+        const offset = opening.beside(left, y);
+        assert.ok(offset > 0 && offset * least <= 2 + 1e-9);
+        // Both walls leave the tilted chord in opposite directions.
+        // Moving farther along the same vertical must leave the aperture.
+        assert.ok(opening.beside(left, y + (y > high ? 2 : -2)) > offset);
       }
     }
+  });
+
+  test("the skin sinks all the way to the analytic margin between stations", () => {
+    const opening = open({ canthalTilt: -7 });
+    for (const lid of ["upper", "lower"] as const)
+      for (let i = 1; i < 100; ++i) {
+        const [x, y] = opening.margin(i / 100, lid);
+        assert.ok(opening.beside(x, y) < 1e-12);
+        const outside = y + (lid === "upper" ? 1 : -1) * 0.001;
+        assert.ok(opening.beside(x, outside) < 0.001 / opening.breadth(-1, 0));
+      }
   });
 
   test("tilts the line between the corners by the person's own angle about its middle", () => {
@@ -92,6 +198,17 @@ describe("openHumanLids", () => {
       const deep: number = at(creaseHeight);
       assert.ok(deep > 0.7 && deep < 1.6, `${creaseHeight}: ${deep}`);
       assert.ok(Math.abs(at(creaseHeight + 6)) < 0.2, `${creaseHeight}`);
+    }
+  });
+
+  test("a dormant crease cannot move the brow junction or the uncreased skin", () => {
+    const plain = open({ creaseDepth: 0 });
+    const drawn = drawHumanLids(FLAT, plain);
+    for (const creaseHeight of [0, 3.2, 11, 15]) {
+      const lid = open({ creaseHeight, creaseDepth: 0 });
+      assert.equal(lid.breadth(0, 1), plain.breadth(0, 1));
+      assert.deepEqual(drawHumanLids(FLAT, lid), drawn);
+      assert.deepEqual(drawHumanLids(FLAT, { ...plain, crease: { height: creaseHeight, depth: 0 } }), drawn);
     }
   });
 

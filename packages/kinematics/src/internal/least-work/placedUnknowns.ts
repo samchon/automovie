@@ -10,6 +10,7 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import { holdOf } from "../contact-resting/holdOf";
 import type { IPlacedUnknown } from "./IPlacedUnknown";
+import { placedRoot } from "./placedRoot";
 import { statementInterval } from "./statementInterval";
 
 /**
@@ -44,67 +45,24 @@ export function placedUnknowns(
         : { unknown, interval, holder },
     );
   };
-  const coordinate = (body: number, number: number): number => roots[body]! +
-    1 +
-    number;
+  const coordinate = (body: number, number: number): number => roots[body]! + 1 + number;
   for (const [body, { fixed, rig }] of staging.bodies.entries()) {
     if (fixed) add(roots[body]!, always);
     for (const [number, { least, most }] of rig.coordinates.entries())
-      if (
-      least ===
-      most
-    )
-      add(coordinate(body, number), always);
+      if (least === most) add(coordinate(body, number), always);
   }
 
-  const bases: IBaseRights[] = [];
-  for (const [number, one] of staging.statements.entries()) {
-    const interval: IAutoMovieMotionInterval | null = statementInterval(
-      one,
-      schedule,
-    );
-    if (interval === null) continue;
+  for (const one of staging.statements) {
     const { statement } = one;
-    if (
-      statement.type === "lock" ||
-      (statement.type === "path" &&
-      statement.course.type === "rate")
-    )
-      for (const use of one.coordinates)
-        for (const part of use.coordinates)
+    if (statement.type !== "lock" || statement.while !== undefined) continue;
+    const interval = statementInterval(one, schedule);
+    if (interval === null) continue;
+    for (const use of one.coordinates.slice(0, statement.coordinates.length))
+      for (const part of use.coordinates)
         add(coordinate(use.body, part), interval);
-    else if (statement.type === "path") {
-      const led: IAutoMovieResolvedFrame = one.frames[0]!;
-      if (
-        led.type === "fixed" &&
-        led.body >= 0 &&
-        led.link === 0 &&
-        statement.course.type !== "rate" &&
-        statement.course.attitude.type !== "free"
-      )
-        add(roots[led.body]!, interval);
-    } else if (statement.type === "base") {
-      const base: IBaseRights = readRights(number, one, interval);
-      bases.push(base);
-      if (
-        statement.correction?.root === false ||
-        (statement.root !== undefined &&
-        statement.correction?.root !== true)
-      )
-        add(roots[base.body]!, interval);
-    }
   }
-  for (const { number, body, interval, lets } of bases) {
-    if (lets === null) continue;
-    for (const part of staging.bodies[body]!.rig.coordinates.keys()) {
-      const other: boolean = bases.some(
-        (one: IBaseRights): boolean =>
-          one.number !== number && one.body === body && one.interval.start < interval.end && interval.start < one.interval.end &&
-          one.states.has(part) && (one.lets === null || one.lets.has(part)),
-      );
-      if (!lets.has(part) && !other) add(coordinate(body, part), interval);
-    }
-  }
+  placedByDeclarations({ staging, schedule }, (body, part, interval) =>
+    add(part === null ? roots[body]! : coordinate(body, part), interval));
 
   if (!held.success) return held;
   for (const { body, phase, holder } of held.value) {
@@ -115,11 +73,58 @@ export function placedUnknowns(
     const stiff: boolean = staging.bodies[body]!.rig.coordinates.every(
       ({ least, most }): boolean => least === most,
     );
-    if (stiff || (own?.type === "fixed" &&
-      own.link === 0))
+    if (stiff || (own?.type === "fixed" && own.link === 0))
       add(roots[body]!, schedule.phases[phase]!.interval, holder);
   }
   return { success: true, value: placed };
+}
+
+/** Read the same base and path permissions for planning, solving and joining. */
+export function placedByDeclarations(
+  { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
+  add: (body: number, coordinate: number | null, interval: IAutoMovieMotionInterval) => void,
+  bodies?: ReadonlySet<number>,
+): void {
+  const bases: IBaseRights[] = [];
+  for (const [number, one] of staging.statements.entries()) {
+    const { statement } = one;
+    if (statement.type !== "base" && statement.type !== "path") continue;
+    const interval: IAutoMovieMotionInterval | null = statementInterval(
+      one,
+      schedule,
+    );
+    if (interval === null) continue;
+    if (statement.type === "path" && statement.course.type === "rate")
+      for (const use of one.coordinates)
+        for (const part of use.coordinates)
+          add(use.body, part, interval);
+    else {
+      const root = placedRoot(one);
+      if (root !== null) add(root, null, interval);
+      if (statement.type === "base" && (!bodies || bodies.has(one.bodies[0]!)))
+        bases.push(readRights(number, one, interval));
+    }
+  }
+  bases.sort((a, b) => a.interval.start - b.interval.start);
+  for (const { number, body, interval, lets } of bases) {
+    if (lets === null) continue;
+    for (const part of staging.bodies[body]!.rig.coordinates.keys()) {
+      if (lets.has(part)) continue;
+      // A second base can give this coordinate back only while it
+      // actually states it. Keep the rest of the original exclusion.
+      let start = interval.start;
+      for (const other of bases) {
+        if (other.interval.start >= interval.end) break;
+        if (other.number === number || other.body !== body || other.interval.end <= start ||
+          !other.states.has(part) || (other.lets && !other.lets.has(part))) continue;
+        if (start < other.interval.start) add(body, part, { start, end: other.interval.start });
+        start = other.interval.end;
+        if (start >= interval.end) break;
+      }
+      if (start < interval.end || interval.start === interval.end)
+        add(body, part, { start, end: interval.end });
+    }
+  }
 }
 
 /** Whether a relation holds all six directions so it decides a root's whole place. */

@@ -16,6 +16,12 @@ export function joinFaults(
     const before: IFault | undefined = joined.at(-1);
     if (
       before === undefined ||
+      // Opposite one-sided misses need separate corrections, even when
+      // their projected brackets overlap. A local witness has no clock
+      // reading that could stand for it or for its neighbour.
+      before.worst === null || fault.worst === null ||
+      before.local !== undefined || fault.local !== undefined ||
+      Math.sign(before.remains.value) !== Math.sign(fault.remains.value) ||
       before.interval.end < fault.interval.start ||
       (cuts !== undefined &&
         before.interval.end === fault.interval.start &&

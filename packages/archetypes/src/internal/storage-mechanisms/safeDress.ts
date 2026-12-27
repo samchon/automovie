@@ -14,12 +14,11 @@ import { slab } from "../detail-forms/slab";
  * @param hinge The side of the door's hinge along X.
  */
 export function safeDress(hinge: 1 | -1): readonly IDetailForm.Row[] {
-  const groove = (at: number, side: 1 | -1): ICellDress.Span =>
-    [
-      [at, side],
-      [at, side * 1.12],
-    ];
-  const across: readonly ICellDress.Span[] = [groove(-0.5, 1), groove(0.5, -1)];
+  // Both intervals run in the positive direction, including the mirrored edge.
+  const across: readonly ICellDress.Span[] = [
+    [[-0.5, 1], [-0.5, 1.12]],
+    [[0.5, -1.12], [0.5, -1]],
+  ];
   const whole: ICellDress.Span = [
     [-0.5, 1],
     [0.5, -1],

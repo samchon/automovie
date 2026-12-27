@@ -69,6 +69,22 @@ export function drawHumanEar(
     node: "ear", contract: "outline outside the concha",
     detail: `Moved the outline outward by up to ${missed} mm at turn ${worst} to fit the helix.`,
   });
+  // A measured lobule can translate the concha independently of the
+  // helix. A positive radius along a single ray does not rule out a fold
+  // between neighbouring rays. Test the strip in the plane of the plate,
+  // before bending the ear onto the skull.
+  if (report) {
+    const area = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, c: AutoMovieVector3Tuple): number =>
+      (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    const folded = traced.findIndex(({ edge, rim }, k) => {
+      const next = traced[(k + 1) % traced.length]!;
+      return area(edge, next.edge, rim) <= 0 || area(rim, next.edge, next.rim) <= 0;
+    });
+    if (folded >= 0) report({
+      node: "ear", contract: "the strip between the concha and the helix stays oriented",
+      detail: `The conchal rim and outer edge fold between turns ${turns[folded]} and ${turns[(folded + 1) % turns.length]}. The measurements are retained.`,
+    });
+  }
   const columns: readonly (readonly AutoMovieVector3Tuple[])[] = traced.map(
     ({ section }) => section,
   );

@@ -24,6 +24,9 @@ export interface IJudgedLeaf {
   /** Bound it over an interval, halved until its answer is known. The parts leave no gap. */
   readonly ask: (interval: IAutoMovieMotionInterval) => readonly ILeafPart[];
 
+  /** Readable stationary neighbours of a cubic miss in this clipped span. */
+  readonly extrema?: (start: number, end: number) => readonly number[];
+
   /** Bound it over one span as it is. `before` is what is known of the span before it. */
   readonly enclose: (
     start: number,

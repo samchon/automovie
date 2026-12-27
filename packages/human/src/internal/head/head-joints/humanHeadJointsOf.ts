@@ -112,7 +112,7 @@ export function humanHeadJointsOf(
     0,
   ];
 
-  const { n, corner } = humanHeadMidlineOf(measures, head);
+  const { n, corner, pgx, turn, menton } = humanHeadMidlineOf(measures, head);
   const nasion: number = n - ear;
   const canthus: AutoMovieVector3Tuple = [
     (mean.ectocanthus[0] - mean.tragion[0]) * size,
@@ -121,8 +121,8 @@ export function humanHeadJointsOf(
   ];
   const hinge: number = JAW_FORWARD * size /
     AutoMovieGeometryMath.hypot(canthus[0], canthus[1]);
-  const front: number = tragion[0] + humanHeadNasionDepth(measures.sex, head, nasion)
-    - (head.corneaBehindNasion ??
+  const nose: number = tragion[0] + humanHeadNasionDepth(measures.sex, head, nasion);
+  const front: number = nose - (head.corneaBehindNasion ??
       CORNEA_SHARE * humanNasalBridgeLength(measures.sex, head));
 
   function eye(side: "left" | "right"): IHumanSkeletonLaw.IEye {
@@ -153,11 +153,9 @@ export function humanHeadJointsOf(
         : tragion[1] - head.jawBelowTragion,
       0,
     ],
-    chin: [
-      tragion[0] + (mean.menton[0] - mean.tragion[0]) * size,
-      measures.stature - head.height,
-      0,
-    ],
+    // The jaw ends at the same menton as the skin. Its turn places it one
+    // radius behind the pogonion, even when a depth was inferred.
+    chin: [nose + (pgx - turn), menton, 0],
     tragion,
     eyes: { left: eye("left"), right: eye("right") },
   };

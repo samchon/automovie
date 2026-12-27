@@ -6,6 +6,26 @@ import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/huma
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { drawHumanArms } from "./drawHumanArms";
 
+test("either fitted shoulder dimension changes the arm query independently", (): void => {
+  const { params } = HUMAN_TEST_PEOPLE.averageMan;
+  const body = humanBodyAnatomyResolve(params);
+  const own = humanCanonicalJointsOf(params);
+  const read = (half: number, turn: number) => drawHumanArms.input(
+    body, [{ own }], { arm: false, hand: false }, { left: {}, right: {} }, { half, turn },
+  );
+  const base = read(64, 0.5);
+  assert.deepEqual(read(64, 0.5), base);
+  assert.notDeepEqual(read(72, 0.5), base);
+  assert.notDeepEqual(read(64, 0.75), base);
+  const slanted = (depth: number, height: number) => drawHumanArms.input(
+    body, [{ own }], { arm: false, hand: false }, { left: {}, right: {} },
+    { half: 64, turn: 0.5, base: height, depths: [[height, 0], [body.sideNeckPointHeight, depth]] },
+  );
+  const fitted = slanted(10, body.acromialHeight);
+  assert.notDeepEqual(slanted(15, body.acromialHeight), fitted);
+  assert.notDeepEqual(slanted(10, body.acromialHeight - 5), fitted);
+});
+
 test("two different finger tapes share one shoulder and keep their own digits", () => {
   const { params } = HUMAN_TEST_PEOPLE.averageWoman;
   const body = humanBodyAnatomyResolve(params);

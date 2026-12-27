@@ -22,6 +22,11 @@ export interface IHumanHeadMidline {
   readonly n: number;
   readonly g: number;
 
+  /** Signed distances of both lip borders and their contact ahead of Sn–Pg, mm. */
+  readonly upperOffset: number;
+  readonly lowerOffset: number;
+  readonly stoOffset: number;
+
   /** Stomion ahead of the nasion and its drop under the subnasale, where the person's own chords place it. */
   readonly measured: readonly [ahead: number, drop: number] | undefined;
 }

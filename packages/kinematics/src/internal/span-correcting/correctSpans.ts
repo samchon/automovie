@@ -67,6 +67,9 @@ export function correctSpans(
   // A correction changes no mass, no run and no gap of the start, so each span reads the same in every round.
   const reaches: Map<IAutoMovieResolvedSpan, ISpanReach> = new Map();
   let works: readonly ISpanWork[] = [];
+  // Only a join made here against the unchanged starting movement can
+  // answer the endpoint part of a subsequent acceleration refinement.
+  const joined = new Map<IAutoMovieResolvedSpan, ISpanWork>();
   let movement: IMovement = start;
   let last: ILook | null = previous;
   let measured: ILook["distances"] | null = distances;
@@ -121,6 +124,7 @@ export function correctSpans(
           within,
           worst,
         ),
+      look.timing.splits,
     );
     const end = (): IAutoMovieStagingResult<ICorrected> => {
       works.forEach(({ findings }) =>
@@ -190,6 +194,12 @@ export function correctSpans(
             corrections: [...start.corrections, ...relevantOther],
           });
       if (!below.success) return stop(below, work);
+      const prior = joined.get(span);
+      joined.delete(span);
+      const same = below.value === start && timed.replay === undefined;
+      const failed = same && prior !== undefined && look.timing.splits !== undefined &&
+        spans.some((one) => coversSpan(span, one) &&
+          one.violations.some((number) => look.timing.splits!.has(checked.violations[number]!)));
       const solve = (at: ITimed): IAutoMovieStagingResult<ISpanWork> =>
         solveSpan(
           at,
@@ -197,6 +207,7 @@ export function correctSpans(
           { ...work, copied: false },
           targets,
           reachOf,
+          failed ? prior : undefined,
         );
       const { replay } = timed;
       const solved: IAutoMovieStagingResult<ISpanWork> = replay === undefined
@@ -247,6 +258,8 @@ export function correctSpans(
         );
       }
       if (!solved.success) return stop(solved, work);
+      if (same && work.between.length === 0 && solved.value.span === span)
+        joined.set(span, solved.value);
       next[index] = solved.value;
       put(index, solved.value.corrections);
     }

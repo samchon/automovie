@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { channel } from "node:diagnostics_channel";
 import type { Profiler } from "node:inspector/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { test } from "vitest";
@@ -16,11 +17,16 @@ import { planInputs } from "./planInputs.ts";
 import { runInput } from "./runInput.ts";
 import { summarizeCpuProfile } from "./summarizeCpuProfile.ts";
 
-test("only counted garment fits and explicitly counted cast corrections mark their bundles", async () => {
+test("only counted garment fits, sessions and explicitly counted cast corrections mark their bundles", async () => {
   for (const name of ["cast", "garment-fit", "sessions"])
     assert.equal(await markWorkload(name, undefined, false), undefined);
   assert.equal(await markWorkload("cast", [], false), undefined);
-  assert.equal(await markWorkload("sessions", [], false), undefined);
+  const sessions = await markWorkload("sessions", [], false);
+  assert.ok(sessions);
+  const query = "const { record, answer } = find(request, frame, query, asked);";
+  const marked = sessions.instrument("packages/compiler/src/internal/records/register.ts", query);
+  assert.match(marked, /pose-input[\s\S]+find\(request[\s\S]+pose-answer/u);
+  assert.throws(sessions.finish, /Missing session/u);
   const path = "packages/kinematics/src/internal/span-correcting/correctSpans.ts";
   const source = "const looked = checkMovement(timed);";
   for (const counts of [[], ["stages"]]) {
@@ -449,5 +455,85 @@ test("a missing counter fails its request and repeat even when hashes agree", ()
       () => assert.fail(),
     );
     assert.deepEqual(failed.faults, ["a measured row has no timing"]);
+  }
+});
+
+test("session accounting rejects unknown or inherited names on every row, including a warm zero", async () => {
+  const plan = planInputs(query, [])[0]!;
+  const faults: string[] = [];
+  const total = await runInput(query, undefined, plan, 307, ["unknown", "constructor"],
+    () => {}, (error, label) => faults.push(label + " " + error.message));
+  assert.equal(total?.["pose.execute"], 1);
+  assert.deepEqual(faults, ["cold", "repeat", "empty"].flatMap(label =>
+    ["unknown", "constructor"].map(name => label + " The count " + name + " never fired")));
+});
+
+test("session accounting counts work, current retained bytes and a high-water mark independently", async () => {
+  const probe = channel("automovie.benchmark.owner");
+  const workload: IMotionWorkload = {
+    ...query,
+    cases: () => ["first", "repeat"],
+    async run(_, { report }) {
+      for (const [label, bytes] of [["first", [4, 8, 3]], ["repeat", [2, 0]]] as const) {
+        for (const amount of bytes) {
+          probe.publish({ name: "calls" });
+          probe.publish({ name: "peak", mode: "peak", amount });
+          probe.publish({ name: "held", mode: "set", amount });
+        }
+        report({ case: label, outcome: "measured" });
+      }
+    },
+  };
+  const plan = planInputs(workload, [])[0]!;
+  const reports: IMotionRow[] = [];
+  const total = await runInput(workload, undefined, plan, 0, ["calls"],
+    one => reports.push(one), error => assert.fail(error));
+  assert.deepEqual(total, { calls: 5, peak: 8, held: 0 });
+  assert.deepEqual(reports.map(one => one.work), [
+    { calls: 3, held: 3, peak: 8 }, { calls: 2, held: 0, peak: 2 },
+  ]);
+  assert.equal(await runInput(workload, undefined, plan, 0, undefined,
+    one => assert.equal(one.work, undefined), error => assert.fail(error)), undefined);
+});
+
+test("session accounting rejects undeclared repeats and duplicated plan labels", () => {
+  const session = { ...row, workload: "sessions", case: "first" };
+  const plans = [{ input: row.input, labels: ["first", "first"] }];
+  const [cases] = groupCases("sessions", plans, [
+    { version: "base", repeat: 1, rows: [session] },
+    { version: "head", repeat: 1, rows: [session] },
+    { version: "head", repeat: 2, rows: [session] },
+  ], 1);
+  assert.deepEqual(cases?.faults, ["duplicate requested case", "head, unexpected trial 2"]);
+  for (const outcome of ["unsupported", "refused"] as const) {
+    const result = compareRows(query, [{ ...session, outcome }], [session], () => assert.fail());
+    assert.equal(result.status, "fault");
+    assert.ok(result.faults.includes("the older session has no comparable measurement"));
+  }
+});
+
+test("session accounting rejects a field held only by the old product on a later repeat", () => {
+  const old = [{ ...row, resultHash: "kept" }, { ...row, resultHash: "kept", readerHash: "prior" }];
+  const current = { ...row, resultHash: "kept" };
+  for (const [left, right] of [[old, [current]], [[current], old]] as const)
+    assert.deepEqual(compareRows(query, left, right, () => assert.fail()).faults, ["a measured row has no readerHash"]);
+});
+
+test("session accounting requires a positive integer event count in both the runner and the comparison", async () => {
+  const required = ["pose.execute"];
+  const plans = planInputs({ inputs: query.inputs }, []);
+  for (const occurrences of [-1, 0, NaN, Infinity, 1.5, 1]) {
+    const measured = { ...row, work: { "pose.execute": occurrences } };
+    const faults: string[] = [];
+    await runInput({
+      ...query,
+      async run(_, { report }) { report(measured); },
+    }, undefined, plans[0]!, 307, required, () => {}, error => faults.push(error.message));
+    const [found] = groupCases(query.name, plans, [
+      { version: "base", repeat: 1, rows: [measured] },
+      { version: "head", repeat: 1, rows: [measured] },
+    ], 1, required);
+    assert.equal(faults.length, occurrences === 1 ? 0 : 1);
+    assert.equal(found?.faults.length, occurrences === 1 ? 0 : 2);
   }
 });

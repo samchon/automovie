@@ -52,7 +52,7 @@ test.each(["averageWoman", "averageMan"] as const)("gives the %s a neck base as 
   const params: IAutoMovieHumanParameters = HUMAN_TEST_PEOPLE[name].params;
   const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
   const { neck: { at }, form, way }: IHumanTrunk = layHumanTrunk(humanCanonicalJointsOf(params), body);
-  const place = (level: IHumanLimbForm.Level): number => form.stations.find((station) => station.level === level)!.place - (way.length - 2);
+  const place = (level: IHumanLimbForm.Level): number => form.stations.find((station) => station.level === level || station.also === level)!.place - (way.length - 2);
   const side: number = place("sideNeck");
   const breadth: number = 2 * Math.max(...Array.from({ length: 61 }, (_, i) => at(side, 3 * i - 90)[0]));
   const [back, notch]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [at(place("cervicale"), -90), at(place("suprasternale"), 90)];

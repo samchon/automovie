@@ -1,7 +1,7 @@
-import type { IHumanSkinNode } from "../../profile-loft/IHumanSkinNode";
+import type { IHumanSkinNode } from "./IHumanSkinNode";
 
 /**
- * Keep the joins of an assembly between the parts that are drawn, for a body without its face.
+ * Keep the original joins, pairs and cuts between the parts drawn for inspection.
  *
  * @returns Null where none of the parts is drawn.
  */

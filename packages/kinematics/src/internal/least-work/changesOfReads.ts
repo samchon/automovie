@@ -12,19 +12,23 @@ import type { IBodyChanges } from "./IBodyChanges";
  * so they are far fewer than its curves.
  *
  * @param reads Everything whose movement can change the answer.
+ * @returns The changed intervals, or null when the pieces cannot account for a read.
  */
 export function changesOfReads(
   changes: readonly IBodyChanges[],
   reads: readonly IAutoMovieResolvedPart.IUnknown[],
-): readonly { readonly body: number; readonly intervals: readonly IAutoMovieMotionInterval[] }[] {
-  return reads.flatMap((
-    { body, root, coordinates }: IAutoMovieResolvedPart.IUnknown,
-  ) => {
-    const own: IBodyChanges = changes[body]!;
+): readonly { readonly body: number; readonly intervals: readonly IAutoMovieMotionInterval[] }[] | null {
+  const moved: { body: number; intervals: IAutoMovieMotionInterval[] }[] = [];
+  for (const { body, root, coordinates } of reads) {
+    const own = changes[body];
+    if (!own) return null;
     const found: IAutoMovieMotionInterval[] = root ? [...own.root] : [];
-    for (const coordinate of coordinates)
-      found.push(...own.coordinates[coordinate]!);
-    if (found.length === 0) return [];
+    for (const coordinate of coordinates) {
+      const intervals = own.coordinates[coordinate];
+      if (!intervals) return null;
+      found.push(...intervals);
+    }
+    if (found.length === 0) continue;
     found.sort((a, b): number => a.start - b.start);
     const intervals: IAutoMovieMotionInterval[] = [];
     for (const one of found) {
@@ -33,6 +37,7 @@ export function changesOfReads(
       else if (before.end < one.end)
         intervals[intervals.length - 1] = { start: before.start, end: one.end };
     }
-    return [{ body, intervals }];
-  });
+    moved.push({ body, intervals });
+  }
+  return moved;
 }

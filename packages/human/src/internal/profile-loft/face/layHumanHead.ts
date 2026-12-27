@@ -96,8 +96,19 @@ export function layHumanHead(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
   neck: IHumanNeck, notes: IAutoMovieConstructionDiagnostic[], form: IHumanLimbForm = HUMAN_HEAD_FORM,
 ): IHumanHead {
-  const eye: AutoMovieVector3Tuple = readHumanJoint(joints, "leftEye");
+  const left: AutoMovieVector3Tuple = readHumanJoint(joints, "leftEye");
+  const right: AutoMovieVector3Tuple = readHumanJoint(joints, "rightEye");
   const skeleton: IHumanSkeletonLaw.IHead = humanHeadJointsOf(measures, head);
+  // Fit a single reflected support to both centres. Different axial
+  // lengths place the centres at different depths even with the corneas
+  // level. Translate the face from the corresponding calibrated mean.
+  const eye: AutoMovieVector3Tuple = [
+    (left[0] - right[0]) / 2,
+    (left[1] + right[1]) / 2,
+    (left[2] + right[2]) / 2,
+  ];
+  const { left: a, right: b } = skeleton.eyes;
+  const depth: number = (a.centre[0] + b.centre[0]) / 2;
   // The eyes divide the height of each head in their own way, a child's far lower than an adult's.
   const above: number = skeleton.crown[1] - skeleton.eyes.left.centre[1];
   const below: number = head.height - above;
@@ -109,7 +120,7 @@ export function layHumanHead(
   const brow: AutoMovieVector3Tuple = [
     0,
     eye[1] + points.glabella[1] - skeleton.eyes.left.centre[1],
-    eye[2] + points.glabella[0] - skeleton.eyes.left.centre[0],
+    eye[2] + points.glabella[0] - depth,
   ];
   const inside = (
     { left = 0, up, ahead }: { readonly left?: number; readonly up: number; readonly ahead: number },
@@ -145,6 +156,7 @@ export function layHumanHead(
     arc === undefined
       ? undefined
       : arc - HAIR[measures.sex === "female" ? 0 : 1],
+    notes,
   );
   const sections: IHumanLimbTube = prepareHumanLimbTube(
     laid,
@@ -167,7 +179,7 @@ export function layHumanHead(
   const { goals, stomion, pronasale, tragion, throat: throatPlace } = measureHumanHead(
     sitesOn(skin),
     eye,
-    readHumanJoint(joints, "rightEye"),
+    brow,
     skeleton,
     points,
     neck,
@@ -269,6 +281,7 @@ export function layHumanHead(
     measures.sex,
     head.face.nose,
     front,
+    notes,
   );
   return {
     tube,
@@ -284,7 +297,10 @@ export function layHumanHead(
         STEEPEST,
         AutoMovieGeometryMath.hypot(
           1,
-          (front(left + span, height) - front(Math.max(0, left - span), height)) / (2 * span),
+          // Continue the section across the median by reflection. Clipping
+          // the second sample to zero gives even a round lip a lateral
+          // slope at its centre and changes how deeply the seam is buried.
+          left === 0 ? 0 : (front(left + span, height) - front(Math.abs(left - span), height)) / (2 * span),
           (front(left, height + span) - front(left, height - span)) / (2 * span),
         ),
       ),

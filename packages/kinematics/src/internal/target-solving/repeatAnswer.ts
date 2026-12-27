@@ -1,4 +1,3 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
@@ -8,21 +7,19 @@ import type {
 } from "@automovie/interface";
 import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 
-import { AutoMovieKinematicsCoordinateTolerance } from "../../services/AutoMovieKinematicsCoordinateTolerance";
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
-import { directionsBetween } from "../frame-moving/directionsBetween";
 import { relativeTo } from "../frame-moving/relativeTo";
 import { bodyOfLink } from "../frame-owners/bodyOfLink";
-import { sameContent } from "../frame-reading/sameContent";
 import { isCoupled } from "../joint-keeping/isCoupled";
 import type { ITimed } from "../leg-solving/ITimed";
-import { statementInterval } from "../schedule-setting/statementInterval";
+import { sameInput } from "../span-recalling/sameInput";
 import { hasCurve } from "../staging-opening/hasCurve";
 import type { IPoseSolids } from "./IPoseSolids";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { IStartOf } from "./IStartOf";
 import { asksSame } from "./asksSame";
 import { isGoalMet } from "./isGoalMet";
+import { prepareCostComparison } from "./prepareCostComparison";
 
 /**
  * Take over the answer that some joints got at an earlier target when their question is still the same.
@@ -52,8 +49,9 @@ export function repeatAnswer(
     readonly solids: IPoseSolids | null;
   },
   answered: readonly IPosedTarget[],
+  sameCosts: ReturnType<typeof prepareCostComparison> = prepareCostComparison(timed),
 ): AutoMovieKinematicsPoseSolve.ISolved | null {
-  const { passes, staging, reads, schedule: { seconds } } = timed;
+  const { passes, staging, reads } = timed;
   const [unknown, ...others] = part.unknowns;
   if (
     unknown === undefined ||
@@ -68,7 +66,7 @@ export function repeatAnswer(
   if (start === undefined || start.rates !== null || start.velocity !== null)
     return null;
   if (
-    coordinates.some((one) => rig.coordinates[one]!.link < 1 || isCoupled(rig, one))
+    coordinates.length === 0 || coordinates.some((one) => rig.coordinates[one]!.link < 1 || isCoupled(rig, one))
   )
     return null;
 
@@ -93,7 +91,7 @@ export function repeatAnswer(
   for (const target of answered) {
     if (target === latest || target.second >= second) continue;
     const index = target.knot.asked.findIndex(isSamePart);
-    if (index < 0 || !sameContent(near, target.near)) continue;
+    if (index < 0 || !sameInput(near, target.near)) continue;
     if (
       coordinates.every((one) => starts(body, one) === target.starts(body, one))
     )
@@ -113,13 +111,14 @@ export function repeatAnswer(
     earlier: boolean,
   ): AutoMovieKinematicsPoseSolve.ISolved | null {
     const answer = before.knot.parts[index];
-    if (!answer) return null;
+    if (!answer || answer.stopped !== "settled") return null;
+    if (!sameCosts(body, coordinates, before.second, second)) return null;
     const found = bodyIn(answer.pose, body);
     if (!found || found.rates !== null || (earlier &&
       found.velocity !== null))
       return null;
     const answers = renumber(before.knot.asked[index]!, answer.answers);
-    const { second: then, near: begun, starts: startsThen, knot: { pose: stood } } = before;
+    const { near: begun, starts: startsThen, knot: { pose: stood } } = before;
     const from: IAutoMovieResolvedPose.IBody | undefined = bodyIn(begun, body);
     const isMet: boolean = answer.answers.every(
       ({ outcome }) => outcome.type === "met",
@@ -128,9 +127,9 @@ export function repeatAnswer(
     if (!isMet && (earlier || answers !== answer.answers)) return null;
     const stays = (one: number): boolean => isMet &&
       starts(body, one) !== "rest" &&
-      isNear(one, found.values[one]);
+      Object.is(start!.values[one], found.values[one]);
     if (!coordinates.every((one) =>
-      (starts(body, one) === startsThen(body, one) && isNear(one, from?.values[one])) || stays(one))) return null;
+      (starts(body, one) === startsThen(body, one) && Object.is(start!.values[one], from?.values[one])) || stays(one))) return null;
 
     const values: Float64Array = start!.values.slice();
     for (const one of coordinates) values[one] = found.values[one]!;
@@ -140,19 +139,15 @@ export function repeatAnswer(
     };
     const statements: readonly number[] = Array.from(part.statements);
     const isDistances: boolean = statements.every(isDistance);
-    const isSame: boolean = isDistances
-      ? isCarriedAlong(now, stood)
-      : isStill(now, stood);
-    if (
-      !isSame &&
-      !(isDistances &&
-      coordinates.every(stays) &&
-      statements.every((
-      one,
-    ) => isGoalMet(timed, pieces, one, now, second)))
-    )
-      return null;
-    return isClear(isSame && !earlier, now, then)
+    if (isDistances) {
+      const carried = carriedMotion(now, stood);
+      // Re-expressing an offset in a moving frame rounds both its place
+      // and its turn. Only the current solids can prove the new gap.
+      if (carried !== "still" && (!isMet ||
+        (carried !== "together" && !coordinates.every(stays)) ||
+        !statements.every((one) => isGoalMet(timed, pieces, one, now, second)))) return null;
+    } else if (!isStill(now, stood)) return null;
+    return isClear(now)
       ? { ...answer, answers, pose: { bodies: [own] }, rounds: 0 }
       : null;
   }
@@ -192,11 +187,6 @@ export function repeatAnswer(
         asksSame(staging.statements[one]!, staging.statements[part.statements[index]!]!));
   }
 
-  function isNear(coordinate: number, value: number | undefined): boolean {
-    return value !== undefined && Math.abs(start!.values[coordinate]! - value) <=
-      AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance: staging.staging.tolerance });
-  }
-
   /** Whether all that is read stands in the world where it stood, beside the joints themselves. */
   function isStill(
     now: IAutoMovieResolvedPose,
@@ -215,8 +205,9 @@ export function repeatAnswer(
       if (
         !first ||
         !other ||
-        !sameContent(first.root, other.root) ||
-        !sameContent(first.values, other.values)
+        !sameInput(first.root, other.root) ||
+        !sameInput(first.parted, other.parted) ||
+        !sameInput(first.values, other.values)
       )
         return false;
     }
@@ -224,11 +215,11 @@ export function repeatAnswer(
   }
 
   /** Whether each solid of the distances stands to the link that bears the joints as it stood. */
-  function isCarriedAlong(
+  function carriedMotion(
     now: IAutoMovieResolvedPose,
     stood: IAutoMovieResolvedPose,
-  ): boolean {
-    if (solids === null) return false;
+  ): "still" | "together" | "different" {
+    if (solids === null) return "different";
     const bearer: number = bearerOf();
     const links: ReadonlySet<number> = new Set(
       solids.solids.pairs.flatMap(({ pair, statement }) =>
@@ -239,20 +230,36 @@ export function repeatAnswer(
     );
     const [here, there] = [now, stood].map(prepareSweep) as [ISweep, ISweep];
     const [held, heldThen] = [here(body), there(body)];
-    if (links.size === 0 || held === null || heldThen === null) return false;
-    return [...links].every((link) => {
+    if (links.size === 0 || held === null || heldThen === null) return "different";
+    const present = frameIn(held, bearer);
+    const previous = frameIn(heldThen, bearer);
+    const still = sameInput(present, previous);
+    for (const link of links) {
       const other: number = bodyOfLink(solids.first, link);
       const [to, toThen] = [here(other), there(other)];
-      if (to === null || toThen === null) return false;
+      if (to === null || toThen === null ||
+        !sameInput(bodyIn(now, other)?.parted, bodyIn(stood, other)?.parted)) return "different";
       const local: number = link - solids.first[other]!;
-      const six: Float64Array = directionsBetween(
-        relativeTo(frameIn(held, bearer), frameIn(to, local)),
-        relativeTo(frameIn(heldThen, bearer), frameIn(toThen, local)),
-      );
-      const { distance, angle } = staging.staging.tolerance;
-      return AutoMovieGeometryVector3.length({ x: six[0]!, y: six[1]!, z: six[2]! }) <= distance &&
-        AutoMovieGeometryVector3.length({ x: six[3]!, y: six[4]!, z: six[5]! }) <= angle;
-    });
+      const a = frameIn(to, local);
+      const b = frameIn(toThen, local);
+      if (still) {
+        if (!sameInput(a, b)) return "different";
+        continue;
+      }
+      const first = relativeTo(present, a);
+      const last = relativeTo(previous, b);
+      // This comparison only nominates a common rigid move for a fresh
+      // distance reading. It never accepts a clearance by itself.
+      const p = first.position;
+      const q = last.position;
+      const r = first.rotation;
+      const s = last.rotation;
+      const same = (x: number, y: number): boolean =>
+        Math.abs(x - y) <= 16 * Number.EPSILON * Math.max(1, Math.abs(x), Math.abs(y));
+      if (!same(p.x, q.x) || !same(p.y, q.y) || !same(p.z, q.z) ||
+        !same(r.x, s.x) || !same(r.y, s.y) || !same(r.z, s.z) || !same(r.w, s.w)) return "different";
+    }
+    return still ? "still" : "together";
   }
 
   /** The nearest link above all of the joints. */
@@ -267,29 +274,11 @@ export function repeatAnswer(
     return link;
   }
 
-  /**
-   * Whether the answer keeps the distances too that its joints were not judged for.
-   *
-   * @param isSame Whether what was kept then stands as it stood.
-   */
-  function isClear(
-    isSame: boolean,
-    now: IAutoMovieResolvedPose,
-    then: number,
-  ): boolean {
+  /** Other pairs can change independently of the links of a clearance wish. */
+  function isClear(now: IAutoMovieResolvedPose): boolean {
     if (solids === null) return true;
     const { solids: { bodies, pairs, slack }, first } = solids;
-    const fresh = pairs.filter(({ statement }) => {
-      if (statement === null) return true;
-      if (part.statements.includes(statement)) return false;
-      if (!isSame) return true;
-      const { start: begin, end } = statementInterval(
-        staging,
-        seconds,
-        statement,
-      );
-      return then < begin || end < then;
-    });
+    const fresh = pairs.filter(({ statement }) => statement === null || !part.statements.includes(statement));
     if (fresh.length === 0) return true;
     const sweep: ISweep = prepareSweep(now);
     const places: Float64Array = new Float64Array(7 * bodies.links.length);
@@ -306,14 +295,14 @@ export function repeatAnswer(
       if (frames === null) return false;
       places.set(frames, 7 * first[one]!);
     }
-    const { value } = AutoMoviePhysicsClearanceReading.read({
+    const reading = AutoMoviePhysicsClearanceReading.read({
       bodies,
       places,
       pairs: fresh.map(({ pair }) => pair),
       near: slack + staging.staging.tolerance.distance,
     });
-    return fresh.every(
-      ({ pair }, index) => (value[index]?.distance ?? -Infinity) >= pair.gap,
+    return reading.success && fresh.every(
+      ({ pair }, index) => (reading.value[index]?.distance ?? -Infinity) >= pair.gap,
     );
   }
 

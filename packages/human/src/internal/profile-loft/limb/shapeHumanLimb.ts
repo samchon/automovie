@@ -10,6 +10,7 @@ import { lineHumanStations } from "./lineHumanStations";
 import { raiseHumanBust } from "./raiseHumanBust";
 import { roundHumanLess } from "./roundHumanLess";
 import { roundHumanSection } from "./roundHumanSection";
+import { roundHumanTrunkSection } from "./roundHumanTrunkSection";
 
 /**
  * Own: share of the mean radius over which a skin comes to a wall and leaves it along the limb. It rounds the edge there to
@@ -36,7 +37,7 @@ const FLAT: readonly [median: number, beside: number] = [0, 0];
  * @param mound The breasts, one on each side.
  */
 export function shapeHumanLimb(
-  { stations, swellings, reach: { round = [], even, wall } }: IHumanLimbForm, radii: readonly number[],
+  { stations, swellings, hip, reach: { round = [], even, wall } }: IHumanLimbForm, radii: readonly number[],
   heights: Readonly<Record<string, number>>, mound?: IHumanMound,
 ): shapeHumanLimb.ISkin {
   /** Runs through the stations that have a value of their own. */
@@ -156,7 +157,8 @@ export function shapeHumanLimb(
   let cachedOverBehind: readonly [median: number, beside: number] = FLAT;
   let cachedSquare: number = 0;
   let cachedSquareAhead: number = 0;
-  let cachedRound: ReturnType<typeof roundHumanSection> = roundHumanSection(0);
+  const outline = hip ? roundHumanTrunkSection : roundHumanSection;
+  let cachedRound: ReturnType<typeof roundHumanSection> = outline(0);
   let cachedRoundAhead: ReturnType<typeof roundHumanSection> = cachedRound;
   let cachedClose: number = 1;
   let cachedMoundOff: number = 0;
@@ -177,8 +179,8 @@ export function shapeHumanLimb(
     cachedOverBehind = overBehind!(place);
     cachedSquare = square(place);
     cachedSquareAhead = squareAhead(place);
-    cachedRound = roundHumanSection(cachedSquare);
-    cachedRoundAhead = roundHumanSection(cachedSquareAhead);
+    cachedRound = outline(cachedSquare);
+    cachedRoundAhead = outline(cachedSquareAhead);
     let close: number = 1;
     for (let i: number = 0; i < round.length; ++i)
       close *= closeHumanLimb(round[i]!, place);
@@ -256,6 +258,7 @@ export function shapeHumanLimb(
   };
 
   return {
+    outline,
     middle: (place) => [side(place), front(place)],
     sample: (place, terms, previous) => {
       if (!Object.is(place, cachedPlace)) preparePlace(place);
@@ -263,7 +266,7 @@ export function shapeHumanLimb(
       // only through the depth behind it and the distance to the wall. The tape reads radii alone.
       const section = mound ? undefined : [
         place, cachedBreadth, cachedDepth, cachedBehind, ...cachedOverFront, ...cachedOverBehind,
-        cachedSquare, cachedSquareAhead, cachedClose, cachedWall, cachedCorner, wall ? 1 : 0,
+        cachedSquare, cachedSquareAhead, cachedClose, cachedWall, cachedCorner, wall ? 1 : 0, hip ? 1 : 0,
       ];
       if (section && previous?.section && previous.terms === terms &&
         section.every((value, i) => Object.is(value, previous.section![i]))) return previous;
@@ -304,6 +307,8 @@ export namespace shapeHumanLimb {
   }
 
   export interface ISkin extends IHumanLimbSkin {
+    /** Use the same curve for a trial change of the corners as for the skin. */
+    readonly outline: typeof roundHumanSection;
     /** A tape's radii at whole degrees. Only trials with the same place, marks and heights may share the lifts. */
     sample(place: number, terms?: ITerms, previous?: ISample): ISample;
   }
