@@ -12,6 +12,7 @@ import type {
 
 import { beside } from "../family/beside";
 import { familyFinding } from "../family/familyFinding";
+import { collectSectionNames } from "../garment-cut/collectSectionNames";
 import type { installCut } from "../garment-cut/installCut";
 
 export function modelCut(
@@ -41,37 +42,26 @@ export function modelCut(
   });
   if (!garment.success) return garment;
   const errors: IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">[] = [];
-  const names: Set<string> = new Set();
+  const warnings: typeof errors = [...(garment.warnings ?? [])];
   const sections: Map<string, IAutoMovieGarmentSection> = new Map();
   if (demand.dressing) {
-    for (const figure of garment.value.figures ?? []) collect(figure.value);
-    for (const name of names) {
+    for (const name of collectSectionNames(garment.value.figures)) {
       const section = request.model.product(demand.dressing, {
         type: "section",
         name,
       });
+      if (section.warnings) warnings.push(...section.warnings);
       if (!section.success) errors.push(...section.errors);
       if (section.value === null)
-        return { success: false, value: null, errors };
+        return { success: false, value: null, errors, ...(warnings.length && { warnings }) };
       sections.set(name, section.value);
     }
   }
   const answer = request.run(site, (context) =>
     cut(context, garment.value, Object.fromEntries(sections)),
   );
-  return errors.length
-    ? beside({ success: false, value: null, errors }, answer)
-    : answer;
-
-  function collect(formula: IAutoMovieGarmentDeclaration.Formula): void {
-    if (typeof formula !== "object") return;
-    if ("section" in formula) names.add(formula.section);
-    else if (formula.type === "tan") collect(formula.degrees);
-    else if (formula.type === "leastBy") {
-      for (const option of formula.values) {
-        collect(option.by);
-        collect(option.value);
-      }
-    } else for (const child of formula.values) collect(child);
-  }
+  return beside<IAutoMovieGarmentCut, (typeof errors)[number]>(
+    errors.length ? { success: false, value: null, errors, warnings } : { success: true, value: null, warnings },
+    answer,
+  );
 }

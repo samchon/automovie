@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import { formsMesh } from "../model-form/formsMesh";
 import { modelForms } from "../model-form/modelForms";
+import { windingShell } from "../test/model/windingShell";
 import type { IGrowthEnvelope } from "./IGrowthEnvelope";
 import { prepareGrowthEnvelope } from "./prepareGrowthEnvelope";
 
@@ -15,6 +16,22 @@ function envelope(shape: IAutoMovieModelShape): IGrowthEnvelope {
 
 const origin = { x: 0, y: 0, z: 0 };
 const near = (value: number | null, expected: number): boolean => value !== null && Math.abs(value - expected) < 1e-9;
+
+test("a closed growth envelope omits the moment copy and retains boundary points", () => {
+  const prepare = (unbalanced: boolean): number => {
+    const { mesh, reads } = windingShell(unbalanced);
+    const { contains } = prepareGrowthEnvelope(mesh);
+    const prepared = reads();
+    assert.ok(contains({ x: 0.125, y: 0.25, z: 0 }));
+    if (!unbalanced) {
+      assert.ok(contains({ x: 6.5, y: 0.5, z: 0.5 }));
+      assert.ok(!contains({ x: 4.5, y: 0.5, z: 0.5 }));
+    }
+    assert.equal(reads(), prepared);
+    return prepared;
+  };
+  assert.equal(prepare(true) - prepare(false), 3 * 8 * 3);
+});
 
 test("contains the inside of a closed form and refuses beyond it", (): void => {
   const { contains } = envelope({ type: "box", width: 2, height: 4, depth: 2 });

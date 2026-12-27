@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMesh,
-  IAutoMovieMeshWinding,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMeshCrossingQuery } from "../../geometry/intersection/AutoMovieGeometryMeshCrossingQuery";
@@ -64,7 +63,7 @@ export function surveyed(
     surface: prepareMeshGapSurface(mesh, label),
     crossing: (): AutoMovieGeometryMeshCrossingQuery =>
       (crossing ??= AutoMovieGeometryMeshCrossingQuery.prepare(mesh)),
-    winding: (point: readonly number[]): IAutoMovieMeshWinding =>
-      (query ??= createMeshWindingQuery(mesh))(point),
+    winding: (point: readonly number[]): ReturnType<IPlacedContactPart["winding"]> =>
+      (query ??= createMeshWindingQuery(mesh, true))(point),
   };
 }

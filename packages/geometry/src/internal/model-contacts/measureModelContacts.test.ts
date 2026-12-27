@@ -84,15 +84,25 @@ describe("measureModelContacts", () => {
       findings: [], loose: ["box", "hull"],
     });
     work.push(realizations, reads.filter(Boolean).length);
+    const switched = checkFormExpectation(row, {
+      contact: 3, pairs: [{ part: "42", other: "41", relation: "apart" }],
+    });
+    assert.deepEqual(switched.findings[0]!.measured, {
+      part: "41", other: "42", gap: 3, relation: "touching", inside: 0, otherInside: 0,
+    });
+    assert.deepEqual(reads.map((n, i) => n ? i : -1).filter((i) => i >= 0), [41, 42]);
     const full = measureModelContacts(row, { contact: 3 });
     assert.equal(full.length, 4950);
-    for (const record of full) {
-      const gap: number = (Number(record.other) - Number(record.part)) * 4 - 1;
-      assert.deepEqual(record, {
-        part: record.part, other: record.other, gap, inside: 0, otherInside: 0,
-        relation: gap === 3 ? "touching" : "apart",
-      });
-    }
+    let at = 0;
+    for (let i = 0; i < 100; ++i)
+      for (let j = i + 1; j < 100; ++j) {
+        const gap = (j - i) * 4 - 1;
+        assert.deepEqual(full[at++], {
+          part: String(i), other: String(j), gap, inside: 0, otherInside: 0,
+          relation: gap === 3 ? "touching" : "apart",
+        });
+      }
+    assert.equal(at, full.length);
     assert.deepEqual(work, [100, 2, 26, 26, 100, 0]);
   });
 
@@ -111,11 +121,14 @@ describe("measureModelContacts", () => {
     }
     const report = measureModelContacts(model(shells), { contact: 0 });
     assert.equal(report.length, 45);
-    for (const record of report)
-      assert.deepEqual(record, {
-        part: record.part, other: record.other, relation: "contained",
-        inside: 1, otherInside: 0, gap: Number(record.other) - Number(record.part),
-      });
+    let at = 0;
+    for (let i = 1; i <= 10; ++i)
+      for (let j = i + 1; j <= 10; ++j)
+        assert.deepEqual(report[at++], {
+          part: String(i), other: String(j), relation: "contained",
+          inside: 1, otherInside: 0, gap: j - i,
+        });
+    assert.equal(at, report.length);
     // Survey and gap take 26 reads. Winding adds one for rounding and six
     // for triangle corners. A single crossing snapshot reads six more.
     assert.equal(reads, 10 * (26 + 7 + 6));
