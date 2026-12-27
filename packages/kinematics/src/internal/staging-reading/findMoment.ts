@@ -35,8 +35,16 @@ export function findMoment(
   stated: IAutoMovieInstantReference,
   segments: Reading.ReadingPath,
 ): number {
+  return findResolved(reading, reader, readMoment(stated), segments);
+}
+
+function findResolved(
+  reading: IReading,
+  reader: IMomentReader,
+  reference: ReturnType<typeof readMoment>,
+  segments: Reading.ReadingPath,
+): number {
   const { report } = reading;
-  const reference = readMoment(stated);
   if (reference.type === "between") {
     if (reference.passed === "cycle") {
       const { from, to, share } = reference;
@@ -65,11 +73,11 @@ export function findMoment(
       refuse("passed", "cycle", "The edges of an enclosing cycle", "These moments do not bound one pass.", "Name the begin and end of the same enclosing cycle.");
       return -1;
     }
-    const from: number = findMoment(reading, reader, reference.from, [
+    const from: number = findResolved(reading, reader, reference.from, [
       ...segments,
       "from",
     ]);
-    const to: number = findMoment(reading, reader, reference.to, [
+    const to: number = findResolved(reading, reader, reference.to, [
       ...segments,
       "to",
     ]);

@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedRig,
 } from "@automovie/interface";
 
+import { divideValue } from "../least-work/divideValue";
 import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
 import type { IDivided } from "./IDivided";
 
@@ -50,36 +51,6 @@ export function divideShare(
     });
     return null;
   }
-  const weights: readonly number[] = parts.map(
-    (_, part: number): number => shares?.[part] ?? 1 / parts.length,
-  );
-  const values: number[] = parts.map((): number => 0);
-  const open: Set<number> = new Set(parts.keys());
-  let left: number = value;
-  while (open.size > 0) {
-    const whole: number = Array.from(open).reduce(
-      (sum: number, part: number): number => sum + weights[part]!,
-      0,
-    );
-    const beyond: readonly number[] = Array.from(open).filter(
-      (part: number): boolean => {
-        const share: number = (left * weights[part]!) / whole;
-        return share < parts[part]!.least || share > parts[part]!.most;
-      },
-    );
-    const settled: readonly number[] = beyond.length > 0
-      ? beyond
-      : Array.from(open);
-    let taken: number = 0;
-    for (const part of settled) {
-      const share: number = (left * weights[part]!) / whole;
-      values[part] =
-        Math.min(parts[part]!.most, Math.max(parts[part]!.least, share));
-      taken += values[part]!;
-      open.delete(part);
-    }
-    left -= taken;
-  }
   const [least, most] = [
     sumOf(({ least: one }): number => one),
     sumOf(({ most: one }): number => one),
@@ -88,10 +59,11 @@ export function divideShare(
     refuseRange(least, most);
     return null;
   }
-  return {
-    values,
-    rates: weights.map((weight: number): number => weight * rate),
-  };
+  // Starting and continuing a motion use the same directional rate at a limit.
+  const divided = divideValue(rig, { coordinates: numbers, shares }, value, rate);
+  if (typeof divided === "string" || divided.rates === null)
+    throw new Error("A stated share and rate must have parts.");
+  return { values: divided.values, rates: divided.rates };
 
   function sumOf(read: (part: IAutoMovieResolvedCoordinate) => number): number {
     return parts.reduce((sum: number, part): number => sum + read(part), 0);

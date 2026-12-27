@@ -32,12 +32,42 @@ export function prepareMomentKey(
   }
 
   function write(moment: number): string {
-    const { between } = moments[moment]!;
-    if (between !== null)
-      return JSON.stringify([keyOf(between.from), keyOf(between.to), between.share]);
-    // A moment has its owner and its side from the one before it when both have the same.
-    const offset: IOffset | undefined = offsets.get(moment)?.filter(({ from }) => sideOf(from) === sideOf(moment)).pop();
-    return offset === undefined ? sideOf(moment) : JSON.stringify([keyOf(offset.from), offset.seconds]);
+    if (moments[moment]!.between === null && offsetOf(moment) === undefined) return sideOf(moment);
+    // Number only the ancestors of this moment, in child order. Repeated
+    // subexpressions have one row even when the staging numbered them twice.
+    const rows = new Map<string, number>();
+    const local = new Map<number, number>();
+    const stack = [moment];
+    while (stack.length) {
+      const at = stack.at(-1)!;
+      const { between } = moments[at]!;
+      const offset = between ? undefined : offsetOf(at);
+      const from = between?.from ?? offset?.from;
+      if (from !== undefined && !local.has(from)) {
+        stack.push(from);
+        continue;
+      }
+      if (between && !local.has(between.to)) {
+        stack.push(between.to);
+        continue;
+      }
+      const row = between
+        ? JSON.stringify(["between", local.get(between.from), local.get(between.to), between.share])
+        : offset ? JSON.stringify(["offset", local.get(offset.from), offset.seconds]) : sideOf(at);
+      const number = rows.get(row) ?? rows.size;
+      rows.set(row, number);
+      local.set(at, number);
+      stack.pop();
+    }
+    return "moments:" + JSON.stringify([...rows.keys()]);
+  }
+
+  function offsetOf(moment: number): IOffset | undefined {
+    const candidates = offsets.get(moment);
+    if (candidates)
+      for (let index = candidates.length - 1; index >= 0; --index)
+        if (sideOf(candidates[index]!.from) === sideOf(moment)) return candidates[index];
+    return undefined;
   }
 
   function sideOf(moment: number): string {
