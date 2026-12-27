@@ -33,10 +33,11 @@ export function prepareFilmBodies(
     entryId: string,
   ) => Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>> = (): Readonly<Record<string, never>> => ({}),
   layout: IAutoMovieProductionReader["layout"] = production.layout,
+  prepared?: ReturnType<typeof preparePlacedPlay>,
 ): IFilmBodies | undefined {
   const staged: ReadonlySet<string> = new Set(listStagedPlays(production, layout));
   if (!staged.size) return undefined;
-  const playAt: ReturnType<typeof preparePlacedPlay> = preparePlacedPlay(
+  const playAt: ReturnType<typeof preparePlacedPlay> = prepared ?? preparePlacedPlay(
     production, layout,
   );
   const indices: Map<string, Map<string, number>> = new Map();

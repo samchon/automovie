@@ -1,6 +1,7 @@
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawnSource } from "../../film/IAutoMovieRenderDrawnSource";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import { preparePlacedPlay } from "../draw-session/preparePlacedPlay";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 
@@ -15,8 +16,16 @@ export function bindDrawnSources(
   subject: IAutoMovieRenderDrawScene,
   sources: readonly IAutoMovieRenderDrawnSource[],
   clamp: (seconds: number) => number = (seconds): number => seconds,
+  prepared?: ReturnType<typeof preparePlacedPlay>,
 ): IAutoMovieRenderDrawScene {
   const { scene, camera, height, production } = subject;
+  const playAt: IAutoMovieRenderDrawnSource.IStage["playAt"] = production &&
+    ((seconds, shot) => {
+      const entry = (prepared ??= preparePlacedPlay(production))(seconds, shot);
+      if (!entry) return null;
+      const { entryId, start, end, activeStart, activeEnd } = entry;
+      return { entryId, start, end, activeStart, activeEnd };
+    });
   const mounted: Map<string, IAutoMovieRenderDrawnSource.IMounted> = new Map();
   for (const source of sources) {
     const { id }: IAutoMovieRenderDrawnSource = source;
@@ -35,6 +44,7 @@ export function bindDrawnSources(
           scene,
           camera,
           height,
+          ...(playAt && { playAt }),
           ...(production === undefined ? {} : { production }),
         }),
       );

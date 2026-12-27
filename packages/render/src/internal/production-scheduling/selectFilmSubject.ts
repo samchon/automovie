@@ -18,6 +18,7 @@ import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRender
 import type { IStatelessCompilerFilm } from "../compiler-services/IStatelessCompilerFilm";
 import { statelessFilm } from "../compiler-services/statelessFilm";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import { preparePlacedPlay } from "../draw-session/preparePlacedPlay";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { bindDrawnSources } from "../drawn-sources/bindDrawnSources";
 import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
@@ -84,12 +85,16 @@ export function selectFilmSubject(
       let playbackDiagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> | undefined;
       let layout: IAutoMovieProductionReader["layout"] | undefined;
       let timeline: ReturnType<typeof productionTimeline> | undefined;
+      let playAt: ReturnType<typeof preparePlacedPlay> | undefined;
       let bodies: IFilmBodies | undefined;
       if (reader !== undefined) {
         try {
           layout = reader.layout;
           timeline = productionTimeline(layout);
-          bodies = prepareFilmBodies(reader, playback?.bodies, layout);
+          let index: ReturnType<typeof preparePlacedPlay> | undefined;
+          playAt = (seconds, shot) =>
+            (index ??= preparePlacedPlay(reader, layout))(seconds, shot);
+          bodies = prepareFilmBodies(reader, playback?.bodies, layout, playAt);
           const cues: ReturnType<IAutoMovieCompilerFilm["events"]> = readEvents(statelessFilm(), reader);
           if (cues.value) {
             events = [...(events ?? []), ...cues.value.map(describeFilmEvent)];
@@ -291,7 +296,7 @@ export function selectFilmSubject(
       const mounted: IAutoMovieRenderDrawScene =
         production.drawn === undefined
           ? subject
-          : bindDrawnSources(subject, production.drawn, clamp);
+          : bindDrawnSources(subject, production.drawn, clamp, playAt);
       // Only the stock observer with its automatic layers and checks may
       // serve a second draw from the same settled placement.
       if (

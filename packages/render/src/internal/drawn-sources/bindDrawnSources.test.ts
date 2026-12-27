@@ -5,9 +5,49 @@ import { describe, test } from "vitest";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawnSource } from "../../film/IAutoMovieRenderDrawnSource";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { createTestProduction } from "../test/engine/createTestProduction";
 import { bindDrawnSources } from "./bindDrawnSources";
 
 describe("bindDrawnSources", (): void => {
+  for (const count of [8, 16])
+    test(`shares one play index across ${count} sources on a returning shot`, async () => {
+      const production = createTestProduction([
+        { shot: "harbour", duration: 1 },
+        { shot: "harbour", duration: 1 },
+      ]);
+      const layout = production.layout;
+      let reads = 0;
+      Object.defineProperty(production, "layout", { get() {
+        ++reads;
+        return layout;
+      } });
+      const entries: (string | undefined)[] = [];
+      const subject = bindDrawnSources({
+        production, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(),
+        durationSeconds: 2, fps: 24, width: 64, height: 36,
+        seek: async () => {},
+        seekShot: async () => {},
+        dispose: () => {},
+      }, Array.from({ length: count }, (_, index): IAutoMovieRenderDrawnSource => ({
+        id: String(index),
+        mount: ({ playAt }) => ({
+          update: ({ seconds, shot }) => {
+            entries.push(playAt?.(seconds, shot)?.entryId);
+          },
+          dispose: () => {},
+        }),
+      })));
+      assert.equal(reads, 0);
+      await subject.seekShot!("harbour", 0.25, 1.25, "play-1");
+      await subject.seek(0.25);
+      assert.deepEqual(entries, [
+        ...Array<string>(count).fill("play-1"),
+        ...Array<string>(count).fill("play-0"),
+      ]);
+      assert.equal(reads, 1);
+      subject.dispose();
+    });
+
   test("updates the sources in their order, releases them in reverse and names those it leaves out", async (): Promise<void> => {
     const log: string[] = [];
     const placed: (string | undefined)[] = [];
