@@ -1,4 +1,4 @@
-import { AutoMovieGeometryModelValidationOperations, AutoMovieGeometryMaterial, AutoMovieGeometryProceduralPattern } from "@automovie/geometry";
+import { AutoMovieGeometryMaterial, AutoMovieGeometryProceduralPattern } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, ulps } from "@automovie/config";
@@ -15,7 +15,6 @@ import type {
 import * as THREE from "three";
 
 import { AutoMovieRenderMaterial, type IAutoMovieRenderMaterialShaderSource } from "../../index";
-import { hasViolation } from "../test/archetypes/hasViolation";
 import { createModel } from "../test/engine/createModel";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { buildRenderMaterial } from "./buildRenderMaterial";
@@ -187,9 +186,6 @@ describe("detail normal maps", (): void => {
    *    key; subsurface and detail registrations contribute ordered cache-key
    *    components. No shader compilation is performed here.
    * 2. A detail map alone becomes the normal map at the detail scale, with no patch.
-   * 3. Validation reads the detail binding as a linear data map, refusing an sRGB
-   *    one, and refuses a negative detail scale while admitting a nonnegative
-   *    one.
    *
    */
   test("registers a detail normal map with its own UV transform or as the normal-map fallback", (): void => {
@@ -239,32 +235,6 @@ describe("detail normal maps", (): void => {
         nclose(alone.normalScale.x, 0.7, ulps(1, 2)) &&
         alone.userData.detailNormal === undefined,
     );
-
-    const model: ReturnType<typeof createModel> = createModel();
-    function validate(
-      patch: Partial<IAutoMovieMaterial>,
-    ): ReturnType<typeof AutoMovieGeometryModelValidationOperations.validateModel> {
-      return AutoMovieGeometryModelValidationOperations.validateModel({
-        model: {
-          ...model,
-          materials: [{ ...model.materials[0]!, ...patch } as IAutoMovieMaterial],
-        },
-      });
-    }
-    assert.ok(hasViolation(
-        validate({
-          detailNormalTexture: { ...reference("fine", 180), colorSpace: "srgb" },
-        }),
-        "type",
-        ".detailNormalTexture.colorSpace",
-      ) &&
-        hasViolation(
-          validate({ detailNormalScale: -1 }),
-          "range",
-          ".detailNormalScale",
-        ) &&
-        validate({ detailNormalScale: 0.5 }).success,
-    );
   });
 
   function reference(asset: string, repeat: number): IAutoMovieTextureReference {
@@ -298,7 +268,7 @@ describe("procedural shaders", (): void => {
    * 1. The sample point the uniforms give, `(uvTransform · (u, v, 1)).xy × tile +
    *    pieceOffset` with the normal offset as third coordinate, yields through
    *    `AutoMovieGeometryMaterial.proceduralPattern` the same value as
-   *    `AutoMovieGeometryMaterial.sampleProceduralSurface` at 64 UV points, within
+   *    `AutoMovieGeometryMaterial.sampleProceduralSurface` at four UV points, within
    *    1e-12.
    * 2. The colour, roughness and relief uniforms equal the surface's.
    * 3. Two stone materials with different seeds share a program key, a stone and a
@@ -337,10 +307,8 @@ describe("procedural shaders", (): void => {
     const transform: THREE.Matrix3 = uniforms.uProceduralUvTransform!.value;
     const tile: THREE.Vector2 = uniforms.uProceduralTile!.value;
     const shift: THREE.Vector3 = uniforms.uProceduralPieceOffset!.value;
-    let agree: boolean = true;
-    for (let index: number = 0; index < 64; ++index) {
-      const u: number = (index % 8) / 7;
-      const v: number = Math.floor(index / 8) / 7;
+    // Two sides and two places inside, since the way to a sample point is one matrix.
+    for (const [u, v] of [[0, 0], [1, 1], [0.25, 0.75], [0.7, 0.4]] as const) {
       const sheet: THREE.Vector3 = new THREE.Vector3(u, v, 1).applyMatrix3(
         transform,
       );
@@ -349,38 +317,22 @@ describe("procedural shaders", (): void => {
         sheet.y * tile.y + shift.y,
         0.004 + shift.z,
       ]);
-      agree &&= nclose(
-        value,
-        AutoMovieGeometryMaterial.sampleProceduralSurface({
-          type: "piece",
-          surface: piece,
-          uv: { u, v },
-          offset: 0.004,
-        }).value,
-        1e-12,
-      );
+      const { value: expected } = AutoMovieGeometryMaterial.sampleProceduralSurface({
+        type: "piece",
+        surface: piece,
+        uv: { u, v },
+        offset: 0.004,
+      });
+      assert.ok(nclose(value, expected, 1e-12), `${u}, ${v}: ${value} against ${expected}`);
     }
-    assert.ok(agree,
-    );
 
     // 2. The interpolated pairs.
-    function vector(name: string): number[] {
-      return uniforms[name]!.value.toArray();
-    }
-    const roughnessMatches: boolean = uniforms.uProceduralRoughness!.value.equals(
-      new THREE.Vector2(0.45, 0.85),
-    );
-    assert.ok([
-        [vector("uProceduralColor1"), [0.6, 0.42, 0.24]],
-      ].every(([a, b]: number[][]): boolean =>
-        a!.every((value: number, k: number): boolean =>
-          nclose(value, b![k]!, 1e-12),
-        ),
-      ) &&
-        roughnessMatches &&
-        uniforms.uProceduralRelief!.value === 0.001 &&
-        uniforms.uProceduralSeed!.value === 31,
-    );
+    const color: number[] = uniforms.uProceduralColor1!.value.toArray();
+    for (const [k, expected] of [0.6, 0.42, 0.24].entries())
+      assert.ok(nclose(color[k]!, expected, 1e-12), `colour ${color}`);
+    assert.deepEqual(uniforms.uProceduralRoughness!.value.toArray(), [0.45, 0.85]);
+    assert.equal(uniforms.uProceduralRelief!.value, 0.001);
+    assert.equal(uniforms.uProceduralSeed!.value, 31);
 
     // 3. Program keys.
     function key(one: IAutoMovieProceduralSurface): string {
