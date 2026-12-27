@@ -28,7 +28,7 @@ describe("bendStretched", (): void => {
   // The limb is straight in the middle. One second beside it lies in the hold and tells how it bends, the other lies outside.
   for (const [name, length] of [["a leg", 0.4375], ["a boom", 3]] as const)
     for (const [way, from, to, inside, outside] of [["behind", 0.2, 1, 1, 0.1], ["ahead of", 0, 0.8, 0, 0.9]] as const) {
-      const solve = (begin: number, end: number): ISolvedKnot => {
+      const solve = (begin: number, end: number, isKeyed: boolean = false): ISolvedKnot => {
         const timed = timeStaging({
           ...TRIAL_SETTING, id: "bends", end: atMoment("end"),
           bodies: [placeBody("limb", createReachRig("limb", ["x", "x"], length, 0), {}, true)],
@@ -36,7 +36,10 @@ describe("bendStretched", (): void => {
             type: "relation", id: "plant", meet: "frames", during: spanOf(atMoment("from"), atMoment("to")),
             a: offsetFrom({ type: "world" }, { x: 0, y: 0, z: 2 * length }), b: onBody("limb", "tip"),
             hold: { turnX: OPEN, turnY: OPEN, turnZ: OPEN },
-          }],
+          }, ...(isKeyed ? [momentAt("middle", MIDDLE), {
+            type: "keys" as const, id: "straightens", body: "limb", pace: { type: "keyed" as const },
+            keys: ["begin", "middle", "end"].map((name) => ({ at: atMoment(name), values: ["h0", "h1"].map((of) => ({ of, value: 0 })) })),
+          }] : [])],
         });
         const plant: number = timed.staging.statements.findIndex((one) => one.statement.id === "plant");
         const life = { start: 0, end: 1 };
@@ -62,11 +65,12 @@ describe("bendStretched", (): void => {
       // The parabola that comes to rest there leaves the middle with twice the mean rate.
       const mean: number = LEAN / (inside - MIDDLE);
 
-      test(`${name} that is straight inside of its hold has one rate where only the second ${way} it is held too`, (): void => {
-        const { before, pose } = solve(from, to);
-        assert.equal(before, undefined);
-        [-2 * mean, 4 * mean].forEach((rate, k) => near(pose.bodies[0]!.rates![k]!, rate, 0.02 * Math.abs(mean), `The rate of hinge ${k}`));
-      });
+      for (const isKeyed of [false, true])
+        test(`${name} that is straight inside of its hold has one rate where only the second ${way} it is held too${isKeyed ? ", whatever the weaker keys of its joints ask" : ""}`, (): void => {
+          const { before, pose } = solve(from, to, isKeyed);
+          assert.equal(before, undefined);
+          [-2 * mean, 4 * mean].forEach((rate, k) => near(pose.bodies[0]!.rates![k]!, rate, 0.02 * Math.abs(mean), `The rate of hinge ${k}`));
+        });
 
       test(`${name} that is straight where its hold ${way === "behind" ? "begins" : "ends"} has a rate for each side`, (): void => {
         const { before, pose } = way === "behind" ? solve(MIDDLE, 1) : solve(0, MIDDLE);

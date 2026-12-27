@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsCoordinateTolerance } from "../../services/AutoMovieKinematicsCoordinateTolerance";
+import { activeAt } from "../frame-moving/activeAt";
 import { readPose } from "../frame-moving/readPose";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -22,7 +23,8 @@ import type { ISolvedKnot } from "./ISolvedKnot";
  * The ends of a stretched chain come nearer with the square of its bend, so no slope at that second
  * tells how fast it has to bend, and the solve of its rates lets the place go. The seconds beside it
  * tell it. Those are the solved ones and the borders of the span, where the movement is that below. Rates
- * that a row still holds stay as that row wants them.
+ * that a row still holds stay as that row wants them. A weaker statement on the same coordinate holds none, because
+ * the place goes before it at every other second too, as a foot that stands goes before the key of its knee.
  *
  * Inside a hold that goes on nothing happens that could change a rate at once, so one rate serves both sides.
  * It is that of a monotone cubic through the three values, which is 0 where the chain only touches its full
@@ -148,10 +150,19 @@ export function bendStretched(
     if (!isBent) return { success: true, value: null };
     const rated: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
       unit: `${staging.staging.id}/${nameSecond(timed, second)}/bend/${side}`,
-      second, pieces, open: unknowns, near, stated: () => true, solved: knots, rated: side,
+      second, pieces, open: unknowns, near, stated: () => true, solved: knots, rated: side, silent: weakerOn(knot, rows),
       ...(locks === undefined ? {} : { locks }),
     });
     return rated.success ? { success: true, value: rated.value.pose } : rated;
+  }
+
+  /** Statements on bent coordinates that are weaker than a place which has let one of them go. */
+  function weakerOn({ second, yields = new Int32Array(0) }: ISolvedKnot, rows: readonly IBend[]): ReadonlySet<number> {
+    const rankOf = (statement: number): number => staging.statements[statement]!.rank ?? Infinity;
+    const readsOne = (statement: number, { body, coordinate }: IBend): boolean =>
+      reads.statements[statement]!.may.some((one) => one.body === body && one.coordinates.includes(coordinate));
+    return new Set(activeAt(staging, seconds, second).filter((statement) => !yields.includes(statement) && rows.some((row) =>
+      readsOne(statement, row) && yields.some((one) => rankOf(one) < rankOf(statement) && readsOne(one, row)))));
   }
 }
 
