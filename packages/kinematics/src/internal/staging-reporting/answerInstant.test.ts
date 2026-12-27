@@ -8,6 +8,7 @@ import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { onBody } from "../test/trial/onBody";
 import { answerInstant } from "./answerInstant";
+import { prepareInstants } from "./prepareInstants";
 
 test("a wait already judged on the schedule needs no second reading of its leaves", (): void => {
   const played = playStated({
@@ -42,9 +43,23 @@ test("a wait already judged on the schedule needs no second reading of its leave
     outcome: { type: "nearest", remains: { value: 2, unit: "s" }, against: [] },
   }]);
   const full = reads;
+  assert.equal(full, 2);
   reads = 0;
   assert.deepEqual(answerInstant({ context, missedEvents }, before), cold);
   assert.equal(reads, full - 1);
+  assert.equal(reads, 1);
+  let declarations = 0;
+  const events = Array.from({ length: 8 }, (_, i) => ({
+    get statement() { ++declarations; return i === 7 ? before : far; }, interval,
+  }));
+  const instants = prepareInstants(context, events);
+  reads = 0;
+  for (let i = 0; i < 3; ++i) assert.deepEqual(answerInstant({ context, instants }, before), cold);
+  assert.equal(declarations, 8);
+  assert.equal(reads, 3);
+  reads = 0;
+  assert.deepEqual(answerInstant({ context, missedEvents: [{ statement: far, interval }] }, before), cold);
+  assert.equal(reads, full);
   reads = 0;
   assert.deepEqual(answerInstant({ context, missedEvents: [{ statement: before, interval: { start: 0, end: 1 } }] }, before), cold);
   assert.equal(reads, full);

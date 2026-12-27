@@ -9,9 +9,9 @@ import type {
 
 import { searchLeast } from "../condition-judging/searchLeast";
 import { resolveMeasures } from "../motion-measuring/resolveMeasures";
-import { sameAddress } from "../motion-measuring/sameAddress";
 import type { IReportBasis } from "./IReportBasis";
 import { nameMoment } from "./nameMoment";
+import { prepareInstants } from "./prepareInstants";
 import { untestedAnswer } from "./untestedAnswer";
 import { writeAnswers } from "./writeAnswers";
 
@@ -23,20 +23,16 @@ import { writeAnswers } from "./writeAnswers";
  * it could have come.
  */
 export function answerInstant(
-  { context, missedEvents }: Pick<IReportBasis, "context" | "missedEvents">,
+  { context, missedEvents, instants }: Pick<IReportBasis, "context" | "missedEvents" | "instants">,
   number: number,
 ): readonly IAutoMovieStagingAnswer[] {
-  const { motion, schedule: { missed, seconds }, staging } = context;
+  const { motion, schedule: { seconds }, staging } = context;
   const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { at, bounds = [] } = resolved.statement as AutoMovieResolvedNumbers<IAutoMovieStagingInstant>;
   const second: number = resolved.from < 0
     ? Infinity
     : seconds[resolved.from]!;
-  const isOwn = ({ statement }: IAutoMovieResolvedDuration): boolean => statement !== null &&
-    sameAddress(statement, resolved.address);
-  const own: readonly IAutoMovieResolvedDuration[] = staging.durations.filter(
-    isOwn,
-  );
+  const { durations: own, misses: missed, events } = (instants ?? prepareInstants(context, missedEvents))(number);
   if (second === Infinity) {
     const waits: IAutoMovieResolvedDuration | undefined = own.find(({ from }) =>
       seconds[from] === Infinity,
@@ -49,18 +45,17 @@ export function answerInstant(
       : resolved.moments[resolved.moments.length - bounds.length - 1]!;
     if (after < 0 || seconds[after] === Infinity)
       return [untestedAnswer(motion.interval, null, nameMoment(staging, after))];
-    const latest: readonly number[] = own.filter(({ to }) => to === resolved.from).map((
-      { from, most },
-    ) => seconds[from]! + most);
     const start: number = Math.max(motion.interval.start, seconds[after]!);
-    const end: number = Math.min(motion.interval.end, ...latest);
+    let end = motion.interval.end;
+    for (const { from, most, to } of own)
+      if (to === resolved.from) end = Math.min(end, seconds[from]! + most);
     if (!(start <
       end))
       return [untestedAnswer(motion.interval, null, `time behind ${nameMoment(staging, after)}`)];
     // A failed condition on the schedule alone misses the whole time. A numerical
     // judgement gives the worst miss, whereas the report needs the least.
-    if (missedEvents?.some(({ statement, interval }) =>
-      statement === number && interval.start === start && interval.end === end,
+    if (events.some((interval) =>
+      interval.start === start && interval.end === end,
     ) && onSchedule(at.that))
       return [{
         interval: { start, end }, part: null, worst: start,
@@ -72,22 +67,19 @@ export function answerInstant(
     ]);
   }
 
-  const misses: readonly number[] = [
-    at?.type === "second" ? Math.abs(second - at.second) : 0,
-    ...own.flatMap(({ from, least, most, to }) => {
-      if (seconds[from] === Infinity || seconds[to] === Infinity) return [];
-      const lasts: number = seconds[to]! - seconds[from]!;
-      return [least - lasts, lasts - most];
-    }),
-  ];
-  const value: number = Math.max(...misses);
+  let value = at?.type === "second" ? Math.abs(second - at.second) : 0;
+  for (const { from, least, most, to } of own) {
+    if (seconds[from] === Infinity || seconds[to] === Infinity) continue;
+    const lasts = seconds[to]! - seconds[from]!;
+    value = Math.max(value, least - lasts, lasts - most);
+  }
   const remains = { value, unit: "s" } as const;
   return [
     {
       interval: { start: second, end: second }, part: null, worst: second,
       outcome: value <= staging.staging.tolerance.time ? { type: "met", remains, by: "proof" } : { type: "nearest", remains, against: [] },
     },
-    ...missed.filter(({ duration }) => isOwn(staging.durations[duration]!)).map((
+    ...missed.map((
       { by, duration },
     ): IAutoMovieStagingAnswer => {
       const { from, to } = staging.durations[duration]!;
