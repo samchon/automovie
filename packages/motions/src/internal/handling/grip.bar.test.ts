@@ -24,7 +24,9 @@ function distancesOf(person: placePerson.IProps["person"]): (fingers: grip.IFing
     rig: placePerson.withRig({ id: "a", person, at: { x: 0, y: 0, z: 0 } }).rig,
   });
   assert.ok(rig !== null);
-  const linkOf = (id: string): number => rig.links.findIndex((one) => one.id === id);
+  const indices = new Map(rig.links.map(({ id }, index) => [id, index]));
+  const declared = new Map(rig.rig.links.map((link) => [link.id, link]));
+  const linkOf = (id: string): number => indices.get(id) ?? assert.fail(`${person} has no ${id}`);
   const sweep = (values: Float64Array): Float64Array => {
     const swept = AutoMovieKinematicsTreeSweep.sweep({
       rig, want: {},
@@ -45,7 +47,7 @@ function distancesOf(person: placePerson.IProps["person"]): (fingers: grip.IFing
   const sides = hands.map((hand) => {
     const segmentOf = (name: string) => {
       const link = linkOf(`${hand.side}${name}`);
-      const cores = rig.rig.links.find(({ id }) => id === rig.links[link]!.id)!.solids.map((solid) => {
+      const cores = declared.get(rig.links[link]!.id)!.solids.map((solid) => {
         assert.ok(solid.kind !== "mesh" && solid.kind !== "terrain");
         return Separation.prepareSeparationCore(solid);
       });
@@ -53,15 +55,31 @@ function distancesOf(person: placePerson.IProps["person"]): (fingers: grip.IFing
     };
     const thumb = ["ThumbProximal", "ThumbDistal"].map(segmentOf);
     const segments = [...thumb, ...FINGERS.flatMap((finger) => [`${finger}Intermediate`, `${finger}Distal`]).map(segmentOf)];
-    const beside = ["Index", "Middle"].flatMap((finger) => ["Proximal", "Intermediate", "Distal"].map((segment) => segmentOf(`${finger}${segment}`)));
+    // The last two segments also face the bar. Prepare their solids once.
+    const beside = ["Index", "Middle"].flatMap((finger) => [
+      segmentOf(`${finger}Proximal`),
+      ...segments.filter(({ name }) => name.startsWith(finger)),
+    ]);
     return { hand, thumb, segments, beside };
   });
 
   return (fingers) => {
     const bends = new Map(hands.flatMap((hand) => grip.bends(hand, fingers)).map(({ coordinate: { of, axis }, value }) => [`${of} ${axis}`, value as number]));
     const frames = sweep(Float64Array.from(rig.coordinates, ({ of, axis, rest: open }) => bends.get(`${of} ${axis}`) ?? open));
-
-    return (radius) => new Map(sides.flatMap(({ hand, thumb, segments, beside }) => {
+    const out = Separation.createSeparation();
+    type Segment = Pick<(typeof sides)[number]["segments"][number], "link" | "cores">;
+    const apart = (a: Segment, b: Segment): number => {
+      const work = Separation.createSeparationWorkspace([...a.cores, ...b.cores]);
+      return Math.min(...a.cores.flatMap((one) => b.cores.map((other) => {
+        assert.ok(Separation.separateCores(one, frames, 7 * a.link, other, frames, 7 * b.link, Infinity, work, out));
+        return out.distance;
+      })));
+    };
+    // The thumb-to-finger distance depends on the hand shape alone.
+    const handsAtRest = sides.map(({ hand, thumb, segments, beside }) => ({
+      hand, segments, gap: Math.min(...thumb.flatMap((one) => beside.map((other) => apart(one, other)))),
+    }));
+    return (radius) => new Map(handsAtRest.flatMap(({ hand, segments, gap }) => {
       // The declaration tells where the axis of the bar lies in the frame of the palm.
       const { shift, by, from: palm } = (grip.bar({ ...hand, on: { type: "world" }, radius }).b as IAutoMovieFrameOffset).from as IAutoMovieFrameOffset;
       const length = (one: NonNullable<typeof shift>["x"]): number =>
@@ -77,20 +95,11 @@ function distancesOf(person: placePerson.IProps["person"]): (fingers: grip.IFing
         }),
       });
       const carrier: number = linkOf(site.on.id);
-      const out = Separation.createSeparation();
-      type Segment = Omit<(typeof segments)[number], "name">;
-      const apart = (a: Segment, b: Segment): number => {
-        const work = Separation.createSeparationWorkspace([...a.cores, ...b.cores]);
-        return Math.min(...a.cores.flatMap((one) => b.cores.map((other) => {
-          assert.ok(Separation.separateCores(one, frames, 7 * a.link, other, frames, 7 * b.link, Infinity, work, out));
-          return out.distance;
-        })));
-      };
       const gaps: [string, number][] = [
         ...segments.map((one): [string, number] => [one.name, apart(one, { link: carrier, cores: [bar] })]),
-        [BESIDE, Math.min(...thumb.flatMap((one) => beside.map((other) => apart(one, other))))],
+        [BESIDE, gap],
       ];
-      return gaps.map(([name, gap]) => [`${hand.side}${name}`, gap] as const);
+      return gaps.map(([name, distance]) => [`${hand.side}${name}`, distance] as const);
     }));
   };
 }
