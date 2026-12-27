@@ -25,6 +25,7 @@ import type { IMassGroup } from "../mass-leading/IMassGroup";
 import { isSameList } from "../piece-joining/isSameList";
 import { partAt } from "../piece-joining/partAt";
 import { struckTurnings } from "../strike-resolving/struckTurnings";
+import type { BearsTurn } from "./BearsTurn";
 import type { ITurn } from "./ITurn";
 import type { ITurnPart } from "./ITurnPart";
 import { findWindups } from "./findWindups";
@@ -45,12 +46,14 @@ import { windRoot } from "./windRoot";
  * turn it later. What begins behind the last finished second is left to the step that finishes it.
  *
  * @param isHeld Whether another group holds this one at a second.
+ * @param bearsTurn Whether the contacts of a phase bear a change of the turning at a second. Absent, they bear any.
  */
 export function turnRoot(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   { body, phases, until }: IMassGroup,
   isHeld: (second: number) => boolean,
+  bearsTurn: BearsTurn = () => true,
 ): IAutoMovieStagingResult<ITurned> {
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
@@ -220,7 +223,7 @@ export function turnRoot(
     };
   };
   const windups: ReturnType<typeof findWindups> = findWindups(timed, body, parts, {
-    until, isHeld,
+    until, isHeld, bearsTurn,
     isStruck: (second) => struck.has(second),
     angularOf: (part, second, side) => plainly(part, second, side, () => {
       const own: IAutoMovieStagingResult<ITurn> = readOwn(second, side);

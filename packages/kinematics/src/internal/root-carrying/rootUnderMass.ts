@@ -29,6 +29,7 @@ import { massDuring } from "../mass-leading/massDuring";
 import { prepareMassReaders } from "../mass-leading/prepareMassReaders";
 import { readMass } from "../mass-leading/readMass";
 import { findPieces } from "../pose-joining/findPieces";
+import { prepareTurnBearing } from "./prepareTurnBearing";
 import { turnRoot } from "./turnRoot";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -60,14 +61,15 @@ export function rootUnderMass(
     start: phases[0]!.interval.start,
     end: until,
   };
+  const recordAt: ReturnType<typeof massDuring> = massDuring(masses, body);
   const turned: ReturnType<typeof turnRoot> = turnRoot(
     timed,
     pieces,
     group,
     isHeld,
+    prepareTurnBearing(timed, body, recordAt, massOf),
   );
   if (!turned.success) return turned;
-  const recordAt: ReturnType<typeof massDuring> = massDuring(masses, body);
 
   const rawAt = (
     second: number,

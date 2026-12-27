@@ -51,12 +51,13 @@ const createTop = (size: number, axis: "x" | "y", isJointed: boolean): IAutoMovi
  *
  * @param stated A second before the leave at which a goal states how the root is turned.
  * @param isCut Whether what comes behind the leave belongs to a later step.
+ * @param bearsFrom The second from which the contacts can turn it, or `null` for never.
  */
 function spin(props: {
   readonly size: number; readonly axis: "x" | "y"; readonly angle: number; readonly flight: number;
-  readonly isJointed?: boolean; readonly stated?: number; readonly isCut?: boolean;
+  readonly isJointed?: boolean; readonly stated?: number; readonly isCut?: boolean; readonly bearsFrom?: number | null;
 }, work: (read: (second: number, side: AutoMovieCompilerSide) => ITurn) => void): void {
-  const { size, axis, angle, flight, isJointed = true, stated, isCut = false } = props;
+  const { size, axis, angle, flight, isJointed = true, stated, isCut = false, bearsFrom = 0 } = props;
   const [leave, land, end]: readonly number[] = [1, 1 + flight, 2 + flight];
   const open = { type: "open" } as const;
   withTimed({
@@ -100,7 +101,7 @@ function spin(props: {
         ...(stated === undefined ? [phaseAt(0, leave!, "stands")] : [phaseAt(0, stated, "stands"), phaseAt(stated, leave!, "stands")]),
         phaseAt(leave!, land!, null), phaseAt(land!, end!, "lands"),
       ],
-    }, () => false);
+    }, () => false, (_, second) => bearsFrom !== null && second >= bearsFrom);
     assert.ok(turned.success, turned.success ? "" : JSON.stringify(turned.errors));
     const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     work((second, side) => turned.value.read(second, side, {
@@ -154,6 +155,17 @@ test("a goal that states how a root is turned before a leave leaves the windup t
     for (const second of [0.82, 0.86, 0.9]) near(apart(read(second, "left").rotation, TRIAL_ORIGIN.rotation), 0, 1e-9, `attitude at ${second} s`);
     near(read(1, "left").angular.y, 225, 2, "speed before the leave");
   });
+});
+
+test("a windup waits until its contacts can turn the body, and keeps its time where they never can", (): void => {
+  // It would begin at 0.8 s. The push has come up at 0.85 s.
+  spin({ size: 1, axis: "y", angle: 90, flight: 0.4, bearsFrom: 0.85 }, (read) => {
+    near(AutoMovieGeometryVector3.length(read(0.84, "left").angular), 0, 1e-9, "speed before the push");
+    assert.ok(Math.abs(read(0.88, "left").angular.y) > 1, "it winds up as soon as it can");
+    near(read(1, "left").angular.y, 225, 2, "speed before the leave");
+  });
+  spin({ size: 1, axis: "y", angle: 90, flight: 0.4, bearsFrom: null }, (read) =>
+    assert.ok(Math.abs(read(0.83, "left").angular.y) > 1, "it winds up over all its time"));
 });
 
 test("a thing without joints does not turn over its contacts", (): void => {
