@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieRig,
@@ -295,6 +295,22 @@ test("a slide on its base needs just the isolated approaches that depart from it
     assert.deepEqual(result.ordered, off.map((i) => `slide for slide-${name(i)}`));
     assert.deepEqual(result.approaches, off.map((i) => [i - 1, i]));
     assert.deepEqual(result.checked.at(-1), [0, count]);
+    // Both departures and handovers keep the rate on each side of the base.
+    for (const second of off.flatMap((i) => [i - 1, i]))
+      for (const side of ["left", "right"] as const) {
+        const rate = (played: ReturnType<typeof play>): number => {
+          const piece = played.movementOf("slide").find(({ interval: { start, end } }) =>
+            side === "left" ? start < second && second <= end : start <= second && second < end);
+          const curve = piece?.coordinates[0];
+          assert.ok(curve);
+          const rates = new Float64Array(1);
+          AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, new Float64Array(1), rates);
+          return rates[0]!;
+        };
+        const before = rate(plain);
+        if (count === 3) assert.ok(before > 0);
+        assert.ok(Math.abs(rate(result) - before) <= 1e-10, `rate at ${second} from the ${side}`);
+      }
     const changed: number[] = [];
     for (let i = 1; i <= count; ++i) {
       const difference = read(result, i) - read(plain, i);
