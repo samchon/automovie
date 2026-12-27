@@ -83,19 +83,26 @@ test.each([12, -4.62])("the reversed rise starts at zero load for either slope (
     }
 });
 
-test.each([false, true])("a landing with changing shear closes all three acceleration components (leaning %s)", (lean) => {
+/**
+ * Land at 0.4 s with a shear that changes.
+ *
+ * @param curl Coefficient of the fourth power of the time since the landing in both level ways.
+ *   No cubic follows it.
+ */
+function land(lean: boolean, curl: number, inner: IMassStretch["source"]["inner"]) {
   const rise = leave(12);
   const stretches = [...rise.stretches].reverse().map((stretch, phase): IMassStretch => {
     const [begin, end] = phase ? [0.4, 0.6] as const : [0, 0.4] as const;
-    return { ...stretch, begin, end, source: { ...stretch.source, phase, interval: { start: begin, end } } };
+    return { ...stretch, begin, end, source: { ...stretch.source, phase, inner: phase ? inner : null, interval: { start: begin, end } } };
   });
   const read = (second: number): IMassPoint => {
     const { place, rate } = rise.read(second === 0.4 ? 0.2 : 0.6 - second);
     const t = second - 0.4;
     const h = Math.max(0, t);
+    const [way, pace] = [curl * h * h * h * h, 4 * curl * h * h * h];
     return {
-      place: { x: 0.2 - t + h * h * (0.25 + 2 * h), y: place.y, z: 0.1 + t / 2 - h * h * (0.5 + h) },
-      rate: { x: -1 + h * (0.5 + 6 * h), y: -rate.y, z: 0.5 - h * (1 + 3 * h) },
+      place: { x: 0.2 - t + h * h * (0.25 + 2 * h) + way, y: place.y, z: 0.1 + t / 2 - h * h * (0.5 + h) + way },
+      rate: { x: -1 + h * (0.5 + 6 * h) + pace, y: -rate.y, z: 0.5 - h * (1 + 3 * h) + pace },
     };
   };
   const eased = easeLoads(
@@ -108,6 +115,20 @@ test.each([false, true])("a landing with changing shear closes all three acceler
     { frame: prepareLevelFrame({ x: 0, y: 1, z: 0 }), gravity: { x: 0, y: -9.81, z: 0 }, near: 1e-9, tolerance: 0.001 },
     () => ({ force: zero, moment: zero }),
   );
+  return { eased, landing };
+}
+
+test.each([
+  ["still", null],
+  ["turning", { kind: "place", width: 3, times: Float64Array.of(0.4, 0.6), coefficients: Float64Array.of(0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }],
+] as const)("a landing over a lean that no cubic follows bears no shear without weight (%s)", (_, inner) => {
+  const { force } = land(true, 40, inner).landing!.load!;
+  for (const axis of [0, 1, 2])
+    assert.ok(Math.abs(force.coefficients[4 * axis]!) <= 1e-6, `${force.coefficients[4 * axis]} N along axis ${axis}`);
+});
+
+test.each([false, true])("a landing with changing shear closes all three acceleration components (leaning %s)", (lean) => {
+  const { eased, landing } = land(lean, 0, null);
   const force = landing!.load!.force;
   for (const axis of [0, 1, 2]) assert.ok(force.coefficients[4 * axis] === 0);
   const at = new Float64Array(3);

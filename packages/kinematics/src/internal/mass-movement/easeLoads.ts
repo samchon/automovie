@@ -180,29 +180,36 @@ export function easeLoads(
       tolerance
     )
       return [];
-    const lack: Vector = landing && !stretches[index]!.source.applied.length
-      ? landing
-      : leans[index]
+    const lack: Vector = leans[index]
       ? beside()
-      : braking
-        ? V.scale(change, y / change.y)
-        : adjusted;
+      : landing && !stretches[index]!.source.applied.length
+        ? landing
+        : braking
+          ? V.scale(change, y / change.y)
+          : adjusted;
     return [{ edge, sign, length, lack, landing: sign > 0 && !braking }];
 
-    /** Keep the reaction parallel at both ends of the first cubic over a leaning support. */
+    /**
+     * Keep the reaction parallel at both ends of the first cubic over a leaning support.
+     *
+     * A lean is no cubic, so `landing` misses its acceleration by the change of its jerk. With no
+     * normal force left at the edge, even that small shear would lie outside every friction cone.
+     */
     function beside(): Vector {
-      const vertical: Vector = { x: 0, y, z: 0 };
       const { inner, applied } = stretches[index]!.source;
-      // A separate push or turn can require a change of direction unrelated to lift.
-      if (applied.length || V.length(readInnerRate(inner, edge, borne!)) > 0)
-        return vertical;
+      // A separate push can require a change of direction unrelated to lift.
+      if (applied.length) return { x: 0, y, z: 0 };
+      const plain: Vector = landing ?? { x: 0, y, z: 0 };
+      // So can a turn, but not where the reaction starts from nothing.
+      if (!landing && V.length(readInnerRate(inner, edge, borne!)) > 0)
+        return plain;
       let step: number = length / PIECES;
       for (const second of seconds) {
         const distance: number = sign * (second - edge);
         if (distance > near && distance < step) step = distance;
       }
       const dt: number = sign * step;
-      if (edge + dt === edge) return vertical;
+      if (edge + dt === edge) return plain;
       const next: IMassPoint = read(edge + dt, free!);
       // The two accelerations of the Hermite piece, relative to free flight. The
       // change in velocity gives their mean, the displacement gives their difference.
@@ -223,7 +230,7 @@ export function easeLoads(
       // knot. Solve (a + D) × (b + f D) = 0 with its vertical component already set.
       const fraction: number = 1 + (ADDED[1]![2] - 1) * PIECES * step / length;
       const over: number = b.y - fraction * a.y;
-      if (!(over > 0 && b.y + fraction * y > 0)) return vertical;
+      if (!(over > 0 && b.y + fraction * y > 0)) return plain;
       const along = (axis: "x" | "z"): number =>
         ((a.y + y) * b[axis] - (b.y + fraction * y) * a[axis]) / over;
       return { x: along("x"), y, z: along("z") };

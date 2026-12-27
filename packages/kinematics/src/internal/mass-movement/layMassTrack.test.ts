@@ -275,12 +275,16 @@ test("a sole under a travelling mass releases and catches it without a sideways 
     const [, lift, ahead] = evaluateStagedCurve(centre, second, 2);
     const speed = evaluateStagedCurve(centre, second, 1);
     const free = evaluateStagedCurve(flight!.centre, second, 1);
-    return { second, up: up!, on: on!, press: z! - y! * on! / up!,
+    // The sole takes over from no reaction at all, so where it presses first is
+    // the limit just behind the landing, the ratio of the rates of the force.
+    const [, more, aside] = evaluateStagedCurve(load!.force, second, 1);
+    const slant = index === 0 ? on! / up! : aside! / more!;
+    return { second, up: up!, on: on!, press: z! - y! * slant, bears: index === 0 ? up! > 0 : more! > 0,
       force: nrows([[up!, on!]], [[60 * (lift! + 9.81), 60 * ahead!]], 1e-8),
       continuous: nrows([speed], [free], 1e-8) };
   });
-  assert.ok(edges.every(({ up, press, force, continuous }) =>
-    force && continuous && up > 0 && up < 60 * 9.81 * 1e-3 && press > -0.127 && press < 0.202,
+  assert.ok(edges.every(({ up, on, press, bears, force, continuous }) =>
+    force && continuous && bears && Math.abs(on) <= up && up < 60 * 9.81 * 1e-3 && press > -0.127 && press < 0.202,
   ), JSON.stringify(edges));
 });
 
