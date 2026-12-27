@@ -8,6 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 import { realpath } from "node:fs/promises";
+import { isDeepStrictEqual } from "node:util";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
@@ -94,8 +95,7 @@ async function prepare(
   let parent: IAutoMovieHostMotionTakeSource | undefined;
   let parentCut: IResolvedMotionTakeCut | undefined;
   let originalRequest: IAutoMovieCompilerFilm.ITake | undefined;
-  // Whether a warning already tells what makes the take another one than the saved.
-  let isExplained: boolean = changes.length !== 0;
+  let parentChanges: readonly IAutoMovieConstraintError[] = [];
   if (recipe.branch) {
     const previous: AutoMovieCompiler = compiler.open(recipe.branch.source);
     const original: IMotionTakeArtifact =
@@ -106,7 +106,7 @@ async function prepare(
       original.take,
       hash,
     );
-    isExplained ||= originalInputs.changes.length !== 0;
+    parentChanges = originalInputs.changes;
     warnings.push(
       ...originalInputs.changes.map(
         (change: IAutoMovieConstraintError): IAutoMovieConstraintError => ({
@@ -154,23 +154,11 @@ async function prepare(
       "take-anchor: missing selected output time",
       "Select an output second or reopen an existing take.",
     );
-  let resolved: IAutoMovieResult<
+  const resolved: IAutoMovieResult<
     IResolvedMotionTakeCut,
     IAutoMovieCompilerFinding,
     AutoMovieHostMotionTake.ICutTimeline | null
-  > = resolveMotionTakeCut(current, recipe, selection);
-  if (!resolved.success && resolved.value !== null && artifact !== undefined) {
-    // The edit no longer has the saved occurrence. What it shows then is opened.
-    const { duration }: AutoMovieHostMotionTake.ICutTimeline["production"] =
-      resolved.value.production;
-    const isInside: boolean = selection.outputSeconds < duration;
-    warnings.push(...resolved.errors);
-    isExplained = true;
-    resolved = resolveMotionTakeCut(current, recipe, {
-      outputSeconds: isInside ? selection.outputSeconds : duration,
-      side: isInside ? "after" : "before",
-    });
-  }
+  > = resolveMotionTakeCut(current, recipe, selection, artifact === undefined ? "select" : "reopen");
   warnings.push(...(resolved.warnings ?? []));
   if (!resolved.success) {
     const admitted: AutoMovieHostMotionTake.ICutTimeline | undefined =
@@ -208,7 +196,18 @@ async function prepare(
   if (!admitted.success) {
     if (artifact === undefined)
       return { ...admitted, value: { cut }, warnings };
-    if (!isExplained) warnings.push(...admitted.errors);
+    for (const error of admitted.errors) {
+      const [owner, field] = error.segments;
+      const inputs = owner === "take" ? changes : owner === "parent" ? parentChanges : [];
+      if (error.producer === "film.take" && error.segments.length === 2 &&
+          (field === "source" || field === "provenance") &&
+          inputs.some(({ path }): boolean => path.startsWith(`$artifact.${field}.`)))
+        continue;
+      if (error.producer === "film.anchor" && originalRequest === undefined &&
+          resolved.warnings?.some((prior): boolean => isDeepStrictEqual(prior, error)))
+        continue;
+      warnings.push(error);
+    }
   }
   const restaged: ReturnType<typeof continueStagedTake> | undefined =
     recipe.branch?.staging !== undefined && parentCut !== undefined

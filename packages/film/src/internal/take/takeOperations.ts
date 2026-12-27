@@ -20,11 +20,11 @@ import { validTake } from "./validTake";
 export function takeOperations(
   request: IAutoMovieCompilerRequest,
 ): Pick<IAutoMovieCompilerFilm, "readTake" | "save" | "branch" | "admit"> {
-  function fail(reason: string): ReturnType<typeof refuse> {
+  function fail(reason: string, segments: readonly string[] = ["take"]): ReturnType<typeof refuse> {
     return refuse(
       "film.take",
       "take",
-      ["take"],
+      segments,
       null,
       "An independently reproducible take",
       reason,
@@ -74,8 +74,22 @@ export function takeOperations(
       return fail("take-provenance: invalid or incomplete source identity");
     return { success: true, value: structuredClone(value) };
   }
+  // A host can already have named each changed file, provider and seed.
+  // Only identify that difference separately when the rest of the record agrees.
+  function compareSaved(
+    current: IAutoMovieMotionTake,
+    saved: IAutoMovieMotionTake,
+    owner: "take" | "parent",
+    reason: string,
+  ): ReturnType<IAutoMovieCompilerFilm["admit"]> {
+    if (same(current, saved)) return { success: true, value: saved };
+    if (!same({ ...current, source: saved.source, provenance: saved.provenance }, saved))
+      return fail(reason);
+    return fail(reason, [owner, same(current.source, saved.source) ? "provenance" : "source"]);
+  }
   function admit(
     input: IAutoMovieCompilerFilm.ITake,
+    owner: "take" | "parent" = "take",
   ): ReturnType<IAutoMovieCompilerFilm["admit"]> {
     const parsed: ReturnType<typeof readTake> = readTake(input.artifact);
     if (!parsed.success) return parsed;
@@ -99,14 +113,12 @@ export function takeOperations(
       anchor: resolved.value,
     });
     if (!expected.success) return expected;
-    return same(expected.value, parsed.value)
-      ? parsed
-      : fail("take-provenance: replay inputs or anchor changed");
+    return compareSaved(expected.value, parsed.value, owner, "take-provenance: replay inputs or anchor changed");
   }
   function branch(
     input: IAutoMovieCompilerFilm.IBranch,
   ): ReturnType<IAutoMovieCompilerFilm["branch"]> {
-    const original: ReturnType<typeof admit> = admit(input.parent);
+    const original: ReturnType<typeof admit> = admit(input.parent, "parent");
     if (!original.success) return original;
     if (
       input.productionId !== original.value.production ||
@@ -134,8 +146,9 @@ export function takeOperations(
     if (input.saved) {
       const parsed: ReturnType<typeof readTake> = readTake(input.saved);
       if (!parsed.success) return parsed;
-      if (!same(value, parsed.value))
-        return fail("take-provenance: saved branch or parent changed");
+      const compared: ReturnType<typeof compareSaved> =
+        compareSaved(value, parsed.value, "take", "take-provenance: saved branch or parent changed");
+      if (!compared.success) return compared;
     }
     return { success: true, value };
   }
