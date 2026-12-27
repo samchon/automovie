@@ -72,7 +72,7 @@ export function reachMass(
   const readBodies: IMassReader = massOf(bodies);
   const seconds: readonly number[] = secondsWithin(
     interval,
-    bendsOf(staging, pieces, [...bodies, ...supports.flatMap(({ support }) => bodiesOfFrame(support.anchor))]),
+    bendsOf(staging, pieces, [...bodies, ...supports.flatMap(({ support }) => bodiesOfFrame(support.anchor))], body),
   );
   const reaches: AutoMovieKinematicsMassMovement.IReach[] = [];
   for (const { support, relation } of supports) {

@@ -26,7 +26,7 @@ export function riseMass(
   const read: IMassReader = massOf(bodies);
   return fitCurve({
     kind: "place",
-    seconds: secondsWithin(interval, bendsOf(staging, pieces, bodies)),
+    seconds: secondsWithin(interval, bendsOf(staging, pieces, bodies, body)),
     read: (second, side) => {
       const found: ReturnType<IMassReader> = read(second, side);
       if (!found.success) return found;

@@ -59,9 +59,9 @@ export function weighPhase(
     ? { x: 0, y: 1, z: 0 }
     : AutoMovieGeometryVector3.scale(gravity, -1 / fall);
   const read = massOver(timed, pieces, bodies, massOf);
-  const secondsOf = (ones: readonly number[]): readonly number[] => secondsWithin(
+  const secondsOf = (ones: readonly number[], led: number | null = null): readonly number[] => secondsWithin(
     interval,
-    bendsOf(staging, pieces, ones),
+    bendsOf(staging, pieces, ones, led),
   );
 
   const first: IAutoMovieStagingResult<IMassState> = read(
@@ -70,7 +70,7 @@ export function weighPhase(
   );
   if (!first.success) return first;
   const inner: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitTurning(
-    secondsOf(bodies),
+    secondsOf(bodies, group.isLed ? group.body : null),
     read,
     fall,
     tolerance.distance,

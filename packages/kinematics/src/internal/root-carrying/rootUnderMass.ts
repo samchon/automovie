@@ -219,7 +219,7 @@ export function rootUnderMass(
   const fitted: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval,
     bends: [
-      ...bendsOf(staging, pieces, phases.flatMap(({ bodies }) => bodies)),
+      ...bendsOf(staging, pieces, phases.flatMap(({ bodies }) => bodies), body),
       ...masses.flatMap((record) => [record.interval.start, record.interval.end]),
       ...seamBlends.map(({ end }) => end),
       ...turned.value.bends,

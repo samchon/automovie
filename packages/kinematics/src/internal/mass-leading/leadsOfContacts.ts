@@ -66,7 +66,7 @@ export function leadsOfContacts(
     let turns: boolean = false;
     const way: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitCurve({
       kind: "place",
-      seconds: secondsWithin(interval, bendsOf(staging, pieces, [...bodies, ...others])),
+      seconds: secondsWithin(interval, bendsOf(staging, pieces, [...bodies, ...others], body)),
       read: (second: number, side: AutoMovieCompilerSide) => {
         const found: ReturnType<IMassReader> = readBodies(second, side);
         if (!found.success) return found;

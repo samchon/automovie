@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { lineCurve } from "../curve-writing/lineCurve";
+import { splitCurve } from "../curve-writing/splitCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import type { ITimed } from "../leg-solving/ITimed";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
@@ -163,10 +164,10 @@ test("a root under a mass that stands still answers the swing of a leg so exactl
   }, (timed: ITimed): void => {
     const swing = new Float64Array(4);
     AutoMovieGeometryCubicPieceOperations.writeCubicPiece(swing, 0, seconds!, 0, 0, 60, 0);
-    const result = rootUnderMass(
+    const lay = (place: IAutoMovieStagedCurve) => rootUnderMass(
       timed,
       [{
-        interval, holder: -1, body: 0, place: centre, attitude: standCurve("attitude", [0, 0, 0, 1], interval), still: Float64Array.of(0),
+        interval, holder: -1, body: 0, place, attitude: standCurve("attitude", [0, 0, 0, 1], interval), still: Float64Array.of(0),
         coordinates: [{ kind: "scalar", width: 1, times: Float64Array.of(0, seconds!), coefficients: swing }],
       }],
       {
@@ -185,7 +186,11 @@ test("a root under a mass that stands still answers the swing of a leg so exactl
       [{ phase: 0, interval, bodies: Int32Array.of(0), centre, load: null, mass: trunk! + leg! }],
       () => true,
     );
+    const [result, again] = [lay(centre), lay(splitCurve(centre, [0.013, 0.057, 0.111]))];
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    // The way that the root has had so far moves nothing within the body, so its knots do not come back.
+    assert.ok(again.success);
+    assert.deepEqual(again.value, result.value);
     const arm: number = (leg! * half!) / (trunk! + leg!);
     for (let second: number = 0; second < seconds!; second += seconds! / 200) {
       const [angle, rate, change]: readonly number[] = (["cubicValue", "cubicRate", "cubicAcceleration"] as const).map(
