@@ -5,7 +5,7 @@ import { prepareHumanSkinSurface } from "../internal/model/prepareHumanSkinSurfa
 import type { IHumanStageKeeper } from "../internal/skin-rig/IHumanStageKeeper";
 import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IPrepareHumanSkinOptions } from "../internal/skin-rig/IPrepareHumanSkinOptions";
-import { bindRegisteredHumanSkin } from "../internal/skin-rig/bindRegisteredHumanSkin";
+import { prepareRegisteredHumanSkin } from "../internal/skin-rig/prepareRegisteredHumanSkin";
 import { HUMAN_SKIN_ARCHIVE_LIMIT } from "../internal/skin-rig/archive/HUMAN_SKIN_ARCHIVE_LIMIT";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { HUMAN_CONTACT_WORK } from "../internal/self-contact/HUMAN_CONTACT_WORK";
@@ -74,7 +74,7 @@ export function prepareArchive(
     host?.onStage?.("surface");
     if (profiled) report("bind.surface", { elapsed: constructed - start });
     const identity: string = digestHumanSkinSpec(spec);
-    const { prepared } = bindRegisteredHumanSkin({
+    const { prepared } = prepareRegisteredHumanSkin({
       ...surface.value,
       options: {
         ...surface.value.options,

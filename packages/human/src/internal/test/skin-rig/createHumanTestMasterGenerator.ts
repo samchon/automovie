@@ -9,7 +9,7 @@ import type {
 
 import { prepareHumanSkinSurface } from "../../model/prepareHumanSkinSurface";
 import type { IRegisteredHumanConstruction } from "../../skin-rig/IRegisteredHumanConstruction";
-import { bindRegisteredHumanSkin } from "../../skin-rig/bindRegisteredHumanSkin";
+import { prepareRegisteredHumanSkin } from "../../skin-rig/prepareRegisteredHumanSkin";
 import { createRegisteredHumanSurvey } from "../people/createRegisteredHumanSurvey";
 
 type IMasterSkinData = Omit<
@@ -52,7 +52,7 @@ export function createHumanTestMasterGenerator(builders?: {
         instantiate: _instantiate,
         stages: _stages,
         ...rest
-      } = bindRegisteredHumanSkin(surface, "human-realistic").prepared;
+      } = prepareRegisteredHumanSkin(surface, "human-realistic").prepared;
       return { ...rest, stages: [] };
     });
 
