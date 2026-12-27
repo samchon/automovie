@@ -37,12 +37,6 @@ export function readSolids(
   readMoves?: Parameters<typeof moveFrameColumns>[2],
 ): readonly ISolidGap[] {
   const { bodies, first, pairs } = solids;
-  const places: Float64Array = new Float64Array(7 * bodies.links.length);
-  for (let body: number = 0; body < first.length; ++body) {
-    const start: number = first[body]!;
-    const swept = scene.placing.links[body];
-    if (start >= 0 && swept) places.set(swept.frames, 7 * start);
-  }
   // A partial sweep has no pose beyond its last complete link. The unused
   // zeros in the placement buffer must never reach a distance calculation.
   const missing = new Map<number, readonly StagedFinding[]>();
@@ -109,6 +103,13 @@ export function readSolids(
 
   const shared = scene.clearance?.solids === solids ? scene.clearance.reader() : undefined;
   const reader = shared ?? prepareSolidReader(solids, valid);
+  // Reserve the selected slots here so a reader copies only those poses.
+  const places = new Float64Array(reader.width);
+  for (let body = 0; body < first.length; ++body) {
+    const start = first[body]!;
+    const swept = scene.placing.links[body];
+    if (start >= 0 && swept) places.set(swept.frames, 7 * start);
+  }
   // Compact only the requested pairs. Physics numbers diagnostics in selection order.
   const uniquePairs: AutoMoviePhysicsClearanceReading.IProps["pairs"][number][] = shared ? [] : reader.distinct;
   const placedToUnique = new Int32Array(valid.length);
@@ -147,7 +148,7 @@ export function readSolids(
     replayClearanceFindings(
       clearanceResult,
       bodies.links,
-      places.length,
+      7 * bodies.links.length,
       uniquePairs,
       placedToUnique,
       firstIndexOfUnique,

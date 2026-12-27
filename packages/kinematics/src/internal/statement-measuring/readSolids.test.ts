@@ -23,6 +23,32 @@ import { projectGap } from "./projectGap";
 import { readSolids } from "./readSolids";
 import { sweepScene } from "./sweepScene";
 
+test("two links sharing one prepared subset keep their own placements in both directions", () => {
+  const link = { parent: -1, line: null, solids: [{
+    kind: "sphere" as const, id: "ball", material: "rubber", radius: 0.5, transform: TRIAL_ORIGIN,
+  }] };
+  const bodies = AutoMoviePhysicsClearancePreparing.prepare({ links: [link, link, link] }).value;
+  const subset = AutoMoviePhysicsClearancePreparing.prepare({ links: [link] }).value;
+  for (const reverse of [false, true]) {
+    const reader = prepareSolidReader({
+      bodies, first: Int32Array.of(0, 1, 2), slack: 0,
+      pairs: [0, 1, 0].map((i) => ({
+        statement: 0, rank: 0,
+        selected: reverse ? { b: subset } : { a: subset },
+        pair: { type: "apart", a: reverse ? 2 : i, b: reverse ? i : 2, gap: 0 },
+      })),
+    });
+    assert.deepEqual(reader.numbers, [0, 1, 0]);
+    assert.equal(reader.width, 7 * 5);
+    const places = new Float64Array(reader.width);
+    for (const [i, x] of [0, 10, 3].entries()) places.set([x, 0, 0, 0, 0, 0, 1], 7 * i);
+    const answer = reader.read!(places);
+    assert.ok(answer.success);
+    assert.deepEqual(answer.value.map(({ distance }) => distance), [2, 6]);
+    assert.deepEqual([places[21], places[28]], [0, 10]);
+  }
+});
+
 test("a selected solid and a whole link never share a witness at the same pose", () => {
   const sphere = (id: string, x: number) => ({
     kind: "sphere" as const, id, material: "rubber", radius: 0.1,
