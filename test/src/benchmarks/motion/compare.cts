@@ -66,7 +66,8 @@ interface ISummary {
 // `--overlay <folder/>` replaces that source subtree, including deletions.
 // Prefix either path with `<revision>:` to read it from a 7–40 digit commit hash,
 // optionally followed by `^` for its first parent.
-// `--session-differences` limits the console copy of counted session witnesses to sizes and signatures.
+// `--session-differences` limits the console copy of session witnesses to sizes and signatures.
+// Five timed pairs of `limb` print 3 GB without it.
 // Judgement still receives the exact contents. `--overlay <revision>:@sessions` selects the movement comparison.
 // Use `@sessions-rig` for the same comparison plus the model rig reader's Geometry and Physics providers.
 // Isolate the loose site changes with `--workload loose --base b0bd230372 --head b0bd230372 --overlay 1624f00ae6:@loose`.
@@ -416,8 +417,8 @@ async function main(): Promise<void> {
       "--session-differences needs --workload sessions",
     );
     assert(
-      values["owner-counts"] && !values.profile,
-      "--session-differences needs a counted trial",
+      !values.profile,
+      "--session-differences and --profile are separate runs",
     );
   }
   const inputs: string[] = [
