@@ -1,7 +1,13 @@
 import type { IStore } from "./IStore";
 import { LONG_LIST } from "./LONG_LIST";
+import { equalBinaries } from "./equalBinaries";
 
-/** Find independently charged lists that can replace fresh data at the same path. */
+/**
+ * Find independently charged lists and buffers that can replace fresh data at the same path.
+ *
+ * A buffer is shared only by one view that shows all of it, or by itself. It stays writable, so it is no
+ * part of `immutable`: `lendAnswer` has to copy it for whoever reads the answer from outside.
+ */
 export function shareLists(
   store: IStore,
   before: unknown,
@@ -15,9 +21,9 @@ export function shareLists(
   if (!held) return undefined;
   let candidates: Set<object> | undefined;
   for (const [item, bytes] of held.owners)
-    if (bytes > LONG_LIST && Array.isArray(item) && bytes === item.length * 8 &&
-        typeof Object.getOwnPropertyDescriptor(item, 0)?.value === "number" &&
-        store.charges.has(item) && Object.isFrozen(item))
+    if (bytes > LONG_LIST && store.charges.has(item) &&
+        (item instanceof ArrayBuffer || (Array.isArray(item) && bytes === item.length * 8 &&
+          typeof Object.getOwnPropertyDescriptor(item, 0)?.value === "number" && Object.isFrozen(item))))
       (candidates ??= new Set()).add(item);
   if (!candidates) return undefined;
 
@@ -25,6 +31,10 @@ export function shareLists(
   const immutable: Set<object> = new Set();
   const visited: Set<object> = new Set();
   const unpaired: object[] = [];
+  /** Buffers of the last answer that already stand for a fresh one. */
+  const claimed: Set<object> = new Set();
+  /** Each buffer that the new answer names, with the one object that shows it, or `null` for several. */
+  const shown: Map<object, object | null> = new Map();
   if (!visit(before, after) || matches.size === 0) return undefined;
   // A finding can name the old list as well as a fresh equal list.
   // Only the value side can offer a substitution.
@@ -36,14 +46,20 @@ export function shareLists(
   // A caller can also return the earlier list itself at a different path.
   // Substituting it for a distinct copy would then join two children.
   for (const old of immutable) if (visited.has(old)) return undefined;
-  return { matches, immutable };
+  // The same holds for a buffer. One that several views show would also
+  // be held twice when only one of them moves to the old storage.
+  for (const [next, old] of matches)
+    if (isBinary(next) && isBinary(old) &&
+        (shown.get(bufferOf(next)) !== next || (next !== old && shown.has(bufferOf(old)))))
+      matches.delete(next);
+  return matches.size === 0 ? undefined : { matches, immutable };
 
   function visit(old: unknown, next: unknown): boolean {
     if (next === null || typeof next !== "object") return true;
     if (visited.has(next)) return true;
     visited.add(next);
+    if (isBinary(next)) return visitBinary(old, next);
     if (candidates!.delete(next) && candidates!.size === 0) return false;
-    if (ArrayBuffer.isView(next) || next instanceof ArrayBuffer) return true;
     if (next instanceof Map) {
       for (const [key, value] of next) {
         if (key !== null && typeof key === "object") unpaired.push(key);
@@ -76,6 +92,24 @@ export function shareLists(
     }
     return true;
   }
+
+  function visitBinary(old: unknown, next: ArrayBuffer | ArrayBufferView): boolean {
+    const fresh: ArrayBufferLike = bufferOf(next);
+    shown.set(fresh, shown.has(fresh) ? null : next);
+    if (!isBinary(old)) return true;
+    const buffer: ArrayBufferLike = bufferOf(old);
+    if (!candidates!.has(buffer) || claimed.has(buffer)) return true;
+    // Another answer already holds the bytes of a fresh view that are charged.
+    if (old !== next && store.charges.has(fresh)) return true;
+    // The lengths come first, because a view of a buffer that was given away cannot be asked.
+    if (fresh.byteLength === buffer.byteLength && isWhole(old) && isWhole(next) &&
+        (old === next || equalBinaries(old, next))) {
+      matches.set(next, old);
+      claimed.add(buffer);
+      return true;
+    }
+    return candidates!.size > 1 || matches.size > 0;
+  }
 }
 
 /** A dense list of numbers cannot contain a mutable descendant or an alias. */
@@ -85,15 +119,33 @@ function equalNumbers(before: readonly unknown[], after: readonly unknown[]): bo
       Reflect.ownKeys(before).length !== before.length + 1 || Reflect.ownKeys(after).length !== after.length + 1)
     return false;
   for (let i: number = 0; i < after.length; ++i) {
-    const left: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(before, i);
+    // The store owns the earlier list and froze its data slots. Only the
+    // fresh one can still hide an accessor or a slot that does not enumerate.
+    const left: unknown = before[i];
     const right: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(after, i);
-    if (!left?.enumerable || !right?.enumerable ||
-        typeof left.value !== "number" || !Object.is(left.value, right.value)) return false;
+    if (typeof left !== "number" || !right?.enumerable || !Object.is(left, right.value)) return false;
   }
   return true;
 }
 
+function isBinary(value: unknown): value is ArrayBuffer | ArrayBufferView {
+  return ArrayBuffer.isView(value) || value instanceof ArrayBuffer;
+}
+
+function bufferOf(value: ArrayBuffer | ArrayBufferView): ArrayBufferLike {
+  return ArrayBuffer.isView(value) ? value.buffer : value;
+}
+
+/** Whether it shows all of a buffer that no other thread can write. */
+function isWhole(value: ArrayBuffer | ArrayBufferView): boolean {
+  return !ArrayBuffer.isView(value) ||
+    (value.buffer instanceof ArrayBuffer && value.byteLength === value.buffer.byteLength);
+}
+
 interface ISharing {
+  /** What the last answer holds for each fresh object that equals it. */
   readonly matches: ReadonlyMap<object, object>;
+
+  /** The matched lists, which are frozen with all that they hold. */
   readonly immutable: ReadonlySet<object>;
 }

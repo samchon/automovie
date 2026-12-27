@@ -143,7 +143,8 @@ function ownPlain(
   const findings = { ...answer };
   const raw = findings.value;
   findings.value = null;
-  const lists = query.frozen && previous
+  // Whoever computes an answer that is neither frozen nor copied may still write into its buffers.
+  const lists = (query.frozen || query.key !== undefined) && previous
     ? shareLists(store, previous.value, raw, findings)
     : undefined;
   const value = measureValue(store, raw, {

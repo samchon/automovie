@@ -35,7 +35,7 @@ export function measureValue(
     readonly snapshot?: boolean;
     /** Visit after the value with the same object identities and a separate charge. */
     readonly findings?: object;
-    /** Exact, unambiguous matches in the last frozen value of this unit. */
+    /** Exact, unambiguous matches of lists, buffers and whole views in the last value of this unit. */
     readonly lists?: ReadonlyMap<object, object> | undefined;
   },
 ): IMeasured & { readonly findings?: IMeasured } {
@@ -73,13 +73,16 @@ export function measureValue(
       ++elsewhere;
       return known;
     }
-    const previous = Array.isArray(item) && options?.lists?.get(item);
+    const previous: object | undefined = options?.lists?.get(item);
     if (previous) {
-      const held = store.charges.get(previous);
+      const owner: object = ArrayBuffer.isView(previous) ? previous.buffer : previous;
+      const held = store.charges.get(owner);
       if (held) {
         ++elsewhere;
         walked.set(item, previous);
-        owners.set(previous, held.bytes);
+        owners.set(owner, held.bytes);
+        // A view that was a whole answer has a charge of its own beside its buffer.
+        for (const [other, size] of store.kept.get(previous)?.owners ?? []) owners.set(other, size);
         return previous;
       }
     }

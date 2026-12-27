@@ -1092,3 +1092,204 @@ test("partial immutable answer keeps value owners without the warnings of a rele
   assert.equal(first.warnings![0]!.reason.length, 8192);
   assert.equal(kept.value.points[1023], 12);
 });
+
+/** The charge of each buffer that a store holds. */
+const buffersOf = ({ store }: IDatabase) =>
+  [...store.charges].filter(([owner]) => owner instanceof ArrayBuffer).map(([, charge]) => ({ ...charge }));
+
+test("partial answer holds an unchanged whole buffer once, and a zero of the other sign needs its own", () => {
+  for (const size of [1024, 2048])
+    for (const [frozen, projected] of [[true, false], [true, true], [false, true]] as const)
+      for (const mode of ["fresh", "handed on", "negative zero"] as const) {
+        type Value = { readonly edit: number; readonly data: Float64Array };
+        const db = createDatabase();
+        const { store } = db;
+        const sources: Float64Array[] = [];
+        const call = db.register<number, Value, never>({
+          name: "buffer", frozen, identity: () => "unit", ...(projected && { key: (edit: number) => edit }),
+          execute(_context, { input: edit }, before) {
+            if (mode === "handed on" && before) return { success: true, value: { edit, data: before.data } };
+            const data = Float64Array.from({ length: size }, (_, i) => i);
+            if (mode === "negative zero" && edit === 1) data[0] = -0;
+            sources.push(data);
+            return { success: true, value: { edit, data } };
+          },
+        });
+        const at = (input: number): Value => {
+          const answer = read(db, (context) => call(context, { input }));
+          assert.ok(answer.success);
+          return answer.value;
+        };
+        const bytes = 8 * size;
+        const shared = mode !== "negative zero";
+        const zero = shared ? 0 : -0;
+        const first = at(0);
+        assert.deepEqual(buffersOf(db), [{ bytes, references: 1 }]);
+        const initial = db.memory().retained;
+        const next = at(1);
+        assert.deepEqual(buffersOf(db), shared
+          ? [{ bytes, references: 2 }]
+          : [{ bytes, references: 1 }, { bytes, references: 1 }]);
+        assert.equal(db.memory().retained - initial < bytes, shared);
+        assert.ok(Object.is(next.data[0], zero) && Object.is(first.data[0], 0));
+
+        // Neither who asked nor who computed the equal copy can write into what the store holds.
+        assert.notEqual(next.data.buffer, first.data.buffer);
+        for (const { data } of [first, next]) assert.equal(store.charges.has(data.buffer), false);
+        next.data.fill(9);
+        if (mode === "fresh") {
+          assert.equal(store.charges.has(sources[1]!.buffer), false);
+          sources[1]!.fill(5);
+        }
+        for (const [edit, start] of [[1, zero], [0, 0]] as const) {
+          const { data } = at(edit);
+          assert.ok(data.every((value, i) => Object.is(value, i === 0 ? start : i)));
+        }
+        assert.equal(sources.length, mode === "handed on" ? 1 : 2);
+
+        const [one, other, ...none] = [...store.records.values()];
+        assert.ok(one && other && none.length === 0);
+        releaseRecord(store, one);
+        assert.deepEqual(buffersOf(db), [{ bytes, references: 1 }]);
+        releaseRecord(store, other);
+        assert.deepEqual([store.bytes, store.charges.size, store.kept.size], [0, 0, 0]);
+        db.close();
+        assert.ok(first.data.every((value, i) => value === i));
+      }
+});
+
+test("partial answer keeps apart what an edit splits and together what it joins, also in buffers", () => {
+  for (const projected of [false, true]) {
+    type Value = { readonly edit: number; readonly pair: readonly [Float64Array, Float64Array] };
+    const db = createDatabase();
+    const make = () => new Float64Array(1024).fill(4);
+    const call = db.register<number, Value, never>({
+      name: "pair", frozen: true, identity: () => "unit", ...(projected && { key: (edit: number) => edit }),
+      execute(_context, { input: edit }, before) {
+        const v = make();
+        // The third edit names the last buffer again beside a fresh one that equals it.
+        const w = edit === 1 || edit === 4 ? make() : edit === 3 ? before!.pair[0] : v;
+        return { success: true, value: { edit, pair: [v, w] } };
+      },
+    });
+    for (const [edit, one] of [true, false, true, false, false, true].entries()) {
+      const answer = read(db, (context) => call(context, { input: edit }));
+      assert.ok(answer.success);
+      const { pair } = answer.value;
+      assert.equal(pair[0] === pair[1], one);
+      for (const data of pair) assert.deepEqual(data, make());
+      const record = [...db.store.records.values()].find(({ key }) => key.input === edit)!;
+      const held = [...record.owners.answer.keys()].filter((owner) => owner instanceof ArrayBuffer);
+      assert.equal(held.length, one ? 1 : 2);
+    }
+    db.close();
+    assert.equal(db.store.charges.size, 0);
+  }
+});
+
+test("partial answer never shares a buffer of several views or a part of one", () => {
+  for (const projected of [false, true])
+    for (const mode of ["whole", "parts"] as const) {
+      const size = 1024;
+      type Value = { readonly edit: number; readonly one: Float64Array; readonly two: Float64Array | Uint8Array };
+      const db = createDatabase();
+      const call = db.register<number, Value, never>({
+        name: "views", frozen: true, identity: () => "unit", ...(projected && { key: (edit: number) => edit }),
+        execute(_context, { input: edit }) {
+          const all = Float64Array.from({ length: size }, (_, i) => i);
+          return {
+            success: true,
+            value: mode === "whole"
+              ? { edit, one: all, two: new Uint8Array(all.buffer) }
+              : { edit, one: all.subarray(1), two: all.subarray(0, size - 1) },
+          };
+        },
+      });
+      for (const input of [0, 1]) {
+        const answer = read(db, (context) => call(context, { input }));
+        assert.ok(answer.success);
+        const { one, two } = answer.value;
+        assert.deepEqual([one[1], two.length], mode === "whole" ? [1, 8 * size] : [2, size - 1]);
+        one.fill(0);
+      }
+      const bytes = mode === "whole" ? 8 * size : 8 * (size - 1);
+      const each = mode === "whole" && !projected ? 1 : 2;
+      assert.deepEqual(buffersOf(db), Array.from({ length: 2 * each }, () => ({ bytes, references: 1 })));
+      db.close();
+    }
+});
+
+test("partial answer that is a view keeps its charge and its content key when only a warning changes", () => {
+  for (const projected of [false, true]) {
+    const db = createDatabase();
+    const { store } = db;
+    const call = db.register<number, Float64Array, "note">({
+      name: "bare", frozen: true, identity: () => "unit", ...(projected && { key: (edit: number) => edit }),
+      execute(_context, { input: edit }, before) {
+        const data = new Float64Array(1024).fill(2);
+        return {
+          success: true, value: data,
+          warnings: [{
+            domain: "compiler", kind: "note", producer: "bare", severity: "warning",
+            path: "", segments: [], sources: [], iterations: [], expected: "", fix: "",
+            reason: `${edit}`, value: edit === 2 ? before! : data,
+          }],
+        };
+      },
+    });
+    const ask = (input: number) => {
+      const answer = read(db, (context) => call(context, { input }));
+      assert.ok(answer.success);
+      const record = [...store.records.values()].find(({ key }) => key.input === input)!;
+      return { data: answer.value, noted: answer.warnings![0]!.value, record, held: record.answer!.value as object };
+    };
+    const [first, next] = [ask(0), ask(1)];
+    assert.equal(next.held, first.held);
+    assert.equal(next.data, next.noted);
+    assert.deepEqual(buffersOf(db), [{ bytes: 8192, references: 2 }]);
+    // The value does not hold what only its warnings hold.
+    assert.deepEqual([...store.kept.get(next.held)!.owners.values()].sort((a, b) => a - b), [8, 8192]);
+    releaseRecord(store, first.record);
+    assert.ok(store.kept.has(next.held));
+    assert.deepEqual(buffersOf(db), [{ bytes: 8192, references: 1 }]);
+    const split = ask(2);
+    assert.notEqual(split.held, next.held);
+    assert.notEqual(split.data, split.noted);
+    assert.deepEqual(split.data, split.noted);
+    for (const record of [...store.records.values()]) releaseRecord(store, record);
+    assert.deepEqual([store.bytes, store.charges.size, store.kept.size], [0, 0, 0]);
+    db.close();
+  }
+});
+
+test("partial immutable answer describes no slot of the list that the store froze", () => {
+  for (const size of [1024, 2048]) {
+    type Value = { readonly edit: number; readonly points: readonly number[] };
+    const db = createDatabase();
+    let described = 0;
+    const list = (): number[] => Array.from({ length: size }, (_, i) => i);
+    const held: readonly number[] = new Proxy(Object.freeze(list()), {
+      getOwnPropertyDescriptor(target, name) {
+        ++described;
+        return Reflect.getOwnPropertyDescriptor(target, name);
+      },
+    });
+    const call = db.register<number, Value, never>({
+      name: "frozen-slots", frozen: true, identity: () => "unit",
+      execute: (_context, { input: edit }) => ({
+        success: true, value: { edit, points: edit === 0 ? held : list() },
+      }),
+    });
+    const at = (input: number): Value => {
+      const answer = read(db, (context) => call(context, { input }));
+      assert.ok(answer.success);
+      return answer.value;
+    };
+    assert.equal(at(0).points, held);
+    described = 0;
+    assert.equal(at(1).points, held);
+    // One look at the first slot, and `Object.isFrozen` at each slot and the length.
+    assert.ok(described <= size + 2, `${described} descriptors of ${size} slots`);
+    db.close();
+  }
+});

@@ -1,4 +1,5 @@
 import { comparePairs } from "./comparePairs";
+import { equalBinaries } from "./equalBinaries";
 
 /**
  * Walk two plain values together up to the first difference. Numbers are equal to
@@ -112,30 +113,4 @@ function equalLists(
       return false;
   }
   return true;
-}
-
-function equalBinaries(
-  before: ArrayBuffer | ArrayBufferView,
-  after: ArrayBuffer | ArrayBufferView,
-): boolean {
-  if (
-    before.constructor !== after.constructor ||
-    before.byteLength !== after.byteLength
-  )
-    return false;
-  const left: ArrayLike<unknown> = elementsOf(before);
-  const right: ArrayLike<unknown> = elementsOf(after);
-  for (let i: number = 0; i < left.length; ++i)
-    if (
-    !Object.is(left[i], right[i])
-  )
-    return false;
-  return true;
-}
-
-function elementsOf(value: ArrayBuffer | ArrayBufferView): ArrayLike<unknown> {
-  if (!ArrayBuffer.isView(value)) return new Uint8Array(value);
-  if (value instanceof DataView)
-    return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
-  return value as ArrayBufferView & ArrayLike<unknown>;
 }

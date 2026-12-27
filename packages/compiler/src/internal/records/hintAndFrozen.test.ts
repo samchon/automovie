@@ -115,6 +115,50 @@ describe("Record hint separation, O(1) kept keying and frozen projections", (): 
     }
   });
 
+  test("a long buffer that two versions share leaves the store only as a copy, whoever asks first", (): void => {
+    const db = createDatabase();
+    interface IValue {
+      readonly edit: number;
+      readonly deep: { readonly rows: readonly { readonly data: Float64Array }[] };
+      readonly names: readonly string[];
+    }
+    const make = db.register<number, IValue, never>({
+      name: "frozen.long",
+      frozen: true,
+      identity: () => "unit",
+      execute: (_context, { input }) => ({
+        success: true,
+        value: {
+          edit: input,
+          deep: { rows: [{ data: Float64Array.from({ length: 1024 }, (_, i) => i) }] },
+          names: ["a"],
+        },
+      }),
+    });
+    const ask = (input: number): IValue => {
+      const answer = read(db, (context) => make(context, { input }));
+      assert.ok(answer.success);
+      return answer.value;
+    };
+    try {
+      ask(0);
+      const asked = [ask(1), ask(0), ask(1)];
+      const charged = [...db.store.charges].filter(([owner]) => owner instanceof ArrayBuffer);
+      assert.deepEqual(charged.map(([, charge]) => charge), [{ bytes: 8192, references: 2 }]);
+      // Each record and list that leads to the buffer is copied with it, and nothing else is.
+      assert.notEqual(asked[0]!.deep, asked[2]!.deep);
+      assert.notEqual(asked[0]!.deep.rows[0], asked[2]!.deep.rows[0]);
+      assert.equal(asked[0]!.names, asked[2]!.names);
+      for (const { deep } of asked) {
+        assert.ok(!db.store.charges.has(deep.rows[0]!.data.buffer));
+        deep.rows[0]!.data.fill(-1);
+      }
+      for (const edit of [0, 1]) assert.ok(ask(edit).deep.rows[0]!.data.every((value, i) => value === i));
+    } finally {
+      db.close();
+    }
+  });
+
   test("shareable opaque invariant queries share across sessions via IAutoMovieCompilerSharedStore", (): void => {
     const shared = createSharedStore();
     let builds: number = 0;
