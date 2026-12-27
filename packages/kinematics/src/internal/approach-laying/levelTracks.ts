@@ -43,7 +43,8 @@ export function levelTracks(track: ITrack, { speed, acceleration, least, most }:
     return Math.min(
       to.second - from.second,
       room > track.tolerance ? room / (placeReturn.FARTHEST * Math.abs(rate)) : Infinity,
-      isSoon && spare[gap]! > 0 ? (placeReturn.HARDEST * Math.abs(rate)) / spare[gap]! : Infinity,
+      // Without a stated acceleration nothing says how soon it is.
+      isSoon && spare[gap]! > 0 && spare[gap]! < Infinity ? (placeReturn.HARDEST * Math.abs(rate)) / spare[gap]! : Infinity,
     );
   };
   const placeRates = (isSoon: boolean): readonly (readonly ICurveTerm[])[] => rates.map((rate, k) => {
