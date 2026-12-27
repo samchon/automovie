@@ -117,7 +117,8 @@ const BLOCK: IAutoMovieRig = {
 
 describe("solidsAt", (): void => {
   test("a solid in the way of a world strike stops it on the way without steering its target", (): void => {
-    const timed = timeStaging({
+    const aim = goalOnPlace("aim", atMoment("hit"), onBody("vice", "leftJaw"), { ...ORIGIN, x: 0.1 });
+    const staging: IAutoMovieStaging = {
       ...TRIAL_SETTING, id: "stop", end: atMoment("end"),
       bodies: [
         placeBody("vice", VICE, {}, true),
@@ -127,9 +128,10 @@ describe("solidsAt", (): void => {
         momentAt("begin", 0), momentAt("hit", 1), momentAt("end", 2),
         { type: "meeting", id: "solid", during: spanOf(atMoment("begin")),
           a: { bodies: ["vice"] }, b: { bodies: ["block"] }, law: { type: "solid" } },
-        goalOnPlace("aim", atMoment("hit"), onBody("vice", "leftJaw"), { ...ORIGIN, x: 0.1 }),
+        aim,
       ],
-    });
+    };
+    const timed = timeStaging(staging);
     const base = layBase(timed);
     assert.ok(base.success);
     let selections = 0;
@@ -165,6 +167,24 @@ describe("solidsAt", (): void => {
     );
     assert.ok(held?.solids.pairs.some(({ pair }) => pair.a === 1 && pair.b === 3 && pair.gap === gap.gap));
     assert.equal(selections, 2 * first);
+
+    assert.ok(aim.aim.type === "frame");
+    for (const axis of ["x", "y", "z"] as const) {
+      const partial = timeStaging({
+        ...staging,
+        statements: [
+          ...staging.statements.slice(0, -1),
+          { ...aim, aim: { ...aim.aim, hold: { ...aim.aim.hold, [axis]: { type: "open" } } } },
+        ],
+      });
+      const laid = layBase(partial);
+      assert.ok(laid.success);
+      const at = solidsAt(partial, laid.value.pieces, []);
+      for (const side of ["left", "right"] as const) {
+        const partialPose = at(1, side, [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }]);
+        assert.deepEqual(partialPose?.solids.pairs.map(({ pair }) => [pair.a, pair.b]), before, axis);
+      }
+    }
   });
 
   test("a pair that a goal keeps apart behind its touch is left to that goal, and any other pair stays", (): void => {

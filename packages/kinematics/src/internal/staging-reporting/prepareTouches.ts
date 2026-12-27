@@ -36,6 +36,15 @@ export function prepareTouches(
   context: IMeasureContext,
 ): (context: IMeasureContext) => readonly ITouch[] {
   const { motion, staging } = context;
+  // A world goal has no pair of links. Its time still limits the approach
+  // to any other touch, so skip decisions only when none can exist.
+  if (
+    motion.relations.length === 0 &&
+    !staging.statements.some(({ statement, frames }) =>
+      statement.type === "goal" && statement.aim.type === "frame" &&
+      linksOf(frames[0]!).length > 0 && linksOf(frames[1]!).length > 0,
+    )
+  ) return () => [];
   const { searchSorted } = AutoMovieGeometrySortedSearchOperations;
   const decisions: readonly number[][] = staging.bodies.map(() => []);
   for (const resolved of staging.statements) {

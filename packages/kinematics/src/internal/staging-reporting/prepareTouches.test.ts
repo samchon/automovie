@@ -8,6 +8,7 @@ import { playStated } from "../test/playStated";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { meetAt } from "../test/trial/meetAt";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
@@ -48,6 +49,43 @@ function contextOf(aside: number): IMeasureContext {
 const timesOf = ({ by, core, interval }: ITouch) => [by, core.start, core.end, interval.start, interval.end];
 
 describe("prepareTouches", (): void => {
+  test("a world goal needs no pair but still limits another touch", (): void => {
+    const world = goalOnPlace("above", atMoment("five"), onBody("cup"), { x: 0, y: 0.2, z: 0 });
+    const read = (statements: playStated.IProps["statements"]) => {
+      const { motion, schedule, staging } = playStated({
+        end: 10, instants: { one: 1, three: 3, five: 5 },
+        bodies: [{ id: "table", rig: cube("table") }, { id: "cup", rig: cube("cup"), place: [0, 0.2, 0] }],
+        statements,
+      });
+      return openContext({ staging, schedule, pieces: viewPieces(staging, motion) });
+    };
+    let reads = 0;
+    const alone = read([world]);
+    const staging = {
+      ...alone.staging,
+      statements: alone.staging.statements.map((entry) => entry.statement.type !== "goal" ? entry : {
+        ...entry,
+        frames: new Proxy(entry.frames, {
+          get(frames, key) {
+            if (key === "1") ++reads;
+            return Reflect.get(frames, key);
+          },
+        }),
+      }),
+    };
+    const prepared = prepareTouches({ ...alone, staging });
+    assert.deepEqual(prepared(alone), []);
+    assert.deepEqual(prepared(alone), []);
+    assert.equal(reads, 0);
+
+    const table = onBody("table", "top");
+    const cup = onBody("cup", "under");
+    const standing = read([meetAt("stands", spanOf(atMoment("one"), atMoment("three")), table, cup), world]);
+    assert.deepEqual(prepareTouches(standing)(standing).map(timesOf), [["relation", 1, 3, 0, 5]]);
+    const goal = read([{ ...world, aim: { type: "frame", in: table, frame: cup } }]);
+    assert.deepEqual(prepareTouches(goal)(goal).map(timesOf), [["goal", 5, 5, 0, 10]]);
+  });
+
   test("a touch reaches to the next decision about either body, and none about others cuts it", (): void => {
     const near: IMeasureContext = contextOf(0);
     assert.deepEqual(prepareTouches(near)(near).map(timesOf), [

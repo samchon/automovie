@@ -132,7 +132,7 @@ export function solidsAt(
       outside !== undefined && isNow({ interval: statementInterval(staging, schedule.seconds, outside) })
         ? [[first[a.body]! + a.link, first[b.body]! + b.link]]
         : []);
-    // A world strike follows its own way up to the first obstruction. Asking the
+    // A fully placed world strike follows its own way up to the first obstruction. Asking the
     // pose at the target to avoid that very pair would steer the approach before
     // the impact. The crossing reader still measures the whole way. Keep every
     // explicit gap, including a clearance goal that names the same two links.
@@ -142,6 +142,13 @@ export function solidsAt(
         const { statement, frames } = staging.statements[number]!;
         if (statement.type !== "goal" || statement.aim.type !== "frame" ||
           frames[0]?.type !== "fixed" || frames[0].body !== -1) continue;
+        // With an open direction the surface itself can decide the missing
+        // coordinate. Keep it in the solve, including at the target second.
+        const { hold } = statement.aim;
+        if ((["x", "y", "z"] as const).some((axis) => {
+          const direction = hold?.[axis];
+          return direction !== undefined && (direction.type !== "held" || typeof direction.value !== "number");
+        })) continue;
         let selected = strikes.get(number);
         if (selected === undefined) {
           selected = strikesOf(timed, number);
