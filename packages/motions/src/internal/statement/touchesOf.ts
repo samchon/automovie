@@ -23,7 +23,7 @@ export function touchesOf(
   const share = (value: number | IAutoMovieNumberSum, of?: number | IAutoMovieNumberSum): IAutoMovieInstantReference => shareOf(
     "pass",
     value,
-    "pass",
+    true,
     of,
   );
   return touches.flatMap((

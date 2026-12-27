@@ -269,7 +269,7 @@ export namespace AutoMovieMotionReach {
     const { location } = props;
     return act(props, ({ places, touches, period, count }) => {
       // Every share lies in the present pass, so no moment behind it is asked for.
-      const share = (value: number): IAutoMovieInstantReference => shareOf("pass", value, "pass");
+      const share = (value: number): IAutoMovieInstantReference => shareOf("pass", value);
       const sets = (
         id: string,
         value: number | null,

@@ -362,9 +362,18 @@ export namespace AutoMovieMotionPassage {
    *
    * @returns The act with the moments `begin` and `end`. Its passes are the cycle `pass`. A
    *   position `low` comes at the moments `way/low0`, `way/low1` and so on, one for each pass.
+   *   When another name and pass give the same id, each later occurrence in declaration
+   *   order appends one more trailing hyphen.
    */
   export function repeat(props: IRepeat): IAutoMovieStagingGroup {
     const { location } = props;
+    const aliases = new Map<string, string>();
+    const alias = (name: string, pass: number): string => {
+      const plain = `${name}${pass}`;
+      const id = aliases.get(plain) ?? plain;
+      aliases.set(plain, id + "-");
+      return id;
+    };
     return act(props, ({ parts, period, count }) => ({
       moments: [after("end", edge("way/pass", "end"), 0)],
       way: [
@@ -381,7 +390,7 @@ export namespace AutoMovieMotionPassage {
           Array.from({ length: count }, (
             _: unknown,
             pass: number,
-          ): StatementDraft => after(`${name}${pass}`, { type: "instant", id: name, pass }, 0)))),
+          ): StatementDraft => after(alias(name, pass), { type: "instant", id: name, pass }, 0)))),
       ],
     }));
   }
@@ -725,7 +734,7 @@ export namespace AutoMovieMotionPassage {
     { id, positions, contacts, balanced = [], joints }: Omit<IRepeat.IPart, "phase" | "symmetries">,
   ): readonly StatementDraft[] {
     const left = (index: number): string => `${id}Left${index}`;
-    const shareIn = (value: number | IAutoMovieNumberSum, of?: number | IAutoMovieNumberSum): IAutoMovieInstantReference => shareOf("pass", value, passedBy(id), of);
+    const shareIn = (value: number | IAutoMovieNumberSum, of?: number | IAutoMovieNumberSum): IAutoMovieInstantReference => shareOf("pass", value, true, of);
     return [
       ...positions.flatMap((
         { name, share: arrives, until, of, root, named, ends = [], bends }: IRepeat.IPosition,
@@ -734,26 +743,29 @@ export namespace AutoMovieMotionPassage {
         const share = (value: number | IAutoMovieNumberSum): IAutoMovieInstantReference => shareIn(value, of);
         const when = until === undefined ? share(arrives) : during(share(arrives), share(until));
         const before: IRepeat.IPosition | undefined = positions[index - 1];
+        const frames = before && named.length ? new Set(before.named.map(({ frame }) => reference(frame))) : undefined;
+        const tips = before && ends.length ? new Set(before.ends?.map(({ end }) => reference(end))) : undefined;
+        const jointsBefore = before && bends.length ? new Set(before.bends.map(({ coordinate }) => reference(coordinate))) : undefined;
         // The first pass has none before it, and then this moment is the begin of the act.
         const sets: IAutoMovieInstantReference = before === undefined ? { type: "instant", id: left(positions.length - 1), later: -1 } : at(left(index - 1));
         /** What the position before leads too passes on from there without a stop, so nothing says when it sets out. */
         const from = (isLed: boolean | undefined): IAutoMovieInstantReference | undefined => (isLed === true ? undefined : sets);
         return [
           after(name, share(arrives), 0), after(left(index), share(until ?? arrives), 0),
-          ...(root === null ? [] : [settled(`root${name}`, when, root, from(before !== undefined && before.root !== null))]),
+          ...(root === null ? [] : [settled(`root${name}`, when, root, from(!!before?.root && reference(before.root.frame) === reference(root.frame)))]),
           ...named.map((
             placing: IAutoMovieMotionPlacing,
             order: number,
-          ): StatementDraft => settled(`named${order}${name}`, when, placing, from(before?.named.some(({ frame }) => isSame(frame, placing.frame))))),
+          ): StatementDraft => settled(`named${order}${name}`, when, placing, from(frames?.has(reference(placing.frame))))),
           ...ends.map((
             target: AutoMovieMotionReach.ITarget,
             order: number,
-          ): StatementDraft => wished(`end${order}${name}`, when, target, from(before?.ends?.some(({ end }) => isSame(end, target.end))))),
+          ): StatementDraft => wished(`end${order}${name}`, when, target, from(tips?.has(reference(target.end))))),
           ...bends.map((
             bend: IAutoMovieMotionBend,
             order: number,
           ): StatementDraft => {
-            const begin = from(before?.bends.some(({ coordinate }) => isSame(coordinate, bend.coordinate)));
+            const begin = from(jointsBefore?.has(reference(bend.coordinate)));
             return { ...valued(`bend${order}${name}`, when, bend), ...(begin === undefined ? {} : { approach: { from: begin } }) };
           }),
         ];
@@ -767,9 +779,13 @@ export namespace AutoMovieMotionPassage {
     ];
   }
 
-  /** Whether two references name the same thing. */
-  function isSame(a: object, b: object): boolean {
-    return JSON.stringify(a) === JSON.stringify(b);
+  /** Name the same written reference alike regardless of the order of its fields. */
+  function reference(value: object): string {
+    return JSON.stringify(value, (_, part: unknown) => {
+      if (!part || typeof part !== "object" || Array.isArray(part)) return part;
+      const fields = part as Record<string, unknown>;
+      return Object.fromEntries(Object.keys(fields).sort().map((key) => [key, fields[key]]));
+    });
   }
 
   function standing(

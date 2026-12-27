@@ -156,7 +156,10 @@ describe("A body that goes from place to place", (): void => {
   });
 
   test("a joint that two positions of a pass lead goes through the first one without a stop", (): void => {
-    const to = (name: string, share: number, value: number) => ({ name, share, root: null, named: [], bends: [{ coordinate: { body: "arm", of: "bend" }, value }] });
+    const to = (name: string, share: number, value: number) => ({
+      name, share, root: null, named: [],
+      bends: [{ coordinate: share === 1 ? { of: "bend", body: "arm" } : { body: "arm", of: "bend" }, value }],
+    });
     const played = playActs({
       seconds: 1, bodies: [placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } })],
       statements: [AutoMovieMotionPassage.repeat({
@@ -165,7 +168,15 @@ describe("A body that goes from place to place", (): void => {
       })],
     });
     assertNear(played.value("arm", "bend", 0.5), -50, "the position on the way", 0.51);
-    // It turns by 60 degrees in a second. Around a dead stop it covers less than a tenth of the way of that speed.
+    // Distance alone cannot rule out two eased steps with a stop at their meeting.
+    const bend = played.motion.bodies[0]!.rig.coordinates.findIndex(({ of }) => of === "bend");
+    const speeds = (["left", "right"] as const).map((side) => {
+      const sample = played.reader.read({ second: 0.5, side, rates: true }).bodies[0]!;
+      assert.ok(sample.type === "present" && sample.rates);
+      return sample.rates[bend]!;
+    });
+    assert.ok(speeds.every((rate) => rate > 1e-8));
+    assertNear(speeds[0]!, speeds[1]!, "continuous speed", 1e-8);
     const covered = played.value("arm", "bend", 0.55) - played.value("arm", "bend", 0.45);
     assert.ok(covered > 60 * 0.1 / 4, `${covered} degrees between 0.45 and 0.55 s`);
   });
