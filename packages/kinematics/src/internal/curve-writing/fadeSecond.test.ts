@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { fadeSecond } from "./fadeSecond";
+import { limitReturn } from "./limitReturn";
 
 /** Goes by 10 units each second up to 2 s and comes to rest at 3 s with an acceleration of -10. */
 const COURSE: IAutoMovieStagedCurve = {
@@ -16,6 +17,16 @@ const faster = (rate: number): { readonly value: number; readonly rate: number }
 test("a gain that its limit lets run out by the next boundary ends there", (): void => {
   // Over 0.5 s it takes 4 x 10 / 0.5 = 80.
   for (const curve of [COURSE, null]) assert.equal(fadeSecond(curve, 1.5, faster(-10), 100, 2, 3), 2);
+});
+
+test("returning without overshoot may demand more acceleration than the joint allows", () => {
+  // 10 degrees at -60 degrees/s. Finishing at -3x/v = 0.5 s takes 240 degrees/s²
+  // at the start. With 105 available the first admissible duration from there is 2 s.
+  for (const sign of [1, -1]) {
+    const away = { value: sign * 10, rate: sign * -60 };
+    assert.equal(fadeSecond(null, 0, away, 240, 0.5, 3), 0.5);
+    assertNear(fadeSecond(null, 0, away, 105, 0.5, 3), 2);
+  }
 });
 
 test("a gain takes the time that its limit asks for", (): void => {
@@ -72,3 +83,53 @@ test("a value that is apart takes longer where the course speeds up with it", ()
 function assertNear(value: number, expected: number): void {
   assert.ok(Math.abs(value - expected) <= 1e-12, `${value} instead of ${expected}`);
 }
+
+test("a correction ending in the last pass obeys the same acceleration as the isolated pass", (): void => {
+  for (const count of [32, 64]) {
+    const start = 3 * (count - 1);
+    const curve = { ...COURSE, repeats: { count, rise: Float64Array.of(25) } };
+    assert.equal(fadeSecond(curve, start + 1.5, faster(-10), 40, start + 2, start + 3), start + 2.5);
+  }
+});
+
+test("a correction ending after a limit crossing obeys the kink in the allowance", () => {
+  for (const sign of [1, -1]) {
+    const course: IAutoMovieStagedCurve = {
+      kind: "scalar", width: 1, times: Float64Array.of(0, 1, 2),
+      coefficients: Float64Array.of(0, 0, 10, -10 / 3, 20 / 3, 10, 0, 0).map((n) => sign * n),
+    };
+    // At T=1 the sum passes at both ends, but at t=1/2 the base
+    // reaches 10 and the correction still adds 1. Its first zero there
+    // solves 4 T² - 15 T + 12 = 0.
+    const away = { value: 2 * sign, rate: -sign };
+    const span = fadeSecond(course, 0, away, 10, 1, 2);
+    assertNear(span, (15 - Math.sqrt(33)) / 8);
+    assert.equal(fadeSecond(course, 0, away, 10, 1.5, 2), 1.5);
+    for (const t of [0, 0.5, 1, span]) {
+      const base = sign * Math.max(20 - 20 * t, 0);
+      const correction = away.value * (12 * t / span - 6) / (span * span) + away.rate * (6 * t / span - 4) / span;
+      assert.ok(Math.abs(base + correction) <= Math.max(10, Math.abs(base)) + 1e-12);
+    }
+  }
+});
+
+test("a correction ending later queries both acceleration envelopes without scanning every knot again", () => {
+  for (const count of [64, 128]) {
+    for (const side of [1, -1] as const) {
+      const envelope = limitReturn(10, side);
+      let reads: number = 0;
+      const ends: number[] = [];
+      for (let i = 0; i < count; ++i) {
+        const at: number = i / count;
+        const base: number = side * (10 - 8 * at * at);
+        envelope.add({ get at() { ++reads; return at; }, base });
+        ends.push(base);
+        const slope = side * ((i * 37) % 24 - 4);
+        const point = envelope.worst(slope);
+        const excess = (a: number, b: number) => side * (a * slope + b) - Math.max(10, Math.abs(b));
+        assert.equal(excess(point.at, point.base), Math.max(...ends.map((b, j) => excess(j / count, b))));
+      }
+      assert.ok(reads <= count * (8 + 2 * Math.log2(count)), String(reads));
+    }
+  }
+});
