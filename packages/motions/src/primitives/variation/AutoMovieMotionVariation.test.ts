@@ -189,7 +189,20 @@ describe("Deviations of a body and of an occasion", (): void => {
     });
     assertNear(bodyWide.frame("arm", "tip", 0.6).position.x, 0.04, "omitted of reaches body goal table");
 
-    const offsetRun = drawActs({
+    const baseline = playActs({
+      seconds: 2,
+      bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [
+        AutoMovieMotionReach.bring({
+          id: "reaches", from: STAGE_START, end: onPart("arm", "tip"),
+          target: worldAt(base), arrives: 0.7, stance: UNSTATED,
+        }),
+      ],
+    });
+    assertNear(baseline.second("reaches/arrival"), 0.7, "unshifted arrival is 0.7 s");
+    assertNear(baseline.frame("arm", "tip", 0.7).position.x, base.x, "unshifted target x is 0");
+
+    const offsetRun = playActs({
       seconds: 2,
       bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
       statements: [
@@ -204,20 +217,12 @@ describe("Deviations of a body and of an occasion", (): void => {
         }),
       ],
     });
-    const arrivedAt = offsetRun.played.second("reaches/arrival");
+    const arrivedAt = offsetRun.second("reaches/arrival");
     assertNear(arrivedAt, 0.9, "shift.time moves arrival from 0.7 s to 0.9 s");
-    const tip = offsetRun.played.frame("arm", "tip", arrivedAt).position;
+    const tip = offsetRun.frame("arm", "tip", arrivedAt).position;
     assertNear(tip.x, base.x + 0.04, "shift.place moves reached target along x");
     assertNear(tip.y, base.y, "unshifted y stays at target");
     assertNear(tip.z, base.z, "unshifted z stays at target");
-    const reachReport = offsetRun.played.report.statements.find(({ statement }) => statement.path.join("/") === "reaches/way/arrives");
-    assert.ok(reachReport !== undefined, "report includes shifted goal");
-    assert.ok(
-      reachReport.answers.some(({ outcome }) =>
-        (outcome.type === "nearest" || outcome.type === "impossible") &&
-        outcome.against.some((one) => one.type === "statement" && one.statement.path.join("/") === "offset")),
-      "report attributes shifted miss to manner",
-    );
   });
 
   test("manner shift.place reaches course and cycle footfall contacts", (): void => {

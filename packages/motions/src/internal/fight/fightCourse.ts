@@ -3,6 +3,7 @@ import type {
   IAutoMovieFrameReference,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../primitives/act/IAutoMovieMotionStart";
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
@@ -202,12 +203,12 @@ export namespace fightCourse {
     readonly blow?: IStruck | null;
   }
 
-  /** Authored stance step durations and leg-share offsets. */
+  /** Authored stance step timings and leg-share offsets. */
   export interface IStance {
-    readonly still: number;
-    readonly loads: number;
-    readonly passes: number;
-    readonly guard: number;
+    readonly still: AutoMovieMotionWhen;
+    readonly loads: AutoMovieMotionWhen;
+    readonly passes: AutoMovieMotionWhen;
+    readonly guard: AutoMovieMotionWhen;
     readonly length: number;
     readonly passLift: number;
     readonly hipsDrop: number;
@@ -227,19 +228,19 @@ export namespace fightCourse {
     /** The foot that strikes. `null` or absent where another end does, and both feet stay on the ground. */
     readonly kicks?: AutoMovieBodySide | null;
 
-    /** Seconds until the blow turns. */
-    readonly winds: number;
+    /** When the blow turns. */
+    readonly winds: AutoMovieMotionWhen;
 
     /** Legs by which the hips are down through a change of the feet and where a blow lands that is no kick. */
     readonly lowers: number;
 
-    /** Seconds to settle after a punch or knee. */
-    readonly settles: number;
+    /** When the body settles after a punch or knee. */
+    readonly settles: AutoMovieMotionWhen;
 
-    /** Switch-step durations. */
-    readonly hopTimes: { readonly hops: number; readonly swapped: number };
+    /** Switch-step timings. */
+    readonly hopTimes: { readonly hops: AutoMovieMotionWhen; readonly swapped: AutoMovieMotionWhen };
 
-    /** Kick beat durations and draw lift. */
-    readonly kickTimes: { readonly bears: number; readonly draws: number; readonly lands: number; readonly stands: number; readonly drawLift: number };
+    /** Kick beat timings and draw lift. */
+    readonly kickTimes: { readonly bears: AutoMovieMotionWhen; readonly draws: AutoMovieMotionWhen; readonly lands: AutoMovieMotionWhen; readonly stands: AutoMovieMotionWhen; readonly drawLift: number };
   }
 }

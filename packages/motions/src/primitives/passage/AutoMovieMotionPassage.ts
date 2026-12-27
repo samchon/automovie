@@ -241,7 +241,7 @@ export namespace AutoMovieMotionPassage {
           ) => stated({
             phase, symmetries,
             statements: located(location, [
-              ...(contacts.some(({ from, to }: ISteps.IStand): boolean => (typeof from === "number" && from > 1) || (typeof to === "number" && to > 1)) ? [after(passedBy(id), edge("pass", "end"), 0)] : []),
+              after(passedBy(id), edge("pass", "end"), 0),
               // The first pass has none before it, and then this edge is the begin of the act.
               ...contacts.map((
                 stand: ISteps.IStand,

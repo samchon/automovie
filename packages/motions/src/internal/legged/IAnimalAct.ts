@@ -18,6 +18,9 @@ export interface IAnimalAct {
 
   /** Joints that swing to and fro from the begin to the last beat, over whatever else moves them. */
   readonly swings?: IAnimalAct.ISwings;
+
+  /** Whether any trunk beat leaves an axis open (`null`), so trunk beats are declared as goals instead of a path. */
+  readonly openTrunk?: true;
 }
 export namespace IAnimalAct {
   /** One moment. */

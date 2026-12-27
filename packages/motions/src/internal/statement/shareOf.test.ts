@@ -41,6 +41,6 @@ test("a joint key preserves the offset of the meeting it precedes", (): void => 
   }], "Hand");
   assert.ok(base?.type === "base");
   assert.deepEqual(base.keys.map(({ at: moment }) => moment), [
-    at("meets"), at("meets", sum(0.25, { value: 0.125, factor: -1 })),
+    at("meets", sum(0.25, { value: 0.25, factor: -1 })), at("meets", sum(0.25, { value: 0.125, factor: -1 })),
   ]);
 });

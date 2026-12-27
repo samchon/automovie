@@ -29,8 +29,10 @@ export function shareOf(
     to: edge(cycle, "end"),
     share,
     ...(of === undefined ? {} : { of }),
-    ...(passed === undefined ? {} : typeof share !== "number" || of !== undefined || (passed === true && share > 1)
-      ? { passed: "cycle" as const }
-      : share > 1 && passed !== true ? { passed: { type: "instant", id: passed } as const } : {}),
+    ...(passed === undefined
+      ? {}
+      : passed === true || typeof share !== "number" || of !== undefined
+        ? { passed: "cycle" as const }
+        : { passed: { type: "instant", id: passed } as const }),
   };
 }

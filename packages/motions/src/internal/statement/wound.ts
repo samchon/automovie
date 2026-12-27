@@ -5,6 +5,7 @@ import type { StatementDraft } from "./StatementDraft";
 import { at } from "./at";
 import { during } from "./during";
 import { stated } from "./stated";
+import { sum } from "./sum";
 
 /**
  * The movement of each joint through a moment that it meets with speed, as a base.
@@ -31,14 +32,15 @@ export function wound(
         at: when,
         values: [{ of, ...(axis === undefined ? {} : { axis }), value: wanted }],
       });
+      const start: IAutoMovieInstantReference = at(through, sum({ value: begins, factor: -1 }));
       return {
         type: "base",
         id: `joint${index}`,
         body,
         during: during(at("begin"), at("end")),
-        keys: [key(at(through, -begins), turn), key(at(through), value)],
+        keys: [key(start, turn), key(at(through), value)],
         pace: stated({ type: "eased" as const, passes: share, peak }),
-        ramp: at(through, -begins),
+        ramp: start,
       };
     },
   );

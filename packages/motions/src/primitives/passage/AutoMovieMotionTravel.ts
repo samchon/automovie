@@ -169,11 +169,10 @@ export namespace AutoMovieMotionTravel {
       { frame, marks, faces, rolls, turns = [], keys = [], beats = [], lasts: stays, tolerance },
     ) => {
       const last: number = marks[marks.length - 1]!.at;
-      const whole: number = stays ?? last;
       const second = (seconds: number) => at("begin", seconds);
       const all = during(at("begin"), at("end"));
       return {
-        moments: [after("end", at("begin"), whole)],
+        moments: [after("end", at("begin"), stays ?? last)],
         way: [
           ...(marks.length === 1 ? [] : [stated({
             type: "path" as const, id: "goes", during: during(at("begin"), second(last)), pace: { type: "keyed" as const }, tolerance,
@@ -202,10 +201,10 @@ export namespace AutoMovieMotionTravel {
             keys: values.map(([seconds, value]: readonly [number, number]) => ({ at: second(seconds), values: [{ ...joint, value } satisfies IAutoMovieStagingValue] })),
           })),
           ...beats.map((
-            { joints, period, trails = 0, ahead = 0, ramp, from = 0, to = whole }: IBeat,
+            { joints, period, trails = 0, ahead = 0, ramp, from = 0, to }: IBeat,
             index: number,
           ): StatementDraft => AutoMovieMotionPosture.layOver({
-            id: `beats${index}`, location, from: second(from), lasts: to === from ? 0 : sum(to, { value: from, factor: -1 }), ramp, law: { type: "wave", period, sines: [{ amplitude: 1, phase: ahead }] },
+            id: `beats${index}`, location, from: second(from), lasts: to === undefined ? at("end") : second(to), ramp, law: { type: "wave", period, sines: [{ amplitude: 1, phase: ahead }] },
             on: joints.map(({ size, ...joint }, order: number) => ({ type: "coordinate", coordinate: { body, ...joint }, factor: size, delay: sum({ value: order, factor: trails }) })),
           })),
         ],
