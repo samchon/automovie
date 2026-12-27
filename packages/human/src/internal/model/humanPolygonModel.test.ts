@@ -4,6 +4,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as R,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -14,11 +15,13 @@ import type {
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieRigJoint,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
 import { AutoMovieHumanModel } from "../../model/AutoMovieHumanModel";
+import { restFrames } from "../figure-rig/restFrames";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { placePolygonPart } from "../test/polygon/placePolygonPart";
 import { facetHumanPolygon } from "./facetHumanPolygon";
@@ -83,23 +86,37 @@ describe("the polygon man as a model of its own", () => {
     return result.value;
   }
 
-  test("every part rides its carrier and rests on the triangles of the bind", () => {
+  test("every part rests with its triangles of the bind where the rig of the person holds its carrier", () => {
     assert.deepEqual(model.parts.map(({ id }) => id), modules.map(({ bone }) => bone));
-    const links: ReadonlySet<string> = new Set(model.rig!.rig.links.map(({ id }) => id));
+    const profile = compiler.model.product(winged, { type: "rig" });
+    const humanoid = compiler.model.product(winged, { type: "humanoid" });
+    assert.ok(profile.success && humanoid.success);
+    const { root } = model.rig!;
+    const bind: Map<string, IAutoMovieRigidTransform> = new Map();
+    for (const { bone, parent, rest: { translation: position, rotation } } of humanoid.value.bones)
+      bind.set(bone, parent === null ? { position, rotation }
+        : R.prepareCompose(bind.get(parent)!)({ position, rotation }));
+    const hung: ReadonlyMap<string, IAutoMovieRigidTransform> = restFrames(profile.value.joints!);
     for (const { bone, carrier, positions, indices } of modules) {
       const { part, mesh, corners } = placePolygonPart(model, bone);
       assert.equal(part.attachedBone, carrier);
-      assert.ok(links.has(carrier), bone);
       assert.equal(corners.length, indices.length, bone);
+      const local = R.prepareLocalPoint(bind.get(carrier)!);
+      const frame: IAutoMovieRigidTransform | undefined = hung.get(carrier);
+      assert.equal(frame === undefined, carrier === "hips", bone);
+      const place = R.preparePoint(frame ? R.prepareCompose(root)(frame) : root);
       for (const [i, index] of indices.entries())
-        assert.ok(V.distance(corners[i]!, {
+        assert.ok(V.distance(corners[i]!, place(local({
           x: positions[3 * index]!, y: positions[3 * index + 1]!, z: positions[3 * index + 2]!,
-        }) < 1e-12, bone);
+        }))) < 1e-12, bone);
       const topology = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology(weld(mesh));
       assert.equal(topology.degenerate, 0, bone);
       assert.equal(topology.watertight, bone !== "branch/port/sheet", bone);
       if (topology.watertight) assert.ok(topology.volume > 0, bone);
     }
+    // The arms hang, so each hand rests beside a thigh and below the pelvis joint.
+    for (const hand of ["leftHand", "rightHand"])
+      assert.ok(placePolygonPart(model, hand).corners.every(({ y }) => y < root.position.y), hand);
   });
 
   test("every corner states the outward normal of its own facet", () => {

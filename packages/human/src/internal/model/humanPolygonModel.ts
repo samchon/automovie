@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as R,
 } from "@automovie/geometry";
 import type {
@@ -21,6 +22,7 @@ import { figureFace } from "../figure-face/figureFace";
 import { chestChannel } from "../figure-rig/chestChannel";
 import { eyeAxes } from "../figure-rig/eyeAxes";
 import { figureChannels } from "../figure-rig/figureChannels";
+import { restTurn } from "../figure-rig/restTurn";
 import type { IHumanFigureParts } from "./IHumanFigureParts";
 import type { IHumanPolygonContacts } from "./IHumanPolygonContacts";
 import { facetHumanPolygon } from "./facetHumanPolygon";
@@ -30,9 +32,9 @@ import { humanPolygonHair } from "./humanPolygonHair";
 /**
  * State the polygon man as a model that any drawing shows and moves without knowing a person.
  *
- * Its rig stands in the T-pose of the bind and has a link for each carrier. The links of the
- * rig of the same person have the same ids and the same axes, so a staging of that person
- * moves the parts. A part lies in the frame of its carrier. The part that a compression
+ * Its rig has a link for each carrier and rests with hanging arms. There the links of the rig
+ * of the same person have the same ids and the same frames, so a staging of that person moves
+ * the parts. A part, measured in the T-pose, lies in the frame of its carrier. The part that a compression
  * presses has its frame at its back, which stays where it is while the front gives way.
  */
 export function humanPolygonModel(
@@ -137,7 +139,8 @@ export function humanPolygonModel(
           links: bones.map(({ bone }) => ({ id: bone, mass: null, solids: [] })),
           joints: bones.flatMap(({ bone, parent, rest }) => parent === null ? [] : [{
             id: bone, parent, child: bone,
-            frame: { position: rest.translation, rotation: rest.rotation },
+            // A part lies in the frame of its link, which the hanging arm turns with it.
+            frame: { position: rest.translation, rotation: Q.multiply(rest.rotation, restTurn(bone)) },
             // What a mark of the face follows has to be named in the rig that carries it.
             motion: { type: "axes" as const, axes: face && isEye(bone) ? eyeAxes(bone, eyeTurn) : [] },
           }]),

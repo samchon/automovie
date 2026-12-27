@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieRigAxis,
   IAutoMovieRigFreedom,
@@ -23,10 +20,10 @@ import { readHumanLegStrength } from "../joint/read-human-joint-strength/readHum
 import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import type { IFigureGirdle } from "./IFigureGirdle";
 import type { IHumanFigure } from "./IHumanFigure";
-import { armBall } from "./armBall";
 import { clinicalAxes } from "./clinicalAxes";
 import { clinicalDirection } from "./clinicalDirection";
 import { clinicalOrder } from "./clinicalOrder";
+import { restTurn } from "./restTurn";
 import { shoulderBall } from "./shoulderBall";
 
 /**
@@ -76,7 +73,7 @@ export function figureJoints(
                     girdle.joint.frame.position,
                   )
                 : position,
-              rotation: armBall(side).rotation,
+              rotation: restTurn(bone),
             },
             motion: shoulder(side, limits, girdle),
           },
@@ -87,7 +84,7 @@ export function figureJoints(
           id: bone,
           parent,
           child: bone,
-          frame: { position, rotation: AutoMovieGeometryQuaternion.identity() },
+          frame: { position, rotation: restTurn(bone) },
           motion: { type: "axes", axes: axes(bone, limits) },
         },
       ];
