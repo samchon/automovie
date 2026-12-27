@@ -21,13 +21,12 @@ export function weighHumanSkinNear(
   const out: Float32Array = new Float32Array(positions.length / 3);
   for (let v: number = 0; v < out.length; ++v) {
     let square: number = Infinity;
-    for (const { worldPosition } of near)
-      square = Math.min(
-        square,
-        (positions[3 * v]! - worldPosition.x) ** 2 +
-          (positions[3 * v + 1]! - worldPosition.y) ** 2 +
-          (positions[3 * v + 2]! - worldPosition.z) ** 2,
-      );
+    for (const { worldPosition } of near) {
+      const dx: number = positions[3 * v]! - worldPosition.x;
+      const dy: number = positions[3 * v + 1]! - worldPosition.y;
+      const dz: number = positions[3 * v + 2]! - worldPosition.z;
+      square = Math.min(square, dx * dx + dy * dy + dz * dz);
+    }
     out[v] = AutoMovieGeometryMath.exp(-square / (reach * reach));
   }
   return out;

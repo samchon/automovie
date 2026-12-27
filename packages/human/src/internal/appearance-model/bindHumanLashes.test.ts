@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as Vector } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as Vector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMesh, IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -27,7 +27,7 @@ const POSITIONS: readonly number[] = [
 const COUNT: number = POSITIONS.length / 3;
 
 /** Single precision holds a coordinate a metre from the origin to this, metres. */
-const SINGLE: number = 4 * 2 ** -24;
+const SINGLE: number = 4 / 16_777_216;
 
 const JOINTS: NonNullable<IAutoMovieMesh["skin"]>["joints"] =
   ["head", "jaw", "neck", "leftEye", "rightEye", "spine", "chest", "hips"];
@@ -149,7 +149,7 @@ test("every point of a lash moves with its root, and only a still shape is left 
     const dx: number = x - 0.088;
     const dy: number = y - 1;
     return [
-      0.088 + dx * Math.cos(turn) - dy * Math.sin(turn), 1 + dx * Math.sin(turn) + dy * Math.cos(turn), z,
+      0.088 + dx * AutoMovieGeometryMath.cos(turn) - dy * AutoMovieGeometryMath.sin(turn), 1 + dx * AutoMovieGeometryMath.sin(turn) + dy * AutoMovieGeometryMath.cos(turn), z,
     ];
   }
   const weight: NonNullable<IAutoMovieMeshMorphTarget["weight"]> =

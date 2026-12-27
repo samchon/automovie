@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -13,7 +14,7 @@ function tube(rings: number, radius: number, step: number): { positions: number[
   for (let r: number = 0; r < rings; ++r)
     for (let s: number = 0; s < SIDES; ++s) {
       const turn: number = 2 * Math.PI * s / SIDES;
-      positions.push(radius * Math.cos(turn), r * step, radius * Math.sin(turn));
+      positions.push(radius * AutoMovieGeometryMath.cos(turn), r * step, radius * AutoMovieGeometryMath.sin(turn));
       if (r === 0) continue;
       const [a, b]: [number, number] = [r * SIDES + s, r * SIDES + (s + 1) % SIDES];
       corners.push(a - SIDES, b - SIDES, a, b - SIDES, b, a);

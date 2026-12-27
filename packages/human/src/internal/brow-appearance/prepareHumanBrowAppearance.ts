@@ -7,6 +7,7 @@ import type {
 import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
 import { settleHumanFields } from "../appearance-model/settleHumanFields";
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
+import { prepareHumanEyeRanges } from "../eye-rig/prepareHumanEyeRanges";
 import { prepareHumanLidBoundaries } from "../eye-rig/prepareHumanLidBoundaries";
 import { settleHumanHairColor } from "../hair-material/settleHumanHairColor";
 import { deriveHumanSeed } from "../skin-appearance/deriveHumanSeed";
@@ -30,6 +31,7 @@ import { prepareHumanBrowHairs } from "./prepareHumanBrowHairs";
  * @param skin Immutable prepared skin.
  * @param profile Counters to raise as work is done.
  * @param edges Reader of that skin's lid edges, to share with what else reads them.
+ * @param ranges Search over the skin shared by both eyes.
  * @returns A reader of authored pairs, left first. Zero density leaves a side
  *   out, and so does a head without the corners of that eye or a forehead over
  *   it. The reader adds what it changed or could not draw to its second argument,
@@ -38,7 +40,8 @@ import { prepareHumanBrowHairs } from "./prepareHumanBrowHairs";
 export function prepareHumanBrowAppearance(
   skin: IHumanBrowSkin,
   profile?: IHumanBrowProfile,
-  edges: () => IHumanLidBoundaries =prepareHumanLidBoundaries(skin),
+  edges: () => IHumanLidBoundaries = prepareHumanLidBoundaries(skin),
+  ranges: ReturnType<typeof prepareHumanEyeRanges> = prepareHumanEyeRanges(skin.bodyMesh),
 ): (
   pair?: Partial<IAutoMovieHumanAppearance["browPair"]>,
   findings?: IHumanAppearanceFinding[],
@@ -75,6 +78,7 @@ export function prepareHumanBrowAppearance(
     return {
       positions,
       indices,
+      ranges,
       coordinates: skin.coordinates,
       owners: skin.owners,
     };

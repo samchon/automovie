@@ -108,7 +108,18 @@ test("appearance revisions retain only the selected additions and preserve the f
 });
 
 test("the paint is kept without a second body and is drawn as it was painted", (): void => {
-  const skin: ISkin = bindHumanTube(false).skin;
+  const source: ISkin = bindHumanTube(false).skin;
+  let expansions: number = 0;
+  const skin: ISkin = {
+    ...source,
+    bodyMesh: {
+      ...source.bodyMesh,
+      get targets(): typeof source.bodyMesh.targets {
+        ++expansions;
+        return source.bodyMesh.targets;
+      },
+    },
+  };
   const shared: Map<string, unknown> = new Map<string, unknown>();
   const draw: IDraw = installHumanAppearance(keep([], {}, shared), hand(skin));
   const author: Parameters<typeof dressHumanSkin>[1] = {
@@ -118,6 +129,11 @@ test("the paint is kept without a second body and is drawn as it was painted", (
   const preparation: IAutoMovieModelProducts.ISkinPreparation = prepare(skin);
   const result: ReturnType<IDraw> = draw(context, { input: { preparation, author, size: 256 } });
   assert.ok(result.success);
+  const cold: number = expansions;
+  expansions = 0;
+  const repeated: ReturnType<IDraw> = draw(context, { input: { preparation, author, size: 256 } });
+  assert.deepEqual(repeated, result);
+  const warm: number = expansions;
   const { model }: ReturnType<typeof dressHumanSkin> = dressHumanSkin(skin, { ...author, head: preparation.parameters.head }, 256);
   assert.deepEqual(result.value.model, { ...model, id: result.value.model.id });
   const [, kept] = [...shared].find(([name]) => name.startsWith("human.skinPaint"))! as [string, {
@@ -125,6 +141,10 @@ test("the paint is kept without a second body and is drawn as it was painted", (
   }];
   assert.deepEqual(Object.keys(kept.value.layout).sort(), ["indices", "normals", "sources", "uvs"]);
   assert.ok(kept.value.parts.every(({ id }) => id !== "body"));
+  // Both reads expand the targets once. Only the first also measures the
+  // expression folds for the normal map.
+  assert.equal(warm, 1);
+  assert.equal(cold, 2);
 });
 
 test("another cut or dye keeps the painted skin, and another pigment paints it again", (): void => {

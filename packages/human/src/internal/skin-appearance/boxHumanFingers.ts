@@ -12,14 +12,28 @@ export function boxHumanFingers(joints: readonly IHumanFingerJoint[], reach: num
   return (["left", "right"] as const).flatMap((side): readonly IHumanFingerBox[] => {
     const own: readonly IHumanFingerJoint[] = joints.filter((joint) => joint.side === side);
     if (own.length === 0) return [];
-    const [x, y, z]: readonly (readonly [least: number, most: number])[] = (["x", "y", "z"] as const).map((axis) => {
-      const places: readonly number[] = own.map(({ at }) => at[axis]);
-      return [Math.min(...places) - reach / 1000, Math.max(...places) + reach / 1000];
-    });
+    let left: number = Infinity, right: number = -Infinity;
+    let low: number = Infinity, high: number = -Infinity;
+    let rear: number = Infinity, front: number = -Infinity;
+    for (const { at } of own) {
+      left = Math.min(left, at.x);
+      right = Math.max(right, at.x);
+      low = Math.min(low, at.y);
+      high = Math.max(high, at.y);
+      rear = Math.min(rear, at.z);
+      front = Math.max(front, at.z);
+    }
+    const pad: number = reach / 1000;
+    left -= pad;
+    right += pad;
+    low -= pad;
+    high += pad;
+    rear -= pad;
+    front += pad;
     return [{
       joints: own,
       holds: (px: number, py: number, pz: number): boolean =>
-        px >= x![0] && px <= x![1] && py >= y![0] && py <= y![1] && pz >= z![0] && pz <= z![1],
+        px >= left && px <= right && py >= low && py <= high && pz >= rear && pz <= front,
     }];
   });
 }

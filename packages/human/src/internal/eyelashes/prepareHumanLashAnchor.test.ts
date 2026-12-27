@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+
+import type { IAutoMovieMesh } from "@automovie/interface";
+import { test } from "vitest";
+
+import { prepareHumanEyeRanges } from "../eye-rig/prepareHumanEyeRanges";
+import { prepareHumanLashAnchor } from "./prepareHumanLashAnchor";
+
+test("a lash can land between the corners of a tall face and keeps the first of two equal seats", (): void => {
+  // Two identical faces straddle the rim at vertex zero. Neither has a
+  // corner within a millimetre of it. A distant block separates the ties.
+  const face: number[] = [0, -0.002, -0.002, 0, -0.002, 0.002, 0, 0.002, 0];
+  const positions: number[] = [
+    0, 0, 0, ...face, ...face, 0, 1, 0, 0, 1, 0.001, 0, 1.001, 0,
+  ];
+  const indices: number[] = [4, 5, 6];
+  for (let i: number = 0; i < 63; ++i) indices.push(7, 8, 9);
+  indices.push(1, 2, 3);
+  const mesh: IAutoMovieMesh = { positions, indices, normals: null, uvs: null, skin: null };
+  const plain = prepareHumanLashAnchor({ positions, indices }, [0], 0.001);
+  const indexed = prepareHumanLashAnchor({ positions, indices, ranges: prepareHumanEyeRanges(mesh) }, [0], 0.001);
+  assert.deepEqual(indexed([0, 0, 0]), plain([0, 0, 0]));
+  assert.deepEqual(indexed([0, 0, 0]).corners, [4, 5, 6]);
+});
+
+test("opposite lids share the search blocks and never rescan a distant face", (): void => {
+  for (const count of [32, 64]) {
+    const positions = [0, 0, 0, 0, 0, 0.001, 0, 0.001, 0, 0, 1, 0, 0, 1, 0.001, 0, 1.001, 0];
+    const indices: number[] = [];
+    for (let i: number = 0; i < count; ++i) indices.push(3, 4, 5);
+    indices.push(0, 1, 2);
+    let reads: number = 0;
+    for (let i: number = 0; i < 3 * count; ++i) {
+      const corner: number = indices[i]!;
+      Object.defineProperty(indices, i, { get: (): number => { ++reads; return corner; } });
+    }
+    const ranges = prepareHumanEyeRanges({ positions, indices, normals: null, uvs: null, skin: null });
+    assert.equal(reads, 0);
+    for (const rim of [[0], [1], [2], [0]]) {
+      const seat = prepareHumanLashAnchor({ positions, indices, ranges }, rim, 0.002);
+      assert.deepEqual(seat([0, 0, 0]).corners, [0, 1, 2]);
+      assert.equal(reads, 3 * count);
+    }
+    assert.deepEqual(ranges(2, 3), []);
+    assert.equal(reads, 3 * count);
+  }
+});

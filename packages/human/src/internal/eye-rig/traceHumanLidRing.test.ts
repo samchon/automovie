@@ -1,6 +1,8 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { trimHumanSkin } from "../skin-rig/trimHumanSkin";
 import { HUMAN_LID_RING } from "./HUMAN_LID_RING";
 import { traceHumanLidRing } from "./traceHumanLidRing";
 
@@ -15,11 +17,31 @@ function ring(missing: number): Parameters<typeof traceHumanLidRing>[0] {
   const positions: number[] = [0.1, 0, -0.03];
   for (let s: number = 0; s < stations - missing; ++s) for (const across of ACROSS) {
     const angle: number = 2 * Math.PI * (s + 0.5) / stations;
-    coordinates.push(1, s, 2 * Math.PI * front * across);
-    positions.push(0.1 + 0.001 * across, -0.005 * Math.sin(angle), -0.03 - 0.014 * Math.cos(angle));
+    coordinates.push(1, s / (stations - missing - 1), 2 * Math.PI * front * across);
+    positions.push(0.1 + 0.001 * across, -0.005 * AutoMovieGeometryMath.sin(angle), -0.03 - 0.014 * AutoMovieGeometryMath.cos(angle));
   }
-  return { coordinates, positions, owners: ["head.mass", "eyelid.left"] };
+  return { coordinates, positions, owners: ["head.mass", "eyelid.left"], stationSpans: Float64Array.of(0, 0, 0, stations - missing - 1) };
 }
+
+test("trimmed rings keep the original sections, half-section ties and the first of equally close vertices", (): void => {
+  // A cut removes both corners of one ring. In another, a sample half way to
+  // the upper lid takes the place of its first section. 21.5/37 rounds down.
+  for (const [first, last] of [[3, 40], [0, 37]] as const) {
+    const sections: number[] = Array.from({ length: stations }, (_, i) => i);
+    if (last === 37) sections[22] = 21.5;
+    sections.push(10);
+    const kept: number[] = sections.flatMap((s, i) => s >= first && s <= last ? [i] : []);
+    const mesh = trimHumanSkin({
+      owners: ["head.mass", "eyelid.right"],
+      coordinates: sections.flatMap((s) => [1, s, 0]),
+      positions: sections.flatMap((_, i) => [0, 0, 0.01 + i * 0.001]),
+      indices: kept.slice(2).flatMap((v, i) => [kept[0]!, kept[i + 1]!, v]),
+    });
+    const paths = traceHumanLidRing({ ...mesh, coordinates: mesh.normalizedCoordinates }).get(1);
+    assert.deepEqual(paths?.[0], Array.from({ length: 22 - first }, (_, i) => i));
+    assert.deepEqual(paths?.[1], Array.from({ length: last - 21 }, (_, i) => 22 - first + i));
+  }
+});
 
 test("a drawn ring gives the back edges of both lids from corner to corner", (): void => {
   const mesh: ReturnType<typeof ring> = ring(0);

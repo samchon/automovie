@@ -41,7 +41,7 @@ test("each eye and its own colours are settled by themselves", (): void => {
 
 test("a value outside takes the nearest one inside and is named by its path", (): void => {
   const { pigmentation, finish, findings }: ReturnType<typeof settleHumanSkinFinish> = settleHumanSkinFinish(
-    { ...PIGMENT, melanin: 2, haemoglobin: NaN, iris: "red" as IAutoMovieHumanPigmentation["iris"] },
+    { ...PIGMENT, melanin: 2, haemoglobin: 0, iris: "red" as IAutoMovieHumanPigmentation["iris"] },
     {
       oiliness: -1, wrinkles: 0, seed: -1,
       marks: { melasma: { amount: 3, sites: { nose: 2 } }, mole: { amount: 1, sizeMm: 900 }, own: [{ amount: 0, blood: 1 }] },

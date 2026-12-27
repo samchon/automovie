@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -56,7 +57,7 @@ function cross(surface: ISurface, t: number): [number, number, number, number] {
   const n: [number, number, number] = [
     u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!,
   ];
-  const length: number = Math.hypot(...n);
+  const length: number = AutoMovieGeometryMath.hypot(n[0]!, n[1]!, n[2]!);
   return [length, n[0] / length, n[1] / length, n[2] / length];
 }
 
@@ -86,7 +87,7 @@ function inspect(surface: ISurface, layout: IHumanSkinUnwrap): void {
       (sum: number, k: number): number => sum + normal[k]! * layout.charts.frames[9 * chart + 6 + k]!, 0,
     );
     // An orthogonal projection shrinks area by the cosine alone.
-    const expected: number = area * facing * layout.density[chart]! ** 2;
+    const expected: number = area * facing * (layout.density[chart]! * layout.density[chart]!);
     assert.ok(facing > 1 - 0.707 - 1e-9, `triangle ${t} slant ${facing}`);
     assert.ok(Math.abs(double - expected) <= 1e-2 * expected + 1e-2, `triangle ${t} area`);
     // Strictly inside, so neighbours never both claim a shared edge.
@@ -117,12 +118,12 @@ test("a flat patch stays one chart at the requested texel", (): void => {
 test("curved and closed surfaces split only where a projection would fold", (): void => {
   const sphere: ISurface = grid(48, 24, true, (u: number, v: number) => {
     const [phi, theta]: [number, number] = [2 * Math.PI * u, 0.05 + (Math.PI - 0.1) * v];
-    return [0.1 * Math.sin(theta) * Math.cos(phi), -0.1 * Math.cos(theta), -0.1 * Math.sin(theta) * Math.sin(phi)];
+    return [0.1 * AutoMovieGeometryMath.sin(theta) * AutoMovieGeometryMath.cos(phi), -0.1 * AutoMovieGeometryMath.cos(theta), -0.1 * AutoMovieGeometryMath.sin(theta) * AutoMovieGeometryMath.sin(phi)];
   });
   const tube: ISurface = grid(40, 30, true, (u: number, v: number) =>
-    [0.03 * Math.cos(2 * Math.PI * u), 0.3 * v, -0.03 * Math.sin(2 * Math.PI * u)]);
+    [0.03 * AutoMovieGeometryMath.cos(2 * Math.PI * u), 0.3 * v, -0.03 * AutoMovieGeometryMath.sin(2 * Math.PI * u)]);
   const saddle: ISurface = grid(30, 30, false, (u: number, v: number) =>
-    [0.2 * (u - 0.5), 0.2 * (v - 0.5), 1.5 * ((u - 0.5) ** 2 - (v - 0.5) ** 2) * 0.2]);
+    [0.2 * (u - 0.5), 0.2 * (v - 0.5), 1.5 * (((u - 0.5) * (u - 0.5)) - ((v - 0.5) * (v - 0.5))) * 0.2]);
   for (const surface of [sphere, tube, saddle]) {
     const layout: IHumanSkinUnwrap = unwrap(surface, 1024, 0.001);
     inspect(surface, layout);
@@ -147,7 +148,7 @@ test("a fine group keeps its texel while the rest shrinks to fit", (): void => {
   // An image too small for the fine group doubles until it holds it.
   const grown: IHumanSkinUnwrap = unwrap(plane, 16, 0.001, groups);
   inspect(plane, grown);
-  assert.ok(grown.size > 16 && Number.isInteger(Math.log2(grown.size)), `${grown.size}`);
+  assert.ok(grown.size > 16 && Number.isSafeInteger(grown.size) && (grown.size & (grown.size - 1)) === 0, `${grown.size}`);
   assert.ok(Math.abs(grown.density[grown.charts.chart[0]!]! - 1000) < 1e-9);
 });
 

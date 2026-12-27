@@ -18,14 +18,52 @@ import { sampleHumanLashShafts } from "../eyelashes/sampleHumanLashShafts";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { HUMAN_TEST_APPEARANCE as APPEARANCE } from "../test/appearance/HUMAN_TEST_APPEARANCE";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
+import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import type { IHumanAppearanceModel } from "./IHumanAppearanceModel";
 import { prepareHumanAppearanceModel } from "./prepareHumanAppearanceModel";
 
+test("changing a dye leaves the follicles in place on a built-in cut", (): void => {
+  const source: IAutoMovieHumanPreparedSkin = bindHumanTube(false).skin;
+  let reads: number = 0;
+  const skin: IAutoMovieHumanPreparedSkin = {
+    ...source,
+    get coordinates(): Float64Array {
+      ++reads;
+      return source.coordinates;
+    },
+  };
+  const crop: IAutoMovieHumanScalpHair = { ...APPEARANCE.hair, density: 10, length: 10 };
+  const grey: IAutoMovieHumanScalpHair = { ...crop, color: { eumelanin: 1, pheomelanin: 0, white: 0.3 } };
+  const draw: ReturnType<typeof prepareHumanAppearanceModel> = prepareHumanAppearanceModel(skin);
+  const plain: IHumanAppearanceModel = draw({ hair: crop });
+  const planted: number = reads;
+  const dyed: IHumanAppearanceModel = draw({ hair: grey });
+  const next: number = reads;
+  assert.deepEqual(dyed, prepareHumanAppearanceModel(source)({ hair: grey }));
+  assert.notDeepEqual(dyed.model.materials, plain.model.materials);
+  draw({ hair: { ...grey, length: 12 } });
+  assert.ok(reads > next && planted > 0);
+  assert.equal(next, planted);
+});
+
+test("a custom cut sees changes of colour even when neither dye needs a blend", (): void => {
+  const source: IAutoMovieHumanPreparedSkin = bindHumanTube(false).skin;
+  const crop: IAutoMovieHumanScalpHair = { ...APPEARANCE.hair, density: 10, length: 10 };
+  const colors: IAutoMovieHumanScalpHair["color"][] = [];
+  const custom = prepareHumanAppearanceModel(source, source, { attachments: { cut: {
+    region: "scalp", revision: "one", prepare({ source: hair }: IAutoMovieHumanPartFactories.IAttachmentInput<"scalp">) {
+      colors.push(hair.color);
+      return { part: null };
+    },
+  } } });
+  for (const color of ["brown", "black", "black"] as const)
+    custom({ hair: { ...crop, color }, attachments: [{ factory: "cut", region: "scalp", revision: "one" }] });
+  assert.deepEqual(colors, ["brown", "black"]);
+});
+
 test("each appearance reader fits the scalp once across changed cuts and stale reads", (): void => {
-  const source: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(
-    createHumanTubeConstruction(1, { contact: false }),
-  );
+  const source: IAutoMovieHumanPreparedSkin = bindHumanTube(false).skin;
   let revision: string = source.revision;
   let equators: number = 0;
   // Only fitting the cranium reads the eye plane. Styling, shading and
@@ -72,9 +110,7 @@ test("each appearance reader fits the scalp once across changed cuts and stale r
 });
 
 test("brows and lashes of both sides are bound by one posing of each eye", (): void => {
-  const source: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(
-    createHumanTubeConstruction(1, { contact: false }),
-  );
+  const source: IAutoMovieHumanPreparedSkin = bindHumanTube(false).skin;
   // An instance of the skin reads its rig once, and so does the list of one eye's key poses.
   let rigs: number = 0;
   const skin: IAutoMovieHumanPreparedSkin = {

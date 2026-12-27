@@ -21,12 +21,12 @@ export function weighHumanSkinRegions(
   table: readonly IHumanSkinRegion[],
   seed: number,
   imaged: boolean,
+  parts: IHumanSkinRegions = prepareHumanSkinRegions(skin),
 ): {
   readonly parts: IHumanSkinRegions;
   readonly weights: readonly Float32Array[];
   readonly missing: readonly string[];
 } {
-  const parts: IHumanSkinRegions = prepareHumanSkinRegions(skin);
   const { stomion, width, upper, lower, subnasale, menton }: typeof skin.mouth = skin.mouth;
   const surface: IHumanSkinSurface = {
     skin,
@@ -47,18 +47,19 @@ export function weighHumanSkinRegions(
     missing.push(region.name);
     return new Float32Array(count);
   });
-  const layers: readonly number[] = [...new Set(table.map(({ layer }: IHumanSkinRegion): number => layer))].sort(
-    (a: number, b: number): number => b - a,
-  );
-  const weights: readonly Float32Array[] = own.map(
-    (values: Float32Array): Float32Array => values.slice(),
-  );
+  const groups: Map<number, number[]> = new Map();
+  table.forEach(({ layer }: IHumanSkinRegion, index: number): void => {
+    const group: number[] | undefined = groups.get(layer);
+    if (group) group.push(index);
+    else groups.set(layer, [index]);
+  });
+  const layers: number[][] = [...groups.keys()].sort((a, b) => b - a).map((layer) => groups.get(layer)!);
+  const weights: readonly Float32Array[] = own.map((): Float32Array => new Float32Array(count));
   for (let v: number = 0; v < count; ++v) {
     let bare: number = 1;
     for (const layer of layers) {
       let hidden: number = 0;
-      for (let r: number = 0; r < table.length; ++r) {
-        if (table[r]!.layer !== layer) continue;
+      for (const r of layer) {
         weights[r]![v] = own[r]![v]! * bare;
         if (table[r]!.hides) hidden += own[r]![v]!;
       }

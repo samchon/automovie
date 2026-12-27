@@ -12,7 +12,7 @@ const OWNERS: readonly string[] = ["trunk", "lips", "mouth.sac"];
 /** Lips from -20 to 20 mm across, 6 mm high on each side and 4 mm open at the corners. */
 function reader(): IHumanLipWeight {
   const across: number[] = Array.from({ length: 41 }, (_, i): number => i - 20);
-  const height = (z: number): number => 2 + 4 * Math.sqrt(1 - (z / 20) ** 2);
+  const height = (z: number): number => 2 + 4 * Math.sqrt(1 - ((z / 20) * (z / 20)));
   const upper: AutoMovieVector3Tuple[] = across.map((z) => [100 - 0.02 * z * z, height(z), z]);
   const lower: AutoMovieVector3Tuple[] = across.map((z) => [100 - 0.02 * z * z, -height(z), z]);
   const skin = { owners: OWNERS, mouth: { upper: 1, lower: 1, vermilion: { upper, lower } } };

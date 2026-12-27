@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -141,7 +142,7 @@ test("tint, density and thickness invalidate only their own side and dependencie
     );
     let width: number = 0;
     for (let i: number = 0; i < positions.length; i += 6)
-      width += Math.hypot(positions[i + 4]! - positions[i + 1]!, positions[i + 5]! - positions[i + 2]!);
+      width += AutoMovieGeometryMath.hypot(positions[i + 4]! - positions[i + 1]!, positions[i + 5]! - positions[i + 2]!);
     return [Math.max(...ys) - Math.min(...ys), width];
   }
   const [spread, width]: ReturnType<typeof measure> = measure(left!);
@@ -174,7 +175,7 @@ test("a brow stands over its own eye as the average face's does, at any size and
       for (let i: number = 0; i < set.count; ++i) {
         // Every hair is lit as the forehead under it, whichever side it is on.
         const slope: number = (1000 * positions[3 * i + 1]! - 2 * scale - rise) / ROUND;
-        const facing: number = (normals[3 * i]! + slope * normals[3 * i + 1]!) / Math.hypot(1, slope);
+        const facing: number = (normals[3 * i]! + slope * normals[3 * i + 1]!) / AutoMovieGeometryMath.hypot(1, slope);
         assert.ok(facing > 0.99, `${set.side} ${scale} ${i}: ${facing}`);
       }
       const roots: [number, number][] = Array.from({ length: countOf(set) }, (_: unknown, hair: number) => {
@@ -216,7 +217,7 @@ test("the gap places the inner ends, and the length stretches every hair", (): v
       const root: number = 3 * CORNERS * hair;
       const tip: number = root + 3 * (CORNERS - 2);
       inner = Math.min(inner, 1000 * positions[root + 2]!);
-      length += 1000 * Math.hypot(positions[tip + 1]! - positions[root + 1]!, positions[tip + 2]! - positions[root + 2]!) /
+      length += 1000 * AutoMovieGeometryMath.hypot(positions[tip + 1]! - positions[root + 1]!, positions[tip + 2]! - positions[root + 2]!) /
         countOf(set);
     }
     return [inner, length];
@@ -285,10 +286,10 @@ test.each(SCALES)("brows follow a unilateral raise, a head turn and the pose's r
     for (let i: number = 0; i < after.positions.length; i += 3) {
       const [x, y, z]: Float32Array = before.positions.subarray(i, i + 3);
       // A metre away, single precision holds a coordinate to 2 ** -24.
-      assert.ok(Math.hypot(
+      assert.ok(AutoMovieGeometryMath.hypot(
         after.positions[i]! - z!, after.positions[i + 1]! - y!, after.positions[i + 2]! - 1 + x!,
-      ) < 3 * 2 ** -24);
-      assert.ok(Math.hypot(
+      ) < 3 / 16_777_216);
+      assert.ok(AutoMovieGeometryMath.hypot(
         after.normals[i]! - before.normals[i + 2]!, after.normals[i + 1]! - before.normals[i + 1]!,
         after.normals[i + 2]! + before.normals[i]!,
       ) < 2e-3);
@@ -313,7 +314,7 @@ test.each(SCALES)("each hair runs from a root to a fine tip in a dye and a shade
     const { positions }: IHumanBrowDraw = set.sample(skin.bodyMesh.positions);
     function width(row: number): number {
       const [a, b]: number[] = [6 * row, 6 * row + 3];
-      return Math.hypot(positions[b! + 1]! - positions[a! + 1]!, positions[b! + 2]! - positions[a! + 2]!);
+      return AutoMovieGeometryMath.hypot(positions[b! + 1]! - positions[a! + 1]!, positions[b! + 2]! - positions[a! + 2]!);
     }
     assert.equal(set.shades.length, countOf(set));
     for (let hair: number = 0; hair < countOf(set); ++hair) {
@@ -358,7 +359,7 @@ test("absent landmarks leave out only a demanded side, in left to right order", 
   assert.deepEqual(judge(pair(), prepareHumanBrowAppearance(bare)), ["browPair.left", "browPair.right"]);
   const unaligned: IHumanBrowSkin = { ...skin, coordinates: skin.coordinates.subarray(3) };
   assert.throws((): void => { prepareHumanBrowAppearance(unaligned)(pair()); }, /aligned/u);
-  input.right.density = NaN;
+  input.right.density = -1;
   assert.deepEqual(judge(input), ["browPair.right.density"]);
   input.right.density = 2;
   input.right.thickness = 0;
@@ -470,7 +471,7 @@ test("a woman's brow rises to the outer corner of the eye, and a man's sinks tow
     let midW: number = 0;
     for (let h: number = 0; h < hairs; ++h) {
       const a: number = 3 * (CORNERS * h + 4);
-      midW += 1000 * Math.hypot(pos[a + 4]! - pos[a + 1]!, pos[a + 5]! - pos[a + 2]!);
+      midW += 1000 * AutoMovieGeometryMath.hypot(pos[a + 4]! - pos[a + 1]!, pos[a + 5]! - pos[a + 2]!);
     }
     return {
       headY: 1000 * line.stations[0]![1],

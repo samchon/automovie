@@ -22,6 +22,7 @@ import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
 import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
 import type { IHumanSkinRegion } from "./IHumanSkinRegion";
+import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinTone } from "./IHumanSkinTone";
 import { deriveHumanSeed } from "./deriveHumanSeed";
 import { paintHumanIris } from "./paintHumanIris";
@@ -74,6 +75,7 @@ export function prepareHumanSkinAppearance(
   imaged: boolean = false,
   globe?: IAutoMovieHumanPair<IHumanEyeGlobe.IDimensions>,
   table: readonly IHumanSkinRegion[] = HUMAN_SKIN_REGIONS,
+  parts?: IHumanSkinRegions,
 ): (
   pigmentation?: IAutoMovieHumanPigmentation,
   appearance?: Pick<IAutoMovieHumanSkinAppearance, "oiliness" | "seed" | "flush" | "eyeShade">,
@@ -143,7 +145,7 @@ export function prepareHumanSkinAppearance(
     const scales: readonly number[] = table.map(({ control }: IHumanSkinRegion): number =>
       control === undefined ? 1 : { flush: redness, eyeShade: darkness }[control] / USUAL);
     if (change !== undefined) {
-      rows ??= prepareRows(skin, profile, imaged, pattern, table);
+      rows ??= prepareRows(skin, profile, imaged, pattern, table, parts);
       seed = pattern;
       const covered: IHumanSkinTone = evaluate(input, change);
       return {
@@ -163,7 +165,7 @@ export function prepareHumanSkinAppearance(
           pigment.eumelaninShare !== eumelaninShare) || pigment.haemoglobin !== haemoglobin ||
         pigment.epidermisMm !== epidermisMm || pigment.oxygenation !== oxygenation ||
         flush !== redness || shade !== darkness) {
-      rows ??= prepareRows(skin, profile, imaged, pattern, table);
+      rows ??= prepareRows(skin, profile, imaged, pattern, table, parts);
       const next: IHumanSkinTone = evaluate(input);
       factors = paintRows(rows, next, scales);
       seed = pattern;
@@ -255,9 +257,10 @@ function prepareRows(
   imaged: boolean,
   seed: number,
   table: readonly IHumanSkinRegion[],
+  regions?: IHumanSkinRegions,
 ): IRows {
   const { parts, weights: dense, missing }: ReturnType<typeof weighHumanSkinRegions> =
-    weighHumanSkinRegions(skin, table, seed, imaged);
+    weighHumanSkinRegions(skin, table, seed, imaged, regions);
   if (profile) ++profile.regions;
   const { r, g, b }: IAutoMovieColor = [...skin.model.materials, ...HUMAN_MOUTH_MATERIALS]
     .find(({ id }): boolean => id === "human.mucosa")!.baseColor;

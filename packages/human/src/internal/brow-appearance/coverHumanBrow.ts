@@ -28,7 +28,7 @@ import { drawHumanBrowHairs } from "./drawHumanBrowHairs";
  * @param front Depth of the eye's centre, metres.
  */
 export function coverHumanBrow(
-  surface: Pick<IHumanBrowSurface, "indices" | "positions">,
+  surface: Pick<IHumanBrowSurface, "indices" | "positions" | "ranges">,
   rest: ArrayLike<number>,
   support: IHumanBrowSupport,
   rows: number,
@@ -94,28 +94,30 @@ export function coverHumanBrow(
   // Foremost triangles in front view that may show a hair.
   const near: number[] = [];
   const middles: number[] = [];
-  for (let offset: number = 0; offset < indices.length; offset += 3) {
-    const [a, b, c]: number[] = [0, 1, 2].map(
-      (k: number): number => 3 * indices[offset + k]!,
-    );
-    const depths: number[] = [positions[a!]!, positions[b!]!, positions[c!]!];
-    const laterals: number[] = [a!, b!, c!].map(
-      (at: number): number => sign * positions[at + 2]!,
-    );
-    const heights: number[] = [a!, b!, c!].map(
-      (at: number): number => positions[at + 1]!,
-    );
-    if (
-      Math.max(...depths) < back || Math.max(...laterals) < left || Math.min(...laterals) > right ||
-      Math.max(...heights) < low || Math.min(...heights) > high
-    ) continue;
-    near.push(offset);
-    middles.push(
-      laterals.reduce((x: number, y: number): number => x + y) / 3,
-      heights.reduce((x: number, y: number): number => x + y) / 3,
-      0,
-    );
-  }
+  const ranges = surface.ranges?.(low, high) ?? [[0, indices.length] as const];
+  for (const [start, stop] of ranges)
+    for (let offset: number = start; offset < stop; offset += 3) {
+      const [a, b, c]: number[] = [0, 1, 2].map(
+        (k: number): number => 3 * indices[offset + k]!,
+      );
+      const depths: number[] = [positions[a!]!, positions[b!]!, positions[c!]!];
+      const laterals: number[] = [a!, b!, c!].map(
+        (at: number): number => sign * positions[at + 2]!,
+      );
+      const heights: number[] = [a!, b!, c!].map(
+        (at: number): number => positions[at + 1]!,
+      );
+      if (
+        Math.max(...depths) < back || Math.max(...laterals) < left || Math.min(...laterals) > right ||
+        Math.max(...heights) < low || Math.min(...heights) > high
+      ) continue;
+      near.push(offset);
+      middles.push(
+        laterals.reduce((x: number, y: number): number => x + y) / 3,
+        heights.reduce((x: number, y: number): number => x + y) / 3,
+        0,
+      );
+    }
   const seen: IHumanBrowSupport = bindHumanBrowHairs(
     surface,
     Float64Array.from(middles),

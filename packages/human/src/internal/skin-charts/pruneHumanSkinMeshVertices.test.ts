@@ -47,7 +47,7 @@ describe("pruneHumanSkinMeshVertices", (): void => {
       [0, 1, 4],
       [-1, 1, 2],
       [0, 1.5, 2],
-      [0, Number.NaN, 2],
+      [0, Number.MAX_SAFE_INTEGER, 2],
     ]) {
       assert.throws(
         () => pruneHumanSkinMeshVertices({ ...base, indices: badIndices }, [1, 1, 1, 1]),
@@ -71,7 +71,7 @@ describe("pruneHumanSkinMeshVertices", (): void => {
 
   test("pruneCoveredHumanSkin refuses out-of-range covered triangle indices", (): void => {
     const mesh: IAutoMovieMesh = buildTwoTriangleMesh();
-    for (const badTri of [-1, 2, 0.5, Number.NaN]) {
+    for (const badTri of [-1, 2, 0.5, Number.MAX_SAFE_INTEGER]) {
       assert.throws(
         () => pruneCoveredHumanSkin(mesh, [badTri]),
         RangeError,

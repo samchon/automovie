@@ -23,6 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { lineSkinBones } from "../body-correctives/lineSkinBones";
+import { prepareBodyTargetPoser } from "../body-correctives/prepareBodyTargetPoser";
 import { prepareBoneEndTargets } from "../body-correctives/prepareBoneEndTargets";
 import { prepareClosingTargets } from "../body-correctives/prepareClosingTargets";
 import { prepareOpeningTargets } from "../body-correctives/prepareOpeningTargets";
@@ -361,12 +362,15 @@ export function prepareHumanSkin(
 
   const shape: ReturnType<typeof prepareHumanTargetShape> =
     prepareHumanTargetShape({ positions, normals, indices }, emitSubStage);
+  // The jaw and mixtures compare the drawn skin with the unrounded input.
+  // This preparation alone owns the rounded rows, even on a face cache hit.
+  const restPositions: Float32Array = Float32Array.from(positions);
   const {
     palette: joints, boneIndices, weights, rig: skinRig, targets: faceTargets,
     notes: faceNotes,
   }: IHumanFaceSkin = keep(
     "face",
-    (input: IHumanFaceSkinInput): IHumanFaceSkin => prepareHumanFaceSkin(input, observer, shape),
+    (input: IHumanFaceSkinInput): IHumanFaceSkin => prepareHumanFaceSkin(input, observer, shape, restPositions),
     {
       accuracy,
       mesh: { positions, indices, coordinates: mesh.coordinates, owners: mesh.owners },
@@ -442,6 +446,7 @@ export function prepareHumanSkin(
     given,
     branches,
   });
+  const bodyPoser = prepareBodyTargetPoser(boundMesh, skinRig);
   const targets: IAutoMovieMeshMorphTarget[] = [
     ...faceTargets,
     ...prepareHumanCalfTargets({
@@ -459,9 +464,9 @@ export function prepareHumanSkin(
       options.boneEnds ?? [],
       shape,
     ),
-    ...prepareSwingTargets(boundMesh, skinRig, lines, accuracy, shape),
-    ...prepareOpeningTargets(boundMesh, skinRig, lines, accuracy, shape),
-    ...prepareClosingTargets(boundMesh, skinRig, accuracy, shape),
+    ...prepareSwingTargets(boundMesh, skinRig, lines, accuracy, shape, bodyPoser),
+    ...prepareOpeningTargets(boundMesh, skinRig, lines, accuracy, shape, bodyPoser),
+    ...prepareClosingTargets(boundMesh, skinRig, accuracy, shape, bodyPoser),
   ];
   lap("faceUnits");
 
@@ -536,7 +541,7 @@ export function prepareHumanSkin(
   lap("mouth");
 
   const bodyMesh: IAutoMovieMesh = {
-    positions,
+    positions: restPositions,
     normals,
     uvs: null,
     ...(painted.skin && { colors: painted.skin }),
@@ -617,12 +622,13 @@ export function prepareHumanSkin(
   > = {
     revision,
     stages,
-    restBones: neutral ?? prepareHumanSkinPoser(skinRig).rest,
+    restBones: neutral ?? bodyPoser.rest,
     model,
     bodyMesh,
     eyeMeshes,
     mouthMeshes,
     coordinates,
+    stationSpans: mesh.stationSpans,
     owners: mesh.owners,
     jaw: jaw.metric,
     tongueMotions: chainRigs.flatMap(({ motions }) => motions),

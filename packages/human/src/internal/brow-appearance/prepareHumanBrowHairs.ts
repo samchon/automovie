@@ -30,7 +30,7 @@ import { placeHumanBrowHairs } from "./placeHumanBrowHairs";
  * @returns The hairs, or null on a surface that backs none of them.
  */
 export function prepareHumanBrowHairs(
-  surface: Pick<IHumanBrowSurface, "indices" | "positions">,
+  surface: Pick<IHumanBrowSurface, "indices" | "positions" | "ranges">,
   line: IHumanBrowLine,
   side: "left" | "right",
   thickness: number,

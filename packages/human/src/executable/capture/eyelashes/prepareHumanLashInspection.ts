@@ -56,7 +56,7 @@ export function prepareHumanLashInspection(
     let reach: number = 0;
     for (const lash of roots) {
       const root: AutoMovieVector3Tuple = readHumanLashSeat(rest, lash);
-      reach = Math.max(reach, length + Math.hypot(root[0] - x, root[1] - y, root[2] - z));
+      reach = Math.max(reach, length + AutoMovieGeometryMath.hypot(root[0] - x, root[1] - y, root[2] - z));
     }
     const near: number[] = [];
     for (let offset: number = 0; offset + 2 < indices!.length; offset += 3) {
@@ -64,7 +64,7 @@ export function prepareHumanLashInspection(
       for (let corner: number = 0; corner < 3 && inside; ++corner) {
         const v: number = 3 * indices![offset + corner]!;
         inside =
-          Math.hypot(rest[v]! - x, rest[v + 1]! - y, rest[v + 2]! - z) <= reach;
+          AutoMovieGeometryMath.hypot(rest[v]! - x, rest[v + 1]! - y, rest[v + 2]! - z) <= reach;
       }
       if (inside)
         near.push(indices![offset]!, indices![offset + 1]!, indices![offset + 2]!);
@@ -92,7 +92,7 @@ export function prepareHumanLashInspection(
     roots.forEach((root: IHumanLashRoot, lash: number): void => {
       const start: number = 3 * rings * lash;
       const on: AutoMovieVector3Tuple = readHumanLashSeat(positions, root);
-      attachment = Math.max(attachment, Math.hypot(
+      attachment = Math.max(attachment, AutoMovieGeometryMath.hypot(
         points[start]! - on[0], points[start + 1]! - on[1], points[start + 2]! - on[2],
       ));
     });
@@ -137,7 +137,7 @@ export function prepareHumanLashInspection(
             points[p + 4]! - points[p + 1]!,
             points[p + 5]! - points[p + 2]!,
           ];
-          const length: number = Math.hypot(
+          const length: number = AutoMovieGeometryMath.hypot(
             direction[0]!,
             direction[1]!,
             direction[2]!,
@@ -162,13 +162,13 @@ export function prepareHumanLashInspection(
       }
       let radius: number = 0;
       for (let i: number = 0; i < globePositions.length; i += 3)
-        radius = Math.max(radius, Math.hypot(
+        radius = Math.max(radius, AutoMovieGeometryMath.hypot(
           globePositions[i]! - cx, globePositions[i + 1]! - cy, globePositions[i + 2]! - cz,
         ));
       let least: number = Infinity;
       for (let i: number = 0; i < points.length; i += 3)
         least =
-          Math.min(least, Math.hypot(points[i]! - cx, points[i + 1]! - cy, points[i + 2]! - cz) - radius);
+          Math.min(least, AutoMovieGeometryMath.hypot(points[i]! - cx, points[i + 1]! - cy, points[i + 2]! - cz) - radius);
       return least;
     }
 
@@ -224,7 +224,7 @@ export function prepareHumanLashInspection(
         let length: number = 0;
         for (let k: number = 0; k < set.segments; ++k) {
           const p: number = 3 * (rings * lash + k);
-          length += Math.hypot(
+          length += AutoMovieGeometryMath.hypot(
             points[p + 3]! - points[p]!, points[p + 4]! - points[p + 1]!, points[p + 5]! - points[p + 2]!,
           );
         }

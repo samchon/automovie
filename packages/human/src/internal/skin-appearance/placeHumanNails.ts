@@ -150,7 +150,10 @@ function frameNail(
   const axis: AutoMovieVector3Tuple = [ax, ay, az];
   const far: number[] = nail.map((v: number): number => project(v, axis));
   const at: number = mean((i: number): number => far[i]!);
-  const spread: number = mean((i: number): number => (far[i]! - at) ** 2);
+  const spread: number = mean((i: number): number => {
+    const delta: number = far[i]! - at;
+    return delta * delta;
+  });
   const slope: number = spread > 0 ? mean((i: number): number => (far[i]! - at) * (along[i]! - middle)) / spread : 0;
   return {
     along: (v: number): number => middle + slope * (project(v, axis) - at),
@@ -170,8 +173,9 @@ function fitArc(points: readonly (readonly [x: number, y: number])[]): [a: numbe
   let spread: number = 0;
   let fall: number = 0;
   for (const [x, y] of points) {
-    spread += (x * x - square) ** 2;
-    fall -= (x * x - square) * (y - height);
+    const delta: number = x * x - square;
+    spread += delta * delta;
+    fall -= delta * (y - height);
   }
   const b: number = spread > 0 ? Math.max(0, fall / spread) : 0;
   return [height + b * square, b];

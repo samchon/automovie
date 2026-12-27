@@ -52,7 +52,7 @@ test("the free border of a nail is one place from side to side", (): void => {
     const [y, z]: [number, number] = [1000 * positions[3 * v + 1]!, 1000 * positions[3 * v + 2]!];
     if (!near.has(v)) assert.equal(place, 0);
     else assert.ok(Math.abs(place - (1 - (border(z) - y) / 10)) < 0.001, `${y} ${z}: ${place}`);
-    assert.ok(Math.abs(sides[v]! - (near.has(v) ? (z / 4) ** 2 : 0)) < 1e-5);
+    assert.ok(Math.abs(sides[v]! - (near.has(v) ? ((z / 4) * (z / 4)) : 0)) < 1e-5);
     // The mesh ends at the root of the fixture, so its root has no border.
     assert.ok(Math.abs(roots[v]! - (near.has(v) ? 1 + y / 10 : 0)) < 0.001);
   });
@@ -168,9 +168,9 @@ test("an image draws both borders of a nail's free edge", (): void => {
       if (count < 3) continue;
       // The edge is 0.8 mm wide in the middle and runs out at the sides. Its blend is 0.4 mm wide, and the
       // triangles' chords fall short of the arcs by less than 0.1 mm.
-      const past: number = border(z!) - y! - (0.8 - 0.8 * (z! / 4) ** 2);
+      const past: number = border(z!) - y! - (0.8 - 0.8 * ((z! / 4) * (z! / 4)));
       // The half moon at the root is paler than the bed, and no chord draws it 0.1 mm beside its place.
-      const moon: number = weighHumanNailMoon(1 - (border(z!) - y! + 0.1) / 10, (z! / 4) ** 2);
+      const moon: number = weighHumanNailMoon(1 - (border(z!) - y! + 0.1) / 10, ((z! / 4) * (z! / 4)));
       if (past > 0.3 && moon > 0) {
         assert.ok(drawn[0]! > bed[0] - 1e-6 && drawn[0]! < edge[0], where);
         ++seen.moon;

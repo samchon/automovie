@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -27,7 +28,7 @@ function mean(tint: Float32Array, from: number, to: number): AutoMovieVector3Tup
   let count: number = 0;
   for (let y: number = 0; y < SIZE; ++y)
     for (let x: number = 0; x < SIZE; ++x) {
-      const r: number = SCALE * Math.hypot(x + 0.5 - SIZE / 2, y + 0.5 - SIZE / 2);
+      const r: number = SCALE * AutoMovieGeometryMath.hypot(x + 0.5 - SIZE / 2, y + 0.5 - SIZE / 2);
       if (r < from || r > to) continue;
       ++count;
       for (let c: number = 0; c < 3; ++c) sum[c]! += tint[3 * (SIZE * y + x) + c]!;
@@ -55,7 +56,7 @@ test("vessels cross the white as thin lines and keep off the iris", (): void => 
   let whole: number = 0;
   for (let y: number = 0; y < SIZE; ++y)
     for (let x: number = 0; x < SIZE; ++x) {
-      const r: number = SCALE * Math.hypot(x + 0.5 - SIZE / 2, y + 0.5 - SIZE / 2);
+      const r: number = SCALE * AutoMovieGeometryMath.hypot(x + 0.5 - SIZE / 2, y + 0.5 - SIZE / 2);
       if (r < 1.4 || r > 1.9) continue;
       ++whole;
       // A vessel takes up to 33 bytes of 190 from the green, and no other part as much beside the red.

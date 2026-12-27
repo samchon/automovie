@@ -23,6 +23,7 @@ import { shadeHumanBrowHairs } from "../brow-appearance/shadeHumanBrowHairs";
 import type { IHumanLashCards } from "../eyelashes/IHumanLashCards";
 import type { IHumanLashDiagnostic } from "../eyelashes/IHumanLashDiagnostic";
 import type { IHumanLashSet } from "../eyelashes/IHumanLashSet";
+import { prepareHumanEyeRanges } from "../eye-rig/prepareHumanEyeRanges";
 import { prepareHumanLidBoundaries } from "../eye-rig/prepareHumanLidBoundaries";
 import { coverHumanLashes } from "../eyelashes/coverHumanLashes";
 import { prepareHumanEyelashes } from "../eyelashes/prepareHumanEyelashes";
@@ -97,15 +98,18 @@ export function prepareHumanAppearanceModel(
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
   // Brows and lashes of both sides stand by the same lid edges and meet the same key poses.
   const lids: ReturnType<typeof prepareHumanLidBoundaries> = prepareHumanLidBoundaries(skin);
+  const ranges: ReturnType<typeof prepareHumanEyeRanges> = prepareHumanEyeRanges(bodyMesh);
   const keys: ReturnType<typeof prepareHumanLidPoses> = prepareHumanLidPoses(skin);
   const brows: ReturnType<typeof prepareHumanBrowAppearance> = prepareHumanBrowAppearance(
-    skin, undefined, lids,
+    skin, undefined, lids, ranges,
   );
   const lashes: ReturnType<typeof prepareHumanEyelashes> = prepareHumanEyelashes(
-    skin, undefined, undefined, lids,
+    skin, undefined, undefined, lids, ranges,
   );
   let scalp: {
     readonly key: string;
+    /** Only the built-in cut plants the same strands for every dye. */
+    readonly growth: string | undefined;
     readonly worn: IWornHair | null;
     readonly findings: readonly IHumanAppearanceFinding[];
 
@@ -290,7 +294,7 @@ export function prepareHumanAppearanceModel(
     // The strands carry the colours that differ among them, and the material the lightest.
     const blend: IHumanHairBlend | null = blendHumanHair(hair.color);
     const key: string = AutoMovieGeometryCanonicalJson.canonicalize({
-      ...hair, color: blend, seed: seed ?? null, ...(builder && { choice }),
+      ...hair, color: builder ? hair.color : blend, seed: seed ?? null, ...(builder && { choice }),
     });
     if (scalp?.key === key) {
       // Another colour of the same strands changes only the skin between them.
@@ -302,9 +306,13 @@ export function prepareHumanAppearanceModel(
       if (source.length > 0) surface ??= prepareHumanHairSurface(skin);
       return prepareHumanHeadHair(skin, source, seed, surface);
     }
+    const growth: string | undefined = builder ? undefined : AutoMovieGeometryCanonicalJson.canonicalize({
+      ...hair, color: null, seed: seed ?? null,
+    });
     const chosen = builder?.prepare({ skin, source: hair, seed, side: undefined, anatomical });
     const notices = [...chosen?.findings ?? []];
-    let prepared = chosen ? chosen.part : anatomical();
+    let prepared = chosen ? chosen.part :
+      growth !== undefined && scalp?.growth === growth ? scalp.prepared : anatomical();
     if (prepared && prepared.generation !== skin.bodyMesh) {
       notices.push({ path: "hair", reason: "The cut belongs to another skin. Used the measured hair." });
       prepared = anatomical();
@@ -360,6 +368,7 @@ export function prepareHumanAppearanceModel(
     }
     scalp = {
       key,
+      growth,
       worn,
       findings: [...notices, ...prepared?.findings ?? []],
       prepared,

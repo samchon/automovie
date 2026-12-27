@@ -3,7 +3,6 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
@@ -15,9 +14,9 @@ import type { IHumanAppearanceModel } from "../appearance-model/IHumanAppearance
 import type { IHumanAppearanceSource } from "../appearance-model/IHumanAppearanceSource";
 import type { dressHumanSkin } from "../appearance-model/dressHumanSkin";
 import { prepareHumanAppearanceModel } from "../appearance-model/prepareHumanAppearanceModel";
-import type { IHumanTexturedSkin } from "../skin-appearance/IHumanTexturedSkin";
-import { prepareHumanTexturedSkin } from "../skin-appearance/prepareHumanTexturedSkin";
-import { splitHumanSkinMesh } from "../skin-charts/splitHumanSkinMesh";
+import type { IHumanTexturePaint } from "../skin-appearance/IHumanTexturePaint";
+import { coatHumanSkin } from "../skin-appearance/coatHumanSkin";
+import { paintHumanTexture } from "../skin-appearance/paintHumanTexture";
 import { humanFinding } from "./humanFinding";
 
 type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
@@ -38,24 +37,10 @@ interface ILayer extends Pick<IAutoMovieModel, "parts" | "materials" | "images">
   readonly colors?: number[] | Float32Array;
 }
 
-/**
- * What the paint changes on a bound model. The body keeps its form, its shapes and its
- * joints, so only what each vertex has of the paint stands here.
- */
-interface IPaint extends Pick<IAutoMovieModel, "materials" | "images"> {
-  /** The changed parts beside the body, which are the eyeballs. */
-  readonly parts: IAutoMovieModel["parts"];
-  readonly colors?: IAutoMovieMesh["colors"];
-
-  /** The layout of a finished skin: its charts, and the bound vertex behind each of its own. */
-  readonly layout?: Pick<IAutoMovieMesh, "normals" | "uvs" | "indices"> & Pick<IHumanTexturedSkin, "sources">;
-  readonly findings: IHumanAppearanceModel["findings"];
-}
-
 /** The painted body with the hair under the selected groups. */
 interface IBase extends IHumanAppearanceModel {
   /** Findings of the paint alone. */
-  readonly finish: IPaint["findings"];
+  readonly finish: IHumanTexturePaint["findings"];
 }
 
 const EMPTY: ILayer = { parts: [], materials: [], losses: [], findings: [] };
@@ -76,13 +61,13 @@ export function installHumanAppearance(
 ): (
   context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IInput>,
 ) => IResult<IAutoMovieModelProducts.IAppearance> {
-  const paint: IQuery<IPaint> = registry.register<IInput, IPaint, IAutoMovieModelReader.Finding>({
+  const paint: IQuery<IHumanTexturePaint> = registry.register<IInput, IHumanTexturePaint, IAutoMovieModelReader.Finding>({
     name: "human.skinPaint",
-    execute: (context: IAutoMovieCompilerQueryContext, { input: { preparation, author, size } }: IAutoMovieCompilerContentKey<IInput>): IResult<IPaint> => {
+    execute: (context: IAutoMovieCompilerQueryContext, { input: { preparation, author, size } }: IAutoMovieCompilerContentKey<IInput>): IResult<IHumanTexturePaint> => {
       const skin: IResult<IAutoMovieHumanPreparedSkin> = read(context, preparation);
       if (!skin.success) return skin;
-      return draw({ parts: [], materials: skin.value.model.materials, findings: [] }, (): IPaint =>
-        lift(skin.value, prepareHumanTexturedSkin(skin.value, { ...author, head: preparation.parameters.head }, size)));
+      return draw({ parts: [], materials: skin.value.model.materials, clipped: 0, findings: [] }, (): IHumanTexturePaint =>
+        paintHumanTexture(skin.value, { ...author, head: preparation.parameters.head }, size));
     },
   });
   const before: IQuery<ILayer> = registry.register<IInput, ILayer, IAutoMovieModelReader.Finding>({
@@ -90,7 +75,7 @@ export function installHumanAppearance(
     execute: (context: IAutoMovieCompilerQueryContext, { input }: IAutoMovieCompilerContentKey<IInput>): IResult<ILayer> => {
       const skin: IResult<IAutoMovieHumanPreparedSkin> = read(context, input.preparation);
       if (!skin.success) return skin;
-      const base: IResult<IBase> = readBase(context, input, undefined, skin.value);
+      const base: IResult<IBase> = readBase(context, input, undefined, skin.value, input.author.appearance?.hair ? "scalp" : "attachments");
       if (!base.success) return base;
       if (base.warnings?.length) return { success: true, value: EMPTY, warnings: base.warnings };
       return draw(EMPTY, (): ILayer => wear(skin.value, base.value.model, input.author.appearance));
@@ -102,7 +87,7 @@ export function installHumanAppearance(
       const skin: IResult<IAutoMovieHumanPreparedSkin> = read(context, input.preparation);
       if (!skin.success) return skin;
       const { prior, rest } = layers(input);
-      const base: IResult<IBase> = readBase(context, input, prior, skin.value);
+      const base: IResult<IBase> = readBase(context, input, prior, skin.value, rest?.hair ? "scalp" : "attachments");
       if (!base.success) return base;
       if (base.warnings?.length) return { success: true, value: EMPTY, warnings: base.warnings };
       return draw(EMPTY, (): ILayer => wear(skin.value, base.value.model, rest));
@@ -116,7 +101,7 @@ export function installHumanAppearance(
     const skin: IResult<IAutoMovieHumanPreparedSkin> = read(context, preparation);
     if (!skin.success) return skin;
     if (top.warnings?.length) return { success: true, value: { model: skin.value.model, losses: [] }, warnings: top.warnings };
-    const base: IResult<IBase> = readBase(context, key.input, layers(key.input).prior, skin.value);
+    const base: IResult<IBase> = readBase(context, key.input, layers(key.input).prior, skin.value, "drawing");
     if (!base.success) return base;
     const { finish, findings } = base.value;
     const { model, losses } = put(base.value, top.value);
@@ -134,17 +119,17 @@ export function installHumanAppearance(
   /** The bound skin in its paint, with the hair that lies under the selected groups. */
   function readBase(
     context: IAutoMovieCompilerQueryContext, { preparation, author: { pigmentation, appearance }, size }: IInput,
-    prior: IInput | undefined, skin: IAutoMovieHumanPreparedSkin,
+    prior: IInput | undefined, skin: IAutoMovieHumanPreparedSkin, use: Parameters<typeof coatHumanSkin>[2],
   ): IResult<IBase> {
     let bare: IBase = { model: skin.model, finish: [], losses: [], findings: [] };
     const finish: IHumanAppearanceSource["skin"] = appearance?.skin;
     if (pigmentation || finish) {
-      const painted: IResult<IPaint> = paint(context, {
+      const painted: IResult<IHumanTexturePaint> = paint(context, {
         input: { preparation, size, author: { ...(pigmentation && { pigmentation }), ...(finish && { appearance: { skin: finish } }) } },
       });
       if (!painted.success) return painted;
       if (painted.warnings?.length) return { success: true, value: bare, warnings: painted.warnings };
-      bare = { ...bare, model: coat(skin, painted.value), finish: painted.value.findings };
+      bare = { ...bare, model: coatHumanSkin(skin, painted.value, use), finish: painted.value.findings };
     }
     if (!prior) return { success: true, value: bare };
     const layer: IResult<ILayer> = before(context, { input: prior });
@@ -167,32 +152,6 @@ export function installHumanAppearance(
       ...(colors && { colors }),
     };
   }
-}
-
-/** Take from a painted model what the paint changed on the bound skin. */
-function lift({ bodyMesh, model }: IAutoMovieHumanPreparedSkin, { model: { parts, materials, images }, sources, findings }: IHumanTexturedSkin): IPaint {
-  const body: IAutoMovieModel["parts"][number]["geometry"] = parts.find(({ id }: IAutoMovieModel["parts"][number]): boolean => id === "body")!.geometry;
-  if (body.type !== "mesh") throw new Error("A painted skin needs a meshed body.");
-  const { positions, normals, uvs, indices, colors }: IAutoMovieMesh = body.mesh;
-  return {
-    parts: parts.filter((part: IAutoMovieModel["parts"][number], i: number): boolean => part.id !== "body" && part !== model.parts[i]),
-    materials, images, colors, findings,
-    // A skin without a finish keeps the vertices of the bound one.
-    ...(positions !== bodyMesh.positions && { layout: { normals, uvs, indices, sources } }),
-  };
-}
-
-/** Lay the paint on the bound skin again. */
-function coat({ bodyMesh, model }: IAutoMovieHumanPreparedSkin, { parts, materials, images, colors, layout }: IPaint): IAutoMovieModel {
-  const mesh: IAutoMovieMesh = layout
-    ? { ...splitHumanSkinMesh(bodyMesh, layout, colors), normals: layout.normals }
-    : { ...bodyMesh, colors };
-  const changed: ReadonlyMap<string, IAutoMovieModel["parts"][number]> = new Map(parts.map((part) => [part.id, part]));
-  return {
-    ...model, materials, images,
-    parts: model.parts.map((part: IAutoMovieModel["parts"][number]): IAutoMovieModel["parts"][number] =>
-      part.id === "body" ? { ...part, geometry: { type: "mesh", mesh } } : changed.get(part.id) ?? part),
-  };
 }
 
 /** Lay a layer over a model that shares everything else. */

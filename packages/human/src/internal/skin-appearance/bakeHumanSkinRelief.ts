@@ -1,4 +1,5 @@
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
+import type { prepareHumanReliefRows } from "./prepareHumanReliefRows";
 
 /**
  * Bake a height over the rest surface into a tangent-space normal image.
@@ -20,6 +21,7 @@ import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
  * @reference [UMA](https://github.com/umasteeringgroup/UMA): the difference
  *
  * @param unwrap The image layout.
+ * @param rows The rolling window of heights and slopes, as wide as the image.
  * @param owners Triangle per texel.
  * @param positions Flat prepared rest positions, metres.
  * @param normals Flat prepared unit normals.
@@ -30,6 +32,7 @@ import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
  */
 export function bakeHumanSkinRelief(
   unwrap: IHumanSkinUnwrap,
+  { heights, gradients }: ReturnType<typeof prepareHumanReliefRows>,
   owners: Int32Array,
   positions: ArrayLike<number>,
   normals: ArrayLike<number>,
@@ -44,9 +47,6 @@ export function bakeHumanSkinRelief(
   const { size, sources, indices, uvs, charts, density }: IHumanSkinUnwrap = unwrap;
   const chartOf: Int32Array = charts.chart;
   const frames: Float64Array = charts.frames;
-  // Three rolling rows hold y - 1, y, and y + 1 (6 * size * 4 = 98,304 B at 4096).
-  const heights: Float32Array = new Float32Array(3 * size);
-  const gradients: Float32Array = new Float32Array(3 * size);
   const weights: [number, number, number] = [0, 0, 0];
   const point: [number, number, number] = [0, 0, 0];
   const normal: [number, number, number] = [0, 0, 0];

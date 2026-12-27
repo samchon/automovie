@@ -3,7 +3,7 @@ import { HUMAN_SKIN_HOLLOW_GLOSS } from "./HUMAN_SKIN_HOLLOW_GLOSS";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_SKIN_SURFACE } from "./HUMAN_SKIN_SURFACE";
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryModelValidationOperations as Validation } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryModelValidationOperations as Validation } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanParameters,
@@ -59,7 +59,7 @@ function shell(
   function add(x: number, y: number, z: number): void {
     positions.push(centre[0]! + radii[0]! * x, centre[1]! + radii[1]! * y, centre[2]! + radii[2]! * z);
     const n: number[] = [x / radii[0]!, y / radii[1]!, z / radii[2]!];
-    const length: number = Math.hypot(...n);
+    const length: number = AutoMovieGeometryMath.hypot(n[0]!, n[1]!, n[2]!);
     normals.push(...n.map((value: number): number => value / length));
   }
   add(0, -1, 0);
@@ -67,7 +67,7 @@ function shell(
     for (let i: number = 0; i < columns; ++i) {
       const polar: number = Math.PI * (j / rows - 0.5);
       const turn: number = (2 * Math.PI * i) / columns;
-      add(Math.cos(polar) * Math.cos(turn), Math.sin(polar), Math.cos(polar) * Math.sin(turn));
+      add(AutoMovieGeometryMath.cos(polar) * AutoMovieGeometryMath.cos(turn), AutoMovieGeometryMath.sin(polar), AutoMovieGeometryMath.cos(polar) * AutoMovieGeometryMath.sin(turn));
     }
   add(0, 1, 0);
   const top: number = positions.length / 3 - 1;
@@ -101,7 +101,7 @@ function fixture(typed: boolean, trunk: readonly number[] = [0.12, 0.25, 0.2]): 
     weights.push(1, 0, 0, 0);
     coordinates[3 * v] = v < first ? 0 : 1;
     coordinates[3 * v + 1] = positions[3 * v + 1]!;
-    coordinates[3 * v + 2] = Math.atan2(positions[3 * v + 2]!, positions[3 * v]!);
+    coordinates[3 * v + 2] = AutoMovieGeometryMath.atan2(positions[3 * v + 2]!, positions[3 * v]!);
   }
   const moved: number[] = Array.from({ length: 200 }, (_: unknown, i: number): number => 2 * i);
   const bodyMesh: IAutoMovieMesh = {
@@ -164,6 +164,7 @@ function fixture(typed: boolean, trunk: readonly number[] = [0.12, 0.25, 0.2]): 
   return {
     revision: "fixture", bodyMesh, eyeMeshes, model, coordinates,
     owners: ["head", "trunk"],
+    stationSpans: Float64Array.of(0, 1, 0, 1),
     restBones: [bone("leftEye", -0.031), bone("rightEye", 0.031)],
     mouth: {
       stomion: 1565, width: 24, upper: 8, lower: 9, subnasale: 1585, menton: [60, 1520],
@@ -222,7 +223,7 @@ function regional(skin: ISkin, drawn: IHumanTexturedSkin, size: number): Float64
     face, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!, normals![3 * v]!,
   ).width));
   return Float64Array.from(owned(drawn, size), (t: number, i: number): number => {
-    if (t < 0) return NaN;
+    if (t < 0) return -1; // Outside the map, no roughness can be measured.
     const [a, b, c]: number[] = Array.from(indices!.slice(3 * t, 3 * t + 3));
     const [ux, uy]: number[] = [0, 1].map((k: number): number => uvs![2 * b! + k]! - uvs![2 * a! + k]!);
     const [vx, vy]: number[] = [0, 1].map((k: number): number => uvs![2 * c! + k]! - uvs![2 * a! + k]!);
@@ -381,6 +382,19 @@ test("the film over the cornea shines as far as the limbus and the white is dull
   assert.equal(eye.metallic, 0);
 });
 
+test("a change to the pore seed identifies both changed gloss images on the same skin", (): void => {
+  const skin: ISkin = { ...fixture(true, [0.02, 0.04, 0.03]), owners: ["head", "finger.left.index.nail"] };
+  const draw = (seed: number): IHumanTexturedSkin => prepareHumanTexturedSkin(skin, finish({ oiliness: 0.4, seed }), SIZE);
+  const one: IHumanTexturedSkin = draw(3);
+  const two: IHumanTexturedSkin = draw(9);
+  for (const channel of ["metallicRoughnessTexture", "specularIntensityTexture"] as const) {
+    const first = material(one)[channel];
+    const next = material(two)[channel];
+    assert.notDeepEqual(read(one, first), read(two, next));
+    assert.notDeepEqual(first, next);
+  }
+});
+
 test("nails shine more than the skin, whatever the skin around them", (): void => {
   // Nails take the texel of the face, so the shell in their place is small.
   const skin: ISkin = fixture(true, [0.02, 0.04, 0.03]);
@@ -419,7 +433,7 @@ test("nails shine more than the skin, whatever the skin around them", (): void =
     met.push(255 * smooth[i]!);
     // The shade of blue light gives the depth that the gloss must follow, within its
     // rounding: half a byte of the shade is 1.06 of the gloss, whose two are rounded too.
-    const depth: number = -2.4 * Math.log((shade[3 * i + 2]! / 255 + 0.055) / 1.055) / (0.3 * 0.45);
+    const depth: number = -2.4 * AutoMovieGeometryMath.log((shade[3 * i + 2]! / 255 + 0.055) / 1.055) / (0.3 * 0.45);
     assert.ok(Math.abs(rough[3 * i + 1]! - 255 * smooth[i]! - 255 * HUMAN_SKIN_HOLLOW_GLOSS.roughness * depth) < 2.1);
   }
   assert.ok(met.length > 20, `${met.length} hollows`);
@@ -475,10 +489,10 @@ test("the lips take texels as fine as the face around them", (): void => {
   const line = (height: number): AutoMovieVector3Tuple[] =>
     Array.from({ length: 21 }, (_: unknown, i: number): AutoMovieVector3Tuple => {
       const z: number = 4 * (i - 10);
-      return [90, 1565 + height * Math.sqrt(1 - (z / 40) ** 2), z];
+      return [90, 1565 + height * Math.sqrt(1 - ((z / 40) * (z / 40))), z];
     });
   const inside = (v: number): boolean => positions[3 * v]! > 0.05 &&
-    ((1000 * positions[3 * v + 1]! - 1565) / 36) ** 2 + (1000 * positions[3 * v + 2]! / 40) ** 2 < 1;
+    (((1000 * positions[3 * v + 1]! - 1565) / 36) * ((1000 * positions[3 * v + 1]! - 1565) / 36)) + ((1000 * positions[3 * v + 2]! / 40) * (1000 * positions[3 * v + 2]! / 40)) < 1;
   const coordinates: Float64Array = Float64Array.from(skin.coordinates);
   for (let v: number = 0; v < coordinates.length / 3; ++v) if (inside(v)) coordinates[3 * v] = 2;
   const drawn: IHumanTexturedSkin = prepareHumanTexturedSkin({
@@ -489,8 +503,8 @@ test("the lips take texels as fine as the face around them", (): void => {
   /** Pixels per metre along the longest edge of a triangle. */
   const density = (corners: readonly number[]): number => Math.max(...corners.map((a: number, k: number): number => {
     const b: number = corners[(k + 1) % 3]!;
-    return SIZE * Math.hypot(uvs![2 * a]! - uvs![2 * b]!, uvs![2 * a + 1]! - uvs![2 * b + 1]!) /
-      Math.hypot(...[0, 1, 2].map((c: number): number => places[3 * a + c]! - places[3 * b + c]!));
+    return SIZE * AutoMovieGeometryMath.hypot(uvs![2 * a]! - uvs![2 * b]!, uvs![2 * a + 1]! - uvs![2 * b + 1]!) /
+      Math.sqrt([0, 1, 2].map((c: number): number => places[3 * a + c]! - places[3 * b + c]!).reduce((sum, value) => sum + value * value, 0));
   }));
   let lips: number = 0;
   for (let i: number = 0; i < indices!.length; i += 3) {
@@ -570,13 +584,13 @@ test("a whole finish is a valid model with the texel of the face, and relief on 
     const [a, b, c]: number[][] = corners.map((v: number): number[] => Array.from(positions.slice(3 * v, 3 * v + 3)));
     const [u, w]: number[][] = [b!, c!].map((to: number[]): number[] => to.map((value: number, k: number): number => value - a![k]!));
     // Pixels of the triangle at the texel of 0.16 mm, seen square on.
-    const full: number = Math.hypot(
+    const full: number = AutoMovieGeometryMath.hypot(
       u![1]! * w![2]! - u![2]! * w![1]!, u![2]! * w![0]! - u![0]! * w![2]!, u![0]! * w![1]! - u![1]! * w![0]!,
-    ) / 2 / 0.00016 ** 2;
+    ) / 2 / (0.00016 * 0.00016);
     const [p, q, r]: number[][] = Array.from(split!.slice(i, i + 3), (v: number): number[] => [size * uvs![2 * v]!, size * uvs![2 * v + 1]!]);
     const pixels: number = ((q![0]! - p![0]!) * (r![1]! - p![1]!) - (r![0]! - p![0]!) * (q![1]! - p![1]!)) / 2;
     // Single-precision coordinates move each corner by under a thousandth of a pixel.
-    const slack: number = 0.002 * (Math.hypot(q![0]! - p![0]!, q![1]! - p![1]!) + Math.hypot(r![0]! - p![0]!, r![1]! - p![1]!) + 0.01);
+    const slack: number = 0.002 * (AutoMovieGeometryMath.hypot(q![0]! - p![0]!, q![1]! - p![1]!) + AutoMovieGeometryMath.hypot(r![0]! - p![0]!, r![1]! - p![1]!) + 0.01);
     assert.ok(pixels > -slack, `triangle ${i / 3} is folded`);
     assert.ok(pixels <= full + slack, `triangle ${i / 3} is finer than the face`);
     if (!facial) continue;
@@ -600,7 +614,7 @@ test("each finish control changes only its own output", (): void => {
   const pores: Uint8Array = read(plain, material(plain).baseColorTexture);
   assert.ok(pores.some((value: number): boolean => value < 255) && pores.every((value: number): boolean => value >= 245));
   for (let i: number = 0; i < pores.length; i += 3) assert.ok(pores[i]! >= pores[i + 1]! && pores[i + 1]! >= pores[i + 2]!);
-  assert.ok(nclose(material(plain).roughness ** 2, HUMAN_FACE_GLOSS.body.width, 1e-12));
+  assert.ok(nclose((material(plain).roughness * material(plain).roughness), HUMAN_FACE_GLOSS.body.width, 1e-12));
   assert.equal(material(plain).ior, HUMAN_SKIN_SURFACE.index);
   assert.equal(material(plain).specularIntensity, 0.4);
   // The grain is one tile of 51.2 mm at the texel of the body.
@@ -611,8 +625,8 @@ test("each finish control changes only its own output", (): void => {
   let widest: number = 0;
   for (let i: number = 0; i < corners!.length; i += 3) {
     const [a, b]: number[] = [corners![i]!, corners![i + 1]!];
-    const along: number = Math.hypot(...[0, 1, 2].map((c: number): number => places[3 * a! + c]! - places[3 * b! + c]!));
-    const drawn: number = Math.hypot(laid![2 * a!]! - laid![2 * b!]!, laid![2 * a! + 1]! - laid![2 * b! + 1]!);
+    const along: number = Math.sqrt([0, 1, 2].map((c: number): number => places[3 * a! + c]! - places[3 * b! + c]!).reduce((sum, value) => sum + value * value, 0));
+    const drawn: number = AutoMovieGeometryMath.hypot(laid![2 * a!]! - laid![2 * b!]!, laid![2 * a! + 1]! - laid![2 * b! + 1]!);
     widest = Math.max(widest, along / (drawn * grain.transform!.scale.x));
   }
   assert.ok(widest > 0.0511, `${widest}`);
@@ -629,7 +643,7 @@ test("each finish control changes only its own output", (): void => {
     const pixels: Uint8Array = read(drawn, material(drawn).normalTexture);
     let sum: number = 0;
     for (let i: number = 0; i < pixels.length; i += 3)
-      sum += Math.hypot(pixels[i]! - 128, pixels[i + 1]! - 128);
+      sum += AutoMovieGeometryMath.hypot(pixels[i]! - 128, pixels[i + 1]! - 128);
     return sum;
   }
   const young: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, finish({ wrinkles: 0 }), SIZE);
@@ -717,7 +731,8 @@ test("the wall behind the lids continues the eyeball up to the edge of the margi
     parts: skin.model.parts.map((part: IAutoMovieModel["parts"][number]): IAutoMovieModel["parts"][number] =>
       part.id === "body" ? { ...part, geometry: { type: "mesh", mesh: bodyMesh } } : part),
   };
-  const drawn: IHumanTexturedSkin = prepareHumanTexturedSkin({ ...skin, bodyMesh, owners, coordinates, model }, finish(), SIZE);
+  const stationSpans: Float64Array = Float64Array.of(...skin.stationSpans, 0, 0, 0, 0);
+  const drawn: IHumanTexturedSkin = prepareHumanTexturedSkin({ ...skin, bodyMesh, owners, stationSpans, coordinates, model }, finish(), SIZE);
   const painted: IAutoMovieMesh = mesh(drawn);
   const { r, g, b }: IAutoMovieMaterial["baseColor"] = material(drawn).baseColor;
   const corner: [number, number, number] = [0, 0, 0];

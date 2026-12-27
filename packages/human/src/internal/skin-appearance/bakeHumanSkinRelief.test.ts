@@ -10,6 +10,7 @@ import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexel
 import { unwrapHumanSkin } from "../skin-charts/unwrapHumanSkin";
 import { bakeHumanSkinMarks } from "./bakeHumanSkinMarks";
 import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
+import { prepareHumanReliefRows } from "./prepareHumanReliefRows";
 
 type IVector = [number, number, number];
 
@@ -22,7 +23,7 @@ function blend(a: readonly number[], x: number, b: readonly number[], y: number)
 }
 
 function unit(a: readonly number[]): IVector {
-  const length: number = Math.hypot(a[0]!, a[1]!, a[2]!);
+  const length: number = AutoMovieGeometryMath.hypot(a[0]!, a[1]!, a[2]!);
   return [a[0]! / length, a[1]! / length, a[2]! / length];
 }
 
@@ -35,8 +36,8 @@ function arc(): { positions: number[]; normals: number[]; corners: number[] } {
   for (let j: number = 0; j < 5; ++j)
     for (let i: number = 0; i < columns; ++i) {
       const angle: number = ((i / (columns - 1)) - 0.5) * (Math.PI / 2);
-      positions.push(0.05 * Math.cos(angle), 0.015 * j, 0.05 * Math.sin(angle));
-      normals.push(Math.cos(angle), 0, Math.sin(angle));
+      positions.push(0.05 * AutoMovieGeometryMath.cos(angle), 0.015 * j, 0.05 * AutoMovieGeometryMath.sin(angle));
+      normals.push(AutoMovieGeometryMath.cos(angle), 0, AutoMovieGeometryMath.sin(angle));
     }
   for (let j: number = 0; j < 4; ++j)
     for (let i: number = 0; i < columns - 1; ++i) {
@@ -75,9 +76,9 @@ test("the stored normal shades the surface gradient of the height on slanted ski
   const rate: number = (2 * Math.PI) / 0.012;
   const amplitude: number = 0.0004;
   const pixels: Uint8Array = bakeHumanSkinRelief(
-    unwrap, owners, surface.positions, surface.normals,
+    unwrap, prepareHumanReliefRows(unwrap.size), owners, surface.positions, surface.normals,
     new Uint8Array(surface.corners.length / 3).fill(1),
-    (point: readonly number[]): number => amplitude * Math.sin(rate * dot(point, along)),
+    (point: readonly number[]): number => amplitude * AutoMovieGeometryMath.sin(rate * dot(point, along)),
   );
   let compared: number = 0;
   let steepest: number = 0;
@@ -105,20 +106,20 @@ test("the stored normal shades the surface gradient of the height on slanted ski
       const axis: number[] = [...unwrap.charts.frames.slice(frame + at, frame + at + 3)];
       return blend(axis, 1, normal, -dot(axis, normal));
     });
-    const longest: number = Math.max(...axes.map((a: IVector): number => Math.hypot(...a)));
+    const longest: number = Math.max(...axes.map((a: IVector): number => AutoMovieGeometryMath.hypot(...a)));
     const byte: number[] = [0, 1, 2].map((c: number): number => pixels[3 * i + c]! / 127.5 - 1);
     const shaded: IVector = unit(blend(
       blend(axes[0]!, byte[0]! / longest, axes[1]!, byte[1]! / longest), 1, normal, byte[2]!,
     ));
-    const slope: number = amplitude * rate * Math.cos(rate * dot(point, along));
+    const slope: number = amplitude * rate * AutoMovieGeometryMath.cos(rate * dot(point, along));
     const expected: IVector = unit(blend(
       normal, 1, blend(along, 1, normal, -dot(along, normal)), -slope,
     ));
     // Half a byte in each channel, plus a difference of sines over two texels
     // whose relative error is at most (rate step)^2 / 6, the step stretched by
     // the slant. Texels beside a fold of the flat triangles read the next one.
-    assert.ok(dot(shaded, expected) > Math.cos(0.035), `${i} ${dot(shaded, expected)}`);
-    steepest = Math.max(steepest, Math.acos(Math.min(1, dot(normal, shaded))));
+    assert.ok(dot(shaded, expected) > AutoMovieGeometryMath.cos(0.035), `${i} ${dot(shaded, expected)}`);
+    steepest = Math.max(steepest, AutoMovieGeometryMath.acos(Math.min(1, dot(normal, shaded))));
     ++compared;
   }
   assert.ok(compared > 20000, String(compared));
@@ -131,13 +132,13 @@ test("a sine of 0.05 mm over 1 mm stands as steep in the image as on the skin", 
   const corners: number[] = [0, 1, 2, 0, 2, 3];
   const unwrap: IHumanSkinUnwrap = layout({ positions, normals, corners }, 512, 0.00002);
   const pixels: Uint8Array = bakeHumanSkinRelief(
-    unwrap, rasterizeHumanSkinTexels(unwrap), positions, normals, Uint8Array.of(1, 1),
-    (point: readonly number[]): number => 0.00005 * Math.sin((2 * Math.PI * point[1]!) / 0.001),
+    unwrap, prepareHumanReliefRows(unwrap.size), rasterizeHumanSkinTexels(unwrap), positions, normals, Uint8Array.of(1, 1),
+    (point: readonly number[]): number => 0.00005 * AutoMovieGeometryMath.sin((2 * Math.PI * point[1]!) / 0.001),
   );
   let steepest: number = 0;
   for (let i: number = 0; i < pixels.length; i += 3) {
     const [x, y, z]: number[] = [0, 1, 2].map((c: number): number => pixels[i + c]! / 127.5 - 1);
-    steepest = Math.max(steepest, Math.hypot(x!, y!) / z!);
+    steepest = Math.max(steepest, AutoMovieGeometryMath.hypot(x!, y!) / z!);
   }
   // The steepest slope is 2 pi 0.05 / 1.
   assert.ok(Math.abs(steepest / 0.314 - 1) < 0.02, String(steepest));
@@ -352,34 +353,19 @@ test("3-row relief ring buffers match full-image RGB/PNG bytes across widths 1..
       }
     }
 
-    const OriginalFloat32Array: Float32ArrayConstructor = globalThis.Float32Array;
-    let allocatedFloats: number = 0;
-    globalThis.Float32Array = new Proxy(OriginalFloat32Array, {
-      construct(target, args, newTarget) {
-        const array: Float32Array = Reflect.construct(target, args, newTarget);
-        allocatedFloats += array.length;
-        return array;
-      },
-    });
+    const rows = prepareHumanReliefRows(size);
+    assert.equal(rows.heights.buffer, rows.gradients.buffer);
+    const allocatedFloats: number = rows.heights.buffer.byteLength / Float32Array.BYTES_PER_ELEMENT;
     const actualOrder: number[] = [];
     let actualCalls: number = 0;
-    let actualPixels: Uint8Array;
-    try {
-      actualPixels = bakeHumanSkinRelief(
-        unwrap,
-        owners,
-        positions,
-        normals,
-        active,
-        (point, normal, triangle, weights) => {
-          ++actualCalls;
-          actualOrder.push(triangle, point[0]!, point[1]!);
-          return evalHeight(point, normal, triangle, weights);
-        },
-      );
-    } finally {
-      globalThis.Float32Array = OriginalFloat32Array;
-    }
+    const actualPixels: Uint8Array = bakeHumanSkinRelief(
+      unwrap, rows, owners, positions, normals, active,
+      (point, normal, triangle, weights) => {
+        ++actualCalls;
+        actualOrder.push(triangle, point[0]!, point[1]!);
+        return evalHeight(point, normal, triangle, weights);
+      },
+    );
     assert.equal(actualCalls, activeTexels, `size=${size} callback count`);
     assert.ok(allocatedFloats <= 6 * size, `size=${size} floats=${allocatedFloats}`);
 
@@ -430,7 +416,7 @@ test("3-row relief ring buffers match full-image RGB/PNG bytes across widths 1..
     (_: unknown, t: number): number => (t % 7 === 0 ? 0 : 1),
   );
   const curvedActual: Uint8Array = bakeHumanSkinRelief(
-    curvedUnwrap,
+    curvedUnwrap, prepareHumanReliefRows(curvedUnwrap.size),
     curvedOwners,
     curved.positions,
     curved.normals,
@@ -475,26 +461,15 @@ test("3-row relief ring buffers match full-image RGB/PNG bytes across widths 1..
   // Deterministic scratch-buffer byte-size assertion at 4096 width (<= 98,304 B).
   const width4096: number = 4096;
   const emptyOwners: Int32Array = new Int32Array(width4096 * width4096).fill(-1);
-  const OriginalFloat32Array: Float32ArrayConstructor = globalThis.Float32Array;
-  let scratchBytes: number = 0;
-  globalThis.Float32Array = new Proxy(OriginalFloat32Array, {
-    construct(target, args, newTarget) {
-      const array: Float32Array = Reflect.construct(target, args, newTarget);
-      scratchBytes += array.byteLength;
-      return array;
-    },
-  });
-  try {
-    bakeHumanSkinRelief(
-      { ...baseUnwrap, size: width4096 },
-      emptyOwners,
-      positions,
-      normals,
-      active,
-      () => 0,
-    );
-  } finally {
-    globalThis.Float32Array = OriginalFloat32Array;
-  }
+  const rows = prepareHumanReliefRows(width4096);
+  rows.heights.fill(1);
+  rows.gradients.fill(1);
+  bakeHumanSkinRelief(
+    { ...baseUnwrap, size: width4096 }, rows, emptyOwners, positions, normals, active, () => 0,
+  );
+  assert.ok(rows.heights.every((height) => height === 0));
+  assert.ok(rows.gradients.every((gradient) => gradient === 0));
+  assert.equal(rows.heights.buffer, rows.gradients.buffer);
+  const scratchBytes: number = rows.heights.buffer.byteLength;
   assert.ok(scratchBytes > 0 && scratchBytes <= 98_304, `scratchBytes=${scratchBytes}`);
 });

@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMesh,
@@ -256,7 +256,7 @@ export function bindHumanAttachment(
           if (!lost.includes(name)) lost.push(name);
           continue;
         }
-        const invSize: number = 1 / Math.hypot(normal[0], normal[1], normal[2]);
+        const invSize: number = 1 / AutoMovieGeometryMath.hypot(normal[0], normal[1], normal[2]);
         let h0: number = ax + place[0] - positions[v3]!;
         let h1: number = ay + place[1] - positions[v3 + 1]!;
         let h2: number = az + place[2] - positions[v3 + 2]!;

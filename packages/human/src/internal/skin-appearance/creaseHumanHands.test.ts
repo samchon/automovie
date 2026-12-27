@@ -64,6 +64,45 @@ describe("creaseHumanHands", (): void => {
     assert.deepEqual([...pale.slice(1)], [0, 0]);
   });
 
+  test("measures each joint of the nearer hand once and keeps the same fold", (): void => {
+    const left: IHumanFingerJoint[] = joints.map((joint) => ({
+      ...joint, side: "left", at: { ...joint.at, x: joint.at.x - 0.4 },
+    }));
+    const visits: number[] = Array(joints.length + left.length).fill(0);
+    const both: IHumanFingerJoint[] = [...joints, ...left].map((joint, index) => ({
+      ...joint,
+      get at(): IAutoMovieVector3 {
+        visits[index] = visits[index]! + 1;
+        return joint.at;
+      },
+    }));
+    const folds: IHumanHandCreases = creaseHumanHands(bones, both);
+    assert.deepEqual(visits, both.map(({ place }) => Number(place !== "knuckle")));
+    const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    for (const z of [120, 121, 145]) {
+      visits.fill(0);
+      assert.equal(folds.depth({ x: -0.03, y: 0.008, z: z / 1000 }, up), read(-30, z, 1));
+      // Only the nearest joint is read again for the curved line of its fold.
+      assert.deepEqual(visits, both.map(({ side, place, finger }) => {
+        if (side === "left" || place === "knuckle") return 0;
+        return finger === 1 && place === (z === 145 ? "end" : "middle") ? 2 : 1;
+      }));
+    }
+    for (const count of [32, 64]) {
+      visits.fill(0);
+      const positions: number[] = Array.from({ length: count }, () => [0.5, 0, 0.12]).flat();
+      const normals: number[] = Array.from({ length: count }, () => [0, 1, 0]).flat();
+      positions.push(-0.03, -0.01, 0.081, -0.02, 0.01, 0.07);
+      normals.push(0, -1, 0, 0, 1, 0);
+      const pale: Float32Array = blanchHumanKnuckles(both, positions, normals);
+      assert.deepEqual(pale, blanchHumanKnuckles(joints, positions, normals));
+      assert.closeTo(pale[count]!, 0.28 / 0.42, 1e-6);
+      assert.equal(pale[count + 1], 0);
+      // One read to box each knuckle, then two nearby points on the right and none on the left.
+      assert.deepEqual(visits, both.map(({ side, place }) => place !== "knuckle" ? 0 : side === "right" ? 3 : 1));
+    }
+  });
+
   test("leaves a figure without hands bare", (): void => {
     assert.equal(creaseHumanHands([], []).depth({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }), 0);
   });

@@ -39,7 +39,7 @@ import { readHumanLashSeat } from "./readHumanLashSeat";
  * @returns The row, or null for a lid shorter than its lash-free ends.
  */
 export function prepareHumanLashRow(
-  surface: Pick<IHumanLashSurface, "indices" | "positions">,
+  surface: Pick<IHumanLashSurface, "indices" | "positions" | "ranges">,
   rim: readonly number[],
   eye: AutoMovieVector3Tuple,
   side: "left" | "right",
@@ -49,7 +49,7 @@ export function prepareHumanLashRow(
   sizing?: { readonly maxLength?: number; scale?: number },
 ): IHumanLashRow | null {
   const { clamp, cos, hypot, log, pow, sin }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
-  const { positions, indices }: typeof surface = surface;
+  const { positions }: typeof surface = surface;
   const { ranks, perMm, active, length, diameter, angle, angleSpread, curl }: IHumanLashLaw.IRow = law[row];
   const lateral: number = side === "right" ? 1 : -1;
   const away: number = row === "upper" ? 1 : -1;
@@ -175,7 +175,7 @@ export function prepareHumanLashRow(
   }
 
   const localTris: ILocalTriangles | null = physical
-    ? collectLocalTriangles(positions, indices, drafts, maxRaw * scale + 0.004)
+    ? collectLocalTriangles(surface, drafts, maxRaw * scale + 0.004)
     : null;
   const candidate: Float64Array = new Float64Array(3 * (law.segments + 1));
   const roots: IHumanLashRoot[] = [];
@@ -331,11 +331,11 @@ function traceShaft(
 
 /** Pack triangles within reach of the row's roots together with their bounding boxes. */
 function collectLocalTriangles(
-  positions: ArrayLike<number>,
-  indices: ArrayLike<number>,
+  surface: Pick<IHumanLashSurface, "indices" | "positions" | "ranges">,
   drafts: readonly IDraftLash[],
   reach: number,
 ): ILocalTriangles {
+  const { positions, indices }: typeof surface = surface;
   let minX: number = Infinity;
   let minY: number = Infinity;
   let minZ: number = Infinity;
@@ -351,24 +351,26 @@ function collectLocalTriangles(
     if (seat[2] + reach > maxZ) maxZ = seat[2] + reach;
   }
   const hit: number[] = [];
-  for (let t: number = 0; t < indices.length; t += 3) {
-    const a: number = 3 * indices[t]!;
-    const b: number = 3 * indices[t + 1]!;
-    const c: number = 3 * indices[t + 2]!;
-    const ax: number = positions[a]!;
-    const bx: number = positions[b]!;
-    const cx: number = positions[c]!;
-    if (Math.max(ax, bx, cx) < minX || Math.min(ax, bx, cx) > maxX) continue;
-    const ay: number = positions[a + 1]!;
-    const by: number = positions[b + 1]!;
-    const cy: number = positions[c + 1]!;
-    if (Math.max(ay, by, cy) < minY || Math.min(ay, by, cy) > maxY) continue;
-    const az: number = positions[a + 2]!;
-    const bz: number = positions[b + 2]!;
-    const cz: number = positions[c + 2]!;
-    if (Math.max(az, bz, cz) < minZ || Math.min(az, bz, cz) > maxZ) continue;
-    hit.push(t);
-  }
+  const ranges = surface.ranges?.(minY, maxY) ?? [[0, indices.length] as const];
+  for (const [start, stop] of ranges)
+    for (let t: number = start; t < stop; t += 3) {
+      const a: number = 3 * indices[t]!;
+      const b: number = 3 * indices[t + 1]!;
+      const c: number = 3 * indices[t + 2]!;
+      const ax: number = positions[a]!;
+      const bx: number = positions[b]!;
+      const cx: number = positions[c]!;
+      if (Math.max(ax, bx, cx) < minX || Math.min(ax, bx, cx) > maxX) continue;
+      const ay: number = positions[a + 1]!;
+      const by: number = positions[b + 1]!;
+      const cy: number = positions[c + 1]!;
+      if (Math.max(ay, by, cy) < minY || Math.min(ay, by, cy) > maxY) continue;
+      const az: number = positions[a + 2]!;
+      const bz: number = positions[b + 2]!;
+      const cz: number = positions[c + 2]!;
+      if (Math.max(az, bz, cz) < minZ || Math.min(az, bz, cz) > maxZ) continue;
+      hit.push(t);
+    }
   const count: number = hit.length;
   const verts: Uint32Array = new Uint32Array(3 * count);
   const data: Float64Array = new Float64Array(15 * count);

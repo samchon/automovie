@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type { AutoMovieVector3Tuple, IAutoMovieQuaternion } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -43,6 +44,7 @@ function skin(): IHumanLashSkin {
     bodyMesh: { positions, indices, normals: null, uvs: null, skin: null },
     coordinates: new Float64Array(positions.length),
     owners: ["trunk"],
+    stationSpans: Float64Array.of(0, 0),
     restBones: [{
       bone: "rightEye",
       worldPosition: { x: CENTRE[0], y: CENTRE[1], z: CENTRE[2] },
@@ -101,14 +103,14 @@ test("lashes leaving their lids apart clear the lids, the globe and each other",
   const clear: IHumanLashMeasurement = measure(set(), lids(), shafts(UPPER, LOWER), globe());
   const reach: number = HUMAN_LASH_LAW.upper.diameter / 2 + HUMAN_LASH_LAW.lower.diameter / 2;
   // Each shaft is a 2:1 then a 3:4 run, 4.47 and 5 mm long.
-  const length: number = Math.hypot(0.004, 0.002) + Math.hypot(0.003, 0.004);
+  const length: number = AutoMovieGeometryMath.hypot(0.004, 0.002) + AutoMovieGeometryMath.hypot(0.003, 0.004);
   assert.equal(clear.side, "right");
   assert.equal(clear.lashes, 2);
   assert.ok(nclose(clear.attachment, 0, 1e-15));
   assert.equal(clear.lidCrossings, 0);
   assert.equal(clear.globeCrossings, 0);
   // The nearest shaft points are the roots, 12.04 mm from the centre.
-  assert.ok(nclose(clear.globeClearance!, Math.hypot(0.012, 0.001) - GLOBE, 1e-15));
+  assert.ok(nclose(clear.globeClearance!, AutoMovieGeometryMath.hypot(0.012, 0.001) - GLOBE, 1e-15));
   // The shafts diverge from roots 2 mm apart along the margin.
   assert.ok(nclose(clear.rowClearance, 0.002 - reach, 1e-15));
   assert.equal(clear.rowContacts, 0);

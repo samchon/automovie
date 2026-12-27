@@ -58,8 +58,8 @@ export function placeHumanLips(
       : lines === null
         ? 0
         : (lines[0] + lines[1]) / 2;
-    const taper: number = 1000 *
-      Math.sqrt(Math.max(0, 1 - ((2 * i) / STATIONS - 1) ** 2));
+    const offset: number = (2 * i) / STATIONS - 1;
+    const taper: number = 1000 * Math.sqrt(Math.max(0, 1 - offset * offset));
     tops[i] = lines?.[0] ?? middle + heights[0] * taper;
     bottoms[i] = lines?.[1] ?? middle - heights[1] * taper;
     seams[i] = Math.min(tops[i]!, Math.max(bottoms[i]!, middle));

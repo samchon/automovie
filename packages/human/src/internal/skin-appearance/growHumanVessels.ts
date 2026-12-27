@@ -54,7 +54,9 @@ export function growHumanVessels(
           i <= Math.min(size - 1, u + span);
           ++i
         ) {
-          const q: number = ((i - u) ** 2 + (j - v) ** 2) / (radius * radius);
+          const dx: number = i - u;
+          const dy: number = j - v;
+          const q: number = (dx * dx + dy * dy) / (radius * radius);
           field[size * j +
             i] =
             Math.max(field[size * j + i]!, gain / (1 + q * (1 + 0.6 * q)));

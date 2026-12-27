@@ -1,3 +1,5 @@
+import type { prepareHumanEyeRanges } from "../eye-rig/prepareHumanEyeRanges";
+
 /** Rest skin triangles and the material chart of each vertex. */
 export interface IHumanLashSurface {
   /** Rest positions, three per vertex, metres. */
@@ -5,6 +7,10 @@ export interface IHumanLashSurface {
 
   /** Triangles, three vertices each. */
   readonly indices: ArrayLike<number>;
+
+  /** Shared index of the triangles that reach a height interval. */
+  readonly ranges?: ReturnType<typeof prepareHumanEyeRanges>;
+
 
   /** Owner, station and angle per vertex. */
   readonly coordinates: ArrayLike<number>;

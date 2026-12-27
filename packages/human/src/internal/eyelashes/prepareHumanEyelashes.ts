@@ -9,6 +9,7 @@ import type {
 import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
 import { settleHumanFields } from "../appearance-model/settleHumanFields";
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
+import { prepareHumanEyeRanges } from "../eye-rig/prepareHumanEyeRanges";
 import { prepareHumanLidBoundaries } from "../eye-rig/prepareHumanLidBoundaries";
 import { traceHumanLidRing } from "../eye-rig/traceHumanLidRing";
 import { settleHumanHairColor } from "../hair-material/settleHumanHairColor";
@@ -46,13 +47,15 @@ import { sampleHumanLashShafts } from "./sampleHumanLashShafts";
  * @param profile Counts preparations when supplied.
  * @param law The lash law.
  * @param edges Reader of that skin's lid edges, to share with what else reads them.
+ * @param ranges Search over the skin shared by both eyes.
  * @returns A reader of authored pairs, which takes the person's seed, or the one of the skin.
  */
 export function prepareHumanEyelashes(
   skin: IHumanLashSkin,
   profile?: IHumanLashProfile,
   law: IHumanLashLaw = HUMAN_LASH_LAW,
-  edges: () => IHumanLidBoundaries =prepareHumanLidBoundaries(skin),
+  edges: () => IHumanLidBoundaries = prepareHumanLidBoundaries(skin),
+  ranges: ReturnType<typeof prepareHumanEyeRanges> = prepareHumanEyeRanges(skin.bodyMesh),
 ): (pair?: Partial<IAutoMovieHumanAppearance["lashPair"]>, seed?: number) => IHumanLashOutcome {
   const revision: string = skin.revision;
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
@@ -84,7 +87,7 @@ export function prepareHumanEyelashes(
         positions.length !== skin.coordinates.length)
       throw new Error("Lash attachment needs an indexed skin with aligned charts");
     const { coordinates, owners }: IHumanLashSkin = skin;
-    surface = { positions, indices, coordinates, owners };
+    surface = { positions, indices, ranges, coordinates, owners };
     return surface;
   }
 
@@ -175,7 +178,7 @@ export function prepareHumanEyelashes(
     if (margins === undefined) {
       // Drawn lids know their edges. The rim of the hollow runs behind the caruncle.
       margins =
-        new Map([...edges().margins,...traceHumanLidRing(skinned)]);
+        new Map([...edges().margins, ...traceHumanLidRing({ ...skinned, stationSpans: skin.stationSpans })]);
       if (profile) ++profile.margins;
     }
     const lids: readonly [readonly number[], readonly number[]] | undefined =

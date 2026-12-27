@@ -56,11 +56,12 @@ export function weighHumanSkinFlush(
     // The last joint of a finger lies within three of its reaches from the nail.
     if (joints[v]! > 1e-4) {
       let square: number = Infinity;
-      for (const at of plates)
-        square = Math.min(
-          square,
-          (x - positions[at]!) ** 2 + (y - positions[at + 1]!) ** 2 + (z - positions[at + 2]!) ** 2,
-        );
+      for (const at of plates) {
+        const dx: number = x - positions[at]!;
+        const dy: number = y - positions[at + 1]!;
+        const dz: number = z - positions[at + 2]!;
+        square = Math.min(square, dx * dx + dy * dy + dz * dz);
+      }
       fold = weighHumanNailFold(Math.sqrt(square));
     }
     const red: number = Math.max(

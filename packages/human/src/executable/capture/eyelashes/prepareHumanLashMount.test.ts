@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanAppearance,
@@ -86,14 +87,14 @@ function figure(fold: boolean = false, revision: () => string = (): string => "f
       const widen: number = Math.max(0, ring - 2);
       for (let i: number = 0; i < loop; ++i) {
         const theta: number = (2 * Math.PI * i) / loop;
-        const depth: number = 0.002 * Math.min(1, Math.max(0.1, 1.25 * Math.abs(Math.sin(theta))));
+        const depth: number = 0.002 * Math.min(1, Math.max(0.1, 1.25 * Math.abs(AutoMovieGeometryMath.sin(theta))));
         const radius: number = 0.0145 - (depth * Math.max(0, 2 - ring)) / 2;
-        const alpha: number = (0.8 + 0.1 * widen) * Math.cos(theta);
-        const beta: number = (0.3 + 0.25 * widen) * Math.sin(theta);
+        const alpha: number = (0.8 + 0.1 * widen) * AutoMovieGeometryMath.cos(theta);
+        const beta: number = (0.3 + 0.25 * widen) * AutoMovieGeometryMath.sin(theta);
         positions.push(
-          radius * Math.cos(beta) * Math.cos(alpha),
-          radius * Math.sin(beta),
-          centre + sign * radius * Math.cos(beta) * Math.sin(alpha),
+          radius * AutoMovieGeometryMath.cos(beta) * AutoMovieGeometryMath.cos(alpha),
+          radius * AutoMovieGeometryMath.sin(beta),
+          centre + sign * radius * AutoMovieGeometryMath.cos(beta) * AutoMovieGeometryMath.sin(alpha),
         );
         coordinates.push(ring === 0 ? lining : ring === 1 ? lining + 1 : 0, 0, 0);
       }
@@ -133,6 +134,7 @@ function figure(fold: boolean = false, revision: () => string = (): string => "f
   const skin: IHumanLashSkin = {
     get revision(): string { return revision(); },
     bodyMesh, coordinates: Float64Array.from(coordinates), owners, restBones,
+    stationSpans: new Float64Array(2 * owners.length),
   };
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(model);
   const instance: IAutoMovieRenderModelInstance = template.instantiate();
