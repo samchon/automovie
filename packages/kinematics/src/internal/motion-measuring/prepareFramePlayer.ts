@@ -13,6 +13,7 @@ import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinemat
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { basedFrames } from "../frame-reading/basedFrames";
+import { delayClock } from "../frame-reading/delayClock";
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { firstExistence } from "../frame-reading/firstExistence";
 import { holdLines } from "../frame-reading/holdLines";
@@ -22,7 +23,6 @@ import type { IPlayedMoment } from "../staged-motion/IPlayedMoment";
 import { holdsAt } from "../staged-motion/holdsAt";
 import { liveParts } from "../staged-motion/liveParts";
 import { massBodies } from "../staged-motion/massBodies";
-import { motionFromStart } from "../staged-motion/motionFromStart";
 import { playMoment } from "../staged-motion/playMoment";
 import { prepareStagedMotion } from "../staged-motion/prepareStagedMotion";
 import type { IFramePlayer } from "./IFramePlayer";
@@ -45,6 +45,7 @@ export function prepareFramePlayer(
   context: IMeasureContext,
   frames: readonly IAutoMovieResolvedFrame[],
 ): IFramePlayer {
+  const clock = delayClock(context.motion);
   const parts: readonly IAutoMovieResolvedFrame[] = frames.flatMap(frameParts);
   const rules: readonly IAutoMovieResolvedFrameDerived[] = parts.filter(
     (part) => part.type === "derived",
@@ -68,8 +69,8 @@ export function prepareFramePlayer(
       const playback: IPlayback = prepareStagedMotion(
         motion, motion.bodies.map((_: IAutoMovieStagedBody, i: number): boolean => named.has(i) || weighed.has(i)), wants,
       );
-      return (second: number, side: AutoMovieCompilerSide): IReading => {
-        const played: IPlayedMoment = playMoment(playback, second, side, true);
+      return (second: number, side: AutoMovieCompilerSide, stated = false): IReading => {
+        const played: IPlayedMoment = playMoment(playback, second, side, true, undefined, stated ? firstOf : undefined);
         return {
           sweeps: motion.bodies.map((_: IAutoMovieStagedBody, i: number): Sweeps[number] => played.bodies.get(i)?.links ?? null),
           relations: played.section.relations,
@@ -79,8 +80,8 @@ export function prepareFramePlayer(
     const reader: IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample> = AutoMovieKinematicsMotionPlaying.prepare({
       motion, bodies: Int32Array.from([...named].sort((a: number, b: number): number => a - b)),
     }).value;
-    return (second: number, side: AutoMovieCompilerSide): IReading => {
-      const sample: IAutoMovieStagedSample = reader.read({ second, side, rates: true });
+    return (second: number, side: AutoMovieCompilerSide, stated = false): IReading => {
+      const sample: IAutoMovieStagedSample = reader.read({ second, side, rates: true, stated });
       return {
         sweeps: sample.bodies.map((body: IAutoMovieStagedSample["bodies"][number]): Sweeps[number] => body.type === "absent" ? null : {
           frames: body.frames, velocities: body.velocities, derivatives: null, mass: null,
@@ -90,6 +91,7 @@ export function prepareFramePlayer(
     };
   }
   const played: Reader = prepare(context.motion);
+  const heldReader: Reader = (second, side) => played(second, side, true);
   const needsLaid: boolean = rules.some(isLaidFrame);
   const laid: Reader | null = needsLaid && context.laid ? prepare(context.laid) : null;
   const bodies: readonly AutoMovieKinematicsFrameReading.IBody[] = holdLines(context.motion.bodies, parts);
@@ -165,6 +167,7 @@ export function prepareFramePlayer(
         side,
         context.motion.interval.start,
         firstOf,
+        clock,
       );
       activeDelayed.add(part);
       const placed = placeIn(played, part.of, then.second, then.side);
@@ -190,11 +193,10 @@ export function prepareFramePlayer(
           cached = { type: "open", missing: `the second of moment ${part.moment}`, halve: false };
         } else {
           activeHeld.add(part);
-          const from: IAutoMovieStagedMotion = motionFromStart(context.motion, then);
           const begins: boolean = part.of.flatMap(frameParts)
             .flatMap((one) => (one.type === "derived" ? [...one.bodies] : [one.body]))
             .some((body) => body >= 0 && firstOf(body) >= then);
-          const placed = placeIn(from === context.motion ? played : prepare(from), part.of, then, begins ? "right" : "left");
+          const placed = placeIn(heldReader, part.of, then, begins ? "right" : "left");
           activeHeld.delete(part);
           cached = "type" in placed ? placed : { frame: part, at: placed[0]!.at };
         }
@@ -251,7 +253,7 @@ interface IReading {
   readonly relations: Int32Array;
 }
 
-type Reader = (second: number, side: AutoMovieCompilerSide) => IReading;
+type Reader = (second: number, side: AutoMovieCompilerSide, stated?: boolean) => IReading;
 
 /** Bodies that a frame reads at its own second in this motion, so not those of another moment or of another movement. */
 function presentParts(frame: IAutoMovieResolvedFrame): readonly number[] {

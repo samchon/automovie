@@ -29,7 +29,15 @@ export function startsAt(
   if (!bodies.some((_, body) => begins(body))) return { success: true, value: [] };
   const placed: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts(props);
   if (!placed.success) return placed;
-  // Every body that was placed has a start, and those that it starts on were placed before it.
-  const stands = (body: number): boolean => begins(body) && bodiesOfFrame(bodies[body]!.start!.in).every(stands);
+  // A shared ancestor need only be decided once, even when two arms of a frame name it.
+  const standing = new Uint8Array(bodies.length);
+  const stands = (body: number): boolean => {
+    if (!standing[body]) {
+      standing[body] = 1;
+      if (begins(body) && bodiesOfFrame(bodies[body]!.start!.in).every(stands))
+        standing[body] = 2;
+    }
+    return standing[body] === 2;
+  };
   return { success: true, value: placed.value.bodies.filter(({ body }) => stands(body)) };
 }

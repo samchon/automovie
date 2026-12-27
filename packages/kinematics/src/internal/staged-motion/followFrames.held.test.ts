@@ -44,10 +44,21 @@ test("a frame held at the begin stays the stated start for whoever reads the fin
   });
   const motion = acceptStaged(AutoMovieKinematicsMovementWriting.write(timed, movement, { name: "rises", loose: [] }));
   assert.ok(motion);
-  const reader = acceptStaged(AutoMovieKinematicsFramePlaying.prepare({ motion, frames: [flyer, start], tolerance: TRIAL_SETTING.tolerance.distance }));
+  const nested: IAutoMovieFrameReference = {
+    type: "held", at: atMoment("begin"),
+    frame: { type: "held", frame: flyer, at: atMoment("end") },
+  };
+  const reader = acceptStaged(AutoMovieKinematicsFramePlaying.prepare({ motion, frames: [flyer, start, nested], tolerance: TRIAL_SETTING.tolerance.distance }));
 
-  const [goes, held] = reader.read({ second: 1, side: "left" });
-  assert.ok(goes && held);
+  const [goes, held, future] = reader.read({ second: 1, side: "left" });
+  assert.ok(goes && held && future);
+  assert.deepEqual(future.at, goes.at);
+  assert.deepEqual(future.velocity, held.velocity);
+  for (const second of [0.5, 0, 1]) {
+    const read = reader.read({ second, side: "right" });
+    assert.deepEqual(read[2], future);
+    assert.deepEqual(read[1], held);
+  }
   near(AutoMovieGeometryQuaternion.angle(held.at.rotation, TRIAL_ORIGIN.rotation), 0, 1e-6, "turn of the held frame");
   const { x, y, z } = AutoMovieGeometryRigidTransform.preparePoint(AutoMovieGeometryRigidTransform.inverse(held.at))(goes.at.position);
   // In a frame that the way itself has turned by 45 degrees the last mark would lie 1.08 m off.

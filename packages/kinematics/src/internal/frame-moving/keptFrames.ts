@@ -50,10 +50,16 @@ export function keptFrames(
     if (rule.type !== "delayed") return null;
     const ago: number = second - rule.seconds;
     // A knot is a sum of two seconds. Its difference misses the moment by the rounding, and then one side would be read as the other.
-    const then: number =
-      seconds.find(
-        (one) => Math.abs(one - ago) <= ROUNDING * Math.max(1, Math.abs(second)),
-      ) ?? ago;
+    let then: number = ago;
+    const radius = ROUNDING * Math.max(1, Math.abs(second));
+    if (ago !== second) for (const time of seconds) {
+      if (!(Math.abs(time - ago) <= radius)) continue;
+      if (time === ago || (then !== ago && then !== time)) {
+        then = ago;
+        break;
+      }
+      then = time;
+    }
     return AutoMovieKinematicsFrameReading.delay(
       { ...frame, rule: { ...rule, seconds: 0 } },
       then,
