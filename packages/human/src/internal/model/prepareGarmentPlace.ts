@@ -50,22 +50,24 @@ export function prepareGarmentPlace(
         Math.abs(gx), Math.abs(gy), Math.abs(gz), Math.abs(hx), Math.abs(hy), Math.abs(hz),
         Math.abs(kx), Math.abs(ky), Math.abs(kz),
       );
-      if (!(square > LEAST && square * edge > LEAST && square * edge * edge > LEAST &&
-        square * edge * away > LEAST && square * edge * (edge + away) < MOST)) return "unsure";
+      const resolved: boolean = square > LEAST && square * edge > LEAST && square * edge * edge > LEAST &&
+        square * edge * away > LEAST && square * edge * (edge + away) < MOST;
+      if (!resolved) return "unsure";
 
       const height: number = -(nx * gx + ny * gy + nz * gz);
       const slack: number = ROUNDING * square * away;
       if (height + slack < lowest) ++below;
       else if (height - slack > highest) ++above;
-      if (!(height - slack > low && height + slack < high)) whole = false;
+      whole = whole && height - slack > low && height + slack < high;
 
       // The way into the cloth across this edge, within the plane of the face.
       const ix: number = ny * ez - nz * ey;
       const iy: number = nz * ex - nx * ez;
       const iz: number = nx * ey - ny * ex;
       const third: number = ix * fx + iy * fy + iz * fz;
-      if (!(Math.abs(third) > ROUNDING * square * edge * edge)) return "unsure";
-      const side: 1 | -1 = third > 0 ? 1 : -1;
+      const error: number = ROUNDING * square * edge * edge;
+      const side: 1 | -1 | 0 = third > error ? 1 : third < -error ? -1 : 0;
+      if (!side) return "unsure";
       const over: number = ROUNDING * square * edge * away;
       const [first, second, last]: [number, number, number] = [
         side * (ix * gx + iy * gy + iz * gz),
@@ -73,7 +75,7 @@ export function prepareGarmentPlace(
         side * (ix * kx + iy * ky + iz * kz),
       ];
       if (first < -over && second < -over && last < -over) return "none";
-      if (!(first > over && second > over && last > over)) whole = false;
+      whole = whole && first > over && second > over && last > over;
     }
     if (below === 3 || above === 3) return "none";
     return whole ? "all" : "unsure";

@@ -30,9 +30,10 @@ export function garmentLeftAxis(
     const right: IAutoMovieVector3 | undefined = joints[b];
     if (!left || !right) continue;
     const far: number = center ? apart(center, left, right) : 0;
-    if (found && !(far < least)) continue;
-    found = [left, right];
-    least = far;
+    if (!found || far < least) {
+      found = [left, right];
+      least = far;
+    }
   }
   if (found) {
     const [left, right] = found;
