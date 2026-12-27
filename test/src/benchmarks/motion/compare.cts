@@ -77,6 +77,7 @@ interface ISummary {
 // optionally followed by `^` for its first parent.
 // `--session-differences` limits the console copy of counted session witnesses to sizes and signatures.
 // Judgement still receives the exact contents. `--overlay <revision>:@sessions` selects the movement comparison.
+// Use `@sessions-rig` for the same comparison plus the model rig reader's Geometry and Physics providers.
 // Isolate the loose site changes with `--workload loose --base b0bd230372 --head b0bd230372 --overlay 1624f00ae6:@loose`.
 // The head without some commits is a tree as well, taken back one commit after the other:
 //   git merge-tree --write-tree --merge-base=<commit> <tree> <commit>^
