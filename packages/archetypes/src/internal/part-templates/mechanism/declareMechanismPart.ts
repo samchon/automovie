@@ -85,17 +85,19 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
           ...(thing.drawings?.[id] === undefined ? {} : { drawing: thing.drawings[id] }),
         }),
       );
+      // A solid may share its name with a contact, which has a place of its own.
+      const place: string = `solid-${key}`;
       if (solid.copies === undefined) {
-        frames[name]![key] = port(solid);
+        frames[name]![place] = port(solid);
         uses[id] = leaf;
-        joins[id] = A.fixed(A.ref(name, key), A.ref(id, "origin"));
+        joins[id] = A.fixed(A.ref(name, place), A.ref(id, "origin"));
         continue;
       }
       uses[id] = A.repeat(leaf, Object.keys(solid.copies).map((copy) => ({ key: copy })));
       for (const [copy, at] of Object.entries(solid.copies)) {
-        frames[name]![`${key}-${copy}`] = port({ at, turn: solid.turn });
+        frames[name]![`${place}-${copy}`] = port({ at, turn: solid.turn });
         joins[`${id}-${copy}`] = A.fixed(
-          A.ref(name, `${key}-${copy}`),
+          A.ref(name, `${place}-${copy}`),
           A.ref(id, "origin", copy),
         );
       }

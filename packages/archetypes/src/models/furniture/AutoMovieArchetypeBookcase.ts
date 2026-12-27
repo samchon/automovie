@@ -1,5 +1,10 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+} from "@automovie/interface";
 
+import { declareStoragePart } from "../../internal/part-templates/furniture/declareStoragePart";
 import { createBookcaseArchetype } from "../../internal/storage-mechanisms/createBookcaseArchetype";
 import type { AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 
@@ -64,4 +69,27 @@ export namespace AutoMovieArchetypeBookcase {
 
   /** Reference empty mass in kilograms. */
   export const REFERENCE = { mass: 34 } as const;
+
+  /** What a bookcase part is made to. A size left out is that of a BILLY bookcase. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Count of shelves, the one on the base board counted. Default 5. */
+    readonly shelves?: number;
+
+    /** Mass of the empty bookcase, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a bookcase as a part whose sites and ports carry the names of {@link Affordance}. Its
+   * `base` port is on the floor under its middle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareStoragePart({ ...params, kind: "bookcase" });
+  }
 }

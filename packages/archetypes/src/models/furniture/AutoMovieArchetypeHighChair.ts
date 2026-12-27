@@ -2,8 +2,11 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { declareHighChairPart } from "../../internal/part-templates/furniture/declareHighChairPart";
 import { HIGH_CHAIR_COLORS } from "../../internal/seat-geometry/HIGH_CHAIR_COLORS";
 import { HIGH_CHAIR_REFERENCE } from "../../internal/seat-geometry/HIGH_CHAIR_REFERENCE";
 import { HIGH_CHAIR_TRAY_REFERENCE } from "../../internal/seat-geometry/HIGH_CHAIR_TRAY_REFERENCE";
@@ -129,4 +132,30 @@ export namespace AutoMovieArchetypeHighChair {
   /** The sizes a tray has until its author states others. */
   export const TRAY_REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
     HIGH_CHAIR_TRAY_REFERENCE;
+
+  /**
+   * What a high chair part is made to: any size over those of {@link REFERENCE} and
+   * {@link TRAY_REFERENCE}.
+   */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Whether a tray lies on the sides before the child. Default `false`. */
+    readonly tray?: boolean;
+
+    /** Mass of the empty high chair, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a high chair as a part whose sites and ports carry the names of {@link Affordance}.
+   * Its `base` port is on the floor under the middle of the seat.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareHighChairPart(params);
+  }
 }

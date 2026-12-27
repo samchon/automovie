@@ -129,7 +129,7 @@ export namespace AutoMovieArchetypeRefrigerator {
 
     /**
      * Density of the insulated walls and doors as a whole, kilograms per cubic metre.
-     * It follows {@link wall} where the author states none.
+     * An estimate for the wall of {@link BUILD}: state it with another wall.
      * The three densities divide the stated mass among the parts.
      */
     density: number;

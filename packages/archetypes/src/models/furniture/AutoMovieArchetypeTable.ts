@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { declareTablePart } from "../../internal/part-templates/furniture/declareTablePart";
 import { TABLE_COLORS } from "../../internal/table-geometry/TABLE_COLORS";
 import { TABLE_FORMS } from "../../internal/table-geometry/TABLE_FORMS";
 import { TABLE_REFERENCE } from "../../internal/table-geometry/TABLE_REFERENCE";
@@ -323,4 +326,45 @@ export namespace AutoMovieArchetypeTable {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /**
+   * What a table part is made to: its kind or its own parts, and any size over those of
+   * {@link REFERENCE}. A size that a listed one of {@link SIZES} fixes is stated over it too.
+   */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Table or counter kind. Default `dining`. */
+    readonly kind?: Kind;
+
+    /**
+     * The parts of a table without a name, in place of `kind`. Its open sizes are those of a
+     * dining table on legs, of an altar on pedestals and of a counter on a base.
+     */
+    readonly form?: Readonly<IForm>;
+
+    /**
+     * A service counter's nominal length or a pupil desk's height. Absent, it is the middle one
+     * of its list.
+     */
+    readonly size?: Exclude<Size, "specimen">;
+
+    /** Mass of the whole table, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a table as a part whose sites and ports carry the names of {@link Affordance}. Its
+   * `base` port is on the floor under the middle of the top.
+   *
+   * @example
+   *   const desk = AutoMovieArchetypeTable.part({ kind: "desk", length: 1.4 });
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareTablePart(params);
+  }
 }

@@ -1,6 +1,11 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+} from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { declareStoragePart } from "../../internal/part-templates/furniture/declareStoragePart";
 import type { STORAGE_MODELS } from "../../internal/storage-mechanisms/STORAGE_MODELS";
 import { createDrawerUnitArchetype } from "../../internal/storage-mechanisms/createDrawerUnitArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
@@ -139,4 +144,33 @@ export namespace AutoMovieArchetypeDrawerUnit {
       travel: 0.5969,
     },
   } as const;
+
+  /** What a drawer unit part is made to: its kind and any size over the reference of that kind. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** A chest or a filing cabinet. Default `chest`. */
+    readonly kind?: IParams["kind"];
+
+    /** The slide of a chest, which gives its travel. Default `3832-E14`. */
+    readonly model?: Exclude<Slide, "specimen">;
+
+    /** Count of equal drawers. Default three in a chest and four in a filing cabinet. */
+    readonly drawers?: number;
+
+    /** Mass of the empty unit, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a chest of drawers or a filing cabinet as a part whose controls, ports and sites carry
+   * the names of {@link Affordance}. Its `base` port is on the floor under its middle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareStoragePart({ kind: "chest", ...params });
+  }
 }

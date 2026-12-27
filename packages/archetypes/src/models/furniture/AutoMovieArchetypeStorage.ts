@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
+import { declareStoragePart } from "../../internal/part-templates/furniture/declareStoragePart";
 import { STORAGE_FORMS } from "../../internal/storage-mechanisms/STORAGE_FORMS";
 import type { STORAGE_MODELS } from "../../internal/storage-mechanisms/STORAGE_MODELS";
 import { STORAGE_REFERENCE } from "../../internal/storage-mechanisms/STORAGE_REFERENCE";
@@ -472,4 +475,56 @@ export namespace AutoMovieArchetypeStorage {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /**
+   * What a part of storage is made to: its kind or its own parts, and any size over the reference
+   * of its kind.
+   */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** The named kind. Default `bookcase`. */
+    readonly kind?: Kind;
+
+    /**
+     * The parts of a piece without a name, in place of `kind`. Its open sizes are those of a chest
+     * with drawers, of a bookcase without a front, of a locker with doors on legs and of a wardrobe
+     * with doors on anything else.
+     */
+    readonly form?: Readonly<IForm>;
+
+    /**
+     * A wardrobe's hinge, a chest's slide or a locker's width by depth. Absent, it is the middle
+     * one of its catalogue.
+     */
+    readonly model?: Exclude<Model, "specimen">;
+
+    /** Count of drawers in place of that of the form. */
+    readonly drawers?: number;
+
+    /** Count of equal shelves in place of that of the form. */
+    readonly shelves?: number;
+
+    /** Mass of the empty unit, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a piece of storage as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. Its `base` port is on the floor under its middle.
+   *
+   * @example
+   *   const cupboard = AutoMovieArchetypeStorage.part({
+   *     form: { ...AutoMovieArchetypeStorage.FORMS.wardrobe, name: "cupboard", hinges: "left", shelves: 2 },
+   *     width: 0.5,
+   *     height: 1.2,
+   *   });
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareStoragePart(params);
+  }
 }
