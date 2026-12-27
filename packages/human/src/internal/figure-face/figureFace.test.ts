@@ -9,6 +9,7 @@ import { describe, test } from "vitest";
 
 import { HUMAN_FACE_BASE_NAMES } from "../face-channels/HUMAN_FACE_BASE_NAMES";
 import { HUMAN_FACE_STAND_INS } from "../face-channels/HUMAN_FACE_STAND_INS";
+import { poseFaceMark as posed } from "../test/polygon/poseFaceMark";
 import type { IFaceFrame } from "./IFaceFrame";
 import { figureFace } from "./figureFace";
 
@@ -34,23 +35,6 @@ function meshOf(face: ReturnType<typeof figureFace>, id: string): IAutoMovieMesh
   const part: IAutoMovieModelPart | undefined = face.parts.find((one) => one.id === `face.${id}`);
   assert.ok(part?.geometry.type === "mesh", id);
   return part.geometry.mesh;
-}
-
-/** The corners of a mark in a pose, as a drawing adds the targets of a mesh. */
-function posed(mesh: IAutoMovieMesh, pose: Pose = {}): IAutoMovieVector3[] {
-  const at: number[] = Array.from(mesh.positions);
-  for (const { positions, weight } of mesh.targets ?? []) {
-    const share: number = weight!.factors.reduce((product, { coordinate, curve: { points } }) => {
-      const value: number = pose["axis" in coordinate ? `${coordinate.of}.${coordinate.axis}` : coordinate.of] ?? 0;
-      const next: number = points.findIndex(({ source }) => source >= value);
-      if (next === 0) return product * points[0]!.output;
-      if (next < 0) return product * points.at(-1)!.output;
-      const [a, b] = [points[next - 1]!, points[next]!];
-      return product * (a.output + ((b.output - a.output) * (value - a.source)) / (b.source - a.source));
-    }, 1);
-    for (let i: number = 0; i < at.length; ++i) at[i]! += share * positions[i]!;
-  }
-  return Array.from({ length: at.length / 3 }, (_, i) => ({ x: at[3 * i]!, y: at[3 * i + 1]!, z: at[3 * i + 2]! }));
 }
 
 function span(points: readonly IAutoMovieVector3[], axis: "x" | "y" | "z"): { least: number; most: number; middle: number; size: number } {
