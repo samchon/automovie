@@ -40,7 +40,10 @@ export function layPoints(
 ): IWayShape & { readonly attitude: IAutoMovieStagedCurve | null } {
   const list = ({ x, y, z }: IAutoMovieVector3): readonly number[] => [x, y, z];
   const apart = (a: readonly number[], b: readonly number[]): number => Math.sqrt(
-    a.reduce((sum, value, c) => sum + (value - b[c]!) ** 2, 0),
+    a.reduce((sum, value, c) => {
+      const delta = value - b[c]!;
+      return sum + delta * delta;
+    }, 0),
   );
   const size = (one: readonly number[]): number => apart(
     one,

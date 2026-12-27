@@ -19,14 +19,19 @@ export function chartFlat(
   /** Metres from a place in the plane to the surface. */
   const beyond = (x: number, y: number): number => {
     if (border === null) return 0;
-    if ("radius" in border)
-      return Math.max(0, Math.sqrt((x - border.x) ** 2 + (y - border.z) ** 2) - border.radius);
+    if ("radius" in border) {
+      const dx = x - border.x;
+      const dy = y - border.z;
+      return Math.max(0, Math.sqrt(dx * dx + dy * dy) - border.radius);
+    }
     if (inside(x, y)) return 0;
     return Math.min(...ring!.map((from, index) => {
       const to: IAutoMovieVector2 = ring![(index + 1) % ring!.length]!;
       const [u, v]: readonly [number, number] = [to.x - from.x, to.y - from.y];
       const share: number = Math.min(1, Math.max(0, ((x - from.x) * u + (y - from.y) * v) / (u * u + v * v)));
-      return Math.sqrt((x - from.x - share * u) ** 2 + (y - from.y - share * v) ** 2);
+      const dx = x - from.x - share * u;
+      const dy = y - from.y - share * v;
+      return Math.sqrt(dx * dx + dy * dy);
     }));
   };
   return {

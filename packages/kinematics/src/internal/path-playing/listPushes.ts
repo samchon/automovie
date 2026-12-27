@@ -38,7 +38,10 @@ export function listPushes(
           at(second),
           cubicRate(progress.coefficients, 4 * pace, second - start),
         ];
-        return Math.abs(s1) * Math.sqrt(AXES.reduce((sum, axis) => sum + cubicRate(way.coefficients, offset(axis), s) ** 2, 0));
+        return Math.abs(s1) * Math.sqrt(AXES.reduce((sum, axis) => {
+          const rate = cubicRate(way.coefficients, offset(axis), s);
+          return sum + rate * rate;
+        }, 0));
       };
       const sizes = (
         first: number,

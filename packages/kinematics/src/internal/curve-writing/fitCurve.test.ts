@@ -25,7 +25,7 @@ function fit(tolerance: number, rate?: number): IAutoMovieStagedCurve {
     kind: "scalar", seconds: [0, 1], tolerance, ...(rate === undefined ? {} : { rate }), name: "A tremor", tell: ({ reason }) => assert.fail(reason),
     read: (second) => ({
       success: true,
-      value: { values: Float64Array.of(WIDTH * Math.sin(FREQUENCY * second)), rates: Float64Array.of(WIDTH * FREQUENCY * Math.cos(FREQUENCY * second)) },
+      value: { values: Float64Array.of(WIDTH * AutoMovieGeometryMath.sin(FREQUENCY * second)), rates: Float64Array.of(WIDTH * FREQUENCY * AutoMovieGeometryMath.cos(FREQUENCY * second)) },
     }),
   });
   assert.ok(curve.success);
@@ -37,7 +37,7 @@ function missedBy(curve: IAutoMovieStagedCurve): number {
   const [value, rate]: readonly [Float64Array, Float64Array] = [new Float64Array(1), new Float64Array(1)];
   return Math.max(...Array.from({ length: 1000 }, (_, index) => {
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, index / 1000, "right", value, rate, 0);
-    return Math.abs(rate[0]! - WIDTH * FREQUENCY * Math.cos((FREQUENCY * index) / 1000));
+    return Math.abs(rate[0]! - WIDTH * FREQUENCY * AutoMovieGeometryMath.cos((FREQUENCY * index) / 1000));
   }));
 }
 
@@ -71,7 +71,7 @@ describe("A curve of a movement that is known at every second", (): void => {
           const u: number = 1 < second && second <= 2 ? second - 1 : 0;
           const half: number = 0.15 * second + (second === 2 ? 0 : Math.PI * turns * u * u * (3 - 2 * u));
           const rate: number = 0.15 + Math.PI * turns * 6 * u * (1 - u);
-          return { success: true, value: { values: Float64Array.of(0, Math.sin(half), 0, Math.cos(half)), rates: Float64Array.of(0, rate * Math.cos(half), 0, -rate * Math.sin(half)) } };
+          return { success: true, value: { values: Float64Array.of(0, AutoMovieGeometryMath.sin(half), 0, AutoMovieGeometryMath.cos(half)), rates: Float64Array.of(0, rate * AutoMovieGeometryMath.cos(half), 0, -rate * AutoMovieGeometryMath.sin(half)) } };
         },
       });
       assert.ok(curve.success);
@@ -192,7 +192,7 @@ describe("A curve of a movement that is known at every second", (): void => {
         kind: "scalar", seconds: [start, start + length], tolerance: 0.001, shortest: 0.001, change: bent, name: "A quartic", tell: ({ reason }) => assert.fail(reason),
         read: (second) => ({
           success: true,
-          value: { values: Float64Array.of(chained(0.3 * second + 0.1 * second ** 4)), rates: Float64Array.of(chained(0.3 + 0.4 * second ** 3)) },
+          value: { values: Float64Array.of(chained(0.3 * second + 0.1 * AutoMovieGeometryMath.pow(second, 4))), rates: Float64Array.of(chained(0.3 + 0.4 * AutoMovieGeometryMath.pow(second, 3))) },
         }),
       });
       assert.ok(curve.success);
@@ -252,8 +252,10 @@ describe("A curve of a movement that is known at every second", (): void => {
   test("fitCurve and fitTurning accurately resolve localized smooth Gaussian pulses without stalling", (): void => {
     const center: number = 0.5;
     const sigma: number = 0.03;
-    const gaussian = (t: number): number =>
-      AutoMovieGeometryMath.exp(-(((t - center) / sigma) ** 2));
+    const gaussian = (t: number): number => {
+      const offset = (t - center) / sigma;
+      return AutoMovieGeometryMath.exp(-offset * offset);
+    };
     const gaussianRate = (t: number): number =>
       (-2 * (t - center) / (sigma * sigma)) * gaussian(t);
 
@@ -510,13 +512,17 @@ describe("A curve of a movement that is known at every second", (): void => {
     );
     assert.ok(ulpLinear.success);
     assert.deepEqual(Array.from(ulpLinear.value.times), [t0, t1]);
-    for (let i: number = 0; i < ulpLinear.value.coefficients.length; ++i)
-      assert.ok(
-        ulpLinear.value.coefficients[i]! > -Infinity && ulpLinear.value.coefficients[i]! < Infinity,
-        `coefficient ${i} must be finite, got ${ulpLinear.value.coefficients[i]}`,
-      );
-    // Cubic and quadratic coefficients must be 0 (exact linear interpolation, no 1/length^3 blowup).
-    assert.equal(ulpLinear.value.coefficients[2], 0);
-    assert.equal(ulpLinear.value.coefficients[3], 0);
+    const initial = [-0.3274719538669982, -0.41649359707595984, 0.19356523340292503];
+    const slopes = [-327.6, -107.6, -375.9];
+    const { coefficients } = ulpLinear.value;
+    assert.equal(coefficients.length, 12);
+    for (const [axis, start] of initial.entries()) {
+      assert.equal(coefficients[4 * axis], start);
+      // Rounding the last value costs at most one unit in the last place before division.
+      const allowance = Number.EPSILON * Math.abs(start) / (t1 - t0);
+      assert.ok(Math.abs(coefficients[4 * axis + 1]! - slopes[axis]!) <= allowance);
+      assert.equal(coefficients[4 * axis + 2], 0);
+      assert.equal(coefficients[4 * axis + 3], 0);
+    }
   });
 });

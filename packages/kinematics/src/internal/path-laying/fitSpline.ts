@@ -75,8 +75,8 @@ export function fitSpline(points: readonly ISplinePoint[]): IWayPart {
     const [from, to] = [knots[interval]!, knots[interval + 1]!];
     const length: number = to.at - from.at;
     const sign: number = side === "begin" ? factor : -factor;
-    add(row, to.value, (6 * sign) / length ** 2);
-    add(row, from.value, (-6 * sign) / length ** 2);
+    add(row, to.value, (6 * sign) / (length * length));
+    add(row, from.value, (-6 * sign) / (length * length));
     add(row, from.slope, ((side === "begin" ? -4 : -2) * sign) / length);
     add(row, to.slope, ((side === "begin" ? -2 : -4) * sign) / length);
   };

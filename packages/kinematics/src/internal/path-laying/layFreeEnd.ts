@@ -117,7 +117,10 @@ export function layFreeEnd(
     };
   };
   const [rise, across, fall]: readonly number[] = [[begin.value, clear], [clear, near], [near, end.value]].map(([a, b]) =>
-    Math.sqrt(a!.reduce((square, value, c) => square + (b![c]! - value) ** 2, 0)),
+    Math.sqrt(a!.reduce((square, value, c) => {
+      const delta = b![c]! - value;
+      return square + delta * delta;
+    }, 0)),
   );
   const size: number = rise! + across! + fall!;
   const four = ({ x, y, z, w }: IAutoMovieQuaternion): readonly number[] => [

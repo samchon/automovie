@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieStagingCourseRoute,
@@ -80,7 +81,7 @@ export function layRoute(
         ? Float64Array.of(
             before,
             0,
-            (3 * change) / length ** 2,
+            (3 * change) / (length * length),
             (-2 * change) / AutoMovieGeometryMath.pow(length, 3),
           )
         : Float64Array.of(end - change, change / length, 0, 0),
@@ -218,8 +219,7 @@ export function layRoute(
             : near),
         ),
       ];
-      farthest =
-        Math.max(farthest, Math.sqrt((next.x - laid.x) ** 2 + (next.y - laid.y) ** 2 + (next.z - laid.z) ** 2));
+      farthest = Math.max(farthest, AutoMovieGeometryVector3.distance(next, laid));
       ideal = next;
       passes.push(share(laid));
     }

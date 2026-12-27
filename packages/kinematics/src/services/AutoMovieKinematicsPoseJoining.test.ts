@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedFrame,
@@ -51,16 +51,16 @@ describe("Curves through solved poses", (): void => {
   };
 
   test("a cubic is met at every second", (): void => {
-    const value = (second: number): number => 3 + 2 * second - second ** 2 + 0.25 * second ** 3;
-    const joined = join([0, 1.5, 4], value, (second) => 2 - 2 * second + 0.75 * second ** 2);
+    const value = (second: number): number => 3 + 2 * second - (second * second) + 0.25 * AutoMovieGeometryMath.pow(second, 3);
+    const joined = join([0, 1.5, 4], value, (second) => 2 - 2 * second + 0.75 * (second * second));
     for (const second of [0, 0.4, 1.5, 2.9, 4]) assert.ok(Math.abs(joined(second) - value(second)) < 1e-9);
   });
 
   test("the error of a sine falls with the fourth power of the step", (): void => {
     const [coarse, fine] = [4, 8].map((count) => {
       const seconds = Array.from({ length: count + 1 }, (_, index) => (4 * index) / count);
-      const joined = join(seconds, Math.sin, Math.cos);
-      return Math.max(...Array.from({ length: 401 }, (_, index) => Math.abs(joined(index / 100) - Math.sin(index / 100))));
+      const joined = join(seconds, AutoMovieGeometryMath.sin, AutoMovieGeometryMath.cos);
+      return Math.max(...Array.from({ length: 401 }, (_, index) => Math.abs(joined(index / 100) - AutoMovieGeometryMath.sin(index / 100))));
     });
     assert.ok((coarse ?? 0) / (fine ?? 1) > 12 && (coarse ?? 0) / (fine ?? 1) < 20);
   });
@@ -92,7 +92,7 @@ describe("Curves of any rig through solved poses", (): void => {
     let state = seed;
     return () => {
       state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-      return state / 2 ** 31 - 1;
+      return state / 0x8000_0000 - 1;
     };
   };
   const read = (rigs: readonly IAutoMovieRig[], relations: readonly relateBodies.IRelation[] = []): IAutoMovieResolvedStaging =>
@@ -173,8 +173,10 @@ describe("Curves of any rig through solved poses", (): void => {
     assert.ok(curve);
     assert.deepEqual([...curve.coefficients.slice(0, 2)], [0, 0]);
     const [, , c = 0, d = 0] = curve.coefficients;
-    const cost = 4 * c * c * seconds + 12 * c * d * seconds ** 2 + 12 * d * d * seconds ** 3;
-    near(cost, (12 * size ** 2 - 12 * size * rate * seconds + 4 * rate ** 2 * seconds ** 2) / seconds ** 3, 1e-9);
+    const square = seconds * seconds;
+    const cube = AutoMovieGeometryMath.pow(seconds, 3);
+    const cost = 4 * c * c * seconds + 12 * c * d * square + 12 * d * d * cube;
+    near(cost, (12 * (size * size) - 12 * size * rate * seconds + 4 * (rate * rate) * square) / cube, 1e-9);
   });
 
   /** A root that turns about two axes at once while its place goes along a cubic. */
@@ -182,16 +184,16 @@ describe("Curves of any rig through solved poses", (): void => {
     const [one, two] = [0, 1].map(() => AutoMovieGeometryVector3.scale({ x: random(), y: random(), z: random() }, 1));
     const about = (axis: IAutoMovieVector3, second: number): IAutoMovieQuaternion => {
       const length = AutoMovieGeometryVector3.length(axis);
-      const turn = Math.sin((length * second) / 2) / length;
-      return { x: axis.x * turn, y: axis.y * turn, z: axis.z * turn, w: Math.cos((length * second) / 2) };
+      const turn = AutoMovieGeometryMath.sin((length * second) / 2) / length;
+      return { x: axis.x * turn, y: axis.y * turn, z: axis.z * turn, w: AutoMovieGeometryMath.cos((length * second) / 2) };
     };
     return (second) => {
       assert.ok(one && two);
       const outer = about(one, second);
       return {
-        root: { position: { x: second, y: second ** 2, z: -(second ** 3) }, rotation: AutoMovieGeometryQuaternion.multiply(outer, about(two, second)) },
+        root: { position: { x: second, y: second * second, z: -AutoMovieGeometryMath.pow(second, 3) }, rotation: AutoMovieGeometryQuaternion.multiply(outer, about(two, second)) },
         velocity: {
-          linear: { x: 1, y: 2 * second, z: -3 * second ** 2 },
+          linear: { x: 1, y: 2 * second, z: -3 * (second * second) },
           angular: AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(one, AutoMovieGeometryQuaternion.rotateVector(outer, two)), DEGREES),
         },
       };
@@ -213,8 +215,8 @@ describe("Curves of any rig through solved poses", (): void => {
         const { position, rotation } = move(second).root ?? { position: ZERO, rotation: UPRIGHT };
         evaluateStagedCurve(joined?.place, second).forEach((value, axis) => near(value, [position.x, position.y, position.z][axis] ?? 0, 1e-9));
         const [x = 0, y = 0, z = 0, w = 0] = evaluateStagedCurve(joined?.attitude, second);
-        const cosine = Math.abs(x * rotation.x + y * rotation.y + z * rotation.z + w * rotation.w) / Math.hypot(x, y, z, w);
-        return Math.sqrt(Math.max(0, 1 - cosine ** 2));
+        const cosine = Math.abs(x * rotation.x + y * rotation.y + z * rotation.z + w * rotation.w) / AutoMovieGeometryMath.hypot(x, y, z, w);
+        return Math.sqrt(Math.max(0, 1 - cosine * cosine));
       }));
     });
     assert.ok(coarse / fine > 11 && coarse / fine < 21, `${coarse} and ${fine}`);

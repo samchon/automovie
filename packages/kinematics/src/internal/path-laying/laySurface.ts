@@ -66,7 +66,10 @@ export function laySurface(
 ): IAutoMovieStagingResult<IWayShape & { readonly up: IUpright }> {
   const list = ({ x, y, z }: IAutoMovieVector3): readonly number[] => [x, y, z];
   const apart = (a: readonly number[], b: readonly number[]): number => Math.sqrt(
-    a.reduce((sum, value, c) => sum + (value - b[c]!) ** 2, 0),
+    a.reduce((sum, value, c) => {
+      const difference = value - b[c]!;
+      return sum + difference * difference;
+    }, 0),
   );
   const step = AutoMovieKinematicsEasedStep.shape({
     peak: 0.5,
@@ -140,7 +143,7 @@ export function laySurface(
         before.map(() => 0),
       );
       const cosine: number = before.reduce((sum, value, c) => sum + value * next[c]!, 0) /
-        size ** 2;
+        (size * size);
       let aside: readonly number[] = next.map(
         (value, c) => value - cosine * before[c]!,
       );
