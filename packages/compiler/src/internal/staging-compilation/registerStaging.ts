@@ -21,10 +21,8 @@ import { reportPlayed } from "./reportPlayed";
 /** Register the common passes. Each caller binds its own compilation key. */
 export function registerStaging(
   props: Compilation.IProps,
+  passes: ReturnType<typeof registerPasses> = registerPasses(props.records),
 ): Omit<Compilation.IOperations, "report"> {
-  const passes: ReturnType<typeof registerPasses> = registerPasses(
-    props.records,
-  );
   // Normalize away `demand.report` and authored `staging.report` so motion, loads,
   // report and compile share one played record without re-solving on report-only edits.
   const stripReport = (staging: IAutoMovieStaging): IAutoMovieStaging => {

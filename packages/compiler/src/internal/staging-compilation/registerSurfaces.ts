@@ -24,7 +24,7 @@ interface ICanonicalLines {
  */
 export function registerSurfaces(
   records: IAutoMovieCompilerRecords,
-): (context: IAutoMovieCompilerQueryContext) => AutoMovieKinematicsStepPlaying.IPasses["prepareSurfaces"] {
+): (context: IAutoMovieCompilerQueryContext | (() => IAutoMovieCompilerQueryContext)) => AutoMovieKinematicsStepPlaying.IPasses["prepareSurfaces"] {
   const canonicalKey = (rig: IAutoMovieResolvedRig): unknown =>
     (rig.whole?.digest || rig.digest) || rig;
   const canonicalLines = records.record<
@@ -97,8 +97,8 @@ export function registerSurfaces(
     ...stage,
     bodies: stage.bodies.map((body) => ({
       ...body,
-      lines: askOnce(() => mappedLines(context, body.rig).value),
-      gaps: askOnce(() => canonicalGaps(context, body.rig).value),
+      lines: askOnce(() => mappedLines(typeof context === "function" ? context() : context, body.rig).value),
+      gaps: askOnce(() => canonicalGaps(typeof context === "function" ? context() : context, body.rig).value),
     })),
   });
 }

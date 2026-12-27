@@ -46,6 +46,7 @@ import {
   AutoMoviePhysicsWaySearch,
 } from "@automovie/physics";
 
+import { equalValues } from "../records/equalValues";
 import { registerSurfaces } from "./registerSurfaces";
 
 /**
@@ -105,6 +106,7 @@ export function registerPasses(
   const admitKeep = records.record<
     {
       readonly rig: IAutoMovieRig;
+      readonly prepared?: IAutoMovieResolvedRig;
       readonly digest: string;
       readonly keep: readonly string[];
     },
@@ -114,8 +116,9 @@ export function registerPasses(
   >({
     name: "stagingCompilation.rig",
     key: ({ rig, digest, keep }) => (digest ? [digest, keep] : { rig, keep }),
-    compute: (_context, { rig, keep }) =>
-      AutoMovieKinematicsRigAdmission.admit({ rig, keep }),
+    compute: (_context, { rig, prepared, keep }) => prepared
+      ? AutoMovieKinematicsRigAdmission.project(prepared, keep)
+      : AutoMovieKinematicsRigAdmission.admit({ rig, keep }),
   });
 
   // Per-rig clearance solid BVH preparation shared across all stagings and sessions.
@@ -175,13 +178,77 @@ export function registerPasses(
   const timeWay = keep("wayTiming", AutoMovieKinematicsPathTiming.time);
   const playWay = keep("wayPlayed", AutoMovieKinematicsPathPlaying.play);
   const solveTimes = keep("times", AutoMovieKinematicsMomentTimes.solve);
-  const layBase = keep("base", AutoMovieKinematicsBaseLaying.lay, staged);
+  type IBase = AutoMovieKinematicsBaseLaying.IEdition;
+  const layBase = records.record<
+    { readonly unit: string; readonly props: AutoMovieKinematicsBaseLaying.IProps },
+    IBase, AutoMovieStagingFindingKind, IBase
+  >({
+    name: "stagingCompilation.base",
+    identity: ({ unit }) => unit,
+    compute: (context, { props }, before) =>
+      AutoMovieKinematicsBaseLaying.revise(staged(context, props), before ?? undefined),
+  });
   const placeContacts = keep("places", AutoMovieKinematicsContactPlacing.place, staged);
-  const solvePose = keep<
-    Omit<AutoMovieKinematicsPoseSolve.IProps, "boundReach">,
-    AutoMovieKinematicsPoseSolve.ISolved,
-    AutoMovieKinematicsPoseSolve.ISolved
-  >("pose", AutoMovieKinematicsPoseSolve.solve, staged);
+  // A recorded pose receives a detached input. Rate questions can therefore
+  // share a reading inside one play, but neither a caller's mutable buffers
+  // nor a context from an earlier execution may enter that reading.
+  type Question = Omit<AutoMovieKinematicsPoseSolve.IProps, "boundReach">;
+  type Answer = ReturnType<typeof AutoMovieKinematicsPoseSolve.solve>;
+  const cold = (current: IAutoMovieCompilerQueryContext, input: Question): Answer =>
+    AutoMovieKinematicsPoseSolve.solve(staged(current, input));
+  let solving = cold;
+  const solvePose = records.record<
+    { readonly unit: string; readonly props: Question },
+    AutoMovieKinematicsPoseSolve.ISolved, AutoMovieStagingFindingKind, AutoMovieKinematicsPoseSolve.ISolved
+  >({
+    name: "stagingCompilation.pose",
+    identity: ({ unit }) => unit,
+    compute: (current, input) => solving(current, input.props),
+  });
+
+  function poseFor(context: IAutoMovieCompilerQueryContext): AutoMovieKinematicsStepPlaying.IPasses["solvePose"] {
+    let previous: {
+      readonly original: IAutoMovieResolvedStaging;
+      readonly owned: IAutoMovieResolvedStaging;
+      readonly prepared: IAutoMovieResolvedStaging;
+    } | undefined;
+    let active: IAutoMovieCompilerQueryContext | undefined;
+    let solve: typeof AutoMovieKinematicsPoseSolve.solve | undefined;
+    const prepare = surfaces(() => {
+      if (!active) throw new Error("Expired pose context");
+      return active;
+    });
+    return (unit, props) => {
+      const { boundReach, ...input } = props;
+      if (boundReach !== undefined && boundReach !== AutoMovieKinematicsReach.bound)
+        return context.service("stagingCompilation.pose", AutoMovieKinematicsPoseSolve.solve, staged(context, props));
+      const outer = solving;
+      try {
+        solving = active ? cold : (current, owned) => {
+          // Any nested execution starts independently, even if it has to
+          // revalidate a record without going through the passes again.
+          solving = cold;
+          active = current;
+          const last = previous;
+          previous = undefined;
+          try {
+            const prepared = last && owned.rounds === 0 && last.original === props.staging &&
+                equalValues(last.owned, owned.staging)
+              ? last.prepared
+              : current.service("stagingCompilation.poseSurfaces", prepare, owned.staging);
+            const answer = (solve ??= AutoMovieKinematicsPoseSolve.bind({ kept: true }))({ ...owned, staging: prepared });
+            if (answer.success) previous = { original: props.staging, owned: owned.staging, prepared };
+            return answer;
+          } finally {
+            active = undefined;
+          }
+        };
+        return solvePose(context, { unit, props: input });
+      } finally {
+        solving = outer;
+      }
+    };
+  }
   const layApproach = keep("approach", AutoMovieKinematicsApproachLaying.lay);
   const moveMass = keep("mass", AutoMovieKinematicsMassMovement.move);
   const fly = keep("flight", AutoMoviePhysicsFlight.fly);
@@ -211,6 +278,7 @@ export function registerPasses(
         canonical.success && (canonical.warnings?.length ?? 0) === 0;
       return admitKeep(context, {
         rig: stripped,
+        ...(isClean && { prepared: canonical.value }),
         digest: isClean ? canonical.value.digest : "",
         keep: normalized,
       });
@@ -221,14 +289,12 @@ export function registerPasses(
     timeWay: timeWay(context),
     playWay: playWay(context),
     solveTimes: solveTimes(context),
-    layBase: layBase(context),
-    placeContacts: placeContacts(context),
-    // Strip the non-plain `boundReach` callback before recording; `warmPose` falls back to `AutoMovieKinematicsReach.bound`.
-    solvePose: (unit, props) => {
-      if (props.boundReach === undefined) return solvePose(context)(unit, props);
-      const { boundReach: _boundReach, ...rest } = props;
-      return solvePose(context)(unit, rest);
+    layBase: (unit, props) => {
+      const answer = layBase(context, { unit, props });
+      return { ...answer, value: answer.value.pieces };
     },
+    placeContacts: placeContacts(context),
+    solvePose: poseFor(context),
     layApproach: layApproach(context),
     moveMass: moveMass(context),
     fly: fly(context),

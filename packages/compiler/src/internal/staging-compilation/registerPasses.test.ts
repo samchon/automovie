@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsApproachLaying,
+  AutoMovieKinematicsBaseLaying,
   AutoMovieKinematicsClearanceMeasuring,
   AutoMovieKinematicsPoseSolve,
   AutoMovieKinematicsReach,
@@ -149,10 +150,43 @@ const approachInput = (angle: number): AutoMovieKinematicsApproachLaying.IProps 
 });
 
 /** The passes in a session of their own, with what it tells of each. */
-function open() {
+function open(onRead?: () => void) {
   const events: { readonly type: string; readonly name: string }[] = [];
   const db = createDatabase({ observe: ({ type, name }) => void events.push({ type, name }) });
-  const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+  const records = AutoMovieCompilerRecording.create({ registry: db });
+  // Count actual solver reads after the database has detached the input.
+  // The original getter would be consumed by the copy itself.
+  let original: IAutoMovieResolvedStaging | undefined;
+  let observed: IAutoMovieResolvedStaging | undefined;
+  const register = registerPasses(!onRead ? records : {
+    record: (definition) => records.record({
+      ...definition,
+      compute: (context, input, before) => {
+        if (definition.name !== "stagingCompilation.pose")
+          return definition.compute(context, input, before);
+        assert.ok(input && typeof input === "object" && "props" in input);
+        const props = input.props as AutoMovieKinematicsPoseSolve.IProps;
+        if (!observed) {
+          original = props.staging;
+          observed = {
+            ...original,
+            bodies: original.bodies.map((body) => ({
+              ...body,
+              rig: {
+                ...body.rig,
+                get links() { onRead(); return body.rig.links; },
+                rig: {
+                  ...body.rig.rig,
+                  get joints() { onRead(); return body.rig.rig.joints!; },
+                },
+              },
+            })),
+          };
+        } else assert.deepEqual(props.staging, original);
+        return definition.compute(context, { ...input, props: { ...props, staging: observed } }, before);
+      },
+    }),
+  });
   return {
     ask: <Value>(question: (passes: ReturnType<typeof register>) => Value): Value =>
       read(db, (context: IAutoMovieCompilerQueryContext) => question(register(context))),
@@ -171,6 +205,58 @@ const openStaging = (session: ReturnType<typeof open>, angle: number) => {
 };
 
 describe("The recorded passes of a compilation", (): void => {
+  test("a recorded base keeps a finished edition across a changed key, a jump and a return", () => {
+    const session = open();
+    const initial = hingedStaging(0);
+    const at = (id: string) => ({ type: "instant", id } as const);
+    const input = (start: number, end: number): AutoMovieKinematicsBaseLaying.IProps => {
+      const opened = session.ask((passes) => AutoMovieKinematicsStagingOpening.read({
+        passes,
+        rig: () => assert.fail("The arm has its own rig."),
+        staging: {
+          ...initial,
+          bodies: [{
+            id: "arm", rig: HINGED, fixed: true,
+            start: { in: { type: "world" }, place: origin, values: [{ of: "hinge", axis: "turn", value: 0 }] },
+          }],
+          statements: [
+            ...initial.statements.slice(0, 2),
+            { type: "instant", id: "middle", at: { type: "second", second: 1 } },
+            {
+              type: "base", id: "lift", body: "arm", pace: { type: "keyed" },
+              during: { type: "interval", from: at("start"), to: at("stop") },
+              keys: [start, 15, end].map((value, i) => ({
+                at: at(["start", "middle", "stop"][i]!),
+                values: [{ of: "hinge", axis: "turn", value, rate: 0 }],
+              })),
+            },
+          ],
+        },
+      }));
+      assert.ok(opened.success);
+      const { staging } = opened.value;
+      const seconds = Float64Array.from(staging.moments, (moment, i) => i === 0 ? 0 : moment.second ?? 2);
+      const { value: schedule } = session.ask((passes) => passes.cutPhases({ staging, seconds, missed: [] }));
+      return { staging, schedule, carried: [] };
+    };
+    try {
+      const answers = [[0, 30], [0, 30], [0, 45], [5, 45], [0, 30]].map(([start, end]) => {
+        const props = input(start!, end!);
+        const expected = AutoMovieKinematicsBaseLaying.lay(props);
+        const actual = session.ask((passes) => passes.layBase("arm", props));
+        assert.equal(actual.success, start === 0);
+        assert.deepEqual(actual, expected);
+        return actual;
+      });
+      assert.deepEqual([session.count("execute", "base"), session.count("reuse", "base")], [4, 1]);
+      assert.notDeepEqual(answers[0]!.value, answers[2]!.value);
+      assert.deepEqual(answers[0], answers[4]);
+      assert.deepEqual(answers[0], AutoMovieKinematicsBaseLaying.lay(input(0, 30)));
+    } finally {
+      session.close();
+    }
+  });
+
   test("a pose is solved once for its unit, whoever asks, and again when what it reads has changed", (): void => {
     const session = open();
     try {
@@ -190,6 +276,90 @@ describe("The recorded passes of a compilation", (): void => {
       const again = session.ask((passes) => passes.solvePose("arm", other));
       assert.deepEqual(again.value, AutoMovieKinematicsPoseSolve.solve(other).value);
       assert.equal(session.count("execute", "pose"), 2);
+    } finally {
+      session.close();
+    }
+  });
+
+  test("different rate requests reuse the same swept arm only through one prepared play", () => {
+    let reads = 0;
+    let nested: (() => void) | undefined;
+    const session = open(() => {
+      ++reads;
+      const run = nested;
+      nested = undefined;
+      run?.();
+    });
+    try {
+      const { staging } = openStaging(session, 0);
+      const zero = { x: 0, y: 0, z: 0 };
+      const props = poseInput(staging, Float64Array.of(0));
+      const input: AutoMovieKinematicsPoseSolve.IProps = {
+        ...props,
+        part: { ...props.part, statements: Int32Array.from(staging.statements.flatMap(({ rank }, i) => rank === null ? [] : [i])) },
+        near: { bodies: [{ ...props.near.bodies[0]!, velocity: { linear: zero, angular: zero }, rates: Float64Array.of(2) }] },
+        rounds: 0,
+      };
+      const limited = { ...input, rates: { least: Float64Array.of(-1), most: Float64Array.of(1) } };
+      let calls = 0;
+      session.ask((passes) => {
+        const compare = (question: AutoMovieKinematicsPoseSolve.IProps) => {
+          const expected = AutoMovieKinematicsPoseSolve.solve(question);
+          reads = 0;
+          const answer = passes.solvePose("read/" + ++calls, question);
+          assert.deepEqual(answer, expected);
+          return { reads, answer };
+        };
+        const first = compare(input);
+        assert.ok(first.answer.success);
+        const warm = compare(limited);
+        assert.ok(warm.answer.success);
+        assert.equal(session.count("service", "poseSurfaces"), 1);
+        const cold = compare({ ...limited, staging: { ...staging } });
+        assert.equal(session.count("service", "poseSurfaces"), 2);
+        assert.ok(cold.reads > warm.reads);
+        assert.ok(compare(limited).reads > warm.reads);
+        for (const change of [
+          { side: "right" as const }, { second: 0 }, { second: -0 }, { costs: Float64Array.of(2) },
+        ]) assert.ok(compare({ ...limited, ...change }).reads > warm.reads);
+        limited.costs[0] = 0;
+        assert.ok(!compare(limited).answer.success);
+        limited.costs[0] = 1;
+        assert.ok(compare(limited).answer.success);
+        assert.equal(session.count("execute", "pose"), calls);
+      });
+
+      // A second read can start while the first solver still owns its
+      // context. Neither the nested answer nor its failure may leak out.
+      nested = () => {
+        const bad = { ...limited, costs: Float64Array.of(0) };
+        const result = session.ask((passes) => passes.solvePose("nested", bad));
+        assert.deepEqual(result, AutoMovieKinematicsPoseSolve.solve(bad));
+        assert.ok(!result.success);
+      };
+      const result = session.ask((passes) => passes.solvePose("outer", limited));
+      assert.equal(nested, undefined);
+      assert.deepEqual(result, AutoMovieKinematicsPoseSolve.solve(limited));
+      assert.equal(session.count("execute", "pose"), calls + 2);
+    } finally {
+      session.close();
+    }
+  });
+
+  test("different rate requests in one play keep their own recorded answers", () => {
+    const session = open();
+    try {
+      const props = poseInput(openStaging(session, 30).staging, Float64Array.of(0));
+      const near = { bodies: [{ ...props.near.bodies[0]!, rates: Float64Array.of(0) }] };
+      const inputs = [0, 2, -2].map((limit) => ({
+        ...props, near, rates: { least: Float64Array.of(limit), most: Float64Array.of(limit) },
+      }));
+      const expected = inputs.map((input) => AutoMovieKinematicsPoseSolve.solve(input));
+      const found = session.ask((passes) =>
+        inputs.map((input, index) => passes.solvePose("arm/" + index, input)));
+      assert.deepEqual(found, expected);
+      assert.deepEqual(session.ask((passes) => passes.solvePose("arm/1", inputs[1]!)), expected[1]);
+      assert.deepEqual([session.count("execute", "pose"), session.count("reuse", "pose")], [3, 1]);
     } finally {
       session.close();
     }
