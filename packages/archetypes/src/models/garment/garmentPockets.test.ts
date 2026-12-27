@@ -19,7 +19,7 @@ function coat(): IAutoMovieGarmentDeclaration {
     left: { shoulder: 0.21, arm: 0.3, ease: 0.08, length: 0.62, cuff: 0.28, passage: 0.22, lowered: 0, forward: 0 },
     chest: even(0.25), chestEase: even(0.03), hip: even(0.23), hipEase: even(0.04), levels: [],
     allowance: { seam: 0.01, neck: 0.01, hem: 0.04, cuff: 0.03 },
-    density: 0.3, torso: 0.75, depth: 0.22, slope: 13, halfNeck: 0.08, frontDrop: 0.2, backDrop: 0.02,
+    density: 0.3, torso: 0.75, depth: 0.22, slope: { front: 13, back: 13 }, halfNeck: 0.08, frontDrop: 0.2, backDrop: 0.02,
     placket: 0.02, band: 0.04, stations: [0.1, 0.25, 0.4, 0.55], segments: 8,
     pocket: { level: 0.25, centre: 0.13, width: 0.14, depth: 0.16 },
   });

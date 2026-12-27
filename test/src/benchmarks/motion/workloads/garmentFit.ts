@@ -14,19 +14,36 @@ interface ISource {
 /** Metres that the inner of two vests keeps from the stand, and the outer one from both. */
 const CLEARANCES: readonly [number, number] = [0.003, 0.005];
 
-/** Half the depth in metres of the stand for each of its half-widths. */
-const DEPTHS: Readonly<Record<string, number>> = { "0.17": 0.095, "0.18": 0.09 };
+/** Half the depth in metres of the middle of each stand for each of its half-widths. */
+const DEPTHS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  shoulders: { "0.17": 0.08, "0.18": 0.07 },
+  block: { "0.17": 0.095, "0.18": 0.09 },
+};
 
-/** Metres between the levels of the stand's lower and upper face. */
+/** Metres between the levels of the stand's lower face and the middle of its upper one. */
 const HEIGHT = 0.76;
+
+/** Level in metres of the chest, up to which the stand keeps its depth. */
+const CHEST = 0.6;
+
+/** Radius in metres of the sides of the stand with shoulders. */
+const ROUND = 0.04;
+
+/** Metres by which a shoulder of the vest falls for each metre outward, the tangent of its slope of 13 degrees. */
+const FALL = 0.2309;
 
 /** One or two uses of a sewn vest, put on a narrow stand and brought to rest there. */
 export const garmentFit: IMotionWorkload<ISource> = {
   name: "garment-fit",
   // The spacing is that of the vest in the cases of the shirt. The cut with a spacing of "none" keeps only the
   // vertices that its outlines need, and such a vest is too coarse to fit. A cloth in balance stretches with its
-  // weight, which multiplies that of the knit.
-  inputs: [{ width: Object.keys(DEPTHS), vests: ["2"], spacing: ["0.044"], weight: ["1"] }],
+  // weight, which multiplies that of the knit. A block bears it beside the neck alone, where shoulders bear all of it.
+  // The deeper these are beside the neck, the more the back stretches there. What stretches farther than the limit is told, so
+  // a small one tells the greatest stretch.
+  inputs: [{
+    width: ["0.17", "0.18"], vests: ["2"], spacing: ["0.044"], weight: ["1"], stand: ["shoulders"], shoulder: ["0.055"],
+    limit: ["0.05"],
+  }],
   load: (read: IMotionWorkload.IRead): ISource => ({
     archetypes: read<typeof Archetypes>("@automovie/archetypes"),
     compiler: read<typeof Compiler>("@automovie/compiler"),
@@ -49,10 +66,10 @@ export const garmentFit: IMotionWorkload<ISource> = {
     });
     const dressing = Dressing.draft(undefined, {
       id: "stand",
-      wearer: stand(Number(input.width), DEPTHS[input.width!]!),
+      wearer: stand(input.stand === "block", Number(input.width), DEPTHS[input.stand!]![input.width!]!, Number(input.shoulder)),
       layers: CLEARANCES.slice(0, Number(input.vests)).map((clearance: number, index: number) => Dressing.layer({
         id: `vest${index}`, garment, fabric, clearance,
-        stretch: 0.05, at: { x: 0, y: 0.8, z: 0 }, color: "#aabbcc",
+        stretch: Number(input.limit), at: { x: 0, y: 0.8, z: 0 }, color: "#aabbcc",
         fastened: index === 0 ? ["shell.placket.0"] : [],
       })),
     });
@@ -75,23 +92,46 @@ export const garmentFit: IMotionWorkload<ISource> = {
   required: () => ["outputHash", "particles", "findings", "fit"],
 };
 
-/** A prism with two flat sides, which carry the cloth, and bevels round its edges. */
-function stand(width: number, depth: number) {
-  const contour: readonly (readonly [x: number, z: number])[] = [
-    [0.1, depth], [width, 0.035], [width, -0.035], [0.1, -depth],
-    [-0.1, -depth], [-width, -0.035], [-width, 0.035], [-0.1, depth],
-  ];
+/**
+ * A trunk with round sides, less deep at its shoulders than at the chest. The shoulders fall as those of the vest from the
+ * side of the neck on, so that they bear it over their whole length. A block has a level top in their place, one depth, and
+ * bevels round its edges.
+ *
+ * @param depth Half the depth of the trunk.
+ * @param shoulder The same at the shoulders.
+ */
+function stand(block: boolean, width: number, depth: number, shoulder: number) {
+  const neck: number = block ? 0.1 : 0.08;
+  /** From the side of the neck in front to the side. */
+  const quarterOf = (deep: number): readonly (readonly [x: number, z: number])[] => block
+    ? [[neck, deep], [width, 0.035]]
+    : [[neck, deep], ...[[0, 1], [Math.SQRT1_2, Math.SQRT1_2], [1, 0]].map(([x, z]) =>
+        [width - ROUND * (1 - x!), deep - ROUND * (1 - z!)] as const)];
+  const contourOf = (deep: number): readonly (readonly [x: number, z: number])[] => {
+    const right = [...quarterOf(deep), ...quarterOf(deep).map(([x, z]) => [x, -z] as const).reverse()];
+    return [...right, ...right.map(([x, z]) => [-x, -z] as const)];
+  };
+  const contour = contourOf(depth);
   const count: number = contour.length;
+  const half: number = count / 2;
+  const top = (x: number): number => HEIGHT - (block ? 0 : FALL * (Math.abs(x) - neck));
   return {
     type: "surface" as const,
-    positions: [0, HEIGHT].flatMap((y) => contour.flatMap(([x, z]) => [x, y, z])),
+    positions: [
+      ...[0, CHEST].flatMap((y) => contour.flatMap(([x, z]) => [x, y, z])),
+      ...contourOf(block ? depth : shoulder).flatMap(([x, z]) => [x, top(x), z]),
+    ],
     indices: contour.flatMap((_, i) => {
       const j: number = (i + 1) % count;
       return [
-        i, j, count + j, i, count + j, count + i,
-        ...(i > 0 && j > 0 ? [0, j, i, count, count + i, count + j] : []),
+        ...[0, count].flatMap((row) => [i, j, count + j, i, count + j, count + i].map((corner) => row + corner)),
+        ...(i > 0 && j > 0 ? [0, j, i] : []),
       ];
-    }),
+      // The top is both shoulders and what lies between them.
+    }).concat([
+      ...[0, half].flatMap((first) => Array.from({ length: half - 2 }, (_, k) => [first, first + k + 1, first + k + 2]).flat()),
+      count - 1, 0, half - 1, count - 1, half - 1, half,
+    ].map((corner) => 2 * count + corner)),
     joints: {
       base: { x: 0, y: 0, z: 0 },
       up: { x: 0, y: HEIGHT, z: 0 },
@@ -122,7 +162,7 @@ function vest(density: number): Parameters<typeof Archetypes.AutoMovieArchetypeS
     density,
     torso: 0.7,
     depth: 0.2,
-    slope: 13,
+    slope: { front: 13, back: 13 },
     halfNeck: 0.08,
     frontDrop: 0.08,
     backDrop: 0.02,

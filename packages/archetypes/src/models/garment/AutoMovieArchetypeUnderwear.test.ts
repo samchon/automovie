@@ -88,13 +88,13 @@ function limb(
  * @param arms Add two arms that hang aside, under which cloth can catch.
  */
 function measured(share: number, arms = false): IAutoMovieDressingSurface {
-  const { waist, hips, seat, upperLeg, chest, neck, shoulderToShoulder, shoulderSlope, ...down } = MEASURES;
+  const { waist, hips, seat, upperLeg, chest, neck, shoulderToShoulder, shoulderSlopeFront, ...down } = MEASURES;
   const base: number = PARAMS.support.at.y;
   const [low, thigh]: number[] = [base - down.waistToSeat, base - down.waistToUpperLeg];
   const [middle, hip] = [taped(waist, share, base), taped(hips, share, base - down.waistToHips)];
   const collar = taped(neck, 1, LEVELS.high, { front: 0.072, back: 0.02 });
   const tip: number = shoulderToShoulder / 2;
-  const side: number = (tip - collar[0]![0]) * AutoMovieGeometryMath.tan(AutoMovieGeometryMath.radians(shoulderSlope));
+  const side: number = (tip - collar[0]![0]) * AutoMovieGeometryMath.tan(AutoMovieGeometryMath.radians(shoulderSlopeFront));
   // Half of the cross seam runs down to the hips, and what is left of it is the slope to the crotch.
   const [, , near] = middle[8]!;
   const [, level, far] = hip[8]!;
@@ -217,7 +217,8 @@ const MEASURES = {
   chest: 1.0,
   neck: 0.38,
   shoulderToShoulder: 0.42,
-  shoulderSlope: 20,
+  shoulderSlopeFront: 20,
+  shoulderSlopeBack: 20,
   hpsToBust: 0.28,
   hpsToWaistFront: 0.405,
   hpsToWaistBack: 0.42,
@@ -894,7 +895,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     agrees("crossSeam", crossSeam(skin, 1) + crossSeam(skin, -1), measures.crossSeam);
     agrees("crossSeamFront", crossSeam(skin, 1), measures.crossSeamFront);
     const top = (x: number): number => Math.max(...cutsAt(skin, "x", x).flat().map(([y]) => y));
-    agrees("shoulderSlope", top(0.08) - top(0.18), 0.1 * AutoMovieGeometryMath.tan(AutoMovieGeometryMath.radians(measures.shoulderSlope)));
+    agrees("shoulderSlope", top(0.08) - top(0.18), 0.1 * AutoMovieGeometryMath.tan(AutoMovieGeometryMath.radians(measures.shoulderSlopeFront)));
     // The lengths run straight down from beside the neck, over the front or the back.
     const beside = cutsAt(skin, "x", taped(measures.neck, 1, 0)[0]![0] + 0.005);
     const down = (ahead: 1 | -1, level: number): number => beside.reduce((sum, [[y, z], [v, w]]) =>
@@ -1019,7 +1020,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
         assert.equal(lower.value.solution.thigh, 0.55 * cuts.boxerBriefs.leg);
         assert.equal(lower.value.solution.height, fitted ? (0.35 - 0.2) * Number(cuts.boxerBriefs.height) : 0.3 - 0.2);
         assert.equal(upper.value.solution.chestWidth, cuts.bra.chest / 4);
-        assert.equal(upper.value.solution.slopeAngle, 20);
+        assert.deepEqual([upper.value.solution["front.slopeAngle"], upper.value.solution["back.slopeAngle"]], [20, 20]);
         assert.equal(upper.value.solution.shoulder, 0.42 * 0.5 * cuts.bra.shoulder);
         assert.equal(upper.value.solution.band, (0.42 + PARAMS.measures.waistToHips) * cuts.bra.bandHeight);
         // The block shortens the way to the armpit by 2 % for its depth and half of 5 % for the biceps.

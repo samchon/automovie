@@ -10,7 +10,7 @@ import { shirtBlock } from "./shirtBlock";
  * The caller states how deep the neck is cut. A front's neckline is cut where its
  * facing ends.
  *
- * The points read the figures `slopeTurn`, the direction of the shoulder line,
+ * The points read the figures `<face>.slopeTurn`, the direction of the shoulder line,
  * and `<face>.neck`, the neckline's height, which `declareShirt` states.
  *
  * @param lap How far past the centre the neckline ends, at the front's edge.
@@ -55,7 +55,7 @@ export function shirtNeck(
         type: "shift",
         id: "slope",
         from: "tip",
-        degrees: { at: 0, plus: { slopeTurn: 1 } },
+        degrees: { at: 0, plus: { [`${face}.slopeTurn`]: 1 } },
         length: shoulder,
       },
       {

@@ -63,7 +63,7 @@ function jumpsuit(
   const top: G.IBlock = Shirt.block({
     sleeveless: true, closed: true, left: { shoulder: 0.19 },
     chest: even(0.23), chestEase: even(0.02), hip: params.waist, hipEase: params.waistEase,
-    levels: [], torso, depth: 0.19, slope: 13, halfNeck: 0.075,
+    levels: [], torso, depth: 0.19, slope: { front: 13, back: 13 }, halfNeck: 0.075,
     frontDrop: 0.09, backDrop: 0.025, placket: 0.015,
     density: params.density, segments: 8, allowance: { seam: 0.01, neck: 0.01, hem: 0.01 },
   }, { id: "top", attachedWaist: true });

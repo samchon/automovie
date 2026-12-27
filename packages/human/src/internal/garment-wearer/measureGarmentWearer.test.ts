@@ -145,6 +145,42 @@ it("lays the lengths from the shoulder along a body whose chest stands forward",
   assert.ok(Math.abs(hpsToWaistBack - back) <= 0.003, `${hpsToWaistBack} for ${back}`);
 });
 
+it("lets a shoulder fall in flat cloth by the lengths over it, one face at a time", () => {
+  // The same ridge, on a figure whose chest and back stand out by their own depths at the armpit.
+  const slopesOf = (front: number, back: number): readonly [number, number] => {
+    const positions: number[] = Array.from(FIGURE.positions);
+    for (let i: number = 0; i < positions.length; i += 3) {
+      if (positions[i] === 0 && positions[i + 1]! >= 1.42) positions[i + 2]! *= 1.02;
+      if (positions[i + 1] === 1.38 && Math.abs(positions[i]!) === 0.1) positions[i] = positions[i]! > 0 ? front : -back;
+    }
+    const result = measureGarmentWearer({ ...FIGURE, positions });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    return [result.value.measures.shoulderSlopeFront, result.value.measures.shoulderSlopeBack];
+  };
+  // Half the neck at the level of its joint, and the tip.
+  const [half, tip]: [number, number] = [1.02 * (0.06 + 0.23 / 6), 1.02 * 0.29];
+  const met: number = 1.47 - 0.5 * 2 / 15;
+  /** How far the three lengths and the slope are from a triangle whose upper end lies outward by what the tape has on top. */
+  const misses = (deep: number, degrees: number): number => {
+    const depth: number = 0.08 + (deep - 0.08) * (1.42 - met) / 0.04;
+    const down: number = AutoMovieGeometryMath.hypot(depth, 1.47 - met) + AutoMovieGeometryMath.hypot(deep - depth, met - 1.38);
+    const seam: number = AutoMovieGeometryMath.hypot(tip - half, 0.05);
+    // The tip lies less than the free part of a tape above the armpit, so its tape goes straight there.
+    const over: number = AutoMovieGeometryMath.hypot(tip - half, 0.04, deep);
+    const slope: number = degrees * Math.PI / 180;
+    const aside: number = (down - (1.47 - 1.38)) * AutoMovieGeometryMath.sin(slope);
+    const upper = { x: aside, y: Math.sqrt(down * down - aside * aside) };
+    return AutoMovieGeometryMath.hypot(
+      upper.x + seam * AutoMovieGeometryMath.cos(slope), upper.y - seam * AutoMovieGeometryMath.sin(slope),
+    ) - over;
+  };
+  // A level is found to 2 mm, which the lengths take up.
+  for (const [front, back] of [[0.1, 0.1], [0.1, 0.14]] as const) {
+    const [one, other] = slopesOf(front, back);
+    assert.ok(Math.abs(misses(front, one)) < 0.002 && Math.abs(misses(back, other)) < 0.002, `${one} and ${other}`);
+  }
+});
+
 it("gives the same signed shoulder slope as the deterministic angle on rectangular necks", () => {
   // Each side starts at the vertical 60 mm half-width of the neck.
   // A tip sits 1.42 m high and farther out than the arm's 250 mm axis.

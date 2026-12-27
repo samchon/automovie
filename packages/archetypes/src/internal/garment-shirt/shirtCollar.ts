@@ -24,7 +24,7 @@ const SIDES = ["left", "right"] as const;
  *
  * The band runs along the whole neckline, `<side>.neckline` from the centre back to
  * the centre front, and the leaf along the band. The leaf starts turned down over the
- * band. It reads the figure `shoulderRise` of the shirt. It shows its inner side, so its sites are stated there.
+ * band. It reads the figure `back.rise` of the shirt. It shows its inner side, so its sites are stated there.
  *
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): two cloths, both
  *   interlined
@@ -47,7 +47,7 @@ export function shirtCollar(
   const placement = (above: number) => ({
     translation: {
       x: 0,
-      y: { at: leafWidth + above, plus: { shoulderRise: 1 } },
+      y: { at: leafWidth + above, plus: { "back.rise": 1 } },
       z: GARMENT_STAND.collar.back,
     },
     around: "neck" as const,

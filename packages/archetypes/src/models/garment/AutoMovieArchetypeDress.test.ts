@@ -39,7 +39,7 @@ function dressParams(
       levels: [],
       torso: 0.42,
       depth: 0.19,
-      slope: 13,
+      slope: { front: 13, back: 13 },
       halfNeck: 0.075,
       frontDrop: 0.09,
       backDrop: 0.025,

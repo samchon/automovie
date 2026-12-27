@@ -75,7 +75,7 @@ export function declareShirt(
     unknowns: [
       ...(typeof params.frontDrop === "number" ? []
         // The block starts as deep as half the neckline is wide.
-        : [{ id: "front.neck", from: "front.neckStart", above: "underarm", below: "neckSide" }]),
+        : [{ id: "front.neck", from: "front.neckStart", above: "underarm", below: "front.neckSide" }]),
       // The height of each cap, which starts at the block's share of the girth
       // and keeps the underarm above the cuff.
       ...(sleeveless
@@ -178,7 +178,8 @@ export function declareShirt(
               ]
             : []),
           sewRuns(`${side}.side`, `${side}.${a}`, `${side}.${b}`, ["side"]),
-          sewRuns(`${side}.shoulder`, `${side}.front`, `${side}.back`, ["shoulder"]),
+          // The two faces have their own slopes, and the longer one is eased into the other.
+          { ...sewRuns(`${side}.shoulder`, `${side}.front`, `${side}.back`, ["shoulder"]), ease: "spread" as const },
           ...(sleeveless
             ? []
             : [
@@ -267,23 +268,22 @@ function figures(
     { id: "upperLevel", value: below(torso, 1 / 4, depth) },
     // A fifth of half the armhole's depth.
     { id: "tipLength", value: { type: "product", values: [depth, 1 / 2 / 5] } },
-    // How far the neck lies above the shoulders' tips. The two sides meet at the lower one.
-    { id: "shoulderRise", value: {
-      type: "product", values: [
-        { type: "tan", degrees: params.slope },
-        { type: "least", values: SIDES.map((side) => below((params[side] ?? params.left).shoulder, 1, params.halfNeck)) },
-      ],
-    } },
-    // Both down from the height of the neck's sides.
-    { id: "neckSide", value: { type: "sum", values: [torso, "shoulderRise"] } },
+    // How far the neck lies above the shoulders' tips, on each face by its own slope. The two sides meet at the lower one.
+    ...FACES.flatMap((face): IAutoMovieGarmentDeclaration.IFigure[] => [
+      { id: `${face}.rise`, value: {
+        type: "product", values: [
+          { type: "tan", degrees: params.slope[face] },
+          { type: "least", values: SIDES.map((side) => below((params[side] ?? params.left).shoulder, 1, params.halfNeck)) },
+        ],
+      } },
+      { id: `${face}.slopeTurn`, value: below(180, 1, params.slope[face]) },
+      // The height of the neck's side, from which its depth goes down.
+      { id: `${face}.neckSide`, value: { type: "sum", values: [torso, `${face}.rise`] } },
+    ]),
     typeof frontDrop === "number"
-      ? { id: "front.neck", value: below("neckSide", 1, frontDrop) }
-      : { id: "front.neckStart", value: below("neckSide", 1, params.halfNeck) },
-    { id: "back.neck", value: { type: "sum", values: [torso, "shoulderRise", { type: "product", values: [-1, backDrop] }] } },
-    {
-      id: "slopeTurn",
-      value: below(180, 1, params.slope),
-    },
+      ? { id: "front.neck", value: below("front.neckSide", 1, frontDrop) }
+      : { id: "front.neckStart", value: below("front.neckSide", 1, params.halfNeck) },
+    { id: "back.neck", value: below("back.neckSide", 1, backDrop) },
     {
       id: "deeper",
       value: {
@@ -538,7 +538,7 @@ function pieces(
           points: [
             ...collar.points,
             ...(isFront && gorge !== undefined ? [{
-              type: "cross" as const, id: "gorge", curve: collar.curve, y: { at: params.torso - gorge, plus: { shoulderRise: 1 } },
+              type: "cross" as const, id: "gorge", curve: collar.curve, y: { at: params.torso - gorge, plus: { "front.rise": 1 } },
             }] : []),
             ...shirtArmhole({ side, face, depth }),
             ...(params.breastPocket && id === "left.front"
@@ -713,7 +713,7 @@ function limits(params: Shirt.IDraft, style: IShirtStyle): IAutoMovieGarmentLimi
       },
       {
         path,
-        value: { at: drop, plus: { shoulderRise: -1 } },
+        value: { at: drop, plus: { [path === "backDrop" ? "back.rise" : "front.rise"]: -1 } },
         below: depth,
         reason: "the neck ends above the armhole",
       },
@@ -771,13 +771,7 @@ function limits(params: Shirt.IDraft, style: IShirtStyle): IAutoMovieGarmentLimi
             reason: "a measure is positive",
           },
         ]),
-    {
-      path: "slope",
-      value: params.slope,
-      minimum: 0,
-      below: 90,
-      reason: "a shoulder falls from the neck",
-    },
+    ...garmentLimits("slope", params.slope, FACES, { minimum: 0, below: 90, reason: "a shoulder falls from the neck" }),
     {
       path: "depth",
       value: depth,

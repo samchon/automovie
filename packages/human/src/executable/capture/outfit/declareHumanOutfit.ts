@@ -51,10 +51,10 @@ export function declareHumanOutfit(
   const elbow: IAutoMovieVector3 = joint("leftLowerArm");
   const hand: IAutoMovieVector3 = joint("leftHand");
   const neck: IAutoMovieVector3 = joint("neck");
-  const slope: number = M.tan(M.radians(m.shoulderSlope));
+  const slope = { front: m.shoulderSlopeFront, back: m.shoulderSlopeBack };
   const shoulder: number = m.shoulderToShoulder / 2;
-  // The side neck points stand level with the joint of the neck, and the tips lie below them by the measured slope.
-  const tip: number = neck.y - slope * (shoulder - HALF_NECK);
+  // The side neck points stand level with the joint of the neck, and the tips lie below them by the slope that is seen.
+  const tip: number = neck.y - M.tan(M.radians(m.shoulderSlope)) * (shoulder - HALF_NECK);
   const armpit: number = tip - waist.y - m.waistToArmpit;
   const fork: number = m.waistToUpperLeg * 1.02;
 
@@ -93,14 +93,14 @@ export function declareHumanOutfit(
       // the sides run straight to the hem.
       levels: [],
       allowance: { seam: 0.01, neck: 0.006, hem: 0.02, cuff: 0.01 },
-      density: fabric.density, torso, depth, slope: m.shoulderSlope,
+      density: fabric.density, torso, depth, slope,
       halfNeck: halfNeck + ease / 4, backDrop: 0.05 * m.neck,
       placket: 0.015, band: 0.05, segments: 8, spacing: SPACING,
     };
   }
-  /** How far the sides of a garment's neck lie above the tips of its shoulders. */
+  /** How far the sides of a garment's neck lie above the tips of its shoulders in front. */
   function rise(cut: Pick<Top, "left" | "halfNeck">): number {
-    return slope * (cut.left.shoulder - cut.halfNeck);
+    return M.tan(M.radians(slope.front)) * (cut.left.shoulder - cut.halfNeck);
   }
   /**
    * Buttons from above the hem to below the neck. One stands level with the bust, where the

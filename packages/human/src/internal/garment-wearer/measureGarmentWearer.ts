@@ -211,7 +211,7 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     crotch,
   ], thigh);
 
-  const { neck, shoulder, slope, sides } = measureShoulders(
+  const { neck, shoulder, slope, sides, tips } = measureShoulders(
     wearer,
     joint,
     trunk,
@@ -222,7 +222,9 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     trunk,
     level,
     sides,
+    tips,
     CLAD.shoulderCap * V.distance(joint("leftUpperArm"), joint("rightUpperArm")),
+    armpit,
     chest,
     waist,
   );
@@ -251,6 +253,8 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
       neck,
       shoulderToShoulder: shoulder,
       shoulderSlope: slope,
+      shoulderSlopeFront: down.slopes.front,
+      shoulderSlopeBack: down.slopes.back,
       hpsToBust: down.bust,
       hpsToWaistFront: down.front,
       hpsToWaistBack: down.back,
@@ -277,6 +281,7 @@ function measureShoulders(
   readonly shoulder: number;
   readonly slope: number;
   readonly sides: readonly IAutoMovieVector3[];
+  readonly tips: readonly IAutoMovieVector3[];
 } {
   const base: IAutoMovieVector3 = joint("neck");
   const head: IAutoMovieVector3 = joint("head");
@@ -342,42 +347,57 @@ function measureShoulders(
     shoulder,
     slope,
     sides: sides.map(({ x, y }) => ({ x: base.x + y, y: base.y, z: base.z - x })),
+    tips,
   };
 }
 
 /**
- * Taut tapes from the side neck points down the front and the back, the mean of both sides.
+ * Taut tapes from the shoulders down the front and the back, the mean of both sides.
  *
  * clad-body's shirt length: free over the top of the shoulder, then the hull of the outermost skin
  * across the breadth of the tape at each level. In front the tape falls straight from the
  * foremost skin on, as ISO 8559-1 leads it from the bust point to the level of the waist.
+ *
+ * The slope of a shoulder in flat cloth follows from three lengths, as a triangle does: along the shoulder, and from both of
+ * its ends down to the point that lies under the side of the neck at the level of the armpit. Cloth cut to them reaches over
+ * the face without a stretch, whether the shoulder falls or gets less deep towards its tip.
  */
 function traceFromShoulder(
   trunk: (y: number) => IAutoMovieVector3,
   level: (y: number, axis: (y: number) => IAutoMovieVector3) => IHumanSkinTape[],
   sides: readonly IAutoMovieVector3[],
+  tips: readonly IAutoMovieVector3[],
   free: number,
+  armpit: number,
   chest: number,
   waist: number,
-): { readonly bust: number; readonly front: number; readonly back: number } {
-  const levels: number[] = [chest, waist];
+): {
+  readonly bust: number;
+  readonly front: number;
+  readonly back: number;
+  readonly slopes: { readonly front: number; readonly back: number };
+} {
+  const levels: number[] = [armpit, chest, waist];
   for (let y: number = sides[0]!.y - free; y > waist; y -= CLAD.trace) levels.push(y);
   levels.sort((a, b) => b - a);
   const skins: IHumanSkinTape[] = levels.map((y) => level(y, trunk)[0]!);
-  const run = (face: 1 | -1, to: number): number => sides.reduce((sum, side) => {
+  /** A tape in the upright plane from a place on the shoulder to a level, where it ends so far to the side. */
+  const lay = (face: 1 | -1, side: IAutoMovieVector3, to: number, end: number): number => {
+    const aside: number = (end - side.z) / (side.y - to);
+    const slant: number = AutoMovieGeometryMath.hypot(1, aside);
     // The way down and the way out of each point that the tape rests on.
     const tape: IAutoMovieVector2[] = [{ x: 0, y: face * side.x }];
     let foremost: number = -Infinity;
     levels.forEach((y, i) => {
-      if (y < to) return;
+      if (y < to || y > to && y > side.y - free) return;
       const skin: IHumanSkinTape = skins[i]!;
-      const across: number = trunk(y).z - side.z;
+      const across: number = trunk(y).z - side.z - aside * (side.y - y);
       const out: number = face * trunk(y).x + Math.max(...[
         ...crossings(skin, across),
         ...skin.flat.filter(({ x }) => Math.abs(x - across) <= CLAD.tape).map((point) => point.y),
       ].map((depth) => face * depth));
       foremost = Math.max(foremost, out);
-      const next: IAutoMovieVector2 = { x: side.y - y, y: face === 1 ? foremost : out };
+      const next: IAutoMovieVector2 = { x: slant * (side.y - y), y: face === 1 ? foremost : out };
       while (tape.length > 1) {
         const [a, b]: IAutoMovieVector2[] = tape.slice(-2);
         if ((b!.y - a!.y) * (next.x - a!.x) > (next.y - a!.y) * (b!.x - a!.x)) break;
@@ -385,10 +405,28 @@ function traceFromShoulder(
       }
       tape.push(next);
     });
-    return sum + tape.slice(1).reduce((length, one, i) =>
+    return tape.slice(1).reduce((length, one, i) =>
       length + AutoMovieGeometryMath.hypot(one.x - tape[i]!.x, one.y - tape[i]!.y), 0);
-  }, 0) / sides.length;
-  return { bust: run(1, chest), front: run(1, waist), back: run(-1, waist) };
+  };
+  const mean = (of: (side: IAutoMovieVector3, index: number) => number): number =>
+    sides.reduce((sum, side, i) => sum + of(side, i), 0) / sides.length;
+  const run = (face: 1 | -1, to: number): number => mean((side) => lay(face, side, to, side.z));
+  /**
+   * Degrees by which the side along the shoulder falls. The triangle gives them from square to the tape under the neck. That
+   * tape leans in flat cloth, because what of it lies on top of the shoulder is laid out square to the falling shoulder.
+   */
+  const slope = (face: 1 | -1): number => mean((side, i) => {
+    const seam: number = V.distance(side, tips[i]!);
+    const down: number = lay(face, side, armpit, side.z);
+    const over: number = lay(face, tips[i]!, armpit, side.z);
+    const fall: number = AutoMovieGeometryMath.asin((down * down + seam * seam - over * over) / (2 * down * seam));
+    // The sine of the lean is this share of the sine of the whole slope.
+    const share: number = 1 - (side.y - armpit) / down;
+    return AutoMovieGeometryMath.degrees(
+      fall + AutoMovieGeometryMath.atan2(share * AutoMovieGeometryMath.sin(fall), 1 - share * AutoMovieGeometryMath.cos(fall)),
+    );
+  });
+  return { bust: run(1, chest), front: run(1, waist), back: run(-1, waist), slopes: { front: slope(1), back: slope(-1) } };
 }
 
 /**

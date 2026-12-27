@@ -77,9 +77,11 @@ export function declareBra(
           sewRuns(`${side}.side.band`, `${side}.${a}.band`, `${side}.${b}.band`, [
             "side",
           ]),
-          sewRuns(`${side}.shoulder`, `${side}.${a}`, `${side}.${b}`, [
-            "shoulder",
-          ]),
+          // The two faces have their own slopes, and the longer one is eased into the other.
+          {
+            ...sewRuns(`${side}.shoulder`, `${side}.${a}`, `${side}.${b}`, ["shoulder"]),
+            ease: "spread" as const,
+          },
           // The band is sewn stretched.
           ...FACES.map((face) => ({
             ...sewRuns(
@@ -141,13 +143,11 @@ export function declareBra(
         ],
         { above: 0, reason: "a measure is positive" },
       ),
-      {
-        path: "measures.shoulderSlope",
-        value: params.measures.shoulderSlope,
+      ...garmentLimits("measures", params.measures, ["shoulderSlopeFront", "shoulderSlopeBack"], {
         minimum: 0,
         below: 90,
         reason: "a shoulder falls from the neck",
-      },
+      }),
       {
         path: "measures.waistToArmpit",
         value: of({ underarm: 1 }),
@@ -212,7 +212,8 @@ function figures(
     { id: "measures.chest", value: sectionGirth(measures.chest) },
     { id: "measures.waist", value: sectionGirth(measures.waist) },
     { id: "measures.neck", value: measures.neck },
-    { id: "slopeAngle", value: measures.shoulderSlope },
+    { id: "front.slopeAngle", value: measures.shoulderSlopeFront },
+    { id: "back.slopeAngle", value: measures.shoulderSlopeBack },
     // The pieces are placed by it: the high point of the shoulder above the waist.
     { id: "waistBack", value: hpsToWaistBack },
     // How much longer the front is, which its shoulder rises above the back's on the flat cloth.
@@ -550,7 +551,7 @@ function topPoints(
       type: "shift",
       id: "slope",
       from: "high",
-      degrees: of({ slopeAngle: -1 }),
+      degrees: of({ [`${face}.slopeAngle`]: -1 }),
       length: shoulder,
     },
     {

@@ -39,8 +39,15 @@ export namespace IAutoMovieGarmentMeasurements {
     readonly neck: number;
     /** Over the back from one shoulder tip to the other. */
     readonly shoulderToShoulder: number;
-    /** Degrees a shoulder falls from the neck, the mean of both sides. */
+    /** Degrees a shoulder falls from the neck as seen from the front, the mean of both sides. */
     readonly shoulderSlope: number;
+    /**
+     * Degrees a shoulder seam falls from square to the grain in flat cloth that lies over the front, the mean of both sides.
+     * Three taut tapes state it: along the shoulder, and from both of its ends to one point below the neck at the armpit.
+     */
+    readonly shoulderSlopeFront: number;
+    /** The same over the back. */
+    readonly shoulderSlopeBack: number;
     /** Tape from the high point of the shoulder over the front down to the level of the chest. */
     readonly hpsToBust: number;
     /** The same tape from the chest straight on to the level of the waist. */
