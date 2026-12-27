@@ -26,7 +26,12 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
   const starts: Int32Array = new Int32Array(count + 1);
   const ends: Int32Array = new Int32Array(count);
   const path: Int32Array = new Int32Array(count);
-  const found: Int32Array = new Int32Array(count);
+  /** Earlier places needed by each turn, stored in reverse elimination order. */
+  const stops = new Int32Array(count + 1);
+  let found = new Int32Array(count);
+  /** Endpoints in order, copied because contact assembly writes into the same arrays on the next turn. */
+  let pairs = new Int32Array(0);
+  let known: number = -1;
   const work: Float64Array = new Float64Array(9 * count);
   /** Inverse of what is left at each place, six numbers of a symmetric block. */
   const inverses: Float64Array = new Float64Array(6 * count);
@@ -38,6 +43,25 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
   return { lay, solve };
 
   function lay(blocks: Float64Array, ties: ISheetFactor.ITies): number {
+    if (!matches(ties)) connect(ties);
+    ends.set(starts.subarray(0, count));
+    let done: number = 0;
+    for (let turn: number = 0; turn < count; ++turn) done += take(turn, blocks, ties);
+    return done;
+  }
+
+  /** Both the endpoints and their order determine the path along which the contributions are summed. */
+  function matches({ count, nodes }: ISheetFactor.ITies): boolean {
+    if (known !== count) return false;
+    for (let k: number = 0; k < 2 * count; ++k) if (nodes[k] !== pairs[k]) return false;
+    return true;
+  }
+
+  /** Count the filled slots and keep the paths that found them for every numeric factor with these connections. */
+  function connect(ties: ISheetFactor.ITies): void {
+    known = ties.count;
+    if (pairs.length < 2 * known) pairs = new Int32Array(4 * known);
+    pairs.set(ties.nodes.subarray(0, 2 * known));
     if (nexts.length < ties.count) nexts = new Int32Array(2 * ties.count);
     firsts.fill(-1);
     for (let tie: number = 0; tie < ties.count; ++tie) {
@@ -50,17 +74,13 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
     starts.fill(0);
     for (let turn: number = 0; turn < count; ++turn) {
       marks[turn] = turn;
+      stops[turn + 1] = stops[turn]!;
       const node: number = order[turn]!;
       for (let slot: number = rows[node]!; slot < rows[node + 1]!; ++slot) if (befores[slot]! < turn) climb(befores[slot]!, turn);
       for (let tie: number = firsts[turn]!; tie >= 0; tie = nexts[tie]!) climb(firstOf(ties, tie), turn);
     }
     for (let turn: number = 0; turn < count; ++turn) starts[turn + 1]! += starts[turn]!;
     if (lower.length < starts[count]!) [lower, values] = [new Int32Array(2 * starts[count]!), new Float64Array(18 * starts[count]!)];
-    ends.set(starts.subarray(0, count));
-    marks.fill(-1);
-    let done: number = 0;
-    for (let turn: number = 0; turn < count; ++turn) done += take(turn, blocks, ties);
-    return done;
   }
 
   /** The place of a tie that comes first. */
@@ -70,11 +90,21 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
 
   /** Count a turn at all places above one on which it depends, and tell each its next one. */
   function climb(from: number, turn: number): void {
+    let long: number = 0;
     for (let at: number = from; marks[at] !== turn; at = parents[at]!) {
+      path[long++] = at;
       if (parents[at] === -1) parents[at] = turn;
       ++starts[at + 1]!;
       marks[at] = turn;
     }
+    let end: number = stops[turn + 1]!;
+    if (end + long > found.length) {
+      const more = new Int32Array(2 * (end + long));
+      more.set(found);
+      found = more;
+    }
+    while (long > 0) found[end++] = path[--long]!;
+    stops[turn + 1] = end;
   }
 
   /** Take out what the places before it already hold of one place. */
@@ -82,8 +112,6 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
     // Both lists change between two calls alone, and a loop reads a name of its own faster.
     const others: Int32Array = lower;
     const shares: Float64Array = values;
-    let top: number = count;
-    marks[turn] = turn;
     const node: number = order[turn]!;
     let done: number = 0;
     let own: number = 0;
@@ -93,12 +121,10 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
       if (from >= turn) continue;
       // The slot tells what the other place asks for here, so its rows and columns change places.
       add(from, blocks, 9 * slot, true);
-      top = gather(from, turn, top);
     }
     for (let tie: number = firsts[turn]!; tie >= 0; tie = nexts[tie]!) {
       const from: number = firstOf(ties, tie);
       add(from, ties.blocks, 9 * tie, turns[ties.nodes[2 * tie]!] === turn);
-      top = gather(from, turn, top);
     }
     let xx: number = blocks[own]!;
     let xy: number = blocks[own + 1]!;
@@ -106,7 +132,7 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
     let yy: number = blocks[own + 4]!;
     let yz: number = blocks[own + 5]!;
     let zz: number = blocks[own + 8]!;
-    for (let k: number = top; k < count; ++k) {
+    for (let k: number = stops[turn + 1]! - 1; k >= stops[turn]!; --k) {
       const at: number = found[k]!;
       const nine: number = 9 * at;
       const a: number = work[nine]!;
@@ -189,17 +215,6 @@ export function prepareSheetFactor(rows: Int32Array, columns: Int32Array): IShee
     inverses[six + 4] = (xy * xz - xx * yz) * by;
     inverses[six + 5] = (xx * yy - xy * xy) * by;
     return done;
-  }
-
-  /** Put all places above one before those that were found, each before the ones that depend on it. */
-  function gather(from: number, turn: number, top: number): number {
-    let long: number = 0;
-    for (let at: number = from; marks[at] !== turn; at = parents[at]!) {
-      path[long++] = at;
-      marks[at] = turn;
-    }
-    while (long > 0) found[--top] = path[--long]!;
-    return top;
   }
 
   /** Add a block to what one place asks for, with its rows and columns as they are or changed. */

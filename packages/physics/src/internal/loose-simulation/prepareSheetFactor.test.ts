@@ -69,6 +69,31 @@ test("the ways of all places ask for just the newtons that they were read from",
   }
 });
 
+test("changing stiffness keeps the elimination order until the ordered ends of a tie change", (): void => {
+  const { count, rows, columns, blocks, ties } = tieGrid(6, 10);
+  let visits: number = 0;
+  const factor = prepareSheetFactor(new Proxy(rows, {
+    get(target, key) {
+      if (key === "0") ++visits;
+      return Reflect.get(target, key);
+    },
+  }), columns);
+  for (const [trial, end] of [0, 0, 3, 3, 0].entries()) {
+    ties.nodes[1] = end;
+    ties.blocks[0] = trial + 1;
+    const stiffness = blocks.map((value) => value * (trial + 1));
+    const fresh = prepareSheetFactor(rows, columns);
+    const expected = Float64Array.from({ length: 3 * count }, (_, k) => (k % 7) - 3);
+    const actual = expected.slice();
+    visits = 0;
+    assert.equal(factor.lay(stiffness, ties), fresh.lay(stiffness, ties));
+    assert.equal(factor.solve(actual), fresh.solve(expected));
+    assert.deepEqual(actual, expected);
+    // One numeric visit on every call, one symbolic visit only when the endpoints change.
+    assert.equal(visits, trial % 2 === 0 ? 2 : 1);
+  }
+});
+
 test("a sheet that hardly anything holds still goes as far as a whole as its hold tells", (): void => {
   const { count, rows, columns, blocks } = tieGrid(6, 1e-6);
   const factor: ISheetFactor = prepareSheetFactor(rows, columns);
