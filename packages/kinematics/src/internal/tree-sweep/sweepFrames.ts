@@ -36,7 +36,7 @@ const RADIAN: number = Math.PI / 180;
  * @param derivatives Whether joint Jacobian columns (`turns`, `shifts`) are wanted.
  */
 export function sweepFrames(
-  rig: IAutoMovieResolvedRig,
+  rig: Pick<IAutoMovieResolvedRig, "rig" | "links" | "coordinates">,
   pose: IAutoMovieResolvedPose.IBody,
   skip: Uint8Array | null,
   speeds: boolean,

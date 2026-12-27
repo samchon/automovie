@@ -31,6 +31,8 @@ export function moveFrameColumns(
   const { at, sources, given } = placed.value;
   const count: number = scene.width + 1;
   const columns: Float64Array = new Float64Array(6 * count);
+  let active: readonly number[] | undefined = sources.length === 0 ? [] : undefined;
+  let chain: IMovedFrame["chain"];
   let drifts: boolean = given !== null;
   if (given !== null) {
     for (let row: number = 0; row < given.length; ++row)
@@ -92,40 +94,111 @@ export function moveFrameColumns(
     const rows: number = mass ? 3 : 6;
     const stride: number = moves.length / rows;
     const isRigid: boolean = !mass && goesAlong(matrix);
-    const add = (freedom: number, rate: number, column: number): void => {
+    const lever: boolean = isRigid && matrix[3] === 0 && matrix[10] === 0 && matrix[17] === 0;
+    const add = (freedom: number, rate: number, column: number, out: Float64Array = columns): void => {
       if (isRigid) {
         const p: number = moves[3 * stride + freedom]! * rate * RADIAN;
         const q: number = moves[4 * stride + freedom]! * rate * RADIAN;
         const r: number = moves[5 * stride + freedom]! * rate * RADIAN;
-        columns[column] = columns[column]! + moves[freedom]! * rate;
-        columns[r1 + column] = columns[r1 + column]! + moves[stride + freedom]! * rate;
-        columns[r2 + column] = columns[r2 + column]! + moves[2 * stride + freedom]! * rate;
+        out[column] = out[column]! + moves[freedom]! * rate;
+        out[r1 + column] = out[r1 + column]! + moves[stride + freedom]! * rate;
+        out[r2 + column] = out[r2 + column]! + moves[2 * stride + freedom]! * rate;
         // A shift and a joint beside the chain turn nothing.
         if (p === 0 && q === 0 && r === 0) return;
-        columns[column] = columns[column]! + matrix[3]! * p + matrix[4]! * q + matrix[5]! * r;
-        columns[r1 + column] = columns[r1 + column]! + matrix[9]! * p + matrix[10]! * q + matrix[11]! * r;
-        columns[r2 + column] = columns[r2 + column]! + matrix[15]! * p + matrix[16]! * q + matrix[17]! * r;
-        columns[r3 + column] = columns[r3 + column]! + p;
-        columns[r4 + column] = columns[r4 + column]! + q;
-        columns[r5 + column] = columns[r5 + column]! + r;
+        if (lever) {
+          out[column] = out[column]! + matrix[4]! * q + matrix[5]! * r;
+          out[r1 + column] = out[r1 + column]! + matrix[9]! * p + matrix[11]! * r;
+          out[r2 + column] = out[r2 + column]! + matrix[15]! * p + matrix[16]! * q;
+        } else {
+          out[column] = out[column]! + matrix[3]! * p + matrix[4]! * q + matrix[5]! * r;
+          out[r1 + column] = out[r1 + column]! + matrix[9]! * p + matrix[10]! * q + matrix[11]! * r;
+          out[r2 + column] = out[r2 + column]! + matrix[15]! * p + matrix[16]! * q + matrix[17]! * r;
+        }
+        out[r3 + column] = out[r3 + column]! + p;
+        out[r4 + column] = out[r4 + column]! + q;
+        out[r5 + column] = out[r5 + column]! + r;
         return;
       }
-      for (let inner: number = 0; inner < rows; ++inner) {
-        const moved: number =
-          moves[stride * inner + freedom]! *
-          rate *
-          (inner < 3 ? 1 : RADIAN);
-        if (moved === 0) continue;
-        columns[column] = columns[column]! + matrix[inner]! * moved;
-        columns[r1 + column] = columns[r1 + column]! + matrix[6 + inner]! * moved;
-        columns[r2 + column] = columns[r2 + column]! + matrix[12 + inner]! * moved;
-        columns[r3 + column] = columns[r3 + column]! + matrix[18 + inner]! * moved;
-        columns[r4 + column] = columns[r4 + column]! + matrix[24 + inner]! * moved;
-        columns[r5 + column] = columns[r5 + column]! + matrix[30 + inner]! * moved;
+      for (let inner: number = 0; inner < 3; ++inner) {
+        const moved: number = moves[stride * inner + freedom]! * rate;
+        out[column] = out[column]! + matrix[inner]! * moved;
+        out[r1 + column] = out[r1 + column]! + matrix[6 + inner]! * moved;
+        out[r2 + column] = out[r2 + column]! + matrix[12 + inner]! * moved;
+        out[r3 + column] = out[r3 + column]! + matrix[18 + inner]! * moved;
+        out[r4 + column] = out[r4 + column]! + matrix[24 + inner]! * moved;
+        out[r5 + column] = out[r5 + column]! + matrix[30 + inner]! * moved;
+      }
+      for (let inner: number = 3; inner < rows; ++inner) {
+        const moved: number = moves[stride * inner + freedom]! * rate * RADIAN;
+        out[column] = out[column]! + matrix[inner]! * moved;
+        out[r1 + column] = out[r1 + column]! + matrix[6 + inner]! * moved;
+        out[r2 + column] = out[r2 + column]! + matrix[12 + inner]! * moved;
+        out[r3 + column] = out[r3 + column]! + matrix[18 + inner]! * moved;
+        out[r4 + column] = out[r4 + column]! + matrix[24 + inner]! * moved;
+        out[r5 + column] = out[r5 + column]! + matrix[30 + inner]! * moved;
       }
     };
+    const fixed: boolean = frame.type === "fixed" && isRigid && own !== undefined &&
+      (bodyPose!.parted?.length ?? 0) === 0;
     if (own !== undefined) {
-      const { freedoms, first } = own;
+      const { freedoms, first, chains } = own;
+      if (fixed) {
+        let path = chains?.get(link);
+        if (path === undefined) {
+          // Follow the ancestry once. The solver can list its columns
+          // in a different order from the rig, even within one joint.
+          const links = scene.placing.bodies[body]!.rig.links;
+          const carries = new Uint8Array(stride);
+          carries.fill(1, 0, 6);
+          for (let at = link; at > 0; at = links[at]!.parent) {
+            const { first: start, count: size } = links[at]!;
+            carries.fill(1, 6 + start, 6 + start + size);
+          }
+          const selected: number[] = [];
+          for (let i = 0; i < freedoms.length; ++i) {
+            const f = freedoms[i]!;
+            if (carries[f]) {
+              selected.push(first + i);
+              carries[f] = 2;
+            }
+          }
+          const prescribed: number[] = [];
+          for (let f = 0; f < stride; ++f)
+            if (carries[f] === 1) prescribed.push(f);
+          path = { active: selected, prescribed };
+          chains?.set(link, path);
+        }
+        active = path.active;
+        for (const column of active) add(freedoms[column - first]!, 1, column);
+        const moving: number[] = [];
+        const speeds: number[] = [];
+        chain = {
+          sweep: scene.placing.links[body]!,
+          moving,
+          without: (shared) => {
+            const out: Float64Array = columns.slice();
+            for (let i: number = 0; i < 6; ++i) out[count * i + scene.width] = 0;
+            let next = 0;
+            for (let i = 0; i < moving.length; ++i) {
+              if (shared[next] === moving[i]) ++next;
+              else add(moving[i]!, speeds[i]!, scene.width, out);
+            }
+            return out;
+          },
+        };
+        if (velocity !== null && rates !== null) {
+          const { linear, angular } = velocity;
+          const root = [linear.x, linear.y, linear.z, angular.x, angular.y, angular.z];
+          for (const freedom of path.prescribed) {
+            const rate = freedom < 6 ? root[freedom]! : rates[freedom - 6]!;
+            if (rate === 0) continue;
+            moving.push(freedom);
+            speeds.push(rate);
+            add(freedom, rate, scene.width);
+          }
+        }
+        continue;
+      }
       for (let index: number = 0; index < freedoms.length; ++index)
         add(freedoms[index]!, 1, first + index);
     }
@@ -152,7 +225,14 @@ export function moveFrameColumns(
       if (rate !== 0 && !isFree(6 + k)) add(6 + k, rate, driftCol);
     }
   }
-  return { ...placed, value: { at, columns, drifts } };
+  return {
+    ...placed,
+    value: {
+      at, columns, drifts,
+      ...(active === undefined ? {} : { active }),
+      ...(chain === undefined ? {} : { chain }),
+    },
+  };
 }
 
 /** Whether a frame goes along with its link as one rigid part, so that beside the lever its twist is that of the link. */

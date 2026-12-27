@@ -4,6 +4,7 @@ import type { IAskedRange } from "./IAskedRange";
 import type { IComparison } from "./IComparison";
 import type { IMovedFrame } from "./IMovedFrame";
 import { chooseTurn } from "./chooseTurn";
+import { relativeColumns } from "./relativeColumns";
 
 const DEGREE: number = 180 / Math.PI;
 
@@ -50,8 +51,9 @@ export function compareFrames(
   const c3: Float64Array = new Float64Array(count);
   const c4: Float64Array = new Float64Array(count);
   const c5: Float64Array = new Float64Array(count);
-  const aCols: Float64Array = a.columns;
-  const bCols: Float64Array = b.columns;
+  const path = relativeColumns(a, b);
+  const aCols: Float64Array = path?.a ?? a.columns;
+  const bCols: Float64Array = path?.b ?? b.columns;
   const r1: number = count;
   const r2: number = 2 * count;
   const r3: number = 3 * count;
@@ -67,7 +69,8 @@ export function compareFrames(
   const m21: number = rate[7]!;
   const m22: number = rate[8]!;
   const seen: Float64Array = new Float64Array(3);
-  for (let column: number = 0; column < count; ++column) {
+  for (let i: number = 0; i < (path?.indices.length ?? count); ++i) {
+    const column: number = path === null ? i : path.indices[i]!;
     const wx: number = aCols[r3 + column]!;
     const wy: number = aCols[r4 + column]!;
     const wz: number = aCols[r5 + column]!;
@@ -93,5 +96,10 @@ export function compareFrames(
       c5[column] = DEGREE * (m20 * sx + m21 * sy + m22 * sz);
     }
   }
-  return { value, change: [c0, c1, c2, c3, c4, c5], drifts: a.drifts && b.drifts };
+  return {
+    value,
+    change: [c0, c1, c2, c3, c4, c5],
+    drifts: a.drifts && b.drifts,
+    ...(path === null ? {} : { active: path.indices }),
+  };
 }
