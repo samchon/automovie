@@ -36,6 +36,7 @@ import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { borneBodies } from "../frame-owners/borneBodies";
 import type { ITimed } from "../leg-solving/ITimed";
 import { isRunAt } from "../loose-running/isRunAt";
+import { nearestCut } from "../phase-cut/nearestCut";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { addressKey } from "../staging-reading/addressKey";
 import { momentKeys } from "../staging-opening/momentKeys";
@@ -71,8 +72,8 @@ import { touchKey } from "./touchKey";
  *
  * A pair that a relation joins is not looked at, nor one that a goal keeps without a gap, because it
  * touches already. What strikes before that is still found. Where the ways cross within the tolerance of
- * a strike that a goal declares, that strike is the touch. Neither is one looked at of which a run of
- * loose things moves a side. That run has met it.
+ * a strike that a goal declares, that strike is the touch. A nearby moment can take a touch if
+ * both still meet there. A run of loose things finds the touches on its own way.
  *
  * @param timed The staging that was played.
  * @param props.pieces Its movement.
@@ -398,14 +399,61 @@ export function findTouches(timed: ITimed, props: {
       ) => isRunAt(timed, body, second))
       )
         return [];
+      // A crossing after a goal can still need a plane that keeps the links apart.
+      // Moving it to that goal first would make the goal swallow the crossing.
       if (isStruckNext(a, b, second, sample)) return [];
-      const side: AutoMovieCompilerSide = isOpen ? "right" : "left";
-      const near: AutoMoviePhysicsClearanceReading.IReading = isOpen ? initial : zero.distance === 0 && second === zeroAt ? zero : open;
-      const position: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(near.pointA, near.pointB), 1 / 2);
-      return listMet({ a, b, second, side, moment: null, position, normal: near.normal, statement, through }).filter(
-        ({ speed }: IMet): boolean => law.type === "stick" || speed > 0,
-      );
+      const at = (when: number, near: AutoMoviePhysicsClearanceReading.IReading): readonly IMet[] =>
+        listMet({
+          a, b, second: when, side: isOpen || when <= opens ? "right" : "left", moment: null,
+          position: AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(near.pointA, near.pointB), 1 / 2),
+          normal: near.normal, statement,
+          through: when < second ? through ?? second : through !== undefined && when < through ? through : undefined,
+        });
+      // The crossing decides whether the links come together. A nearby cut can
+      // carry their contact frames even when the links were still at that cut.
+      const [hit] = at(second, isOpen ? initial : zero.distance === 0 && second === zeroAt ? zero : open);
+      if (!hit || (law.type !== "stick" && !(hit.speed > 0))) return [];
+      if (isOpen) return [hit];
+      const when: number = beside(a, b, second, true);
+      if (when !== second && when >= opens && when <= from) {
+        const near = sample(when);
+        if (near !== null && Math.abs(near.distance) <= tolerance.distance) {
+          const [aligned] = at(when, near);
+          if (aligned) return [{ touch: aligned.touch, speed: hit.speed }];
+        }
+      }
+      return [hit];
     });
+  }
+
+  /**
+   * A candidate moment within the same cut as a touch, or the touch itself.
+   *
+   * The phases join such moments, so a touch beside one would begin with it and strike behind it. The moment
+   * before it counts first. The caller checks the gap there. Where the same two have touched or
+   * parted there already, a further touch keeps its own second.
+   *
+   * @param isLate Whether a moment behind the touch can take it.
+   */
+  function beside(
+    a: IPart,
+    b: IPart,
+    second: number,
+    isLate: boolean,
+  ): number {
+    const nearest: number = nearestCut(tolerance.time);
+    const isBeside = (at: number | null): boolean => at !== null && Math.abs(at - second) < nearest;
+    if (known.some((touch) => isTouchPair(touch, a, b) && (isBeside(touch.second) || isBeside(touch.until)))) return second;
+    let before: number | undefined;
+    let after: number | undefined;
+    for (const at of seconds) {
+      if (at <= begin || !isBeside(at)) continue;
+      if (at <= second) before = Math.max(before ?? at, at);
+      else if (isLate) after = Math.min(after ?? at, at);
+    }
+    const at: number = before ?? after ?? second;
+    return at !== second && (isJoined(a, b, at) || [a, b].some(({ body }) =>
+      at < seconds[staging.bodies[body]!.from]! || at > seconds[staging.bodies[body]!.to]!)) ? second : at;
   }
 
   /**
@@ -482,7 +530,9 @@ export function findTouches(timed: ITimed, props: {
       tellCrossing(a, b, statement, first);
       return [];
     }
-    const { second }: IFirstTouch = first;
+    const near: number = beside(a, b, first.second, true);
+    const second: number = near !== first.second && near > touch.second && near <= at &&
+      Math.abs(gapAt(near) ?? Infinity) <= tolerance.distance ? near : first.second;
     const both: readonly IMoving[] | null = placesAt([plane!, corner], second);
     if (both === null) return [];
     // The plane leads from the first side of its touch to the other one.
@@ -553,15 +603,20 @@ export function findTouches(timed: ITimed, props: {
         )
       )
         continue;
+      // Behind its impact the run shows them parting again, so no later moment can take the touch.
+      const when: number = beside(a, b, event.second, false);
+      const near = when === event.second ? null : read(a, b, when, sideAt(pair, when), statement);
+      const hit = near !== null && Math.abs(near.distance) <= tolerance.distance ? near : null;
+      const second: number = hit === null ? event.second : when;
       found.push(
         ...listMet({
           a,
           b,
-          second: event.second,
-          side,
+          second,
+          side: sideAt([a, b], second),
           moment: null,
-          position: event.point,
-          normal: event.normal,
+          position: hit === null ? event.point : AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(hit.pointA, hit.pointB), 1 / 2),
+          normal: hit?.normal ?? event.normal,
           statement,
         }),
       );

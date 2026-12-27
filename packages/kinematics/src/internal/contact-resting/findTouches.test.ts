@@ -349,21 +349,35 @@ describe("findTouches stick-impact guards", (): void => {
 
   test("the same crossing at two clock scales finds one contact in either order of the law", (): void => {
     const rig: IAutoMovieRig = createBlockRig({ id: "unit", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
-    function run(seconds: number, reverse: boolean, law: "solid" | "stick"): ITime[] {
+    function run(
+      seconds: number,
+      reverse: boolean,
+      law: "solid" | "stick",
+      cut?: number,
+      distance = TRIAL_SETTING.tolerance.distance,
+      waits = false,
+    ): ITime[] {
       const life: IAutoMovieMotionInterval = { start: 0, end: seconds };
       const timed: ITimed = timeStaging({
         ...TRIAL_SETTING, id: "cross", end: atMoment("end"),
-        tolerance: { ...TRIAL_SETTING.tolerance, time: TRIAL_SETTING.tolerance.time * seconds },
+        tolerance: { ...TRIAL_SETTING.tolerance, distance, time: TRIAL_SETTING.tolerance.time * seconds },
         bodies: [placeBody("lower", rig), placeBody("upper", rig)],
         statements: [
           momentAt("begin", 0), momentAt("end", seconds),
+          ...(cut === undefined ? [] : [momentAt("cut", cut)]),
           { type: "meeting", id: "one", during: spanOf(atMoment("begin")), law: { type: law },
             a: { bodies: [reverse ? "upper" : "lower"] }, b: { bodies: [reverse ? "lower" : "upper"] } },
         ],
       });
       const pieces: readonly IAutoMovieResolvedPieces[] = [0, 1].map((body: number): IAutoMovieResolvedPieces => ({
         body, interval: life, holder: -1,
-        place: body === 0 ? {
+        place: body === 0 && waits ? {
+          kind: "place", width: 3, times: Float64Array.of(0, cut!, seconds),
+          coefficients: Float64Array.of(
+            0, 0, 0, 0, -0.2000117, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, -0.2000117, 0.1, 0, 0, 0, 0, 0, 0,
+          ),
+        } : body === 0 ? {
           kind: "place", width: 3, times: Float64Array.of(0, seconds),
           coefficients: Float64Array.of(0, 0, 0, 0, -0.25, 0.1 / seconds, 0, 0, 0, 0, 0, 0),
         } : standCurve("place", [0, 0, 0], life),
@@ -392,6 +406,20 @@ describe("findTouches stick-impact guards", (): void => {
       assert.equal(one!.first, Number(reverse));
       assert.ok(Math.abs(one!.at - 0.5) <= TRIAL_SETTING.tolerance.time, JSON.stringify(observations));
       assert.ok(Math.abs(one!.speed - 0.1) <= Number.EPSILON, JSON.stringify(observations));
+    }
+    const crossing: number = observations[0]!.found[0]!.at;
+    // A rest ends 11.7 micrometres short of the face. Its left speed is zero,
+    // but the impact comes from the following piece at 0.1 m/s.
+    assert.deepEqual(run(1, false, "solid", 0.499883, undefined, true), [
+      { first: 0, at: 0.499883, speed: 0.1 },
+    ]);
+    for (const sign of [-1, 1]) {
+      const cut: number = crossing + sign * 117e-6;
+      assert.equal(run(1, false, "solid", cut)[0]!.at, cut);
+      assert.equal(run(1, false, "solid", crossing + sign * 0.002)[0]!.at, crossing);
+      // At 0.1 m/s the same clock difference exceeds a 5 micrometre gap.
+      const precise: number = run(1, false, "solid", undefined, 5e-6)[0]!.at;
+      assert.equal(run(1, false, "solid", precise + sign * 117e-6, 5e-6)[0]!.at, precise);
     }
   });
 
