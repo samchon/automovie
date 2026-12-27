@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IModelForm } from "./IModelForm";
@@ -33,7 +34,7 @@ export function stretchForms(
     const prisms = stretchPrisms(before, after, face);
     // A corner that is off by the hull's rounding turns a cell by that over its square.
     const { radius, tolerance } = whole.cell!.hull;
-    const least: number = tolerance * (2 * radius) ** 2;
+    const least: number = tolerance * squareOf(2 * radius);
     for (const { points: prism, turned } of prisms)
       for (const corners of PRISM_TETRAHEDRA) {
         const turn: number = (turned ? -1 : 1) * tetrahedronTurn(corners.map((k) => prism[k]!));

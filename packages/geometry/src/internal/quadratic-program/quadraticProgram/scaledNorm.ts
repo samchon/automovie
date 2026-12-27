@@ -1,3 +1,5 @@
+import { squareOf } from "../../scalar-arithmetic/squareOf";
+
 /** Euclidean norm by scaled sum of squares, avoiding overflow. */
 export function scaledNorm(
   values: Float64Array,
@@ -12,9 +14,9 @@ export function scaledNorm(
     );
     if (value === 0) continue;
     if (value > largest) {
-      sum = 1 + sum * (largest / value) ** 2;
+      sum = 1 + sum * squareOf(largest / value);
       largest = value;
-    } else sum += (value / largest) ** 2;
+    } else sum += squareOf(value / largest);
   }
   return largest * Math.sqrt(sum);
 }

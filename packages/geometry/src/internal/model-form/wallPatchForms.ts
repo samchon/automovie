@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IModelForm } from "./IModelForm";
@@ -78,7 +79,7 @@ export function wallPatchForms(
   }
   // A corner that is off by the hull's rounding turns a cell by that over the patch's square.
   const { radius, tolerance } = whole.cell!.hull;
-  if (least < -tolerance * (2 * radius) ** 2) {
+  if (least < -tolerance * squareOf(2 * radius)) {
     tell(`The wall passes through itself at ${where}`);
     return [];
   }

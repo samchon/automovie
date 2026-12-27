@@ -31,7 +31,7 @@ export function shadeCopies(
     readonly area: number;
   },
 ): void {
-  const section: number = cell ** 2;
+  const section: number = (cell * cell);
   // The square of a cell can leave binary64 at either end.
   if (cell <= 0 || section <= 0 || section === Infinity)
     throw new RangeError("Invalid shade cell of scattered copies");

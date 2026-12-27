@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
 import type { ISurfaceGapBody } from "./ISurfaceGapBody";
 import { buildSurfaceGapNodes } from "./buildSurfaceGapNodes";
@@ -16,7 +17,7 @@ export function packSurfaceGapParts(
         high = Math.max(high, vertices[3 * o + axis]!);
       }
       const wide: number = radius +
-        (disc === null ? 0 : disc.radius * Math.sqrt(Math.max(0, 1 - disc.axis[axis]! ** 2)));
+        (disc === null ? 0 : disc.radius * Math.sqrt(Math.max(0, 1 - squareOf(disc.axis[axis]!))));
       boxes[6 * part + axis] = low - wide;
       boxes[6 * part + 3 + axis] = high + wide;
     }

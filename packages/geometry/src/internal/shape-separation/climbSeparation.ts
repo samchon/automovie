@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { SEPARATION_SHARE } from "./SEPARATION_SHARE";
 import type { ISeparationCore } from "./ISeparationCore";
@@ -31,7 +32,7 @@ export function climbSeparation(
   const { found, corner, cuts, model, relative, tilt } = work;
   const span: number = a.reach +
     b.reach +
-    Math.sqrt(relative[9]! ** 2 + relative[10]! ** 2 + relative[11]! ** 2);
+    Math.sqrt(squareOf(relative[9]!) + squareOf(relative[10]!) + squareOf(relative[11]!));
   const rounding: number = 4 * Number.EPSILON * span;
   const least: number = Math.max(rounding, a.tolerance, b.tolerance);
   let x: number = found[0]!, y: number = found[1]!, z: number = found[2]!;
@@ -135,7 +136,7 @@ export function climbSeparation(
         const du: number = pu - model[j + 1]!, dv: number = pv - model[j + 2]!;
         const rise: number = model[j]! - model[i]!;
         const square: number = du * du + dv * dv;
-        if (square <= (SEPARATION_SHARE * span) ** 2) continue;
+        if (square <= squareOf(SEPARATION_SHARE * span)) continue;
         const su: number = du * rise / square, sv: number = dv * rise / square;
         const width: number = Math.sqrt(square);
         const lu: number = -dv / width, lv: number = du / width;
@@ -150,8 +151,7 @@ export function climbSeparation(
           huv * sv) -
           lv * (huv * su +
           hvv * sv);
-        if (bend > 0 && (way /
-          bend) ** 2 <= room)
+        if (bend > 0 && squareOf(way / bend) <= room)
           consider(su + way / bend * lu, sv + way / bend * lv);
         else if (room >= 0) {
           const end: number = Math.sqrt(room);

@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type {
   IAutoMovieModelJointTravel,
   IAutoMovieMotionBranch,
@@ -64,7 +65,7 @@ export function jointBeam(
     throw new RangeError(`Beam ${joint.id} carries nothing out along the joint's +X`);
   const middle: number = solids.reduce((sum, { volume: v, off }) => sum + v * off, 0) / volume;
   const spread: number = solids.reduce((sum, solid) =>
-    sum + solid.volume * (solid.spread + (solid.off - middle) ** 2), 0) / volume;
+    sum + solid.volume * (solid.spread + squareOf(solid.off - middle)), 0) / volume;
   const radius: number = 2 * Math.sqrt(spread);
   const share: number = volume / ((max.x - min.x) * Math.PI * radius * radius);
   const width: number = Math.abs(way.x) * (max.x - min.x) + Math.abs(way.y) * (max.y - min.y) +

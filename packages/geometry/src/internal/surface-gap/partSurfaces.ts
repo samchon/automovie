@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import { SAME_DIRECTION } from "../shape-separation/SAME_DIRECTION";
 import type { ISurfaceGap } from "./ISurfaceGap";
 import type { ISurfaceGapBody } from "./ISurfaceGapBody";
@@ -252,11 +253,11 @@ export function partSurfaces(
       b.centre[1]!,
       b.centre[2]!,
     ];
-    return Math.sqrt((m[0]! * bx + m[1]! * by + m[2]! * bz + m[9]! - a.centre[0]!) ** 2 +
-      (m[3]! * bx + m[4]! * by + m[5]! * bz + m[10]! - a.centre[1]!) ** 2 + (m[6]! * bx + m[7]! * by + m[8]! * bz + m[11]! - a.centre[2]!) ** 2);
+    return Math.sqrt(squareOf(m[0]! * bx + m[1]! * by + m[2]! * bz + m[9]! - a.centre[0]!) +
+      squareOf(m[3]! * bx + m[4]! * by + m[5]! * bz + m[10]! - a.centre[1]!) + squareOf(m[6]! * bx + m[7]! * by + m[8]! * bz + m[11]! - a.centre[2]!));
   }
   function lengthOf(shift: Float64Array): number {
-    return Math.sqrt(shift[0]! ** 2 + shift[1]! ** 2 + shift[2]! ** 2);
+    return Math.sqrt(squareOf(shift[0]!) + squareOf(shift[1]!) + squareOf(shift[2]!));
   }
 }
 /** Share of the size at which two parted surfaces are held apart while the shift is sought, so that their normal is clear of rounding. */

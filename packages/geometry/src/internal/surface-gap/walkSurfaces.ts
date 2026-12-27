@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
 import { separateCores } from "../shape-separation/separateCores";
 import type { ISurfaceGapBody } from "./ISurfaceGapBody";
@@ -95,17 +96,9 @@ function partOf(
 /** Squared length of the diagonal of a box. */
 function sizeOf({ nodes }: ISurfaceGapBody, node: number): number {
   const at: number = 8 * node;
-  return (nodes[at +
-    3]! -
-    nodes[at]!) ** 2 +
-    (nodes[at +
-    4]! -
-    nodes[at +
-    1]!) ** 2 +
-    (nodes[at +
-    5]! -
-    nodes[at +
-    2]!) ** 2;
+  return squareOf(nodes[at + 3]! - nodes[at]!) +
+    squareOf(nodes[at + 4]! - nodes[at + 1]!) +
+    squareOf(nodes[at + 5]! - nodes[at + 2]!);
 }
 
 /** The least distance that two boxes in their own frames can have: that of either one from the ball around the other. */
