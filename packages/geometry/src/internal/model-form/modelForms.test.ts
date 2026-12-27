@@ -122,6 +122,67 @@ test("a rounded edge touches both faces and leaves the hole and the sharp edges 
   ] } }).success);
 });
 
+test("a box loses at its edges what the arc and the bevel leave out", (): void => {
+  const [width, height, depth, radius] = [0.4, 0.3, 0.2, 0.05];
+  const inner: number = (width - 2 * radius) + (height - 2 * radius) + (depth - 2 * radius);
+  const volumeOf = (segments: number): number => {
+    const forms = build({ type: "box", width, height, depth, edge: { radius, segments } });
+    assert.equal(forms.length, 1);
+    assert.ok(forms[0]!.cell);
+    for (const [axis, size] of [["x", width], ["y", height], ["z", depth]] as const)
+      assert.equal(Math.max(...forms[0]!.cell.points.map((point) => point[axis])), size / 2);
+    return forms[0]!.volume;
+  };
+  // Each edge keeps a right triangle of its square, and each corner the tetrahedron of its cube.
+  const bevelled: number = width * height * depth - 4 * inner * radius ** 2 / 2 - 8 * radius ** 3 * (5 / 6);
+  assert.ok(Math.abs(volumeOf(1) - bevelled) < 1e-14);
+  // The twelve edges are three cylinders, and the eight corners one ball.
+  const round: number = width * height * depth - inner * radius ** 2 * (4 - Math.PI) - radius ** 3 * (8 - 4 * Math.PI / 3);
+  const errors: number[] = [4, 8, 16].map((segments) => round - volumeOf(segments));
+  // The error of chords falls with the square of their count.
+  for (const [i, error] of errors.entries()) assert.ok(error > 0 && (i === 0 || errors[i - 1]! / error > 3.5));
+});
+
+test("the ends of an extrusion round off along its outline and its hole, and not along the cuts between its cells", (): void => {
+  const square = (half: number): IAutoMovieVector2[] =>
+    [{ x: -half, y: -half }, { x: half, y: -half }, { x: half, y: half }, { x: -half, y: half }];
+  const [depth, radius] = [0.2, 0.02];
+  const volumeOf = (shape: Partial<Extract<IAutoMovieModelShape, { type: "extrusion" }>>): number =>
+    build({ type: "extrusion", outer: square(0.5), depth, edge: { radius, segments: 1 }, ...shape }).reduce((sum, form) => sum + form.volume, 0);
+  const box = build({ type: "extrusion", outer: square(0.5), depth, edge: { radius, segments: 1 } });
+  assert.equal(box.length, 1);
+  // Each end is a frustum between the outline and the one that lies a radius within.
+  const frustum = (from: number, to: number): number => (radius / 3) * (from + to + Math.sqrt(from * to));
+  const outer: number = (depth - 2 * radius) + 2 * frustum(1, (1 - 2 * radius) ** 2);
+  assert.ok(Math.abs(box[0]!.volume - outer) < 1e-14);
+  // The opening grows toward both ends.
+  const hole: number = 0.16 * (depth - 2 * radius) + 2 * frustum(0.16, (0.4 + 2 * radius) ** 2);
+  assert.ok(Math.abs(volumeOf({ holes: [square(0.2)] }) - (outer - hole)) < 1e-14);
+  // Along each metre of its outline an L loses half a square of the radius at both ends. Each of
+  // the five corners that point outward has a pyramid of that less, and the inward one more.
+  const ell: IAutoMovieVector2[] = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 0.4 }, { x: 0.4, y: 0.4 }, { x: 0.4, y: 1 }, { x: 0, y: 1 }];
+  const pyramid: number = radius ** 3 / 3;
+  const rounded: number = 0.64 * depth - 2 * (4 * radius ** 2 / 2 - 5 * pyramid + pyramid);
+  assert.ok(Math.abs(volumeOf({ outer: ell }) - rounded) < 1e-14);
+  // An arm that is narrower than two radii has no room between its sides.
+  const slight: IAutoMovieVector2[] = ell.map(({ x, y }) => ({ x: x === 0.4 ? 0.03 : x, y }));
+  const close = modelForms({ shape: { type: "extrusion", outer: slight, depth, edge: { radius } }, physical: true });
+  assert.ok(!close.success);
+  assert.deepEqual(close.errors.map(({ segments }) => segments), [["edge"]]);
+});
+
+test("an edge that has no room stays sharp and is told", (): void => {
+  for (const shape of [
+    { type: "box", width: 1, height: 1, depth: 0.1, edge: { radius: 0.05 } },
+    { type: "extrusion", outer: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }], depth: 0.1, edge: { radius: 0.05 } },
+  ] as const) {
+    const result = modelForms({ shape, physical: true });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ segments }) => segments), [["edge"]]);
+    assert.ok(Math.abs(result.value![0]!.volume - 0.1) < 1e-15);
+  }
+});
+
 test("a board with a through opening uses only occupied prisms", (): void => {
   const forms: readonly IModelForm[] = build({ type: "extrusion", depth: 2,
     outer: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }, { x: 0, y: 3 }],

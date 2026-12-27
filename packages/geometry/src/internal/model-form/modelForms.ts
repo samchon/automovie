@@ -25,6 +25,7 @@ import { netForm } from "./netForm";
 import { ovalForm } from "./ovalForm";
 import { primitiveForm } from "./primitiveForm";
 import { radialForms } from "./radialForms";
+import { roundedBox } from "./roundedBox";
 import { stoneForm } from "./stoneForm";
 
 /** Build the forms of one shape, beside what of its statement could not be followed. */
@@ -63,7 +64,14 @@ export function modelForms({ shape, physical }: {
   }
   try {
     switch (shape.type) {
-      case "box":
+      case "box": {
+        if (!shape.edge) return { success: true, value: [primitiveForm(shape)] };
+        const { edge, ...box } = shape;
+        if (edge.radius > 0 && 2 * edge.radius < Math.min(box.width, box.height, box.depth))
+          return { success: true, value: [roundedBox(box, edge)] };
+        tell("edge", "The radius of an edge is above 0 and less than half of the least side. The edges stay sharp.");
+        return drawn([primitiveForm(box)]);
+      }
       case "sphere":
       case "capsule":
       case "cylinder":
@@ -101,6 +109,8 @@ export function modelForms({ shape, physical }: {
       case "extrusion":
         if (shape.weight)
           throw new RangeError("Find the size of a weighed extrusion before its construction");
+        if (shape.edge && shape.course)
+          tell("edge", "Only the ends of a straight extrusion round off. The edges stay sharp.");
         return shape.course && shape.depth === undefined
           ? drawn(coursedForms(shape, shape.course, tell))
           : drawn(extrudedForms(shape, tell));

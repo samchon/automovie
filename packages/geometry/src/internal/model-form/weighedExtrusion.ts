@@ -23,6 +23,8 @@ export function weighedExtrusion(
   if (!weight || !(weight.density > 0 && mass > 0))
     throw new RangeError("A size is found from a positive mass and density");
   const { depth } = shape;
+  if (shape.edge)
+    throw new RangeError("The size that a mass gives is that of an extrusion with sharp edges");
   if ((depth === undefined) === (shape.course === undefined) || (depth !== undefined && !(depth > 0)))
     throw new RangeError("An extrusion has either a positive depth or a course");
   const course: IAutoMovieModelShapeExtrusion.ICourse = shape.course ??

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCylinderShape,
+  IAutoMovieModelEdge,
   IAutoMovieModelShape,
   IAutoMovieModelShapeLoft,
   IAutoMovieModelShapePattern,
@@ -30,6 +31,10 @@ const ROUND: ModelField.Fields<IAutoMovieCylinderShape> = {
   deviation: MODEL_PLACE.metres,
 };
 
+const EDGE: ModelField.IRecord<IAutoMovieModelEdge> = {
+  fields: { radius: MODEL_PLACE.metres, segments: MODEL_PLACE.ratio },
+};
+
 /** A path through points. */
 const SPATIAL_PATH = {
   points: { list: modelAxesField("m") },
@@ -54,6 +59,7 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       width: MODEL_PLACE.metres,
       height: MODEL_PLACE.metres,
       depth: MODEL_PLACE.metres,
+      edge: EDGE,
     },
     sphere: {
       type: MODEL_PLACE.fixed,
@@ -206,6 +212,7 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
         fields: { thickness: MODEL_PLACE.metres, open: MODEL_PLACE.fixed },
       },
       depth: MODEL_PLACE.metres,
+      edge: EDGE,
       course: {
         fields: {
           along: {
