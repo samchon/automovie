@@ -214,6 +214,8 @@ export function prepareSheetRelaxing(
   const factor: ISheetFactor = prepareSheetFactor(rows, columns);
   /** Blocks that were multiplied to take the equations apart the last time, and in all turns with them since. */
   let [laid, wasted]: [number, number] = [0, Infinity];
+  /** Blocks that one turn with them multiplies, and how many distances began or ceased to act since they were taken apart. */
+  let [once, stale]: [number, number] = [0, 0];
   /** What the step still misses, and where that asks it to go. */
   const [left, eased]: [Float64Array, Float64Array] = [
     pushes.slice(),
@@ -433,13 +435,15 @@ export function prepareSheetRelaxing(
     for (let k: number = 0; k < size; ++k) left[k]! -= asks[k]!;
     way.fill(0);
     let work: number = 0;
+    // Each distance that changed asks for a turn of its own. So many of them are taken apart anew at once.
+    if (stale * once > laid) wasted = Infinity;
     for (let own: number = 1, fresh: boolean = false; ; ) {
       // The equations are taken apart anew once the turns with the old ones have cost as much as that does.
       if (wasted > laid) {
         if (fresh) break;
         fresh = true;
         laid = factor.lay(joined, ties);
-        wasted = 0;
+        [wasted, stale] = [0, 0];
         work += laid;
         way.fill(0);
       }
@@ -448,6 +452,7 @@ export function prepareSheetRelaxing(
         columns.length +
         2 * ties.count;
       filter(eased, levels);
+      once = cost;
       wasted += cost;
       work += cost;
       let [next, whole]: [number, number] = [0, 0];
@@ -650,7 +655,10 @@ export function prepareSheetRelaxing(
         longOf(tells[at + 1]!, tells[at + 2]!, tells[at + 3]!) > most;
       const does: number = (evens[gap] === 1 || tells[at]! > 0 ? BEARS : 0) +
         (slides ? SLIDES : 0);
-      if (acts[gap] !== does) differs = true;
+      if (acts[gap] !== does) {
+        differs = true;
+        ++stale;
+      }
       acts[gap] = does;
     }
     return differs;
