@@ -35,6 +35,28 @@ const passes = (id: string, second: number, z: number, speed: number): IAutoMovi
 const centre = (sample: playSupport.ISample): IAutoMovieVector3 =>
   V.add(V.scale(sample("hipMass").at.position, 4 / 7), V.scale(sample("topMass").at.position, 3 / 7));
 
+/** Counterclockwise outlines in the floor's X,Z plane, in metres. The near inner corner
+ * of the sole lies inside the triangle between the toe and the two outer edges. */
+const SOLE = [[0.075, 0.375], [0.175, 0.375], [0.175, 0.7], [0.075, 0.7]] as const;
+const BOTH = [[-0.125, 0], SOLE[1], SOLE[2], SOLE[3]] as const;
+
+/** Distance to the bearing polygon, including the round neighbourhoods of its vertices. */
+function outside(x: number, z: number, toe: boolean): number {
+  const polygon = toe ? BOTH : SOLE;
+  let inside: boolean = true;
+  let distance: number = Infinity;
+  for (const [i, [a, b]] of polygon.entries()) {
+    const [c, d] = polygon[(i + 1) % polygon.length]!;
+    const [dx, dz] = [c - a, d - b];
+    if (dx * (z - b) < dz * (x - a)) inside = false;
+    const share = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz)));
+    const across = x - a - share * dx;
+    const along = z - b - share * dz;
+    distance = Math.min(distance, Math.sqrt(across * across + along * along));
+  }
+  return inside ? 0 : distance;
+}
+
 test("a body that steps off a toe keeps it until it leaves and is borne by its feet all the way", (): void => {
   const read = playSupport({
     times: [LEAVES], end: 5,
@@ -44,7 +66,10 @@ test("a body that steps off a toe keeps it until it leaves and is borne by its f
   });
   const misses: string[] = [];
   const step: number = 0.005;
-  for (let second: number = 2; second <= 5; second += 0.02) {
+  const times = new Set<number>();
+  for (const divisions of [150, 200])
+    for (let i = 0; i <= divisions; ++i) times.add(2 + (3 * i) / divisions);
+  for (const second of times) {
     const sample = read.at(second);
     if (second < LEAVES && V.distance(sample("rightToe").at.position, { x: -0.125, y: 0, z: 0 }) > 0.001)
       misses.push(`toe at ${second.toFixed(2)}: ${JSON.stringify(sample("rightToe").at.position)}`);
@@ -52,7 +77,7 @@ test("a body that steps off a toe keeps it until it leaves and is borne by its f
       misses.push(`sole at ${second.toFixed(2)}: ${JSON.stringify(sample("leftSole").at.position)}`);
     if (second < 2 + step || second > 5 - step || Math.abs(second - LEAVES) < step) continue;
     // Where the floor bears a mass that speeds up: below it, moved back by its height for each g.
-    const [past, now, next] = [-step, 0, step].map((aside) => centre(read.at(second + aside))) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
+    const [past, now, next] = [centre(read.at(second - step)), centre(sample), centre(read.at(second + step))];
     const gain = V.scale(V.add(V.subtract(past, V.scale(now, 2)), next), 1 / (step * step));
     const up: number = gain.y + 9.80665;
     const [x, z] = [now.x - (now.y * gain.x) / up, now.z - (now.y * gain.z) / up];
@@ -63,9 +88,26 @@ test("a body that steps off a toe keeps it until it leaves and is borne by its f
     const inside: boolean = second < LEAVES
       ? up > 0 && z > -0.02 && z < 0.72 && x > -0.125 + share * (least + 0.125) - 0.02 - (z > 0.375 ? 0.3 : 0) && x < most + 0.02
       : up > 0 && z > 0.355 && z < 0.72 && x > least - 0.02 && x < most + 0.02;
-    if (!inside) misses.push(`borne at ${second.toFixed(2)}: ${x.toFixed(3)}, ${z.toFixed(3)} with ${up.toFixed(2)} m/s2`);
+    if (!inside || outside(x, z, second < LEAVES) > 0.02)
+      misses.push(`borne at ${second.toFixed(2)}: ${x.toFixed(3)}, ${z.toFixed(3)} with ${up.toFixed(2)} m/s2`);
+  }
+  for (const side of ["left", "right"] as const) {
+    const sample = read.at(LEAVES, side);
+    const direction: number = side === "left" ? -1 : 1;
+    const now = centre(sample);
+    const at = (i: number) => centre(read.at(LEAVES + direction * step * i));
+    // Second-order one-sided differences do not mix acceleration across the release.
+    const gain = V.scale(V.subtract(V.add(V.scale(now, 2), V.scale(at(2), 4)),
+      V.add(V.scale(at(1), 5), at(3))), 1 / (step * step));
+    const up = gain.y + 9.80665;
+    const gap = outside(now.x - now.y * gain.x / up, now.z - now.y * gain.z / up, side === "left");
+    if (!(up > 0 && gap <= 0.02)) misses.push(`support ${side} of release: ${gap} m with ${up} m/s2`);
+    if (V.distance(sample("rightToe").at.position, { x: -0.125, y: 0, z: 0 }) > 0.001)
+      misses.push(`toe ${side} of release`);
   }
   const told: readonly string[] = [
+    ...read.failed,
+    ...read.findings.map(({ reason }) => reason),
     ...read.checked.violations.map(({ of, interval, worst, remains }) => JSON.stringify({ of, interval, worst, remains })),
     ...read.solves.filter(({ solved }) => solved.answers.some(({ outcome }) => outcome.type !== "met")).map(({ unit, solved }) => `${unit} ${solved.stopped} ${solved.rounds}`),
   ];
