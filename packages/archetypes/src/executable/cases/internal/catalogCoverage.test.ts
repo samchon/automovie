@@ -416,17 +416,46 @@ describe("archetype catalog migration coverage", (): void => {
       assert.ok(produced !== null);
       const record = produced as {
         readonly type?: string;
-        readonly sites?: readonly { readonly id: string }[];
+        readonly sites?:
+          | readonly { readonly id: string }[]
+          | Readonly<Record<string, unknown>>;
         readonly joints?: readonly { readonly id: string }[];
         readonly ports?: Readonly<Record<string, unknown>>;
+        readonly controls?: Readonly<Record<string, unknown>>;
+        readonly bands?: Readonly<Record<string, unknown>>;
+        readonly places?: readonly { readonly name: string }[];
+        readonly children?: readonly { readonly name: string }[];
       };
       const actualIds: string[] =
         record.type === "leaf"
-          ? Object.keys(record.ports ?? {}).sort(order)
-          : [
-              ...(record.sites ?? []).map((site): string => site.id),
-              ...(record.joints ?? []).map((joint): string => joint.id),
-            ].sort(order);
+          ? [
+              ...Object.keys(record.ports ?? {}),
+              ...(Array.isArray(record.sites)
+                ? []
+                : Object.keys(record.sites ?? {})),
+            ].sort(order)
+          : record.type === "assembly"
+            ? [
+                ...Object.keys(record.ports ?? {}),
+                ...(Array.isArray(record.sites)
+                  ? []
+                  : Object.keys(record.sites ?? {})),
+                ...Object.keys(record.controls ?? {}),
+                ...Object.keys(record.bands ?? {}),
+              ]
+                .filter((id, index, all) => all.indexOf(id) === index)
+                .sort(order)
+            : record.type === "space"
+              ? [
+                  ...(record.places ?? []).map((place): string => place.name),
+                  ...(record.children ?? []).map((child): string => child.name),
+                ].sort(order)
+              : [
+                  ...(Array.isArray(record.sites)
+                    ? record.sites.map((site): string => site.id)
+                    : []),
+                  ...(record.joints ?? []).map((joint): string => joint.id),
+                ].sort(order);
       assert.deepEqual(
         actualIds,
         [...fixture.expectedAffordances].sort(order),

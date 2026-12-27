@@ -768,6 +768,35 @@ test("reuses an opening in independent rooms", () => {
           spaces.includes("upper/hall"),
       ),
     );
+    // Verify signed swing on shared AC32 doubleSwing and linear travel on user-provided slider via compiler.parts.
+    requireArchetypeFixture(
+      compiler.parts.replace([doubleDoorModel, sliderModel]),
+    );
+    const doorReader = requireArchetypeFixture(
+      compiler.parts.prepare(doubleDoorModel.id, {
+        ports: ["mount"],
+        controls: ["leftSwing", "rightSwing"],
+      }),
+    );
+    const sliderReader = requireArchetypeFixture(
+      compiler.parts.prepare(sliderModel.id, {
+        ports: ["mount"],
+        controls: ["open"],
+      }),
+    );
+    try {
+      const swung = requireArchetypeFixture(
+        doorReader.pose({ leftSwing: 90, rightSwing: 0 }),
+      );
+      assert.equal(nclose(swung.values.leftSwing!, 90, 1e-9), true);
+      assert.equal(nclose(swung.values.rightSwing!, 0, 1e-9), true);
+      const slid = requireArchetypeFixture(sliderReader.pose({ open: 1.0 }));
+      assert.equal(nclose(slid.values.open!, 1.0, 1e-9), true);
+    } finally {
+      doorReader.close();
+      sliderReader.close();
+    }
+
     const groundLamp = westBuilding.places.find(
       ({ name }) => name === "groundLamp",
     );
@@ -878,6 +907,55 @@ test("declares coasterCarPart and single-ownership trackedRideSpace inside a ter
       ),
       true,
     );
+
+    // Compile restrained and custom-wheel coaster cars through compiler.parts and verify mass & controls.
+    requireArchetypeFixture(
+      compiler.parts.replace([
+        A.model("coaster-restrained", A.use(restrainedCar)),
+        A.model("coaster-custom", A.use(customCar)),
+      ]),
+    );
+    const restrainedProps = requireArchetypeFixture(
+      compiler.model.product(
+        { type: "reference", target: "part-model", id: "coaster-restrained" },
+        { type: "properties" },
+      ),
+    );
+    const customProps = requireArchetypeFixture(
+      compiler.model.product(
+        { type: "reference", target: "part-model", id: "coaster-custom" },
+        { type: "properties" },
+      ),
+    );
+    assert.ok(restrainedProps !== null && customProps !== null);
+    assert.equal(nclose(restrainedProps.mass, 320, 1e-6), true);
+    assert.equal(nclose(customProps.mass, 340, 1e-6), true);
+
+    const carReader = requireArchetypeFixture(
+      compiler.parts.prepare("coaster-restrained", {
+        ports: ["base"],
+        controls: ["frontLeftSpin", "restraint", "restraintRelease"],
+      }),
+    );
+    try {
+      // Lap bar is locked by `restraintLatch` while `restraintRelease` stays at rest (0).
+      const locked = carReader.pose({ restraint: 45 });
+      assert.equal(locked.success, false);
+      assert.match(locked.errors[0]?.reason ?? "", /restraintLatch/);
+
+      // Releasing `restraintRelease` unlocks the lap bar while wheel spin stays independent.
+      const posed = requireArchetypeFixture(
+        carReader.pose({
+          frontLeftSpin: 90,
+          restraintRelease: 1,
+          restraint: 45,
+        }),
+      );
+      assert.equal(nclose(posed.values.frontLeftSpin!, 90, 1e-9), true);
+      assert.equal(nclose(posed.values.restraint!, 45, 1e-9), true);
+    } finally {
+      carReader.close();
+    }
 
     const carRef: IAutoMovieCompilerReference<"part-model"> = {
       type: "reference",
