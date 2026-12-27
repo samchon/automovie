@@ -128,7 +128,7 @@ export function prepareHumanHairShell(
       const reach: number = skin + margin;
       const yNew: number = y * (1 + radial);
       const chord: number = Math.sqrt(Math.max(0, reach * reach - yNew * yNew));
-      const neckReach: number = Math.max(skin * COS_NECK, wrap(y, azimuth)) + margin;
+      const neckReach = neck === 0 ? 0 : Math.max(skin * COS_NECK, wrap(y, azimuth)) + margin;
       const side: number = neck === 0
         ? 0
         : U.smoothstepBetween(base, base + 0.014 * scale, y) * Math.max(

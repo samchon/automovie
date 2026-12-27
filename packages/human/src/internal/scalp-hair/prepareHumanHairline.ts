@@ -196,6 +196,8 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
   }
   if (backs.length < 8)
     return { centre, half, ear: { front: -0.02, back: 0.38, top: 0.25, bottom: -0.36 } };
+  backs.sort((a, b) => a - b);
+  heights.sort((a, b) => a - b);
   return {
     centre,
     half,
@@ -213,8 +215,7 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
  *
  * @reference [NumPy](https://github.com/numpy/numpy): the percentile
  */
-function quantile(values: number[], share: number): number {
-  values.sort((a: number, b: number): number => a - b);
+function quantile(values: readonly number[], share: number): number {
   const at: number = share * (values.length - 1);
   const below: number = Math.floor(at);
   const next: number = values[Math.min(below + 1, values.length - 1)]!;

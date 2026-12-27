@@ -73,3 +73,16 @@ test("a head without its neck joint or with an open wall is refused", (): void =
     ...skin, bodyMesh: { ...skin.bodyMesh, indices: skin.bodyMesh.indices!.slice(0, 6) },
   }), /closed head/u);
 });
+
+
+test("hair clears the far side of an ear and ignores a raised arm beyond it", (): void => {
+  const skin = head(0.1, 0.12, 0.08);
+  const ray: AutoMovieVector3Tuple = [0, 1 / Math.sqrt(5), 2 / Math.sqrt(5)];
+  for (const owner of ["auricle.left", "arm.left"]) {
+    const cranium = prepareHumanHairCranium({ ...skin, owners: ["trunk", owner] });
+    const extent = owner === "arm.left" ? 0.08 : 0.10;
+    assert.ok(nclose(cranium.radius(ray)! * ray[2], extent, 1e-12));
+    assert.ok(nclose(cranium.girth(0.045, Math.PI / 2)!, extent, 1e-12));
+    assert.ok(nclose(cranium.breadth, 0.08, 1e-12));
+  }
+});
