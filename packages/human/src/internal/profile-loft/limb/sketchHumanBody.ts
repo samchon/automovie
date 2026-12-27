@@ -11,6 +11,7 @@ import { reflectHumanJoints } from "../reflectHumanJoints";
 import type { HumanLimbTape } from "./HumanLimbTape";
 import type { IHumanTrunk } from "./IHumanTrunk";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
+import { selectHumanLimbs } from "./selectHumanLimbs";
 
 type ISketch = AutoMovieGeometryLoftAssembly.ISketch;
 
@@ -44,7 +45,7 @@ export function sketchHumanBody(
   const draw: ReturnType<typeof prepareHumanBodyDrawing> = prepareHumanBodyDrawing(body);
   // Joints that match their reflection serve both sides.
   const reflected = reflectHumanJoints(joints);
-  const independentFingers = !matchHumanSides(fingers.left, fingers.right);
+  const independentFingers = !matchHumanSides(fingers.left, fingers.right, "authored");
   const mirror = reflected ?? (rightForms || independentFingers ? joints : null);
   /** Each side with the notes on its limbs. */
   const sides = [joints, ...(mirror ? [mirror] : [])].map((own, index) => ({
@@ -53,26 +54,24 @@ export function sketchHumanBody(
   }));
   // An independent hand changes neither hip. A different foot does not
   // change the arm. Keep both named drawings and their findings in order.
-  const other = rightForms ?? forms;
+  const separate = selectHumanLimbs(joints, reflected, independentFingers, forms, rightForms);
   const first = [sides[0]!];
-  const upper = reflected || independentFingers || forms?.arm !== other?.arm ||
-    forms?.palm !== other?.palm || forms?.fingers !== other?.fingers ? sides : first;
-  const lower = reflected || forms?.leg !== other?.leg ||
-    forms?.foot !== other?.foot || forms?.toes !== other?.toes ? sides : first;
+  const lower = separate.leg ? sides : first;
+  const upper = separate.arm ? sides : first;
   const legNotes: IAutoMovieConstructionDiagnostic[][] = lower.map(() => []);
   const legs = lower.map(({ own, drawing }, side) => draw.leg(trunk, own, legNotes[side]!, drawing));
   const armNotes: IAutoMovieConstructionDiagnostic[][] = upper.map(() => []);
   const arms = upper.map(({ own, drawing }, side) => draw.arm(own, armNotes[side]!, drawing));
   draw.shoulders(trunk, arms, notes);
-  const hands = upper.map(({ own, drawing }, side) => draw.hand(arms[side]!, own, side ? fingers.right : fingers.left, drawing));
-  const feet = lower.map(({ own, drawing }, side) => draw.foot(legs[side]!, own, drawing));
-  const torso: ISketch = draw.torso(trunk, legs[0]!);
+  const hands = (separate.hand ? sides : first).map(({ own, drawing }, side) =>
+    draw.hand(arms[side] ?? arms[0]!, own, side ? fingers.right : fingers.left, drawing));
+  const feet = (separate.foot ? sides : first).map(({ own, drawing }, side) =>
+    draw.foot(legs[side] ?? legs[0]!, own, drawing));
+  const torso: ISketch = draw.torso(trunk, legs[0], legs[1]);
   const limbs = sides.map((_, side) => {
-    const a = upper.length === 1 ? 0 : side;
-    const b = lower.length === 1 ? 0 : side;
-    const hand = hands[a]!;
-    const foot = feet[b]!;
-    const told = [...armNotes[a]!, ...legNotes[b]!, ...hand.told, ...foot.told];
+    const hand = hands[side] ?? hands[0]!;
+    const foot = feet[side] ?? feet[0]!;
+    const told = [...(armNotes[side] ?? armNotes[0]!), ...(legNotes[side] ?? legNotes[0]!), ...hand.told, ...foot.told];
     notes.push(...told.map((note) => (side ? { ...note, node: `${note.node}.right` } : note)));
     return { arm: hand.arm, leg: foot.leg, ...hand.digits, ...foot.parts };
   });

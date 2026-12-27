@@ -120,13 +120,14 @@ function slice(
   flip: boolean,
   paired: boolean = false,
 ): ReturnType<typeof prepareHumanSkinContours> {
-  assert.ok(start && end);
+  assert.ok(start);
   const rows: readonly AutoMovieVector3Tuple[][] = sketched.map(between);
   const positions: number[] = [];
   const indices: number[] = [];
   const point = ([x, y, z]: AutoMovieVector3Tuple): number => positions.push(sign * x, y, z) / 3 - 1;
   const bottom: number = point(start);
-  const top: number = point(end);
+  // A proximal sample ends below all the cuts and has no distal cap.
+  const top: number | undefined = end && point(end);
   const n: number = rows[0]!.length;
   rows.forEach((row, i) => {
     assert.equal(row.length, n);
@@ -139,7 +140,7 @@ function slice(
       // The second half of a trunk row visits the mirrored points in reverse order.
       else if (flip !== (paired && k >= n / 2)) indices.push(a - n, b - n, a, a, b - n, b);
       else indices.push(a - n, b - n, b, a - n, b, a);
-      if (i + 1 === rows.length) indices.push(top, a, b);
+      if (top !== undefined && i + 1 === rows.length) indices.push(top, a, b);
     }
   });
   return prepareHumanSkinContours({ positions, indices });

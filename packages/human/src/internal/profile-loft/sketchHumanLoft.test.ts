@@ -10,6 +10,8 @@ import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyRe
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
 import { drawHumanFace } from "./face/drawHumanFace";
+import { reflectHumanJoints } from "./reflectHumanJoints";
+import { selectHumanLimbs } from "./limb/selectHumanLimbs";
 import { floorHumanChin } from "./face/floorHumanChin";
 import { layHumanTrunk } from "./limb/layHumanTrunk";
 import { prepareHumanBodyDrawing } from "./limb/prepareHumanBodyDrawing";
@@ -33,7 +35,9 @@ test.each(PEOPLE)("the head and the trunk of %s keep their skin however finely i
   const draw = prepareHumanBodyDrawing(body);
   const head = draw.head(laid.tube, face.sketches.head!);
   // The leg sets the clearance of the floor even though its rows are not sampled here.
-  const trunk = draw.torso(laid, draw.leg(laid, joints, notes));
+  const mirror = reflectHumanJoints(joints);
+  const trunk = draw.torso(laid, draw.leg(laid, joints, notes),
+        mirror && selectHumanLimbs(joints, mirror, false).leg ? draw.leg(laid, mirror, notes) : undefined);
   assert.ok(head && trunk);
   const off = Object.entries({ head, trunk }).map(([name, sketch]) => ({ name, ...compare(sketch) }))
     .filter(({ share }) => share > HIDDEN);

@@ -75,12 +75,15 @@ describe.each(PEOPLE)("the hip of %s", (_, params): void => {
   });
 
   test("ends inside both thighs and not as a blade in the gap between them", (): void => {
-    const [{ sketches: { trunk, leg } }] = drawOnce();
-    const depth: (point: AutoMovieVector3Tuple) => number = AutoMovieGeometryLoftAssembly.prepareDistance(leg!);
-    const widest: AutoMovieVector3Tuple = trunk!.rows[0]!.reduce((best, point) => (point[0] > best[0] ? point : best));
-    // The two pass into each other over this share of the thigh's radius, and the skin of the thigh bends a little beside its flat side.
-    const blend: number = 0.1836 * leg!.half!;
-    assert.ok(depth(widest) < -0.8 * blend, `${depth(widest).toFixed(1)} at ${widest.map((one) => one.toFixed(1)).join(" ")} for a join of ${blend.toFixed(1)}`);
+    const [{ sketches: { trunk, leg, "leg.right": right } }] = drawOnce();
+    const leftDepth = AutoMovieGeometryLoftAssembly.prepareDistance(leg!);
+    const rightDepth = right && right !== leg ? AutoMovieGeometryLoftAssembly.prepareDistance(right) : leftDepth;
+    for (const side of [1, -1]) {
+      const widest = trunk!.rows[0]!.reduce((best, point) => side * point[0] > side * best[0] ? point : best);
+      const depth: number = (side === 1 ? leftDepth : rightDepth)([side * widest[0], widest[1], widest[2]]);
+      const blend: number = 0.1836 * (side === 1 ? leg! : (right ?? leg)!).half!;
+      assert.ok(depth < -0.8 * blend, `side ${side} depth ${depth} at ${widest} for a join of ${blend}`);
+    }
   });
 
   test("has its girth, breadth and depth at the seat", (): void => {

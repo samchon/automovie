@@ -59,8 +59,8 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
     });
 
     test("have the hip that was asked for", (): void => {
-      const { trunk, leg } = layout();
-      const read: number = readHumanHip(body.buttockHeight, [trunk!.rows, leg!.rows])[0];
+      const { trunk, leg, "leg.right": right } = layout();
+      const read: number = readHumanHip(body.buttockHeight, [trunk!.rows, leg!.rows], [(right ?? leg)!.rows])[0];
       assert.ok(Math.abs(read - body.hipCircumference) < 0.5, `${read} is not ${body.hipCircumference}`);
     });
 
@@ -129,6 +129,7 @@ test("a right limb of its own is drawn from its own joints", (): void => {
   assert.ok(lifted! > kept! + LIFT / 2, `${lifted} is not over ${kept}`);
   // The legs keep their joints, so the trunk stays the same.
   assert.deepEqual(own!.trunk, same!.trunk);
+  assert.equal(own!["leg.right"], own!.leg);
 });
 
 test("a ring finger with a girth of its own is drawn on its own hand alone", (): void => {

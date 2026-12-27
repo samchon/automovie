@@ -9,6 +9,7 @@ import type { IHumanSkinForms } from "../../profile-loft/IHumanSkinForms";
 import type { IHumanLimbTube } from "../../profile-loft/limb/IHumanLimbTube";
 import { layHumanTrunk } from "../../profile-loft/limb/layHumanTrunk";
 import { prepareHumanBodyDrawing } from "../../profile-loft/limb/prepareHumanBodyDrawing";
+import { selectHumanLimbs } from "../../profile-loft/limb/selectHumanLimbs";
 import { sketchHumanBody } from "../../profile-loft/limb/sketchHumanBody";
 import { reflectHumanJoints } from "../../profile-loft/reflectHumanJoints";
 import type { IHumanTestBody } from "./IHumanTestBody";
@@ -34,9 +35,11 @@ export function drawHumanTestBody(params: IAutoMovieHumanParameters, forms?: For
     if (trunk && arm) draw.shoulders(trunk, [arm], notes);
     const hand = arm && draw.hand(arm, joints, {}, forms);
     const foot = leg && draw.foot(leg, joints, forms);
-    const mirror = part === "leg" && reflectHumanJoints(joints);
-    const right = mirror && trunk && draw.foot(draw.leg(trunk, mirror, [], forms), mirror, forms).leg;
-    const torso = trunk && draw.torso(trunk, leg);
+    const mirror = trunk ? reflectHumanJoints(joints) : null;
+    const rightLeg = mirror && trunk && selectHumanLimbs(joints, mirror, false, forms).leg
+      ? draw.leg(trunk, mirror, [], forms) : undefined;
+    const right = rightLeg && draw.foot(rightLeg, mirror!, forms).leg;
+    const torso = trunk && draw.torso(trunk, leg, rightLeg);
     notes.push(...upper, ...lower, ...(hand?.told ?? []), ...(foot?.told ?? []));
     if (torso) draw.back(torso, notes);
     const sketches: IHumanTestBody["sketches"] = {
