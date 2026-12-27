@@ -46,24 +46,12 @@ export function ownBinary(value: ArrayBuffer | ArrayBufferView): unknown {
       return Plain.decodePlainContent(Plain.encodePlainContent(value).bytes);
     if (proto === Float64Array.prototype && value instanceof Float64Array) {
       const copy: Float64Array = new Float64Array(value);
-      let view: DataView | undefined;
-      for (let i: number = 0; i < copy.length; ++i) {
-        if (Number.isNaN(copy[i]!)) {
-          view ??= new DataView(copy.buffer);
-          view.setBigUint64(i * 8, 0x7ff8000000000000n, true);
-        }
-      }
+      Plain.PLAIN_BUFFERS.get("Float64Array")!.settle!(new DataView(copy.buffer), 0, copy.byteLength);
       return copy;
     }
     if (proto === Float32Array.prototype && value instanceof Float32Array) {
       const copy: Float32Array = new Float32Array(value);
-      let view: DataView | undefined;
-      for (let i: number = 0; i < copy.length; ++i) {
-        if (Number.isNaN(copy[i]!)) {
-          view ??= new DataView(copy.buffer);
-          view.setUint32(i * 4, 0x7fc00000, true);
-        }
-      }
+      Plain.PLAIN_BUFFERS.get("Float32Array")!.settle!(new DataView(copy.buffer), 0, copy.byteLength);
       return copy;
     }
     if (proto === Int32Array.prototype && value instanceof Int32Array)
