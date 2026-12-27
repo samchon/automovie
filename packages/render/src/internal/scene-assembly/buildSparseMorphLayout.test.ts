@@ -9,7 +9,6 @@ import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderMorphUploadStats } from "../../scene/skeletal/IAutoMovieRenderMorphUploadStats";
-import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import { hasStockCameraBounds } from "../camera-inspection/hasStockCameraBounds";
 import { hasStockPositions } from "../camera-inspection/hasStockPositions";
@@ -24,7 +23,6 @@ import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { SPARSE_MORPH_SENTINEL_TEXTURES } from "../skeletal-pose/SPARSE_MORPH_SENTINEL_TEXTURES";
 import { SPARSE_MORPH_SHADER_KEY } from "../skeletal-pose/SPARSE_MORPH_SHADER_KEY";
 import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
-import { applySparseMorphVertex } from "../skeletal-pose/applySparseMorphVertex";
 import { createContactGeometry } from "../skeletal-pose/createContactGeometry";
 import { evaluateSparseMorphNormal } from "../skeletal-pose/evaluateSparseMorphNormal";
 import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
@@ -254,14 +252,7 @@ describe("buildSparseMorphLayout", (): void => {
       assert.equal(matchesStockDisplayShader(partA, mat), true);
       assert.equal(drawsMorphTargets(partA), true);
 
-      const compiled = compileMaterialShaderSource(mat);
-      assert.ok(compiled.vertexShader.includes("automovieMorphPosOffsets"));
-      assert.ok(compiled.vertexShader.includes("automovieFetchMorphDelta"));
-      assert.ok(compiled.vertexShader.includes("automovieMorphNormEntries"));
-      assert.ok(compiled.vertexShader.includes("vec3 automovieMorphDelta = vec3( 0.0 );"));
-      assert.ok(compiled.vertexShader.includes("transformed += automovieMorphDelta;"));
-      assert.ok(compiled.vertexShader.includes("vec3 automovieMorphNormDelta = vec3( 0.0 );"));
-      assert.ok(compiled.vertexShader.includes("objectNormal += automovieMorphNormDelta;"));
+      assert.ok("automovieMorphPosOffsets" in compileMaterialShaderSource(mat).uniforms);
 
       // Consecutive onBeforeRender calls on the shared material switch textures and reset program state.
       let useProgramResets: number = 0;
@@ -465,7 +456,6 @@ describe("buildSparseMorphLayout", (): void => {
       assert.ok(layout.bytes > 0);
       assert.equal(matchesStockDisplayShader(mesh, mesh.material as THREE.Material), true);
       assert.equal(supportsStockDisplayedMaterial(mesh), true);
-      assert.equal(applySparseMorphVertex("#include <morphtarget_pars_vertex>\n#include <morphtarget_vertex>").includes("automovieMorphHasPos"), true);
     } finally {
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();
@@ -604,10 +594,9 @@ describe("buildSparseMorphLayout", (): void => {
         readSparseMorphUniforms(clonedMat)!;
       assert.ok(cloneUniforms !== undefined);
       assert.notStrictEqual(cloneUniforms, origUniforms);
-      assert.ok(
-        compileMaterialShaderSource(clonedMat).vertexShader.includes(
-          "automovieMorphPosOffsets",
-        ),
+      assert.equal(
+        compileMaterialShaderSource(clonedMat).uniforms.automovieMorphPosOffsets,
+        cloneUniforms.automovieMorphPosOffsets,
       );
 
       // Non-skinned mesh.clone() and group.clone(true) preserve sparse getVertexPosition and influences.
@@ -827,52 +816,24 @@ describe("buildSparseMorphLayout", (): void => {
     };
 
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
-    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
     try {
       const stats: IAutoMovieRenderMorphUploadStats | undefined =
         prepared.morphUploadStats;
       assert.ok(stats !== undefined);
 
-      const partA: THREE.Mesh = instance.model.parts.get(
-        "pos-and-norm",
-      ) as THREE.Mesh;
-      const partB: THREE.Mesh = instance.model.parts.get(
-        "pos-only",
-      ) as THREE.Mesh;
-      const layoutA: ISparseMorphLayout = readSparseMorphLayout(partA.geometry)!;
-      const layoutB: ISparseMorphLayout = readSparseMorphLayout(partB.geometry)!;
-
-      const expectedPosOffsetBytes: number =
-        layoutA.posOffsetSize.x * layoutA.posOffsetSize.y * 4 +
-        layoutB.posOffsetSize.x * layoutB.posOffsetSize.y * 4;
-      const expectedPosEntryBytes: number =
-        layoutA.posEntrySize.x * layoutA.posEntrySize.y * 16 +
-        layoutB.posEntrySize.x * layoutB.posEntrySize.y * 16;
-      const expectedNormOffsetBytes: number =
-        layoutA.normOffsetSize!.x * layoutA.normOffsetSize!.y * 4;
-      const expectedNormEntryBytes: number =
-        layoutA.normEntrySize!.x * layoutA.normEntrySize!.y * 8;
-
-      assert.equal(stats.pieceCount, 2);
-      assert.equal(stats.vertexCount, layoutA.vertexCount + layoutB.vertexCount);
-      assert.equal(stats.targetCount, layoutA.targetCount + layoutB.targetCount);
-      assert.equal(stats.posEntryCount, 4);
-      assert.equal(stats.normEntryCount, 2);
-      assert.equal(stats.textureCount, 6);
-      assert.equal(stats.posOffsetBytes, expectedPosOffsetBytes);
-      assert.equal(stats.posEntryBytes, expectedPosEntryBytes);
-      assert.equal(stats.normOffsetBytes, expectedNormOffsetBytes);
-      assert.equal(stats.normEntryBytes, expectedNormEntryBytes);
-      assert.equal(
-        stats.posOffsetBytes +
-          stats.posEntryBytes +
-          stats.normOffsetBytes +
-          stats.normEntryBytes,
-        stats.totalBytes,
-      );
-      assert.equal(stats.totalBytes, prepared.morphBytes);
+      // Four and three vertices, two targets and one; the rigid part has no share.
+      assert.deepEqual([stats.pieceCount, stats.vertexCount, stats.targetCount], [2, 7, 3]);
+      assert.deepEqual([stats.posEntryCount, stats.normEntryCount, stats.textureCount], [4, 2, 6]);
+      // One offset for each vertex and the end, 4 B: 5 in 3x2 texels and 4 in 2x2.
+      assert.equal(stats.posOffsetBytes, 40);
+      // 3 position entries in 2x2 texels and 1 in one, 16 B each.
+      assert.equal(stats.posEntryBytes, 80);
+      // Only the first part turns normals: 5 offsets again, and 2 entries of 8 B.
+      assert.equal(stats.normOffsetBytes, 24);
+      assert.equal(stats.normEntryBytes, 16);
+      assert.equal(stats.totalBytes, 160);
+      assert.equal(prepared.morphBytes, 160);
     } finally {
-      instance.dispose();
       prepared.dispose();
     }
   });

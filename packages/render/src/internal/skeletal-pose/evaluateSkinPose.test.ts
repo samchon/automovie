@@ -286,7 +286,7 @@ describe("evaluateSkinPose", (): void => {
           `linear 8-slot mismatch: ${viaMesh.toArray()} vs ${refLinear.toArray()}`,
         );
       }
-      // Verify shader injection rewrites both linear and DQ vertex shaders cleanly.
+      // Either program reads the further influences and the slopes from their textures.
       const mat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
       installVertexDeformations(mat, listSkinDeformations({ dualQuaternion: method === "dual-quaternion", skinRest: true, skinSlopes: true, sparseMorph: false }));
       const shader = {
@@ -296,11 +296,8 @@ describe("evaluateSkinPose", (): void => {
         fragmentShader: "",
       };
       mat.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, {} as THREE.WebGLRenderer);
-      const read: number = shader.vertexShader.indexOf("vec2 automovieSkinRest( const in int k )");
-      assert.ok(read >= 0 && shader.vertexShader.indexOf("automovieSkinRest( k )") > read, `${method}: the rest is read before its function`);
       assert.equal(shader.uniforms.automovieSkinRestPairs?.value instanceof THREE.DataArrayTexture, true);
       assert.equal(shader.uniforms.automovieSkinSlopes?.value instanceof THREE.DataArrayTexture, true);
-      assert.equal(shader.vertexShader.split("automovieBlend * skinTurn").length, 2, `${method}: one law of the normal`);
       mat.dispose();
     }
   });

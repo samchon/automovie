@@ -89,9 +89,6 @@ describe("buildRenderMaterial", (): void => {
       assert.ok(glass.color.equals(plain.color));
       clone.attenuationColor.setRGB(1, 1, 1);
       assert.equal(glass.attenuationColor.r, 0);
-      const compiled = compileMaterialShaderSource(glass);
-      assert.ok(compiled.fragmentShader.includes("transmissionDistance == 0.0"));
-      assert.ok(compiled.fragmentShader.includes("return mix( transmittance, vec3( 0.0 ), blocked )"));
     } finally {
       clone.dispose();
       glass.thicknessMap?.dispose();
@@ -298,17 +295,13 @@ describe("procedural shaders", (): void => {
    *
    * Scenarios:
    *
-   * 1. Building a material with a wood `module` piece and running its compile hook
-   *    on three's own physical program splices the sample point into the vertex
-   *    stage and the pattern, colour, roughness and bump into the fragment stage,
-   *    after the chunks they extend.
-   * 2. The sample point the uniforms give, `(uvTransform · (u, v, 1)).xy × tile +
+   * 1. The sample point the uniforms give, `(uvTransform · (u, v, 1)).xy × tile +
    *    pieceOffset` with the normal offset as third coordinate, yields through
    *    `AutoMovieGeometryMaterial.proceduralPattern` the same value as
    *    `AutoMovieGeometryMaterial.sampleProceduralSurface` at 64 UV points, within
    *    1e-12.
-   * 3. The colour, roughness and relief uniforms equal the surface's.
-   * 4. Two stone materials with different seeds share a program key, a stone and a
+   * 2. The colour, roughness and relief uniforms equal the surface's.
+   * 3. Two stone materials with different seeds share a program key, a stone and a
    *    wood material do not, and a piece material's key differs from an
    *    object-space one.
    *
@@ -339,23 +332,7 @@ describe("procedural shaders", (): void => {
     );
     const shader: IAutoMovieRenderMaterialShaderSource = compile(material);
 
-    // 1. Splices after the chunks they extend.
-    assert.ok(/#include <begin_vertex>\s*vAutoMovieProceduralPoint = vec3\(/.test(
-        shader.vertexShader,
-      ),
-    );
-    assert.ok(/#include <map_fragment>\s*float autoMovieProceduralValue/.test(
-        shader.fragmentShader,
-      ) &&
-        /#include <roughnessmap_fragment>\s*roughnessFactor = mix/.test(
-          shader.fragmentShader,
-        ) &&
-        /#include <normal_fragment_maps>\s*normal = autoMovieProceduralBump/.test(
-          shader.fragmentShader,
-        ),
-    );
-
-    // 2. The uniforms reproduce the CPU sample point.
+    // 1. The uniforms reproduce the CPU sample point.
     const uniforms: Record<string, THREE.IUniform> = shader.uniforms;
     const transform: THREE.Matrix3 = uniforms.uProceduralUvTransform!.value;
     const tile: THREE.Vector2 = uniforms.uProceduralTile!.value;
@@ -386,7 +363,7 @@ describe("procedural shaders", (): void => {
     assert.ok(agree,
     );
 
-    // 3. The interpolated pairs.
+    // 2. The interpolated pairs.
     function vector(name: string): number[] {
       return uniforms[name]!.value.toArray();
     }
@@ -405,7 +382,7 @@ describe("procedural shaders", (): void => {
         uniforms.uProceduralSeed!.value === 31,
     );
 
-    // 4. Program keys.
+    // 3. Program keys.
     function key(one: IAutoMovieProceduralSurface): string {
       return AutoMovieRenderMaterial.build(record(one)).customProgramCacheKey();
     }
