@@ -41,10 +41,16 @@ export function drawHumanEar(
   let worst: number = 0;
   const [back, up] = ear.middle;
   const atMiddle: number = ear.head(back, up);
+  // The offset limit reads the back of each section from both neighbours.
+  const rays = turns.map((turn) => {
+    const edge: AutoMovieVector3Tuple = ear.edge(turn);
+    const out: AutoMovieVector3Tuple = V.unit([edge[0] - back, edge[1] - up, 0]) ?? [1, 0, 0];
+    return { edge, out, at: ear.behind(turn) };
+  });
   const traced = turns.map((turn, index) => {
-    const trace = traceHumanEar(ear, turn, knots ? [
-      turns.at(index - 1)!, turns[(index + 1) % turns.length]!,
-    ] : undefined, atMiddle);
+    const trace = traceHumanEar(ear, turn, rays[index]!, [
+      rays.at(index - 1)!, rays[(index + 1) % rays.length]!,
+    ], atMiddle);
     if (ear.requestedEdge) {
       const [x, y] = ear.requestedEdge(turn);
       const delta = V.norm([trace.edge[0] - x, trace.edge[1] - y, 0]);

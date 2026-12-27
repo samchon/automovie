@@ -52,15 +52,15 @@ export function drawHumanEarHollow(
     for (let k: number = 1; k < rz.length; ++k) if (rz[k]![0] > rz[maxRi]![0]) maxRi = k;
     const back: readonly (readonly [r: number, z: number])[] = rz.slice(maxRi);
     const backRadiusAt = (z: number): number => {
-      if (z >= back[0]![1]) return back[0]![0];
-      if (z <= earLow) return back.at(-1)![0];
+      if (z > back[0]![1]) return back[0]![0];
+      if (z < earLow) return back.at(-1)![0];
       let least: number = Infinity;
       for (let s: number = 0; s < back.length - 1; ++s) {
         const [r0, z0] = back[s]!;
         const [r1, z1] = back[s + 1]!;
         if ((z0 >= z && z >= z1) || (z1 >= z && z >= z0)) {
-          const t: number = Math.abs(z1 - z0) < 1e-9 ? 0.5 : (z - z0) / (z1 - z0);
-          least = Math.min(least, r0 + t * (r1 - r0));
+          if (z0 === z1) least = Math.min(least, r0, r1);
+          else least = Math.min(least, r0 + (z - z0) / (z1 - z0) * (r1 - r0));
         }
       }
       return least === Infinity ? back.at(-1)![0] : least;

@@ -84,22 +84,26 @@ export function shapeHumanEar(
     [wide / 2 * AutoMovieGeometryMath.sin(2 * Math.PI * turn), -length / 2 * AutoMovieGeometryMath.cos(2 * Math.PI * turn)];
 
   // The outline has the measured length and breadth, whatever its curve is.
-  const ends = (ring: Line, extra: number = 0): readonly [low: number, high: number, far: number] => {
+  const ends = (ring: Line, extra: number = 0): readonly [low: number, high: number, far: number, crown: number] => {
     let low: number = Infinity;
     let high: number = -Infinity;
     let far: number = -Infinity;
+    let crown: number = 0;
     for (const count of [PLACES, extra])
       for (let i: number = 0; i < count; ++i) {
         const turn: number = i / count;
         const [back, up] = ray(turn);
         const reach: number = ring(turn);
         low = Math.min(low, reach * up);
-        high = Math.max(high, reach * up);
+        if (reach * up > high) {
+          high = reach * up;
+          crown = turn;
+        }
         far = Math.max(far, reach * back);
       }
-    return [low, high, far];
+    return [low, high, far, crown];
   };
-  const [low, high, far] = ends(line.edge.reach, outline ? knots : 0);
+  const [low, high, far, crown] = ends(line.edge.reach, outline ? knots : 0);
   const tall: number = length / (high - low);
   const middle: readonly [number, number] = [form.middle * wide, form.from * length - tall * low];
   const across: number = (form.breadth * wide - middle[0]) / far;
@@ -115,7 +119,6 @@ export function shapeHumanEar(
     const away: number = sin * (1 - share * end * end);
     return swing(point, [away, Math.sqrt(1 - away * away)]);
   };
-  const crown: number = Array.from({ length: PLACES }, (_, i) => i / PLACES).reduce((best, turn) => requested(turn)[1] > requested(best)[1] ? turn : best);
   const highest: AutoMovieVector3Tuple = [...requested(crown), wide * line.edge.height(crown)];
   const beyond = (share: number): number => {
     const [left, up, ahead]: AutoMovieVector3Tuple = turnedBy(highest, share);
@@ -158,8 +161,27 @@ export function shapeHumanEar(
     return [target[0] + deficit * dx / span, target[1] + deficit * dy / span];
   };
   const [[own], [end]] = [inner(BACK), outer(BACK)];
-  const furrow: number = antihelixWidth === undefined || scaphaWidth === undefined ? 1
-    : (antihelixWidth + scaphaWidth / 2) / ((end - own) * line.furrow.reach(BACK));
+  // The conchal rim and inner side of the helix bound the available strip.
+  // ESTIMATE: a missing width takes the remaining strip. With two widths
+  // the outer slope can start before the helix, even at the same midpoint.
+  const span: number = end - own;
+  const room: number = span - tube;
+  let furrow: number = 1;
+  let scapha: number | undefined;
+  if (antihelixWidth !== undefined || scaphaWidth !== undefined) {
+    const ridge: number = antihelixWidth ?? Math.max(0, room - scaphaWidth!);
+    const groove: number = scaphaWidth ?? Math.max(0, room - ridge);
+    const centre: number = ridge + groove / 2;
+    const fit: number = Math.max(0, Math.min(1, room / (ridge + groove), (span - BESIDE * tube) / centre));
+    if (fit < 1 || !ridge || !groove) report?.({
+      node: "ear", contract: "antihelix and scapha between concha and helix",
+      detail: `The ${ridge} mm ridge and ${groove} mm groove fit at scale ${fit} in ${room} mm.`,
+    });
+    if (fit > 0 && ridge > 0 && groove > 0) {
+      furrow = fit * centre / (span * line.furrow.reach(BACK));
+      scapha = Math.min(1, fit * groove / 2 / (room - fit * centre));
+    }
+  }
   const thickness: number = plateThickness ?? form.thickness * wide;
   const between = (turn: number, share: number): readonly [number, number] => {
     const [[a, b], [c, d]] = [inner(turn), outer(turn)];
@@ -205,11 +227,18 @@ export function shapeHumanEar(
       });
       return best;
     }
-    for (let i: number = 0; i < ROUNDS; ++i) {
+    for (let i: number = 0; i <= ROUNDS; ++i) {
       const [left, height, ahead] = apply([back, up, out]);
-      const step: number = (side(height, ahead) - left) * cos;
-      out += step;
-      if (Math.abs(step) < SEEN) break;
+      const gap: number = side(height, ahead) - left;
+      if (Math.abs(gap) < SEEN) return out;
+      if (i === ROUNDS) {
+        report?.({
+          node: "ear", contract: "plate on the head",
+          detail: `The projection at (${back}, ${up}) mm misses the head by ${gap} mm.`,
+        });
+        break;
+      }
+      out += gap * cos;
     }
     return out;
   };
@@ -240,11 +269,13 @@ export function shapeHumanEar(
       return [middle[0] + share * (back - middle[0]), middle[1] + share * (up - middle[1]), sunk(turn, line.foot.height(turn))];
     },
     rim: (turn) => [...inner(turn), wide * line.rim.height(turn)],
+    ...(scapha !== undefined && { scapha }),
     furrow: (turn) => {
       // The furrow ends before the helix, which rises from it.
       const [[a, b], [c, d]] = [inner(turn), outer(turn)];
       const most: number = Math.max(0, 1 - BESIDE * tube / AutoMovieGeometryMath.hypot(c - a, d - b));
-      return [...between(turn, Math.min(most, furrow * line.furrow.reach(turn))), lowest(turn)];
+      const share: number = Math.min(most, furrow * line.furrow.reach(turn));
+      return [a + share * (c - a), b + share * (d - b), lowest(turn)];
     },
     edge: (turn) => [...outer(turn), wide * line.edge.height(turn)],
     ...(outline && { requestedEdge: requested }),

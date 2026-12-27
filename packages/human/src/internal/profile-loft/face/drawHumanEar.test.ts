@@ -13,6 +13,7 @@ import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { HUMAN_EAR_FACTORIES } from "./HUMAN_EAR_FACTORIES";
 import { drawHumanEar } from "./drawHumanEar";
+import { drawHumanEarHollow } from "./drawHumanEarHollow";
 import { layHumanFace } from "./layHumanFace";
 import { shapeHumanEar } from "./shapeHumanEar";
 
@@ -20,6 +21,44 @@ import { shapeHumanEar } from "./shapeHumanEar";
 const ROUND_OFF: number = 1e-9;
 /** A corner turns within half a helix, and its last point lies an eighth of the curve before its end. */
 const ROUNDING: number = 0.5 / (8 * 8);
+
+test("the antihelix and scapha have independent widths on the back of the plate", () => {
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const shape = (widths: { antihelixWidth?: number; scaphaWidth?: number }) => shapeHumanEar(
+    { tragion: [65, 1500, 0], side: () => 65 },
+    { length: 65, breadth: 40, protrusion: 0, helixWidth: 2, conchaBreadth: 20, ...widths },
+    undefined, undefined, 0, (note) => { notes.push(note); },
+  );
+  const measure = (ear: ReturnType<typeof shape>) => {
+    const rim = ear.rim(0.25)[0];
+    const floor = ear.furrow(0.25)[0];
+    const crest = ear.edge(0.25)[0] - ear.helix;
+    const half: number = (crest - floor) * ear.scapha!;
+    return [floor - rim - half, 2 * half];
+  };
+  assert.ok(nclose(measure(shape({ antihelixWidth: 4 }))[0]!, 4, ROUND_OFF));
+  assert.ok(nclose(measure(shape({ scaphaWidth: 4 }))[1]!, 4, ROUND_OFF));
+  const first = shape({ antihelixWidth: 4, scaphaWidth: 4 });
+  const second = shape({ antihelixWidth: 5, scaphaWidth: 2 });
+  for (const [ear, ridge, groove] of [[first, 4, 4], [second, 5, 2]] as const) {
+    const [a, b] = measure(ear);
+    assert.ok(nclose(a!, ridge, ROUND_OFF) && nclose(b!, groove, ROUND_OFF));
+  }
+  assert.deepEqual(notes, []);
+  assert.notDeepEqual(drawHumanEar(first).ear.rows, drawHumanEar(second).ear.rows);
+  shape({ antihelixWidth: 30, scaphaWidth: 20 });
+  assert.deepEqual(notes.map((note) => note.contract), ["antihelix and scapha between concha and helix"]);
+});
+
+test("the hollow leaves the margin at the inward end of a flat return", () => {
+  const plate = shapeHumanEar({ tragion: [0, 0, 0], side: () => 0 }, { length: 45, breadth: 20, protrusion: 0 });
+  const { rows } = drawHumanEarHollow({ ...plate, middle: [0, 0, 0], place: (point) => point }, [{
+    section: [[9, 0, 3], [8, 0, 0], [4, 0, 0], [8, 0, 0], [5, 0, -6]],
+    low: -6, base: [6, 0, 0], rim: [7, 0, 2], edge: [9, 0, 3],
+    outward: [1, 0, 0], root: 0, middleHeight: 0,
+  }]);
+  assert.ok(nclose(rows[2]![0]![0], 4 - 0.045 * 20, ROUND_OFF));
+});
 
 test.each(["smallWoman", "largeMan"] as const)("an ear follows each knot of its authored outline on %s", (name) => {
   const { params } = HUMAN_TEST_PEOPLE[name];
@@ -39,8 +78,12 @@ test.each(["smallWoman", "largeMan"] as const)("an ear follows each knot of its 
     });
     // On the axes of the plate a column of the drawing lies in one plane through the middle.
     let centre = 0;
+    let edges = 0;
+    let backs = 0;
     const drawn = drawHumanEar({
       ...ear, place: (point) => point,
+      edge: (turn) => { ++edges; return ear.edge(turn); },
+      behind: (turn) => { ++backs; return ear.behind(turn); },
       head: (back, up, place) => {
         if (back === ear.middle[0] && up === ear.middle[1]) ++centre;
         return ear.head(back, up, place);
@@ -49,6 +92,8 @@ test.each(["smallWoman", "largeMan"] as const)("an ear follows each knot of its 
     assert.equal(centre, 1);
     const turns: readonly number[] = [...new Set([72, reach.length].flatMap((n) =>
       Array.from({ length: n }, (_, i) => i / n)))].sort((a, b) => a - b);
+    assert.equal(edges, turns.length);
+    assert.equal(backs, turns.length);
     const requested = (turn: number): AutoMovieVector3Tuple => [...ear.requestedEdge!(turn), 0];
     const flat = ([back, up]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [back, up, 0];
     const middle: AutoMovieVector3Tuple = flat(ear.middle);

@@ -17,6 +17,8 @@ export interface IHumanEar {
   rim(turn: number): AutoMovieVector3Tuple;
   /** Bottom of the furrow between that rim and the helix: scapha and triangular fossa. */
   furrow(turn: number): AutoMovieVector3Tuple;
+  /** Share of the way from the bottom of a measured scapha to the crest at which its outer slope starts. */
+  readonly scapha?: number;
   /** Outermost line of the auricle, as high as the crest of the helix. */
   edge(turn: number): AutoMovieVector3Tuple;
   /** Authored edge in the plate before making room for the concha and helix. */
