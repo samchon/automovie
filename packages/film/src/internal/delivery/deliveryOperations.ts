@@ -27,16 +27,15 @@ import { simplifySurfaceMotion } from "./simplifySurfaceMotion";
 export function deliveryOperations(
   request: Pick<IAutoMovieCompilerRequest, "model">,
   clock: IAutoMovieFilmFrameClock,
-): Pick<IAutoMovieCompilerFilm, "planDelivery" | "admitDelivery"> &
-  Required<
-    Pick<
-      IAutoMovieCompilerFilm,
-      | "simplifySurfaceMotion"
-      | "placeSurfaceSwitch"
-      | "holdDeliveryClip"
-      | "shareSurfaceTolerance"
-    >
-  > {
+): Pick<
+  IAutoMovieCompilerFilm,
+  | "planDelivery"
+  | "admitDelivery"
+  | "simplifySurfaceMotion"
+  | "placeSurfaceSwitch"
+  | "holdDeliveryClip"
+  | "shareSurfaceTolerance"
+> {
   function planDelivery(
     input: IAutoMovieFilmDeliveryPlan.IRequest,
   ): ReturnType<IAutoMovieCompilerFilm["planDelivery"]> {

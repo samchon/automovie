@@ -14,17 +14,14 @@ import { playback } from "./playback";
  */
 export function filmTransport(): Pick<
   IAutoMovieCompilerFilm,
-  "clock" | "playback" | "audioStarts"
-> &
-  Required<
-    Pick<
-      IAutoMovieCompilerFilm,
-      | "simplifySurfaceMotion"
-      | "placeSurfaceSwitch"
-      | "holdDeliveryClip"
-      | "shareSurfaceTolerance"
-    >
-  > {
+  | "clock"
+  | "playback"
+  | "audioStarts"
+  | "simplifySurfaceMotion"
+  | "placeSurfaceSwitch"
+  | "holdDeliveryClip"
+  | "shareSurfaceTolerance"
+> {
   return {
     clock: readClock(),
     playback,
