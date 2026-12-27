@@ -5,7 +5,7 @@ import { describe, test } from "vitest";
 import { movingTrack } from "../test/movingTrack";
 import { readTracks } from "./readTracks";
 import { trackKnots } from "./trackKnots";
-import { tracksAlike } from "./tracksAlike";
+import { prepareTrackComparison, tracksAlike } from "./tracksAlike";
 
 const NAME = { type: "body", body: "cart" } as const;
 const CART: IAutoMovieResolvedFrame = {
@@ -39,6 +39,32 @@ describe("Frames of another movement", (): void => {
     const held = derive({ type: "held", frame: NAME, at: { type: "instant", id: "then" } }, without("pulls"));
     assert.deepEqual([readTracks([track], [held], 2, "right"), trackKnots([track], [held])], [[], []]);
     assert.deepEqual([...new Set(trackKnots([track], [beside(without("pulls"))]))], [1, 3]);
+  });
+
+  test("a later track of the same frame changes the answer at both ends and inside", (): void => {
+    const frame = without("pulls");
+    const at = (start: number, x: number) => movingTrack(without("pulls"), { x, y: 0, z: 0 }, { start, end: start + 1 });
+    const early = at(0, 1);
+    const fast = at(2, 2);
+    const slow = at(2, 1);
+    const former = [early, fast];
+    const next = [early, slow];
+    const same = prepareTrackComparison(former, next);
+    assert.ok(same([without("other")]));
+    assert.ok(!same([frame]));
+    assert.ok(!same([beside(frame)]));
+    for (const second of [2, 2.5, 3])
+      for (const side of ["left", "right"] as const) {
+        const speed = (tracks: typeof former) => readTracks(tracks, [frame], second, side)[0]!.velocity!.linear.x;
+        assert.deepEqual([speed(former), speed(next)], [2, 1]);
+        assert.deepEqual([speed([slow, fast]), speed([fast, slow])], [1, 2]);
+      }
+    for (const changed of [[early], [early, slow], [early, fast, slow], [early, at(1, 2)]]) {
+      assert.ok(!tracksAlike([frame], former, changed));
+      assert.ok(!tracksAlike([frame], changed, former));
+    }
+    assert.ok(!tracksAlike([frame], [slow, fast], [fast, slow]));
+    assert.ok(tracksAlike([frame], former, [at(0, 1), at(2, 2)]));
   });
 
   test("two looks are alike while every frame that is read goes the same way", (): void => {
