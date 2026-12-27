@@ -15,6 +15,36 @@ const box = (half: number, x: number): IAutoMovieRigSolid => ({
   transform: { position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
 });
 
+test("a containment row stops as soon as a wall reaches the cutoff or ties the winner", (): void => {
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+    links: [[2, 1], [5, 4, 3]].map((radii) => ({
+      parent: -1, line: null, solids: radii.map((radius): IAutoMovieRigSolid => ({
+        kind: "sphere", id: String(radius), material: "stone", radius,
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      })),
+    })),
+  });
+  assert.ok(prepared.success);
+  const inner = gatherClearanceSolids(prepared.value, 0) as IClearanceConvex[];
+  const walls = gatherClearanceSolids(prepared.value, 1);
+  const work = createClearanceWorkspace([...inner, ...walls]);
+  const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+  let reads: number = 0;
+  const counted = inner.map((one) => ({ ...one, get corners() {
+    ++reads;
+    return one.corners;
+  } }));
+  for (const [within, visits] of [[3, 2], [10, 4], [2, 2], [Infinity, 4]] as const) {
+    reads = 0;
+    assert.equal(readLinkDistance("inside", counted, 0, walls, 7, places, within, work), within > 3);
+    assert.equal(reads, visits);
+    if (within > 3) assert.equal(work.best.distance, 3);
+  }
+  const best = structuredClone(work.best);
+  assert.ok(readLinkDistance("inside", counted.reverse(), 0, walls.reverse(), 7, places, 10, work));
+  assert.deepEqual(work.best, best);
+});
+
 test("of several walls the one that holds a solid best gives its witness, and each wall is read once", (): void => {
   const prepared = AutoMoviePhysicsClearancePreparing.prepare({
     links: [[box(0.1, 0), box(0.1, 0.3)], [box(1, -0.5), box(1, 0.5), box(1, 0.2)]].map((solids) => ({ parent: -1, line: null, solids })),
@@ -35,6 +65,17 @@ test("of several walls the one that holds a solid best gives its witness, and ea
   // The outer box reaches 1.4 along x, and only the wall that ends at 1.5 holds it.
   const alone: IClearanceReadout = read([inner![1]!], [walls![1]!]);
   assert.ok(Math.abs(alone.near - 0.1) < 1e-12);
+  let corners: number = 0;
+  const wall = walls![1]!;
+  const oncePerCorner: IClearanceConvex = { ...wall, get corners() {
+    ++corners;
+    return wall.corners;
+  } };
+  assert.deepEqual(read([inner![1]!], [oncePerCorner]), alone);
+  assert.equal(corners, inner![1]!.corners.count);
+  corners = 0;
+  assert.deepEqual(read([inner![1]!], [wall, oncePerCorner]), { ...alone, far: Infinity });
+  assert.ok(0 < corners && corners <= inner![1]!.corners.count);
   reads = 0;
   read([counted[0]!], [walls![0]!]);
   const once: number = reads;

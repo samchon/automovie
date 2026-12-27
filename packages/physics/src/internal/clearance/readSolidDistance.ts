@@ -18,6 +18,7 @@ import { turnReadout } from "./turnReadout";
  *
  * @param atA First number of A's link in `places`.
  * @param work Its `trial` receives the reading.
+ * @param widerThan For containment, a wall that leaves this much or less need only report that bound.
  * @returns Whether they are nearer than `within`. Only then is the reading whole.
  */
 export function readSolidDistance(
@@ -35,6 +36,7 @@ export function readSolidDistance(
     readonly frontier?: ISurfaceFrontier | undefined;
     readonly witness?: ISurfaceWitness | undefined;
   },
+  widerThan: number = -Infinity,
 ): boolean {
   const { trial, found } = work;
   if (type === "apart" && isBeyond(a, atA, b, atB, places, within, work)) return false;
@@ -65,6 +67,7 @@ export function readSolidDistance(
       places,
       work,
       trial,
+      widerThan,
     );
     return trial.near < within;
   }

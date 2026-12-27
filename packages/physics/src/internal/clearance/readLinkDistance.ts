@@ -45,17 +45,22 @@ export function readLinkDistance(
       }
     return known;
   }
-  for (const first of a) {
+  const convex: boolean = b.every((wall) => wall.type === "convex");
+  inner: for (const first of a) {
     let widest: number = -Infinity;
+    const bounded: boolean = convex && first.type === "convex";
+    const limit: number = bounded ? Math.min(within, best.near) : best.near;
     for (const second of b) {
       trial.exhausted = false;
-      readSolidDistance(type, first, atA, second, atB, places, Infinity, work);
+      readSolidDistance(type, first, atA, second, atB, places, Infinity, work, undefined, bounded ? widest : -Infinity);
+      // Another wall can only increase this maximum. An equal reading leaves the first witness.
+      if (bounded && trial.near >= limit) continue inner;
       if (trial.near <= widest) continue;
       widest = trial.near;
       // The next solid writes over the reading of this one.
       if (b.length > 1) copyReadout(trial, held);
     }
-    if (widest >= best.near) continue;
+    if (widest >= limit) continue;
     best.near = widest;
     if (b.length > 1) take(held, Infinity);
     else take(trial, trial.far);

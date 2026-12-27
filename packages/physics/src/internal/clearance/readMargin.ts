@@ -14,11 +14,15 @@ import type { IClearanceConvex } from "./IClearanceConvex";
  *
  * @param point The point in the frame of the solid's link.
  * @param out Receives the margin and the unit direction toward that wall.
+ * @param radius The growth of the point when comparing it with another wall.
+ * @param widerThan Stop at the first face that rules out improving this margin.
  */
 export function readMargin(
   { solid, corners }: IClearanceConvex,
   point: Float64Array,
   out: Float64Array,
+  radius: number = 0,
+  widerThan: number = -Infinity,
 ): number {
   const x: number = point[0]!, y: number = point[1]!, z: number = point[2]!;
   if (solid.kind === "box" || solid.kind === "hull") {
@@ -32,6 +36,7 @@ export function readMargin(
         1]! * y -
         faces[face +
         2]! * z;
+      if (margin - radius <= widerThan) return margin;
       if (margin >= out[0]!) continue;
       out[0] = margin;
       out.set(faces.subarray(face, face + 3), 1);
