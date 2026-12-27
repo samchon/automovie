@@ -31,8 +31,10 @@ test("PlankCoffer draws its lid through the public declaration", () => {
   const { after } = assertFitting((options) => PlankCoffer.create({
     ...PlankCoffer.REFERENCE, ...options,
   }, 7), "lid");
+  const { height } = PlankCoffer.REFERENCE;
+  assert.ok(height !== undefined);
   // Nine separate recesses on top, each with a near and a far edge, plus the two ends.
-  const top = after("lid").filter(({ y }) => Math.abs(y - PlankCoffer.REFERENCE.height) < 1e-12);
+  const top = after("lid").filter(({ y }) => Math.abs(y - height) < 1e-12);
   assert.equal(new Set(top.map(({ z }) => z)).size, 20);
 });
 

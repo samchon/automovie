@@ -118,7 +118,7 @@ test("Radio draws its body through the public declaration", () => {
     const back = Math.min(...shell.map(({ z }) => z));
     const edge = Math.max(...shell.filter(({ z }) => Math.abs(z - back) < 1e-12).map(({ x }) => x));
     const inset = dimensions.width! / 2 - edge;
-    const corner = "build" in params ? params.build.corner : Radio.BUILD.corner;
+    const corner = "build" in params && params.build ? params.build.corner : Radio.BUILD.corner;
     assert.ok(inset > 0 && inset < corner * dimensions.width!);
   }
 });
