@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
@@ -36,7 +39,8 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     AutoMovieArchetypeStageWeaponProp.Affordance,
     AutoMovieArchetypeStageWeaponProp.Dimension
   > {
-    return createStageWeaponPropArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createStageWeaponPropArchetype(physical, seed), detail, FITTING_DETAILS.stageWeaponProp);
   }
 
   /**
@@ -223,7 +227,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
     STAGE_SHAFT_DISPLAY_HEIGHTS;
 
   /** Stage outline, specified scale, and scene identity. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Mass of the complete prop in kilograms. */
     mass: number;

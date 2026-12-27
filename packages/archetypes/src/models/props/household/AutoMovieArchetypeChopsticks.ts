@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
@@ -30,7 +33,8 @@ export namespace AutoMovieArchetypeChopsticks {
     AutoMovieArchetypeChopsticks.Affordance,
     AutoMovieArchetypeChopsticks.Dimension
   > {
-    return createChopsticksArchetype(params);
+    const { detail, ...physical } = params;
+    return dressModel(createChopsticksArchetype(physical), detail, FITTING_DETAILS.chopsticks);
   }
 
   /**
@@ -52,7 +56,7 @@ export namespace AutoMovieArchetypeChopsticks {
   export const COLORS: Readonly<Record<Colored, string>> = CHOPSTICKS_COLORS;
 
   /** Source location, scene ID, kind and sizes. */
-  export interface IParams {
+  export interface IParams extends Detail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 

@@ -54,15 +54,20 @@ describe.each(Object.entries(PROPS))("prop %s in high detail", (key, { families,
     families.some((family) => name === `AutoMovieArchetype${family}` || name.startsWith(`AutoMovieArchetype${family}/`)));
 
   test.each(cases)("shows the parts of %s near their cells", (_name, family) => {
-    const create = ({ detail }: AutoMovieArchetypeDetail.IOptions): IAutoMovieModelDeclaration =>
-      dressModel(family.create({}, 1), detail, rows);
-    const parts = create({ detail: "high" }).drawings!.map(({ part }) => part as string);
+    const create = (options: AutoMovieArchetypeDetail.IOptions): IAutoMovieModelDeclaration =>
+      family.create({ ...options }, 1);
+    // The rows specify what this family owes. Inspect the creator's own surfaces.
+    const expected = dressModel(family.create({}, 1), "high", rows).drawings!;
+    const parts = expected.map(({ part }) => part as string);
+    const actual = create({ detail: "high" }).drawings;
+    for (const drawing of expected)
+      assert.deepEqual(actual?.find(({ part }) => part === drawing.part), drawing);
     assertDetailNear(create, parts, limit, [], cuts);
   });
 
   test("draws a part with every row", () => {
     const drawn = new Set(cases.flatMap(([, family]) =>
-      dressModel(family.create({}, 1), "high", rows).drawings!.map(({ form }) => form)));
+      family.create({ detail: "high" }, 1).drawings!.map(({ form }) => form)));
     assert.deepEqual(rows.filter(([, dress]) => !drawn.has(dress)).map(([name]) => String(name)), []);
   });
 });

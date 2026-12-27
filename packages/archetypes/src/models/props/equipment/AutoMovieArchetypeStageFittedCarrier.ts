@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
@@ -27,7 +30,8 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
     AutoMovieArchetypeStageFittedCarrier.Affordance,
     AutoMovieArchetypeStageFittedCarrier.Dimension
   > {
-    return createStageFittedCarrierArchetype(params);
+    const { detail, ...physical } = params;
+    return dressModel(createStageFittedCarrierArchetype(physical), detail, FITTING_DETAILS.stageFittedCarrier);
   }
 
   /**
@@ -85,7 +89,7 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
   };
 
   /** The sword the carrier is made for and its scene identity. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Mass of the complete prop in kilograms. */
     mass: number;

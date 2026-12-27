@@ -102,6 +102,14 @@ test("carries a body and a limb by the joint of their own side or of the middle"
   assert.deepEqual(of("rightLegJoint3").carries, ["rightLegBone3", "rightClaw"]);
   assert.equal(of("rightLegJoint1").rides, "tailHinge");
   assert.equal(of("tailHinge").rides, null);
+  const ordered = declare({
+    bodies: [claw, tail, { ...claw, id: "Pad" }],
+    limbs: [LIMB],
+  });
+  assert.deepEqual(ordered.joints.filter(({ id }) => id.endsWith("Joint3")).map(({ carries }) => carries), [
+    ["leftLegBone3", "leftClaw", "leftPad"],
+    ["rightLegBone3", "rightClaw", "rightPad"],
+  ]);
   assert.deepEqual(strayRides({ bodies: [tail, claw], limbs: [{ ...LIMB, rides: "tailHinge" }] }), []);
 });
 

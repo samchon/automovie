@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -39,7 +42,8 @@ export namespace AutoMovieArchetypeUmbrella {
     params: AutoMovieArchetypeUmbrella.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<AutoMovieArchetypeUmbrella.Affordance> {
-    return createUmbrellaArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createUmbrellaArchetype(physical, seed), detail, FITTING_DETAILS.umbrella);
   }
 
   /** Estimated radius of the shaft, metres. */
@@ -99,7 +103,7 @@ export namespace AutoMovieArchetypeUmbrella {
    * The parameters: source location, whether it rests open, its model or its own
    * length, canopy and mass, its build and the authored grip diameter.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, Detail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 

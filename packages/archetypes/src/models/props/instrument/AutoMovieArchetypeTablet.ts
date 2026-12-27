@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -36,7 +39,8 @@ export namespace AutoMovieArchetypeTablet {
     AutoMovieArchetypeTablet.Affordance,
     AutoMovieArchetypeTablet.Dimension
   > {
-    return createTabletArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createTabletArchetype(physical, seed), detail, FITTING_DETAILS.tablet);
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeTablet}. */
@@ -69,7 +73,7 @@ export namespace AutoMovieArchetypeTablet {
     | "topButtonPush";
 
   /** A maker's tablet or one of the author's own sizes. */
-  export type IParams = IPublishedParams | ISpecimenParams;
+  export type IParams = Detail.IOptions & (IPublishedParams | ISpecimenParams);
 
   /** Optional scene ID and Wi-Fi or cellular configuration. */
   export interface IPublishedParams extends ICommonParams {

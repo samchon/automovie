@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -25,7 +28,8 @@ export namespace AutoMovieArchetypeSeesaw {
     AutoMovieArchetypeSeesaw.Affordance,
     AutoMovieArchetypeSeesaw.Dimension
   > {
-    return declareSeesaw(params);
+    const { detail, ...physical } = params;
+    return dressModel(declareSeesaw(physical), detail, FITTING_DETAILS.seesaw);
   }
 
   /**
@@ -79,7 +83,7 @@ export namespace AutoMovieArchetypeSeesaw {
     | "beamMass";
 
   /** Every size of the seesaw, metres, and its masses, kilograms. */
-  export interface IParams extends Readonly<Record<Dimension, number>> {
+  export interface IParams extends Readonly<Record<Dimension, number>>, Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** The scene's model identifier, `seesaw` when omitted. */

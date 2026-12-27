@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -42,7 +45,8 @@ export namespace AutoMovieArchetypeBin {
     AutoMovieArchetypeBin.Affordance,
     AutoMovieArchetypeBin.Dimension
   > {
-    return createBinArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createBinArchetype(physical, seed), detail, FITTING_DETAILS.bin);
   }
 
   /* The bin's companion types and constants. */
@@ -148,7 +152,7 @@ export namespace AutoMovieArchetypeBin {
   > = BIN_MODELS;
 
   /** The parameters: the kind, and the model if fixed. */
-  export type IParams = IWheelieBinParams | IDumpsterParams;
+  export type IParams = Detail.IOptions & (IWheelieBinParams | IDumpsterParams);
 
   /** A wheelie bin with one of its litre-rated models. */
   export interface IWheelieBinParams

@@ -61,6 +61,27 @@ describe.each(Object.entries(animals))("the rig that a %s states", (_, animal) =
   });
 });
 
+test("retains the first carrier, contact order and root fallback for interleaved feet", (): void => {
+  const rig = stateLeggedRig({
+    root: "chest",
+    contacts: ["ankle", "missing", "wrist", "ankle", "elbow"].map((joint, i) => ({
+      id: `site${i}`, end: `toe${i}`, at: { part: null }, chain: [joint],
+    })),
+    joints: [
+      { id: "ankle", kind: "hinge", rides: "hip" },
+      { id: "ankle", kind: "hinge", rides: "other" },
+      { id: "wrist", kind: "hinge", rides: null },
+      { id: "elbow", kind: "hinge", rides: "shoulder" },
+    ],
+    feet: ["toe3", "toe2", "toe1", "toe0"], paired: [], sites: [], hangs: true,
+  });
+  assert.deepEqual(rig.carriers, [
+    { link: "hip", ends: ["toe0", "toe3"] },
+    { link: "chest", ends: ["toe1", "toe2"] },
+  ]);
+  assert.deepEqual(rig.ends!.at(-1), { id: "toe4", site: "site4", from: "shoulder" });
+});
+
 test("a body in the middle turns the other way on the hinge that is named, and no foot need hang", (): void => {
   const rig = stateLeggedRig({
     contacts: [{ id: "Foot", at: { part: null }, chain: ["knee"] }, { id: "seat", at: { part: null }, chain: [] }],

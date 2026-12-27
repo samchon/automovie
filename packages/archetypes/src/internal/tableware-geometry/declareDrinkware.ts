@@ -12,6 +12,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { ringForm } from "../detail-forms/ringForm";
+import { turnedForm } from "../detail-forms/turnedForm";
 import { contentsOf } from "../vessel-contents/contentsOf";
 import { outlineDrinkware } from "./outlineDrinkware";
 
@@ -190,14 +192,40 @@ export function declareDrinkware(
   );
   return Detail.apply(model, {
     detail: params.detail,
-    drawings: [{
-      part: stemmed ? "foot" : "bottom",
-      form: Sketch.loft([
-        roundSection(scaled(-0.5, wall), heel),
-        roundSection(0, shoulder),
-        roundSection(scaled(0.5, wall), top),
-      ]),
-    }],
+    drawings: [
+      {
+        part: stemmed ? "foot" : "bottom",
+        form: Sketch.loft([
+          roundSection(scaled(-0.5, wall), heel),
+          roundSection(0, shoulder),
+          roundSection(scaled(0.5, wall), top),
+        ]),
+      },
+      // Keep the actual belly and shoulder stations. Roll the exposed rim
+      // within the wall and leave the full bore open below it.
+      {
+        part: necked ? "neck" : "body",
+        form: ringForm([
+          [1, 0],
+          ...(necked ? [
+            [1, 0.78], [0.83, 0.81], [0.83, 0.84], [1, 0.87],
+          ] as const : []),
+          [1, 0.986], [0.933, 0.993], [0.75, 0.998], [0.5, 1],
+          [0.25, 0.998], [0.067, 0.993], [0, 0.986], [0, 0],
+        ]),
+      },
+      ...(stemmed ? [{
+        part: "stem",
+        form: turnedForm([
+          [1, 0], [0.91, 0.03], [0.86, 0.08], [0.85, 0.18],
+          [0.85, 0.82], [0.87, 0.92], [0.93, 0.97], [1, 1],
+        ]),
+      }] : []),
+      ...(handled ? ["handle-low", "handle-high"].map((part) => ({
+        part,
+        form: turnedForm([[1, 0], [1, 0.08], [0.91, 0.23], [0.88, 0.55], [0.94, 0.83], [1, 1]]),
+      })) : []),
+    ],
   });
 }
 

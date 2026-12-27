@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -39,7 +42,8 @@ export namespace AutoMovieArchetypeSwimFin {
     AutoMovieArchetypeSwimFin.Affordance,
     AutoMovieArchetypeSwimFin.Dimension
   > {
-    return createSwimFinArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createSwimFinArchetype(physical, seed), detail, FITTING_DETAILS.swimFin);
   }
 
   /* The swim fin's dimensions and socket. */
@@ -112,7 +116,7 @@ export namespace AutoMovieArchetypeSwimFin {
   export interface IParams
     extends
       Record<BladeDimension, number>,
-      Partial<Record<ShapeDimension, number>> {
+      Partial<Record<ShapeDimension, number>>, Detail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

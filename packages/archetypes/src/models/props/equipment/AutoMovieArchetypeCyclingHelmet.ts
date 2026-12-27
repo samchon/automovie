@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -30,7 +33,8 @@ export namespace AutoMovieArchetypeCyclingHelmet {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createCyclingHelmetArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createCyclingHelmetArchetype(physical, seed), detail, FITTING_DETAILS.cyclingHelmet);
   }
 
   /** Side `grip` and `supportGrip`, and the downward crown `wear` socket. */
@@ -49,7 +53,7 @@ export namespace AutoMovieArchetypeCyclingHelmet {
   export const COLORS: Readonly<Record<Colored, string>> = CYCLING_HELMET_COLORS;
 
   /** Spans in metres, mass in kilograms and any grip share relative to height. */
-  export interface IParams {
+  export interface IParams extends Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -26,7 +29,8 @@ export namespace AutoMovieArchetypeSwing {
     AutoMovieArchetypeSwing.Affordance,
     AutoMovieArchetypeSwing.Dimension
   > {
-    return createSwingArchetype(params);
+    const { detail, ...physical } = params;
+    return dressModel(createSwingArchetype(physical), detail, FITTING_DETAILS.swing);
   }
 
   /**
@@ -69,7 +73,7 @@ export namespace AutoMovieArchetypeSwing {
     | "seatMass";
 
   /** Every size of the swing, metres, and its masses, kilograms. */
-  export interface IParams extends Readonly<Record<Dimension, number>> {
+  export interface IParams extends Readonly<Record<Dimension, number>>, Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
 
     /** The scene's model identifier, `swing` when omitted. */

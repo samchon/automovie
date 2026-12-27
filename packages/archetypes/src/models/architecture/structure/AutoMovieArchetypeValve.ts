@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -40,7 +43,8 @@ export namespace AutoMovieArchetypeValve {
     AutoMovieArchetypeValve.Affordance,
     AutoMovieArchetypeValve.Dimension
   > {
-    return createValve(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createValve(physical, seed), detail, FITTING_DETAILS.valve);
   }
 
   /**
@@ -123,7 +127,7 @@ export namespace AutoMovieArchetypeValve {
   export interface IParams
     extends
       Partial<Record<Published, number>>,
-      Record<Exclude<Dimension, Published>, number> {
+      Record<Exclude<Dimension, Published>, number>, Detail.IOptions {
     /**
      * `published`, when absent, is a model read. `specimen` is a valve the
      * author measured, who then states its bore, height and wheel.

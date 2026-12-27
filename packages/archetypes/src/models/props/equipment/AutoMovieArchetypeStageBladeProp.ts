@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
@@ -42,7 +45,8 @@ export namespace AutoMovieArchetypeStageBladeProp {
     AutoMovieArchetypeStageBladeProp.Affordance,
     AutoMovieArchetypeStageBladeProp.Dimension
   > {
-    return createStageBladePropArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createStageBladePropArchetype(physical, seed), detail, FITTING_DETAILS.stageBladeProp);
   }
 
   /** Ordered silhouette names in the digital prop catalogue. */
@@ -137,7 +141,7 @@ export namespace AutoMovieArchetypeStageBladeProp {
   export const LENGTHS: Readonly<Record<Kind, number>> = STAGE_BLADE_LENGTHS;
 
   /** A stage silhouette, specified size and model identity. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Mass of the complete prop in kilograms. */
     mass: number;

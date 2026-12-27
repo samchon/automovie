@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -29,7 +32,8 @@ export namespace AutoMovieArchetypeCrowdBarrier {
     AutoMovieArchetypeCrowdBarrier.Affordance,
     ObstacleDimension
   > {
-    return createCrowdBarrierArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createCrowdBarrierArchetype(physical, seed), detail, FITTING_DETAILS.crowdBarrier);
   }
 
   /**
@@ -52,7 +56,7 @@ export namespace AutoMovieArchetypeCrowdBarrier {
   export type Colored = "frame";
 
   /** The numeric overrides and optional scene identifier. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, Detail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;

@@ -7,8 +7,20 @@ import { listArchetypeFamilies } from "../cases/internal/listArchetypeFamilies";
 import { archetypeCaptureBreakage } from "./archetypeCaptureBreakage";
 import { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import { archetypeCaptureDetails } from "./archetypeCaptureDetails";
+import { fittingCaptureDetails } from "./fittingCaptureDetails";
 
 const catalog = archetypeCaptureCatalog();
+
+test("pairs the unbanded fittings with their own public high declarations", () => {
+  for (const [name, { create }] of Object.entries(fittingCaptureDetails())) {
+    assert.ok(catalog[name] && catalog[`${name}-detail-high`], name);
+    const base = create({});
+    const { drawings, ...physical } = create({ detail: "high" });
+    assert.ok(drawings?.length, name);
+    assert.deepEqual(physical, base, name);
+    assert.deepEqual(create({ detail: "low" }), base, name);
+  }
+});
 
 test("offers a detailed capture of every family that draws a profile, and of no family that draws none", () => {
   const unpaired: string[] = [];

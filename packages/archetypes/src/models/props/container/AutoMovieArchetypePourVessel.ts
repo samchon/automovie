@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
@@ -38,7 +41,8 @@ export namespace AutoMovieArchetypePourVessel {
     AutoMovieArchetypePourVessel.Affordance,
     AutoMovieArchetypePourVessel.Dimension
   > {
-    return createPourVesselArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createPourVesselArchetype(physical, seed), detail, FITTING_DETAILS.pourVessel);
   }
 
   /**
@@ -157,7 +161,7 @@ export namespace AutoMovieArchetypePourVessel {
   }
 
   /** Select a serving vessel and optionally fix its size, mass, build and contents. */
-  export interface IParams {
+  export interface IParams extends Detail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -32,7 +35,8 @@ export namespace AutoMovieArchetypeHammock {
     AutoMovieArchetypeHammock.Affordance,
     AutoMovieArchetypeHammock.Dimension
   > {
-    return createHammockArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createHammockArchetype(physical, seed), detail, FITTING_DETAILS.hammock);
   }
 
   /**
@@ -98,7 +102,7 @@ export namespace AutoMovieArchetypeHammock {
   export const BUILD: Readonly<IBuild> = HAMMOCK_BUILD;
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Exclude<Dimension, "swing">, number> {
+  export interface IParams extends Record<Exclude<Dimension, "swing">, number>, Detail.IOptions {
     /** The swing to either side, degrees; 60 when left out. */
     swing?: number;
 

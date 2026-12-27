@@ -20,7 +20,7 @@ import { createDrinkwareArchetype } from "../../../internal/tableware-geometry/c
 export namespace AutoMovieArchetypeDrinkware {
   /**
    * A drinking vessel with its grips, rim and opening.
-   * Use `detail: "high"` for a rounded heel or a dished glass foot.
+   * Use `detail: "high"` for a rounded lip, a shaped foot and the drawn stem or handle mounts.
    *
    * The vessel stands at the origin with `+Y` up. A mug and a glass run straight
    * from floor to rim, a cup opens to its rim, a wine glass opens to its belly

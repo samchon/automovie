@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -27,7 +30,8 @@ export namespace AutoMovieArchetypeBellFrame {
     AutoMovieArchetypeBellFrame.Affordance,
     AutoMovieArchetypeBellFrame.Dimension
   > {
-    return createBellFrameArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createBellFrameArchetype(physical, seed), detail, FITTING_DETAILS.bellFrame);
   }
 
   /**
@@ -121,7 +125,7 @@ export namespace AutoMovieArchetypeBellFrame {
   /** Source location, author-supplied dimensions and an optional model id. */
   export interface IParams
     extends Record<AuthoredDimension, number>,
-      Partial<Record<OpenDimension, number>> {
+      Partial<Record<OpenDimension, number>>, Detail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

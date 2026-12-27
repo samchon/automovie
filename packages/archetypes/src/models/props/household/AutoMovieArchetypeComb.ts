@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -33,7 +36,8 @@ export namespace AutoMovieArchetypeComb {
     AutoMovieArchetypeComb.Affordance,
     GroomingPropDrawDimension
   > {
-    return createCombArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createCombArchetype(physical, seed), detail, FITTING_DETAILS.comb);
   }
 
   /** Lateral `grip` along the spine and downward `face` along the teeth. */
@@ -60,7 +64,7 @@ export namespace AutoMovieArchetypeComb {
   export const COLORS: Readonly<Record<Colored, string>> = COMB_COLORS;
 
   /** Measured inputs for the selected specimen. */
-  export interface IParams {
+  export interface IParams extends Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     length: number;

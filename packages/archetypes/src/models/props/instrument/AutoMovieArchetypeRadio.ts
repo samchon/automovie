@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -36,7 +39,8 @@ export namespace AutoMovieArchetypeRadio {
     AutoMovieArchetypeRadio.Affordance,
     AutoMovieArchetypeRadio.Dimension
   > {
-    return createRadioArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createRadioArchetype(physical, seed), detail, FITTING_DETAILS.radio);
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeRadio}. */
@@ -73,7 +77,7 @@ export namespace AutoMovieArchetypeRadio {
     | "volume";
 
   /** A maker's radio or one of the author's own sizes. */
-  export type IParams = IPublishedParams | ISpecimenParams;
+  export type IParams = Detail.IOptions & (IPublishedParams | ISpecimenParams);
 
   /** Optional scene ID and one CP200d battery configuration. */
   export interface IPublishedParams extends ICommonParams {

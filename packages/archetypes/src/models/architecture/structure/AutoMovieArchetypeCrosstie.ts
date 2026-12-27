@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -32,7 +35,8 @@ export namespace AutoMovieArchetypeCrosstie {
     AutoMovieArchetypeCrosstie.Affordance,
     ObstacleDimension
   > {
-    return createCrosstieArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createCrosstieArchetype(physical, seed), detail, FITTING_DETAILS.crosstie);
   }
   /**
    * The affordance ids:
@@ -73,7 +77,7 @@ export namespace AutoMovieArchetypeCrosstie {
    * selects a complete measured profile, which a size stated beside it conflicts
    * with.
    */
-  export interface IParams extends Partial<Record<Fixed, number>> {
+  export interface IParams extends Partial<Record<Fixed, number>>, Detail.IOptions {
     readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to `obstacle`. */
     id?: string;

@@ -24,6 +24,12 @@ for (const kind of ["low", "full"] as const)
     const p = wall.geometry.mesh.positions;
     const ledge = site("top").y;
     let front = 0;
+    const groove: number[] = [];
+    for (let i = 0; i < p.length; i += 3) {
+      const height = (p[i + 1]! + wall.transform!.translation.y) / ledge;
+      if (height > 0.895 && height < 0.92) groove.push(Math.abs(p[i + 2]!));
+    }
+    assert.ok(Math.abs(2 * Math.max(...groove) - 0.96 * params.thickness) <= 1e-12);
     for (let i = 0; i < p.length; i += 3)
       if (Math.abs(p[i + 1]! + wall.transform!.translation.y - ledge) <= 1e-12)
         front = Math.max(front, p[i + 2]!);

@@ -30,7 +30,7 @@ import { createDoorArchetype } from "../../../internal/building-openings/createD
 export namespace AutoMovieArchetypeDoor {
   /**
    * Creates a framed door with a moving leaf and matching hand contacts.
-   * Use `detail: "high"` to ease the leaf and frame head edges.
+   * Use `detail: "high"` for raised panels, eased jambs and turned hardware.
    *
    * The author states the kind and the hinge side, and a hinged leaf's
    * hardware. Kind `sliding` produces a translating leaf with a pull bar on each face.

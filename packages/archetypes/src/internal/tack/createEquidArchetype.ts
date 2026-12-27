@@ -5,7 +5,8 @@ import type {
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
-import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { dressModel } from "../detail-forms/dressModel";
+import { TACK_DRESSES } from "./TACK_DRESSES";
 import { touching } from "../contact-surfaces/touching";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { HORSE_COLORS } from "../quadruped-anatomy/HORSE_COLORS";
@@ -155,8 +156,6 @@ export function createEquidArchetype(
       ...(body.foot === undefined ? {} : { rests: body.foot }),
     },
   };
-  return AutoMovieArchetypeDetail.apply(model, {
-    detail: params.detail,
-    drawings: params.detail === "high" ? drawQuadrupedHead(body.head, withersHeight) : [],
-  });
+  return dressModel(model, params.detail, TACK_DRESSES.worn,
+    () => drawQuadrupedHead(body.head, withersHeight));
 }

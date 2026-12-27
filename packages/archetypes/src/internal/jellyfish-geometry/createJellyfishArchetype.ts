@@ -2,6 +2,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { dressModel } from "../detail-forms/dressModel";
+import { turnedForm } from "../detail-forms/turnedForm";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { placeAt } from "../device-parts/placeAt";
@@ -22,7 +24,7 @@ export function createJellyfishArchetype(
   params: AutoMovieArchetypeJellyfish.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, build, colors: own, ...fixed } = params;
+  const { location, id, build, colors: own, detail, ...fixed } = params;
   const made = { ...JELLYFISH_BUILD, ...build };
   const colors = { ...JELLYFISH_COLORS, ...own };
   const bellHeight = { dimension: "bellHeight" } as const;
@@ -80,7 +82,7 @@ export function createJellyfishArchetype(
   };
   const tentacles = declareRadialLimbs(threads);
   const arms = declareRadialLimbs(oral);
-  return {
+  const model: IAutoMovieModelDeclaration<Affordance, Dimension> = {
     type: "model",
     location,
     id: id ?? "jellyfish",
@@ -195,6 +197,15 @@ export function createJellyfishArchetype(
       acoustic: "soft",
     },
   };
+  if (detail !== "high") return model;
+  // The bell changes shape during a pulse. Keep that surface intact. The
+  // oral arms have a gathered waist inside each rounded link's envelope.
+  return dressModel(model, detail, [
+    [/^mouthArm/, turnedForm([
+      [0, 0], [0.5, 0, 0.134], [0.866, 0, 0.5], [1, 0, 1],
+      [0.82, 0.5], [1, 1, -1], [0.866, 1, -0.5], [0.5, 1, -0.134], [0, 1],
+    ])],
+  ]);
 }
 
 type Dimension = AutoMovieArchetypeJellyfish.Dimension;

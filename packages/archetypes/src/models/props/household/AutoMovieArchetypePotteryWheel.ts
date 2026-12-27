@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
@@ -33,7 +36,8 @@ export namespace AutoMovieArchetypePotteryWheel {
     AutoMovieArchetypePotteryWheel.Affordance,
     AutoMovieArchetypePotteryWheel.Dimension
   > {
-    return createPotteryWheelArchetype(params);
+    const { detail, ...physical } = params;
+    return dressModel(createPotteryWheelArchetype(physical), detail, FITTING_DETAILS.potteryWheel);
   }
 
   /**
@@ -67,7 +71,7 @@ export namespace AutoMovieArchetypePotteryWheel {
   export const COLORS: Readonly<Record<Colored, string>> = POTTERY_WHEEL_COLORS;
 
   /** Source location, own sizes, own colours and scene id. */
-  export interface IParams {
+  export interface IParams extends Detail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
 

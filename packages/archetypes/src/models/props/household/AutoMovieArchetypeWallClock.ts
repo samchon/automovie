@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -30,7 +33,8 @@ export namespace AutoMovieArchetypeWallClock {
     AutoMovieArchetypeWallClock.Affordance,
     AutoMovieArchetypeWallClock.Dimension
   > {
-    return createWallClockArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createWallClockArchetype(physical, seed), detail, FITTING_DETAILS.wallClock);
   }
 
   /**
@@ -95,7 +99,7 @@ export namespace AutoMovieArchetypeWallClock {
   >;
 
   /** Source location, optional scene ID and the measurements. */
-  export type IParams = IMeasures & {
+  export type IParams = Detail.IOptions & IMeasures & {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

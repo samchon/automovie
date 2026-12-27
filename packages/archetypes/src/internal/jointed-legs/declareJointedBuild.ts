@@ -66,19 +66,21 @@ export function declareJointedBuild<D extends string, Id extends string>(
     readonly side: 1 | -1 | 0;
     readonly depth: number;
   }[] = [];
-  const consecutive = new Set<string>();
   const joints: Node<IAutoMovieModelJoint, D>[] = [];
   const contacts: ILeggedContact<D>[] = [];
   const carrier = jointedCarrier(build);
-  /** The bodies fixed to what a joint carries. */
-  const ridersOf = (joint: string): string[] =>
-    build.bodies.flatMap((body) =>
-      body.joint === undefined
-        ? jointedCopies(body)
-            .filter(({ prefix }) => carrier(body, prefix) === joint)
-            .map(({ prefix }) => `${prefix}${body.id}`)
-        : [],
-    );
+  const riders = new Map<string, string[]>();
+  for (const body of build.bodies)
+    if (body.joint === undefined && body.rides !== undefined)
+      for (const { prefix } of jointedCopies(body)) {
+        const joint = carrier(body, prefix);
+        if (joint == null) continue;
+        const names = riders.get(joint);
+        const id = `${prefix}${body.id}`;
+        if (names === undefined) riders.set(joint, [id]);
+        else names.push(id);
+      }
+  const ridersOf = (joint: string): readonly string[] => riders.get(joint) ?? [];
 
   for (const body of build.bodies)
     for (const { sign, prefix } of jointedCopies(body)) {
@@ -246,8 +248,6 @@ export function declareJointedBuild<D extends string, Id extends string>(
         if (index > 0) {
           const previous: string = bones[index - 1]!.part;
           fits.push({ parts: [previous, part], depth: share(2 * limb.radius) });
-          consecutive.add(`${previous}|${part}`);
-          consecutive.add(`${part}|${previous}`);
         }
         joints.push({
           ...limitsOf(limits, sign),
@@ -279,9 +279,10 @@ export function declareJointedBuild<D extends string, Id extends string>(
   // on a bone's joint, or bodies sharing a link / parent-child body joint).
   for (let i = 0; i < members.length; i++) {
     const a = members[i]!;
+    // Bodies precede every limb. Only neighbouring bones fit limb to limb.
+    if (a.kind !== "body") break;
     for (let j = i + 1; j < members.length; j++) {
       const b = members[j]!;
-      if (consecutive.has(`${a.id}|${b.id}`)) continue;
       if (!isStructuralAttachment(a, b)) continue;
       fits.push({ parts: [a.id, b.id], depth: share(a.depth + b.depth) });
     }

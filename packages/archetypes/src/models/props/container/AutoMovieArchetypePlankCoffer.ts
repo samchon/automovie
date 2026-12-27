@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { IScenicContainerInputs } from "../../../internal/container-geometry/IScenicContainerInputs";
@@ -25,7 +28,8 @@ export namespace AutoMovieArchetypePlankCoffer {
     AutoMovieArchetypePlankCoffer.Affordance,
     AutoMovieArchetypePlankCoffer.Dimension
   > {
-    return createPlankCofferArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createPlankCofferArchetype(physical, seed), detail, FITTING_DETAILS.plankCoffer);
   }
 
   /**
@@ -89,7 +93,7 @@ export namespace AutoMovieArchetypePlankCoffer {
   export const COLORS: Readonly<IColors> = PLANK_COFFER_COLORS;
 
   /** Outside sizes and mass, all of them needed, optional scene ID and build. */
-  export interface IParams extends IScenicContainerInputs {
+  export interface IParams extends IScenicContainerInputs, Detail.IOptions {
     /** What the coffer is made to, over {@link BUILD}. */
     build?: Partial<IBuild>;
 

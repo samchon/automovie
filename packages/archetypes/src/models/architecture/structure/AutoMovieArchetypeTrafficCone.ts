@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -34,7 +37,8 @@ export namespace AutoMovieArchetypeTrafficCone {
     AutoMovieArchetypeTrafficCone.Affordance,
     StreetFixtureDimension
   > {
-    return createTrafficConeArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createTrafficConeArchetype(physical, seed), detail, FITTING_DETAILS.trafficCone);
   }
 
   /**
@@ -104,7 +108,7 @@ export namespace AutoMovieArchetypeTrafficCone {
    * The numeric overrides and optional scene identifier. The model fixes the
    * height class. A cone whose `wall` is absent is an estimated 4 mm thick.
    */
-  export interface IParams extends Partial<Record<Fixed, number>> {
+  export interface IParams extends Partial<Record<Fixed, number>>, Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Plate thickness in metres. */
     baseHeight: number;

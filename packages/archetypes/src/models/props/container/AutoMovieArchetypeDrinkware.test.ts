@@ -10,6 +10,8 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { assertArchetypeDetail } from "../../../internal/test/archetypes/assertArchetypeDetail";
+import { assertDetailSelection } from "../../../internal/test/archetypes/assertDetailSelection";
+import { drawnPoints } from "../../../internal/test/archetypes/drawnPoints";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeDrinkware } from "./AutoMovieArchetypeDrinkware";
@@ -162,6 +164,13 @@ for (const params of [
     assertArchetypeDetail(low, high);
     const { model, site, publication } = prepareArchetype(high);
     const stemmed = params.kind === "wineGlass";
+    const rim = drawnPoints(high)("body");
+    const top = rim.filter(({ y }) => Math.abs(y - model.dimensions.height!) < 1e-10);
+    const diameter = stemmed ? model.dimensions.rimDiameter! : model.dimensions.diameter!;
+    assert.ok(top.length >= 3);
+    for (const { x, z } of top) close(2 * Math.hypot(x, z), diameter - model.dimensions.wall!, "lip centre");
+    const names = high.drawings!.map(({ part }) => part);
+    for (const part of stemmed ? ["stem"] : ["handle-low", "handle-high"]) assert.ok(names.includes(part));
     const foot = model.parts.find(({ id }) => id === (stemmed ? "foot" : "bottom"))!;
     assert.ok(foot.geometry.type === "mesh");
     const p = foot.geometry.mesh.positions;
@@ -191,6 +200,20 @@ for (const params of [
       (stemmed ? params.baseDiameter : params.diameter)) <= 1e-12);
     assert.ok(Math.abs(site("lip").y - model.dimensions.height!) <= 1e-12);
   });
+
+test("a bottle keeps its measured opening under the rolled mouth", () => {
+  const { dimensions, high } = assertDetailSelection(
+    (options) => AutoMovieArchetypeDrinkware.create({
+      kind: "beerBottle", model: "oi30416", wall: 0.0025, neckHeight: 0.06, ...options,
+    }, 33), "neck", [],
+  );
+  const rim = drawnPoints(high)("neck");
+  const radius = dimensions.neckDiameter! / 2;
+  const opening = Math.min(...rim.map(({ x, z }) => Math.hypot(x, z)));
+  close(opening, radius - 0.0025, "open bore");
+  assert.ok(rim.some(({ x, y, z }) => Math.abs(y - dimensions.height!) < 1e-10
+    && Math.abs(Math.hypot(x, z) - (radius - 0.00125)) < 1e-10));
+});
 
 for (const { angles, cosine } of [
   { angles: {}, cosine: 0.5 },

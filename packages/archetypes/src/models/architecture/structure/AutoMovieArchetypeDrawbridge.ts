@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -38,7 +41,8 @@ export namespace AutoMovieArchetypeDrawbridge {
     AutoMovieArchetypeDrawbridge.Affordance,
     AutoMovieArchetypeDrawbridge.Dimension
   > {
-    return createDrawbridgeArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createDrawbridgeArchetype(physical, seed), detail, FITTING_DETAILS.drawbridge);
   }
 
   /**
@@ -99,7 +103,7 @@ export namespace AutoMovieArchetypeDrawbridge {
     | "raise";
 
   /** Any size in place of the estimated one, and what the author chooses besides. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, Detail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

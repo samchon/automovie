@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -41,7 +44,8 @@ export namespace AutoMovieArchetypeSledgehammer {
     AutoMovieArchetypeSledgehammer.Affordance,
     AutoMovieArchetypeSledgehammer.Dimension
   > {
-    return createSledgehammerArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createSledgehammerArchetype(physical, seed), detail, FITTING_DETAILS.sledgehammer);
   }
 
   /**
@@ -112,7 +116,7 @@ export namespace AutoMovieArchetypeSledgehammer {
   export const COLORS: Readonly<Record<Colored, string>> = SLEDGEHAMMER_COLORS;
 
   /** Source location, kind, optional scene id and required dimensions. */
-  export type IParams = ISledgehammerParams | IPickaxeParams | IFormedParams;
+  export type IParams = Detail.IOptions & (ISledgehammerParams | IPickaxeParams | IFormedParams);
 
   /**
    * A tool by its own form. Its author states every size of the head; the

@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -35,7 +38,8 @@ export namespace AutoMovieArchetypeSqueezeTube {
     AutoMovieArchetypeSqueezeTube.Affordance,
     GroomingPropDrawDimension
   > {
-    return createSqueezeTubeArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createSqueezeTubeArchetype(physical, seed), detail, FITTING_DETAILS.squeezeTube);
   }
 
   /* The contacts and dimensions of {@link AutoMovieArchetypeSqueezeTube}. */
@@ -57,7 +61,7 @@ export namespace AutoMovieArchetypeSqueezeTube {
   export const COLORS: Readonly<Record<Colored, string>> = SQUEEZE_TUBE_COLORS;
 
   /** Measured inputs for the selected specimen. */
-  export interface IParams {
+  export interface IParams extends Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     mass: number;

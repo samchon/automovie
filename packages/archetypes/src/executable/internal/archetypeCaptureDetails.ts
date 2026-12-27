@@ -3,9 +3,12 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
 import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
 import { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
+import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
 import { AutoMovieArchetypeQuadruped } from "../../models/animals/domestic/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 import { AutoMovieArchetypeFoal } from "../../models/animals/equid/AutoMovieArchetypeFoal";
+import { AutoMovieArchetypePackLoad } from "../../models/animals/equid/AutoMovieArchetypePackLoad";
 import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
 import { AutoMovieArchetypeFrog } from "../../models/animals/wildlife/AutoMovieArchetypeFrog";
 import { AutoMovieArchetypeMyriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
@@ -34,6 +37,7 @@ import type { IArchetypeFamily } from "../cases/internal/IArchetypeFamily";
 import { INSTRUMENT_INPUTS } from "../cases/internal/INSTRUMENT_INPUTS";
 import { QUADRUPED_INPUTS } from "../cases/internal/QUADRUPED_INPUTS";
 import { TOOL_INPUTS } from "../cases/internal/TOOL_INPUTS";
+import { fittingCaptureDetails } from "./fittingCaptureDetails";
 import { landCaptureDetails } from "./landCaptureDetails";
 
 interface ISpecimen {
@@ -44,14 +48,14 @@ interface ISpecimen {
 /** Families, or kinds of them, whose high detail draws nothing that the plain form does not show. */
 const PLAIN: ReadonlySet<string> = new Set([
   "Armour/mail", "Bag/backpack", "Bag/briefcase", "Bag/duffel", "Bag/handbag", "Bag/toolbox", "Bag/tote",
-  "Ball/bowling", "Ball/fieldHockey", "Ball/golf", "Ball/lacrosse", "Ball/pool",
+  "Ball/fieldHockey", "Ball/lacrosse", "Ball/pool",
   "Ball/squash", "Ball/tableTennis", "Blanket",
   "ClayWorkpiece", "Cleaning", "ClinicalMedical/bandageRoll", "Cloth", "ComputerMouse/mousepad",
   "Cord", "DressGlove", "FaceMask",
   "FingerRing", "FloorCushion", "FloorHazardPatch", "Food/bread", "FootballFlag", "GarmentStorage/clothesHanger",
   "HairClip/bobbyPin", "HairClip/headband", "HairTie", "Handkerchief", "Hat", "JewelrySmall/bracelet",
   "Load/sack", "Necktie", "Paper", "PetBowl/foodBag", "Pillow",
-  "ResistanceBand/loop", "ResistanceBand/mini", "RhythmicBall",
+  "RhythmicBall",
   "RitualProps/incenseStick", "RitualProps/meditationCushion", "RitualProps/prayerMat",
   "Sandbag", "Scarf", "StagePrimingWire", "StageSling", "ThrowingCircle/javelin",
   "TissueBox", "VaultingPole", "Wallet", "WindowCovering/curtainPanel",
@@ -67,6 +71,7 @@ export function archetypeCaptureDetails(
 ): Readonly<Record<string, ISpecimen>> {
   const paired: Record<string, ISpecimen> = {
     ...landCaptureDetails(families),
+    ...fittingCaptureDetails(),
     AutoMovieArchetypeCrab: {
       create: (options) => AutoMovieArchetypeCrab.create({
         ...AutoMovieArchetypeCrab.REFERENCE, ...options,
@@ -101,6 +106,28 @@ export function archetypeCaptureDetails(
       create: (options) => AutoMovieArchetypeEquid.equid("equid", {
         ...EQUID_INPUTS.horse, tack: EQUID_INPUTS.equipment.saddle, ...options,
       }, 17),
+    },
+    AutoMovieArchetypePackLoad: {
+      create: (options) => AutoMovieArchetypePackLoad.prepare(EQUID_INPUTS.equipment.pack.pack, {
+        id: "pack", length: 0.5, height: 0.3, thickness: 0.2, mass: 30, ...options,
+      }).models.leftLoad,
+    },
+    "AutoMovieArchetypeDog-collar": {
+      create: (options) => AutoMovieArchetypeDog.create({
+        mass: 23, collar: { width: 0.03, thickness: 0.005, leadLength: 1.2, leadRadius: 0.005 }, ...options,
+      }, 7),
+    },
+    "AutoMovieArchetypeOx-loaded": {
+      create: (options) => {
+        const hook = { radius: 0.01, opening: 0.06, depth: 0.08 };
+        return AutoMovieArchetypeOx.create({
+          ...AutoMovieArchetypeOx.REFERENCE, mass: 450, ...options,
+          equipment: {
+            yoke: { width: 0.8, radius: 0.04, neckAt: 0.3, clearance: 0.01, hook },
+            pack: { length: 0.5, width: 0.3, thickness: 0.06, railRadius: 0.02, clearance: 0.005, hook },
+          },
+        });
+      },
     },
     AutoMovieArchetypeFoal: {
       create: (options) => {
@@ -158,6 +185,12 @@ export function archetypeCaptureDetails(
     paired[`AutoMovieArchetypeFish-${pose}`] = {
       create: (options) => AutoMovieArchetypeFish.create({ ...CHAIN_INPUTS.fish, ...options }, 13),
       state: { segment1: [turn], leftPectoral: [turn], rightPectoral: [-turn] },
+    };
+  for (const kind of ["double", "surcingle", "harness", "sidesaddle"] as const)
+    paired[`AutoMovieArchetypeEquid-${kind}`] = {
+      create: (options) => AutoMovieArchetypeEquid.equid("equid", {
+        ...EQUID_INPUTS.horse, tack: EQUID_INPUTS.equipment[kind], ...options,
+      }, 17),
     };
   for (const [pose, tilt] of [["raised", -30], ["lowered", 15]] as const)
     paired[`AutoMovieArchetypeEquid-${pose}`] = {

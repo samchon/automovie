@@ -1,3 +1,4 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -72,7 +73,7 @@ export namespace AutoMovieArchetypeJellyfish {
     | "mass";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Dimension, number>, Detail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

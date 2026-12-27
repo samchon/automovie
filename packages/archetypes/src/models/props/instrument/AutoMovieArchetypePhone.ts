@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -31,7 +34,8 @@ export namespace AutoMovieArchetypePhone {
     AutoMovieArchetypePhone.Affordance,
     AutoMovieArchetypePhone.Dimension
   > {
-    return createPhoneArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createPhoneArchetype(physical, seed), detail, FITTING_DETAILS.phone);
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypePhone}. */
@@ -70,7 +74,7 @@ export namespace AutoMovieArchetypePhone {
   export type Model = keyof typeof PHONE_MODELS;
 
   /** A maker's phone or one of the author's own sizes. */
-  export type IParams = IPublishedParams | ISpecimenParams;
+  export type IParams = Detail.IOptions & (IPublishedParams | ISpecimenParams);
 
   /** Select a measured row and optionally constrain its dimensions. */
   export interface IPublishedParams

@@ -2,8 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
 import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
-import { quantity } from "../authored-measures/quantity";
-import { roundedPanel } from "../table-geometry/roundedPanel";
+import { slabForm } from "../detail-forms/slabForm";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
@@ -145,14 +144,21 @@ export function createWallArchetype(
     },
   };
   if (params.detail !== "high") return model;
-  const dim = quantity<AutoMovieArchetypeWall.Dimension>;
+  // A formed concrete slab has a shallow reveal under the coping. Keep the
+  // full thickness of the top where a hand or a seated figure bears on it.
   return Detail.apply(model, {
     detail: params.detail,
     drawings: [{
       part: "wall",
       // Every block of a coursed wall has its own chipped corners, for each may break away alone.
       form: breach === undefined
-        ? roundedPanel(dim("length"), dim("height"), dim("thickness"), 0.08)
+        ? slabForm("y", [
+            [-1, -0.96], [-0.994, -1], [0.994, -1], [1, -0.96],
+            [1, 0.96], [0.994, 1], [-0.994, 1], [-1, 0.96],
+          ], [
+            [0, 1, 1], [0.89, 1, 1], [0.898, 0.96, 0.996],
+            [0.917, 0.96, 0.996], [0.925, 1, 1], [1, 1, 1],
+          ])
         : { type: "truncate", share: CHIP },
     }],
   });

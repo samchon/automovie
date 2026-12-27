@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -27,7 +30,8 @@ export namespace AutoMovieArchetypeLoadingTower {
     AutoMovieArchetypeLoadingTower.Affordance,
     AutoMovieArchetypeLoadingTower.Dimension
   > {
-    return createLoadingTowerArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createLoadingTowerArchetype(physical, seed), detail, FITTING_DETAILS.loadingTower);
   }
 
   /**
@@ -92,7 +96,7 @@ export namespace AutoMovieArchetypeLoadingTower {
   export interface IParams
     extends
       Record<Exclude<Dimension, RunningDimension>, number>,
-      Partial<Record<RunningDimension, number>> {
+      Partial<Record<RunningDimension, number>>, Detail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

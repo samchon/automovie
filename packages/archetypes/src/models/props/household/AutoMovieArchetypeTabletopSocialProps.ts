@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -44,7 +47,8 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     AutoMovieArchetypeTabletopSocialProps.Affordance,
     AutoMovieArchetypeTabletopSocialProps.Dimension
   > {
-    return createTabletopSocialPropsArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createTabletopSocialPropsArchetype(physical, seed), detail, FITTING_DETAILS.tabletopSocialProps);
   }
 
   /**
@@ -69,7 +73,11 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     AutoMovieArchetypeTabletopSocialProps.Affordance,
     AutoMovieArchetypeTabletopSocialProps.Dimension
   >[] {
-    return createSingleCards(params, seed);
+    const { detail, ...physical } = params;
+    const cards = createSingleCards(physical, seed);
+    return detail === "high"
+      ? cards.map((card) => dressModel(card, detail, FITTING_DETAILS.tabletopSocialProps))
+      : cards;
   }
 
   /** The props. */
@@ -308,6 +316,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   /** Source location, the number of cards and one card's measurements. */
   export interface ISingleCardsParams
     extends Measures<SingleCardDimension>,
+      Detail.IOptions,
       IColored {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
@@ -399,13 +408,13 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   export const SIGN: Readonly<ISign> = CLOCK_SIGN;
 
   /** Parameters of any tabletop prop. */
-  export type IParams =
+  export type IParams = Detail.IOptions & (
     | ICardDeckParams
     | ICardHandParams
     | ISingleCardParams
     | IMatchboxParams
     | IMatchStickParams
-    | IChessClockParams;
+    | IChessClockParams);
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

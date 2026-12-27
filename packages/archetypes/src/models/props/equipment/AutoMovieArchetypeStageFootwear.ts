@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
@@ -29,7 +32,8 @@ export namespace AutoMovieArchetypeStageFootwear {
     AutoMovieArchetypeStageFootwear.Affordance,
     AutoMovieArchetypeStageFootwear.Dimension
   > {
-    return createStageFootwearArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createStageFootwearArchetype(physical, seed), detail, FITTING_DETAILS.stageFootwear);
   }
 
   /** The fixed profile identifiers. */
@@ -130,7 +134,7 @@ export namespace AutoMovieArchetypeStageFootwear {
   export interface IParams
     extends
       Record<Measure, number>,
-      Partial<Record<Exclude<Dimension, Measure>, number>> {
+      Partial<Record<Exclude<Dimension, Measure>, number>>, Detail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

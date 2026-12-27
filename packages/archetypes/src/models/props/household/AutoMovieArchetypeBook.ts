@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -30,7 +33,8 @@ export namespace AutoMovieArchetypeBook {
     AutoMovieArchetypeBook.Affordance,
     StationeryDrawDimension
   > {
-    return createBookArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createBookArchetype(physical, seed), detail, FITTING_DETAILS.book);
   }
 
   /**
@@ -60,7 +64,7 @@ export namespace AutoMovieArchetypeBook {
   export const COLORS: Readonly<Record<Colored, string>> = BOOK_COLORS;
 
   /** Measurements for one physical specimen. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Dimension, number>, Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

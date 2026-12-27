@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -35,7 +38,8 @@ export namespace AutoMovieArchetypeSectionalDoor {
     AutoMovieArchetypeSectionalDoor.Affordance,
     AutoMovieArchetypeSectionalDoor.Dimension
   > {
-    return createSectionalDoorArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createSectionalDoorArchetype(physical, seed), detail, FITTING_DETAILS.sectionalDoor);
   }
 
   /**
@@ -54,7 +58,7 @@ export namespace AutoMovieArchetypeSectionalDoor {
   export type Dimension = "width" | "height" | "thickness" | "mass";
 
   /** Source location, optional scene ID and every dimension. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Dimension, number>, Detail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

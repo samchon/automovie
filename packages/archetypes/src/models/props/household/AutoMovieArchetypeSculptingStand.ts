@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -30,7 +33,8 @@ export namespace AutoMovieArchetypeSculptingStand {
     AutoMovieArchetypeSculptingStand.Affordance,
     AutoMovieArchetypeSculptingStand.Dimension
   > {
-    return createSculptingStandArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createSculptingStandArchetype(physical, seed), detail, FITTING_DETAILS.sculptingStand);
   }
 
   /**
@@ -67,7 +71,7 @@ export namespace AutoMovieArchetypeSculptingStand {
   }
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends IMeasures {
+  export interface IParams extends IMeasures, Detail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

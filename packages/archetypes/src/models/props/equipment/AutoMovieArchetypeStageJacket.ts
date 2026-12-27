@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
@@ -29,7 +32,8 @@ export namespace AutoMovieArchetypeStageJacket {
     AutoMovieArchetypeStageJacket.Affordance,
     AutoMovieArchetypeStageJacket.Dimension
   > {
-    return createStageJacketArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createStageJacketArchetype(physical, seed), detail, FITTING_DETAILS.stageJacket);
   }
 
   /**
@@ -155,7 +159,7 @@ export namespace AutoMovieArchetypeStageJacket {
   export interface IParams
     extends
       Record<Measure, number>,
-      Partial<Record<Exclude<Dimension, Measure>, number>> {
+      Partial<Record<Exclude<Dimension, Measure>, number>>, Detail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** The garment's stable scene identity. */
     id?: string;

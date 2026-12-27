@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeWall {
    * is the front edge of its top, a ledge a body climbs or hangs from; a low
    * wall's top is also a `seat` facing `+Z`.
    *
-   * Choose `detail: "high"` for rounded slab ends. A coursed wall keeps its
+   * Choose `detail: "high"` for a reveal below the coping. A coursed wall keeps its
    * individual blocks in both detail modes.
    *
    * A wall with a `breach` and a `fractureEnergy` breaks there

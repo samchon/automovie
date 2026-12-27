@@ -1,4 +1,6 @@
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { easedForm } from "../detail-forms/easedForm";
 import { edgedForm } from "../detail-forms/edgedForm";
 import { piecedForm } from "../detail-forms/piecedForm";
@@ -8,22 +10,59 @@ import { turnedForm } from "../detail-forms/turnedForm";
 
 const BAR: IDetailForm.Dress = easedForm(0.25);
 
+/** A frame of four bars with its tongue across it. */
+const BUCKLE = piecedForm(
+  ...[-0.4, 0.4].map((up): IDetailForm.IPiece => ({ dress: BAR, size: [1, 0.2, 0.7], at: [0, up, 0] })),
+  ...[-0.42, 0.42].map((out): IDetailForm.IPiece => ({ dress: BAR, size: [0.16, 1, 0.7], at: [out, 0, 0] })),
+  { dress: BAR, size: [0.94, 0.14, 1] },
+);
+
+/** Roll the edges away from the neck and close the band on its front, clear of the lead on either side. */
+const COLLAR: IDetailForm.Dress = {
+  type: "finish",
+  unit: "wall",
+  bodies: [
+    ...ringForm([
+      [0.6, 0], [0.95, 0.04], [1, 0.1], [0.85, 0.16], [0.85, 0.84],
+      [1, 0.9], [0.95, 0.96], [0.6, 1], [0, 1], [0, 0],
+    ]).bodies,
+    { form: BUCKLE, size: { x: 0.14, y: 0.9, z: [0, 1] }, at: { z: 1 } },
+  ],
+};
+
 /** A row of tufts across a brush, spread at their tips. */
 const TUFTS: IDetailForm.Dress = edgedForm("y", "z", 0.3, [[0, 0.05], [0.12, 0], [0.7, 0.1], [1, 0.12]]);
 const ROWS = 12;
 
-/** What high detail shows of the tack that is worn or held apart from the animal. */
+/** Rigid fittings follow their parts. Straps, draped pads and cords keep their own curves. */
 export const TACK_DRESSES = {
+  worn: [
+    [/^saddle$/, APPARATUS_DRESSES.cushionY],
+    [/^stirrup-(left|right)$/, APPARATUS_DRESSES.treadY],
+    [/^(pillionPad|pad|surcingle)$/, APPARATUS_DRESSES.matY],
+    [/^handle-(left|right)$/, APPARATUS_DRESSES.grip],
+    [/^blinker-(left|right)$/, APPARATUS_DRESSES.sheetX],
+    [/^collar$/, COLLAR],
+    [/^pack-(left|right)-pad$/, APPARATUS_DRESSES.matX],
+    // Shoulders on the two ends of the neck beam, full stock under the hitch.
+    [/^yoke-beam$/, turnedForm([
+      [0.7, 0], [0.84, 0.02], [0.84, 0.08], [1, 0.09], [1, 0.12], [0.88, 0.13],
+      [1, 0.36], [1, 0.64], [0.88, 0.87], [1, 0.88], [1, 0.91], [0.84, 0.92], [0.84, 0.98], [0.7, 1],
+    ])],
+    [/^(yoke-hitch|pack-(left|right)-hook)-(base|upright--?1)$/, ROUND_DRESSES.bar],
+  ],
+  // The lashings run round the short way, seated in the box at the face against the pad.
+  load: [[/^load$/, piecedForm(
+    { dress: easedForm(0.08), size: [1, 0.96, 0.96] },
+    ...[-0.3, 0.3].map((along): IDetailForm.IPiece => ({
+      dress: BAR, size: [0.035, 1, 1], at: [along, 0, 0],
+    })),
+  )]],
   halter: [
     [/^(crown|noseband)-(dorsal|ventral)$/, strapForm("z", "x")],
     [/^(crown|noseband)-(left|right)$/, strapForm("x", "z")],
     [/^cheek-/, strapForm("x", "y")],
-    // A frame of four bars with its tongue across it.
-    [/^buckle$/, piecedForm(
-      ...[-0.4, 0.4].map((up): IDetailForm.IPiece => ({ dress: BAR, size: [1, 0.2, 0.7], at: [0, up, 0] })),
-      ...[-0.42, 0.42].map((out): IDetailForm.IPiece => ({ dress: BAR, size: [0.16, 1, 0.7], at: [out, 0, 0] })),
-      { dress: BAR, size: [0.94, 0.14, 1] },
-    )],
+    [/^buckle$/, BUCKLE],
   ],
   // A padded cuff under the strap that closes it.
   hobble: [[/Cuff$/, ringForm([
@@ -34,7 +73,8 @@ export const TACK_DRESSES = {
     [/^handle$/, turnedForm([
       [0.7, 0], [1, 0.02], [1, 0.06], [0.86, 0.08],
       ...Array.from({ length: 16 }, (_, ring): IDetailForm.Meridian =>
-        [[0.94, 0.095 + 0.052 * ring], [0.94, 0.115 + 0.052 * ring], [0.86, 0.13 + 0.052 * ring]]).flat(),
+        // The middle of the grip lies on the ninth wrap, at the declared radius.
+        [[1, 0.1 + 0.049 * ring], [1, 0.12 + 0.049 * ring], [0.86, 0.135 + 0.049 * ring]]).flat(),
       [1, 0.94], [1, 0.98], [0.7, 1],
     ])],
     // The stock tapers to the keeper that holds the lash.

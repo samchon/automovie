@@ -5,7 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { dressModel } from "../detail-forms/dressModel";
+import { TACK_DRESSES } from "../tack/TACK_DRESSES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
@@ -211,10 +212,8 @@ export function declareQuadrupedAnimal<Id extends string>(
     }),
     physics: { mass: { dimension: "mass" }, material: "skin" },
   };
-  return AutoMovieArchetypeDetail.apply(model, {
-    detail: props.detail,
-    drawings: variants.flatMap((variant) => variant.drawings),
-  });
+  return dressModel(model, props.detail, TACK_DRESSES.worn,
+    () => variants.flatMap((variant) => variant.drawings));
 }
 
 /**

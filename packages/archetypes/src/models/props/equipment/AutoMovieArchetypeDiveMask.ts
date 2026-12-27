@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -31,7 +34,8 @@ export namespace AutoMovieArchetypeDiveMask {
     AutoMovieArchetypeDiveMask.Affordance,
     AutoMovieArchetypeDiveMask.Dimension
   > {
-    return createDiveMaskArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createDiveMaskArchetype(physical, seed), detail, FITTING_DETAILS.diveMask);
   }
 
   /* The dive mask's dimensions and socket. */
@@ -103,7 +107,7 @@ export namespace AutoMovieArchetypeDiveMask {
   export interface IParams
     extends
       Record<LensDimension, number>,
-      Partial<Record<ShapeDimension, number>> {
+      Partial<Record<ShapeDimension, number>>, Detail.IOptions {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

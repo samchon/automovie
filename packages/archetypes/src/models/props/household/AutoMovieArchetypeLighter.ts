@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -30,7 +33,8 @@ export namespace AutoMovieArchetypeLighter {
     AutoMovieArchetypeLighter.Affordance,
     SmokingPropDrawDimension
   > {
-    return createLighterArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createLighterArchetype(physical, seed), detail, FITTING_DETAILS.lighter);
   }
 
   /* The authorable settings, contacts and dimensions of {@link AutoMovieArchetypeLighter}. */
@@ -97,7 +101,7 @@ export namespace AutoMovieArchetypeLighter {
    * `specimen` and states `length`, `width`, `diameter` and `mass`; the other
    * sizes may be stated on any lighter.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, Detail.IOptions {
     /** Authoring source location. */
     location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `smoking` when absent. */

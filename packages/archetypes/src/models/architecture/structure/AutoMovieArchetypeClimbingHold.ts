@@ -1,3 +1,6 @@
+import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -29,7 +32,8 @@ export namespace AutoMovieArchetypeClimbingHold {
     AutoMovieArchetypeClimbingHold.Affordance,
     AutoMovieArchetypeClimbingHold.Dimension
   > {
-    return createClimbingHoldArchetype(params, seed);
+    const { detail, ...physical } = params;
+    return dressModel(createClimbingHoldArchetype(physical, seed), detail, FITTING_DETAILS.climbingHold);
   }
 
   /**
@@ -52,7 +56,7 @@ export namespace AutoMovieArchetypeClimbingHold {
   export type Dimension = "width" | "rise" | "depth" | "mass";
 
   /** Source location, author-supplied dimensions and optional model id. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, Detail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
