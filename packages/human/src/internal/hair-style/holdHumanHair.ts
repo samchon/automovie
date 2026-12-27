@@ -50,16 +50,25 @@ export function holdHumanHair(
     const share: number = (way[0]! * out[0]! + way[1]! * out[1]! + way[2]! * out[2]!) / deep;
     const across: number = Math.sqrt(Math.max(0, 1 - share * share));
     // A step that already goes straight out can turn no further.
-    if (across < STRAIGHT) return;
+    const straight: boolean = across < STRAIGHT;
+    if (straight && share > 0) return;
     const from: Float64Array = way.slice();
     const up: Float64Array = out.map((value: number): number => value / deep);
+    if (straight) {
+      // Straight in has no unique turning plane. Pick a perpendicular.
+      const [x, y, z]: Float64Array = from;
+      if (Math.abs(x!) < Math.abs(y!)) up.set([0, -z!, y!]);
+      else up.set([-z!, 0, x!]);
+      const norm: number = AutoMovieGeometryMath.hypot(up[0]!, up[1]!, up[2]!);
+      for (let axis: number = 0; axis < 3; ++axis) up[axis]! /= norm;
+    }
     const aim = (angle: number): void => {
-      const s: number = AutoMovieGeometryMath.sin(angle) / across;
-      const c: number = AutoMovieGeometryMath.cos(angle) - s * share;
+      const s: number = AutoMovieGeometryMath.sin(angle) / (straight ? 1 : across);
+      const c: number = AutoMovieGeometryMath.cos(angle) - (straight ? 0 : s * share);
       for (let axis: number = 0; axis < 3; ++axis) way[axis] = c * from[axis]! + s * up[axis]!;
     };
     let low: number = 0;
-    let high: number = AutoMovieGeometryMath.atan2(across, share);
+    let high: number = straight ? Math.PI : AutoMovieGeometryMath.atan2(across, share);
     for (let half: number = 0; half < HALVES; ++half) {
       const middle: number = (low + high) / 2;
       aim(middle);

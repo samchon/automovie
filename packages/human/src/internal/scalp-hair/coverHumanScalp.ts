@@ -52,7 +52,10 @@ export function coverHumanScalp(
       // Pieces shorter than the way over which each is spread, or the hair would begin
       // half a step away from its root and leave a bare strip where it parts.
       const parts: number = Math.ceil(2 * taken / NEAR);
-      const area: number = taken * (radii[from]! + radii[to]!) / parts;
+      const end: number = taken === length
+        ? radii[to]!
+        : radii[from]! + (radii[to]! - radii[from]!) * (taken / length);
+      const area: number = taken * (radii[from]! + end) / parts;
       for (let part: number = 0; part < parts; ++part) {
         const share: number = (part + 0.5) / parts * taken / length;
         for (let axis: number = 0; axis < 3; ++axis)

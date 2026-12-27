@@ -68,3 +68,15 @@ test("a hair covers the skin from its root on, however far apart its points are"
   });
   assert.ok(near! > 0.05 && Math.abs(near! - far!) < 0.02, `${near} ${far}`);
 });
+
+
+test("a tapered hair gives its first centimetre the width at the cut", (): void => {
+  const coverage = (length: number, tip: number): number => coverHumanScalp({
+    count: 1, points: 2,
+    positions: new Float64Array([0.09, 0, 0, 0.09 + length, 0, 0]),
+    radii: new Float32Array([HALF, tip]),
+  }, [0, 0, 0])([0.09, 0, 0]);
+  const cropped: number = coverage(0.01, HALF / 2);
+  assert.ok(cropped > 0);
+  assert.ok(Math.abs(coverage(0.02, 0) - cropped) < 1e-12);
+});

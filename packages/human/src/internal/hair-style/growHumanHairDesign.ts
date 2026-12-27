@@ -158,7 +158,9 @@ export function growHumanHairDesign(
 
   const tails: readonly (ITail | null)[] = design.ties.flatMap((tie: IAutoMovieHumanHairTie): ITail[] =>
     ([1, -1] as const).map((mirror: 1 | -1): ITail => {
-      const aim: AutoMovieVector3Tuple = aimHumanScalpPoint(tie.place, mirror);
+      const aim: AutoMovieVector3Tuple = aimHumanScalpPoint(
+        { ...tie.place, bearing: Math.abs(tie.place.bearing) }, mirror,
+      );
       const reach: number = tie.rope === null && tie.bun === null ? reachHumanHair(length, helix) : length;
       const line: Float64Array = layHumanHairTail(tie, aim, reach, shell, body, 2 * LINE);
       return { line, frames: frameHumanHair(line), length: reach };
@@ -169,7 +171,8 @@ export function growHumanHairDesign(
   const tones: Float32Array = new Float32Array(count);
   const keys: Uint32Array = roots.keys.slice(0, count);
   const of: Uint32Array = new Uint32Array(count);
-  const sides: Int8Array = new Int8Array(count);
+  // Five balanced ternary digits fit in a signed byte. Longer keys keep every part.
+  const sides: Int8Array | string[] = parts.length <= 5 ? new Int8Array(count) : new Array<string>(count);
   const singles: Uint8Array = new Uint8Array(count);
   const massed: Uint8Array = new Uint8Array(count);
   const tied: Uint8Array = new Uint8Array(count);
@@ -179,6 +182,7 @@ export function growHumanHairDesign(
   if (
     prior !== undefined &&
     prior.locks !== undefined &&
+    (prior.locks.sides instanceof Int8Array) === (sides instanceof Int8Array) &&
     prior.points === points &&
     prior.count <= count &&
     prior.count >= pool
@@ -187,7 +191,8 @@ export function growHumanHairDesign(
     radii.set(prior.radii);
     tones.set(prior.tones);
     of.set(prior.locks.of);
-    sides.set(prior.locks.sides);
+    if (sides instanceof Int8Array && prior.locks.sides instanceof Int8Array) sides.set(prior.locks.sides);
+    else for (let i: number = 0; i < prior.count; ++i) sides[i] = prior.locks.sides[i]!;
     singles.set(prior.locks.singles);
     massed.set(prior.locks.massed);
     tied.set(prior.locks.tied);
@@ -301,7 +306,7 @@ export function growHumanHairDesign(
       }
     }
     const path: Float64Array = positions.subarray(3 * points * i, 3 * points * (i + 1));
-    sides[i] = sumOf(side);
+    sides[i] = sides instanceof Int8Array ? sumOf(side) : side.join("/");
     tones[i] = 0.72 + 0.56 * own.next();
     const kept: boolean = own.next() < lead.weight;
     // The hair under a level cut is clipped short.

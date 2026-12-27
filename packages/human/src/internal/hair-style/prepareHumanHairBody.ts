@@ -34,14 +34,16 @@ export function prepareHumanHairBody(
   const top: Float64Array = new Float64Array(DEEP * WIDE).fill(-Infinity);
   const corner: Float64Array = new Float64Array(9);
   for (let i: number = 0; i < indices!.length; i += 3) {
-    let inside: boolean = true;
     for (let c: number = 0; c < 3; ++c) {
       for (let axis: number = 0; axis < 3; ++axis)
         corner[3 * c + axis] = positions[3 * indices![i + c]! + axis]! - centre[axis]!;
-      const y: number = corner[3 * c + 1]!;
-      if (y > roof || Math.abs(corner[3 * c + 2]!) > WIDE / 2 * CELL) inside = false;
     }
-    if (!inside) continue;
+    // A triangle can cross either edge. Clip the samples it contributes.
+    if (
+      Math.min(corner[1]!, corner[4]!, corner[7]!) > roof ||
+      Math.min(corner[2]!, corner[5]!, corner[8]!) > WIDE / 2 * CELL ||
+      Math.max(corner[2]!, corner[5]!, corner[8]!) < -WIDE / 2 * CELL
+    ) continue;
     const size: number = Math.max(
       AutoMovieGeometryMath.hypot(corner[3]! - corner[0]!, corner[4]! - corner[1]!, corner[5]! - corner[2]!),
       AutoMovieGeometryMath.hypot(corner[6]! - corner[0]!, corner[7]! - corner[1]!, corner[8]! - corner[2]!),
@@ -55,6 +57,7 @@ export function prepareHumanHairBody(
         const x: number = corner[0]! + u * (corner[3]! - corner[0]!) + v * (corner[6]! - corner[0]!);
         const y: number = corner[1]! + u * (corner[4]! - corner[1]!) + v * (corner[7]! - corner[1]!);
         const z: number = corner[2]! + u * (corner[5]! - corner[2]!) + v * (corner[8]! - corner[2]!);
+        if (y > roof || Math.abs(z) > WIDE / 2 * CELL) continue;
         const across: number = Math.min(WIDE - 1, Math.max(0, Math.floor(z / CELL + WIDE / 2)));
         const at: number = WIDE * Math.min(high - 1, Math.max(0, Math.floor((roof - y) / CELL))) + across;
         front[at] = Math.max(front[at]!, x);
@@ -93,8 +96,14 @@ export function prepareHumanHairBody(
         ? -Infinity
         : top[WIDE * deep + Math.floor(z / CELL + WIDE / 2)]!;
       // On top of the shoulder a hair rests, and deeper it goes to its side.
-      if (roofed + margin - y < REST) points[at + 1] = Math.max(y, roofed + margin);
-      else points[at] = side > 0 ? front[cell]! + margin : back[cell]! - margin;
+      if (roofed !== -Infinity && roofed + margin - y < REST) {
+        if (roofed + margin <= y) return false;
+        points[at + 1] = roofed + margin;
+      } else {
+        const outside: number = side > 0 ? front[cell]! + margin : back[cell]! - margin;
+        if (x === outside) return false;
+        points[at] = outside;
+      }
       return true;
     },
   };

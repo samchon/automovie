@@ -16,6 +16,9 @@ import type { IHumanHairStrands } from "../scalp-hair/IHumanHairStrands";
 import type { IHumanPickedHairRoots } from "../scalp-hair/IHumanPickedHairRoots";
 import type { IHumanHairBody } from "./IHumanHairBody";
 import { countHumanHairDesignPoints } from "./countHumanHairDesignPoints";
+import { frameHumanHair } from "./frameHumanHair";
+import { holdHumanHair } from "./holdHumanHair";
+import { prepareHumanHairBody } from "./prepareHumanHairBody";
 import { growHumanHairDesign } from "./growHumanHairDesign";
 
 /** A round head of 9 cm with nothing under it. */
@@ -95,6 +98,59 @@ test("open straight hair keeps its length", (): void => {
     const share: number = 1000 * length / look.length;
     assert.ok(share > 0.7 && share < 1.08, `hair ${hair}: ${share}`);
   }
+});
+
+
+test("a vertical hair at the pole carries unit axes through repeated points", (): void => {
+  const path: Float64Array = new Float64Array([0, 0.09, 0, 0, 0.09, 0, 0, 0.1, 0, 0, 0.1, 0]);
+  const frame: Float64Array = frameHumanHair(path);
+  for (let i: number = 0; i < frame.length; i += 6) {
+    assert.equal(frame[i + 1], 0);
+    assert.equal(Math.abs(frame[i + 4]!), 0);
+    assert.equal(frame[i]! * frame[i + 5]! - frame[i + 2]! * frame[i + 3]!, -1);
+  }
+});
+
+test("a step aimed straight into the scalp turns without shortening", (): void => {
+  const path: Float64Array = new Float64Array([0, RADIUS, 0, 0, RADIUS - 0.01, 0]);
+  holdHumanHair(path, 3, 0.01, shell, body, 0, 0);
+  assert.ok(AutoMovieGeometryMath.hypot(path[3]!, path[4]!, path[5]!) >= RADIUS - 0.00001);
+  assert.ok(Math.abs(AutoMovieGeometryMath.hypot(path[3]!, path[4]! - RADIUS, path[5]!) - 0.01) < 1e-12);
+});
+
+test("shoulder faces crossing the map edges retain their inside samples", (): void => {
+  const shoulder: IHumanHairBody = prepareHumanHairBody({
+    bodyMesh: {
+      positions: [-0.03, 0, 0.22, -0.03, 0, 0.23, -0.03, -0.01, 0.22,
+        0.03, 0, 0.22, 0.03, 0.01, 0.22, 0.03, -0.01, 0.21],
+      indices: [0, 1, 2, 3, 4, 5], normals: null, uvs: null, skin: null,
+    },
+  }, [0, 0, 0], -0.03);
+  for (const side of [-1, 1]) {
+    const point: Float64Array = new Float64Array([0, 0.008, 0.22]);
+    assert.ok(shoulder.clear(point, 0, 0, side));
+    assert.equal(point[0], side * (0.03 + 0.008));
+    assert.equal(shoulder.clear(point, 0, 0, side), false);
+  }
+});
+
+test("the side used to declare twin ties leaves their tails in place", (): void => {
+  const look: IHumanHairLook = AutoMovieHumanHairstyles.pigtails;
+  const ties = look.style.ties.map((tie) => ({
+    ...tie, place: { ...tie.place, bearing: -tie.place.bearing },
+  }));
+  const initial: IHumanHairStrands = grow(look, 32, 0.05);
+  assert.ok(initial.locks!.tied.some((value: number): boolean => value === 1));
+  assert.deepEqual(grow({ ...look, style: { ...look.style, ties } }, 32, 0.05).positions, initial.positions);
+});
+
+test("six partings keep the side of every part", (): void => {
+  const look: IHumanHairLook = AutoMovieHumanHairstyles.longStraight;
+  const parts = Array.from({ length: 6 }, () => look.style.parts[0]!);
+  const single = grow(look, 32).locks!.sides;
+  const many = grow({ ...look, style: { ...look.style, parts } }, 32).locks!.sides;
+  for (let i: number = 0; i < single.length; ++i)
+    assert.equal(many[i], Array(6).fill(single[i]).join("/"));
 });
 
 test("hair falls on its own side of a part", (): void => {
