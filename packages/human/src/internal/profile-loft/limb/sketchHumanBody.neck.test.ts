@@ -293,7 +293,7 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
       const levels = levelsOf(from, atlas![1], 32);
       const course = levels.map((level) => around(neck, level));
       const extrema: number[] = [];
-      const turns = turnsOf(levels, (level, i) => read(course[i]!), extrema);
+      const turns = turnsOf(levels, (_level, i) => read(course[i]!), extrema);
       if (turns.length > 1) for (const i of extrema) samples.push([levels[i]!, course[i]!]);
       return turns;
     };
