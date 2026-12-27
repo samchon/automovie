@@ -212,7 +212,10 @@ export function markSessions() {
         replace("owners.set(buffer, buffer.byteLength);",
           "if (!whole) { " + count("ownership.binaryCopies") + "; " +
           count("ownership.binaryBytes", "buffer.byteLength") + "; }\nowners.set(buffer, buffer.byteLength);");
-        tally("const next: unknown = visit(part);\n      if (own !== undefined) {", "ownership.listVisits");
+        // A number in a list may be charged without a visit. Both forms count each slot once.
+        tally(source.includes('const next: unknown =\n        typeof part === "number"')
+          ? 'const next: unknown =\n        typeof part === "number" ? count(part) : visit(part);\n      if (own !== undefined) {'
+          : "const next: unknown = visit(part);\n      if (own !== undefined) {", "ownership.listVisits");
         break;
       case compiler + "lendAnswer.ts":
         replace("lent.set(item, copy);",
