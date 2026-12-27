@@ -62,3 +62,20 @@ test("a place on the lips runs from the seam to either border", (): void => {
   near(placeHumanLips([0, 1.6, -0.02, 0, 1.6, 0, 0, 1.6, 0.02], [0, 1, 2], undefined, [0.008, 0.01])!(1.595, 0), [0.5, -0.5]);
   assert.equal(placeHumanLips([], [], undefined, [0.008, 0.01]), null);
 });
+
+
+test("a sparse rim without borders keeps lip height when the head moves", () => {
+  for (const height of [1.6, 1.2, 0, -0.2]) {
+    const places = [0, height, -0.02, 0, height, 0, 0, height, 0.02];
+    const sample = placeHumanLips(places, [0, 1, 2], undefined, [0.008, 0.01])!;
+    for (const side of [-1, 1]) {
+      const z = side * 0.01;
+      // At half the lateral radius the ellipse rises sqrt(3)/2 of its height.
+      const [u, v] = sample(height, z);
+      assert.equal(u, side === 1 ? 0.75 : 0.25);
+      assert.ok(Math.abs(v) < 1e-12);
+      assert.ok(Math.abs(sample(height + 0.002 * Math.sqrt(3), z)[1] - 0.5) < 1e-12);
+      assert.ok(Math.abs(sample(height - 0.0025 * Math.sqrt(3), z)[1] + 0.5) < 1e-12);
+    }
+  }
+});

@@ -100,7 +100,13 @@ test("a nail without a border or without normals ends straight at its tip", (): 
   const straight = (v: number): number => coordinates[3 * v] === 1 ? coordinates[3 * v + 1]! / 10 : 0;
   placeHumanNails(positions, normals, [], coordinates, plate).places.forEach((place: number, v: number): void =>
     assert.ok(Math.abs(place - straight(v)) < 1e-6));
-  const flat = placeHumanNails(positions, null, indices, coordinates, plate);
+  let reads = 0;
+  const counted = positions.slice();
+  for (let i = 0; i < counted.length; ++i)
+    Object.defineProperty(counted, i, { get() { ++reads; return positions[i]!; } });
+  const flat = placeHumanNails(counted, null, indices, coordinates, plate);
+  assert.equal(reads, 0);
+  flat.places.forEach((place, v) => assert.ok(Math.abs(place - straight(v)) < 1e-6));
   assert.ok(flat.sides.every((side: number): boolean => side === 0));
   assert.ok(flat.places.every((place: number, v: number): boolean => coordinates[3 * v] === 1 || place === 0));
 });

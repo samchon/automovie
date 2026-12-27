@@ -68,7 +68,8 @@ export function placeHumanNails(
     const edge: number[] = nail.flatMap((v: number, i: number): number[] => border[v] === 1 ? [i] : []);
     const frame: INailFrame | null = normals === null ? null : frameNail(nail, along, edge, positions, normals);
     const across: number[] = nail.map((v: number): number => frame?.across(v) ?? 0);
-    const free: [number, number][] = nail.flatMap((v: number, i: number): [number, number][] =>
+    // Without a lateral frame the flanks cannot be separated from the tip.
+    const free: [number, number][] = frame === null ? [] : nail.flatMap((v: number, i: number): [number, number][] =>
       border[v] === 1 && along[i]! > 0.5 && Math.abs(across[i]!) < SIDE ? [[across[i]!, along[i]!]] : []);
     const [a, b]: [number, number] = fitArc(free);
     const behind: number = Math.max(0, ...free.map(([x, y]): number => a - b * x * x - y));
