@@ -16,7 +16,7 @@ const EDGE: number = 2;
 
 test.each(["averageWoman", "averageMan", "heavyMan", "smallWoman", "child"] as const)(
   "the arm of %s narrows to its wrist once and widens into the hand without an edge", (name): void => {
-    const { joints, body, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params);
+    const { joints, body, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "arm");
     const wrist: AutoMovieVector3Tuple = joints.leftHand!;
     const along: AutoMovieVector3Tuple = V.unit(V.sub(wrist, joints.leftLowerArm!))!;
     const side: AutoMovieVector3Tuple = V.unit(V.cross(along, [0, 0, 1]))!;

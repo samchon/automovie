@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -23,7 +23,7 @@ test("the skin of an elbow follows its girth and never falls short of the bone",
 
 test.each(["averageWoman", "averageMan", "heavyMan", "smallWoman", "child"] as const)(
   "the arm of %s narrows to its elbow and broadens again into the forearm", (name): void => {
-    const { joints, body, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params);
+    const { joints, body, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "arm");
     const [shoulder, elbow, wrist]: AutoMovieVector3Tuple[] = ["leftUpperArm", "leftLowerArm", "leftHand"].map((joint) => joints[joint]!);
     // The joint bends about this axis, which an extended and a bent elbow share.
     const hinge: AutoMovieVector3Tuple = V.unit(V.cross(V.sub(elbow!, shoulder!), V.sub(wrist!, elbow!)))!;
@@ -66,7 +66,7 @@ test.each(["averageWoman", "averageMan", "heavyMan", "smallWoman", "child"] as c
     // turns of 10 to 14 degrees in 10 mm as one.
     const leans: { readonly way: number; readonly lean: number }[] = course.slice(1).map(({ way, off }, i) => {
       const step: number = (way - course[i]!.way) * V.distance(elbow!, wrist!);
-      return { way: way * V.distance(elbow!, wrist!) - step / 2, lean: Math.atan((off - course[i]!.off) / step) };
+      return { way: way * V.distance(elbow!, wrist!) - step / 2, lean: AutoMovieGeometryMath.atan2((off - course[i]!.off) / step, 1) };
     });
     assert.ok(leans.slice(1).every(({ way, lean }, i) => Math.abs(lean - leans[i]!.lean) <= Math.max(10, way - leans[i]!.way) / 100),
       leans.map(({ way, lean }) => `${way.toFixed(0)}: ${(lean * 180 / Math.PI).toFixed(1)}`).join(", "));

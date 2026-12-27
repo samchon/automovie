@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -13,7 +13,7 @@ const TURN: number = 11;
 
 // The outer side is that of the thumb, across the hand and in the line of the knuckles.
 test.each(["averageWoman", "averageMan"] as const)("the side of the hand of %s turns evenly into the root of the thumb", (name): void => {
-  const { joints, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params);
+  const { joints, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "arm");
   const [wrist, middle, index, little]: AutoMovieVector3Tuple[] =
     ["leftHand", "leftMiddleProximal", "leftIndexProximal", "leftLittleProximal"].map((joint) => joints[joint]!);
   const bone: AutoMovieVector3Tuple = V.sub(middle!, wrist!);
@@ -30,6 +30,6 @@ test.each(["averageWoman", "averageMan"] as const)("the side of the hand of %s t
       return low! < 0 === high! < 0 ? [] : [V.dot(V.sub(V.add(from, V.scale(V.sub(to, from), low! / (low! - high!))), wrist!), out)];
     }));
   })));
-  const slopes: number[] = outs.slice(1).map((one, i) => Math.atan((one - outs[i]!) / ((PLACES[i + 1]! - PLACES[i]!) * V.norm(bone))) * 180 / Math.PI);
+  const slopes: number[] = outs.slice(1).map((one, i) => AutoMovieGeometryMath.atan2((one - outs[i]!) / ((PLACES[i + 1]! - PLACES[i]!) * V.norm(bone)), 1) * 180 / Math.PI);
   assert.ok(slopes.slice(1).every((slope, i) => Math.abs(slope - slopes[i]!) <= TURN), slopes.map((slope) => slope.toFixed(0)).join(" "));
 });

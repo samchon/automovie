@@ -13,7 +13,7 @@ const PART = { from: 0.27, to: 0.88 } as const;
 
 // Before the bone the biceps and behind it the triceps swell once each between the armpit and the elbow.
 test.each(["averageWoman", "averageMan"] as const)("the upper arm of %s has one belly in front and one behind", (name): void => {
-  const { joints, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params);
+  const { joints, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "arm");
   const [shoulder, elbow]: AutoMovieVector3Tuple[] = ["leftUpperArm", "leftLowerArm"].map((joint) => joints[joint]!);
   const bone: AutoMovieVector3Tuple = V.sub(elbow!, shoulder!);
   const along: AutoMovieVector3Tuple = V.unit(bone)!;
