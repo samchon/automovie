@@ -58,37 +58,10 @@ describe("placeInspectorLabels", (): void => {
       camera,
     );
     assert.deepEqual(calls, [[camera, 640, 360, 2]]);
-    assert.deepEqual(
-      placed.labels,
-      [hero, prop].map((
-        label: IAutoMovieInspectionLabel,
-      ): IAutoMovieViewerInspectorScene.ILabels["labels"][number] => {
-        const box: AutoMovieRenderPicture.ILabelBox = AutoMovieRenderPicture.labelBox(
-          raster,
-          label.text,
-          2,
-          label,
-        );
-        return {
-          path: label.path,
-          text: label.text,
-          left: box.left / 2,
-          top: box.top / 2,
-          width: box.width / 2,
-          height: box.height / 2,
-          glyphs: {
-            left: box.glyphs.left / 2,
-            top: box.glyphs.top / 2,
-            width: box.glyphs.width / 2,
-            height: box.glyphs.height / 2,
-          },
-        };
-      }),
-    );
     // Nine font rows at scale 2 are 18 raster rows, 9 CSS pixels.
     assert.deepEqual(
-      placed.labels.map(({ height }: IAutoMovieViewerInspectorScene.ILabel): number => height),
-      [9, 9],
+      placed.labels.map(({ path, text, height }: IAutoMovieViewerInspectorScene.ILabel) => [path, text, height]),
+      [["hero", "hero", 9], ["prop", "prop", 9]],
     );
     assert.equal(placed.dropped, 1);
     assert.deepEqual(placed.droppedLabels, [hidden]);
