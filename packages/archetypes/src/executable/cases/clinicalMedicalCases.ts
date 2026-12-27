@@ -291,7 +291,7 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the thinner roll still lies on the tail",
         read: { type: "distance", from: { at: {} }, to: { site: "rollCore" }, along: "y" },
-        equals: 0.0008 + Math.sqrt((0.0225 ** 2 + 0.005 ** 2) / 2),
+        equals: 0.0008 + Math.sqrt((0.0225 * 0.0225 + 0.005 * 0.005) / 2),
         within: 1e-5,
       },
     ],

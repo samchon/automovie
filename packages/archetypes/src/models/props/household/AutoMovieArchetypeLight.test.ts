@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -354,7 +354,7 @@ test("swings the pendant as one piece under the ceiling, and folds the lantern's
     [[15, 0, 0], "z"], [[-15, 0, 0], "z"], [[0, 15, 0], "x"], [[0, -15, 0], "x"],
   ] as const) {
     const cord = archetypeExtent(pendant.reader, along, ["cord"], { swing });
-    assert.ok(cord.size >= 0.1 * Math.sin(Math.PI / 12), `${swing} swings the cord`);
+    assert.ok(cord.size >= 0.1 * AutoMovieGeometryMath.sin(Math.PI / 12), `${swing} swings the cord`);
     assert.ok(
       archetypeExtent(pendant.reader, "y", ["shade"], { swing }).high < 0,
       `${swing} stays under the ceiling`,

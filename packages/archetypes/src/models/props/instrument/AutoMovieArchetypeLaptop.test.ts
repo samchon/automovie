@@ -1,7 +1,7 @@
 import { KEYBOARD_INPUTS } from "../../../executable/cases/internal/KEYBOARD_INPUTS";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
 import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -44,7 +44,7 @@ describe("AutoMovieArchetypeLaptop", (): void => {
     const pivot: IAutoMovieVector3 = { x: 0, y: deck.y.high, z: deck.z.low };
     const screen = stationerySite(open, "face");
     const normal: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(screen.frame.rotation, { x: 0, y: 1, z: 0 });
-    assert.ok(Math.abs((Math.acos(normal.y) * 180) / Math.PI - (180 - travel)) <= 1e-9, "the lid stands open by the hinge's whole travel");
+    assert.ok(Math.abs((AutoMovieGeometryMath.acos(normal.y) * 180) / Math.PI - (180 - travel)) <= 1e-9, "the lid stands open by the hinge's whole travel");
     assert.ok(normal.z > 0, "the screen faces the typist at +Z");
     const up: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(screen.frame.translation, pivot);
     assert.ok(Math.abs(AutoMovieGeometryVector3.dot(up, normal)) <= 1e-12, "the screen's centre on the lid's face plane through the hinge");
