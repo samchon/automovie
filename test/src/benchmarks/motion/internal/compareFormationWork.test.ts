@@ -46,6 +46,9 @@ const row: IMotionRow = {
     "formation.playback.slotSamples": 181, "formation.playback.slotMatrixWrites": 61,
     "formation.playback.slotRanges": 61, "formation.playback.slotVersions": 61,
     "formation.playback.placementSnapshots": 61,
+    "formation.start.boundChecks": 2, "formation.start.boundSpheres": 2,
+    "formation.repeat.boundChecks": 362, "formation.edit.boundSpheres": 2,
+    "formation.playback.boundSpheres": 122,
   },
 };
 
@@ -65,6 +68,7 @@ test("the counted frame guard rejects repeated writes even when versions and has
     "repeat.tierBoundsInvalidations": 2, "repeat.placementSnapshots": 1,
     "edit.slotVersions": 2, "edit.slotMatrixWrites": 0, "edit.tierBoundsInvalidations": 1,
     "edit.arrangementMatrixWrites": 12, "playback.slotMatrixWrites": 60,
+    "repeat.boundSpheres": 2, "edit.boundSpheres": 24, "playback.boundSpheres": 362,
   })) {
     const key = "formation." + name;
     const verdict = judge({ work: { ...row.work, [key]: value } });
@@ -134,11 +138,16 @@ test("formation counters cover the actual placement, rewrite and slot owners exa
   assert.ok(marker);
   assert.equal(await markWorkload("formations", undefined, false), undefined);
   const root = "packages/render/src/internal/formation-instancing/";
-  for (const name of ["buildPopulationBatch", "writePopulationArrangement", "placeSlotExceptions"]) {
+  for (const name of [
+    "buildPopulationBatch", "writePopulationArrangement", "placeSlotExceptions", "showPopulationChunks",
+  ]) {
     const file = root + name + ".ts";
     const code = readFileSync(resolve(__dirname, "../../../../..", file), "utf8");
     const marked: string = marker.instrument(file, code);
     assert.throws(() => marker.instrument(file, code), /Duplicate/);
+    if (name === "showPopulationChunks")
+      for (const part of ["batchVisits", "boundChecks", "boundSpheres"])
+        assert.equal(marked.split("formation." + part).length - 1, 1);
     if (name === "placeSlotExceptions") {
       assert.equal(marked.split("formation.slotComparisons").length - 1, 9);
       for (const part of ["slotSamples", "slotRanges", "slotMatrixWrites", "slotVersions", "tierBoundsInvalidations"])

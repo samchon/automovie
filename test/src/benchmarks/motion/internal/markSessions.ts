@@ -339,7 +339,14 @@ export function markSessions() {
         break;
       case geometry + "exact-polynomials/encloseCubicLevel.ts":
         tally("const first: number = coefficients[offset + order]!;", "roots.level");
-        tally("const initial: IMotionKeyFraction = subtractMotionKeyFractions(", "roots.exact");
+        // Beside every exact isolation stands whether its question is the first of its kind in the run.
+        replace("const initial: IMotionKeyFraction = subtractMotionKeyFractions(",
+          count("roots.exact") + ";\nconst asked = JSON.stringify([" +
+          "[0, 1, 2, 3].map(power => coefficients[offset + power]), " +
+          "seconds, level, order, measureOrder, bound && Array.from(bound)]);\n" +
+          "if (!askedRoots.has(asked)) { askedRoots.add(asked); " + count("roots.first") + "; }\n" +
+          "const initial: IMotionKeyFraction = subtractMotionKeyFractions(");
+        source += "\nconst askedRoots = new Set<string>();\n";
         break;
       case geometry + "cubic-piece/cubicRange.ts":
         tally("const c1: number = coefficients[offset + 1]!;", "ranges.all");

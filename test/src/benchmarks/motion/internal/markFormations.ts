@@ -8,6 +8,7 @@ export function markFormations() {
     ["buildPopulationBatch.ts", ["initial", "mesh.setMatrixAt(index, props.matrix(slot));"]],
     ["writePopulationArrangement.ts", ["arrangement", "mesh?.setMatrixAt(index, matrix(slot, designed, point, mirrored));"]],
     ["placeSlotExceptions.ts", ["slot", "mesh.setMatrixAt(index, placed);"]],
+    ["showPopulationChunks.ts", ["show", "const drawn: number = batch.count - batch.removed;"]],
   ] as const);
   function instrument(file: string, source: string): string {
     if (!file.startsWith(root)) return source;
@@ -23,7 +24,14 @@ export function markFormations() {
       assert.equal(source.split(text).length, 2, "Missing or repeated formation site " + text);
       source = source.replace(text, () => replacement);
     }
-    mark(write, (kind === "arrangement" ? "if (mesh !== undefined) " : "") +
+    if (kind === "show") {
+      mark(write, tick("batchVisits") + ";\n" + write);
+      // The reference leaves the spheres to three, so it has no such call.
+      const bound = "boundPopulationMesh(mesh, chunk, spread, batch.mirrored);";
+      if (source.includes(bound))
+        mark(bound, "{\n" + tick("boundChecks") + ";\nif (mesh.boundingSphere === null) " +
+          tick("boundSpheres") + ";\n" + bound + "\n}");
+    } else mark(write, (kind === "arrangement" ? "if (mesh !== undefined) " : "") +
       tick(kind + "MatrixWrites") + ";\n" + write);
     if (kind === "arrangement")
       mark("instanceMatrix.needsUpdate = true;",

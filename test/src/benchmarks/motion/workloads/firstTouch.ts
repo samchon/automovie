@@ -52,7 +52,7 @@ export const firstTouch: IMotionWorkload<ISource> = {
   }),
   async run(
     source: ISource,
-    { input, report, observe }: IMotionWorkload.ITrial,
+    { input, report, observe, workSinceLast }: IMotionWorkload.ITrial,
   ): Promise<void> {
     report(withCompiler(source.compiler, (
       compiler: AutoMovieCompiler,
@@ -71,12 +71,15 @@ export const firstTouch: IMotionWorkload<ISource> = {
       const { motion } = compiled.value;
       const travels: ReadonlyMap<string, readonly ITraveller[]> = follow(source, motion);
       const [body, others] = [travels.get(stage.subject)!, travels.get(stage.counterpart)!];
+      // The row holds the work of the search alone, without the staging before it.
+      workSinceLast?.();
       const search: measure.IMeasured<ITouch | null> = measure((): ITouch | null =>
         body.reduce((best: ITouch | null, link: ITraveller): ITouch | null => {
           const found = compiler.environment.firstTouch({ body: link, others, margin: MARGIN });
           assert.ok(found.success, found.success ? "" : JSON.stringify(found.errors));
           return found.value !== null && (best === null || found.value.time < best.time) ? found.value : best;
         }, null));
+      const work = workSinceLast?.();
       const reference: number | null = searchTouch(source, { body, others, margin: MARGIN });
       const second: number | undefined = search.value?.time;
       assert.ok(second !== undefined && reference !== null, "The subject does not come to what is in its way");
@@ -96,6 +99,7 @@ export const firstTouch: IMotionWorkload<ISource> = {
         links: body.length,
         reference,
         search: search.timing,
+        ...(work && { work }),
         ...(findings.length === 0 ? {} : { findings }),
       };
     }, observe));
