@@ -3,6 +3,8 @@ import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
 import { boundLooseLinks } from "./boundLooseLinks";
+import { buildBoxTree } from "./buildBoxTree";
+import { findBoxes } from "./findBoxes";
 import { readEnd } from "./readEnd";
 
 /**
@@ -300,8 +302,30 @@ export function solveCatenaryRest(
         minY - pad <= solidBoxes[at + 4]! &&
         maxZ + pad >= solidBoxes[at + 2]! &&
         minZ - pad <= solidBoxes[at + 5]!
-      )
-        return state;
+      ) {
+        // The space between independent cords is empty. Only refine the combined
+        // box if it would cost a start, and leave possible interactions to settling.
+        if (cords.length < 2 || holds.length || one.props.contacts.length) return state;
+        const boxes = new Float64Array(6 * cords.length);
+        for (const [index, { first, count }] of cords.entries())
+          for (let axis: number = 0; axis < 3; ++axis) {
+            let low: number = Infinity;
+            let high: number = -Infinity;
+            for (let point: number = first; point < first + count; ++point) {
+              const value: number = places[3 * point + axis]!;
+              low = Math.min(low, value);
+              high = Math.max(high, value);
+            }
+            boxes[6 * index + axis] = low - pad;
+            boxes[6 * index + axis + 3] = high + pad;
+          }
+        const tree = buildBoxTree(boxes);
+        for (let solid: number = s; solid < solids.length; ++solid)
+          if (findBoxes(tree, boxes, solidBoxes, solid).length) return state;
+        for (let cord: number = 0; cord < cords.length; ++cord)
+          if (findBoxes(tree, boxes, boxes, cord, cord + 1).length) return state;
+        break;
+      }
     }
   }
   return { ...state, places, before: places, rest: places };
