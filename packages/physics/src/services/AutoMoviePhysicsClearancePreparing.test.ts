@@ -20,6 +20,31 @@ describe("Solids that are asked for distances", (): void => {
     return Math.hypot(x - cx, y - cy, z - cz) <= radius + 1e-12;
   };
 
+  test("selections prepare each immutable shape once and repeat faults in request order", () => {
+    const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
+    const mesh = surface(CORNERS, SIDES, true);
+    const broken = surface(CORNERS, [0, 1, 6], true);
+    const ball = { kind: "sphere" as const, id: "ball", material: "stone", radius: 1, transform: at(0, 0, 0) };
+    const link = { parent: -1, line: null, solids: [mesh, ball] };
+    const first = select({ links: [link] });
+    assert.ok(first.success);
+    const links = [
+      { ...link, solids: [broken, { ...ball, transform: at(1, 0, 0) }] },
+      { ...link, parent: 0, solids: [ball, mesh, broken] },
+    ];
+    const second = select({ links });
+    assert.equal(second.success, false);
+    assert.deepEqual(second, prepare(links));
+    assert.ok(first.value.trees[0]![0] && first.value.cores[0]![1]);
+    assert.equal(first.value.trees[0]![0], second.value.trees[1]![1]);
+    assert.equal(first.value.cores[0]![1], second.value.cores[1]![0]);
+    assert.notEqual(first.value.cores[0]![1], second.value.cores[0]!.at(-1));
+    const temporary = { ...ball };
+    const chosen = { links: [{ ...link, solids: [temporary] }] };
+    const once = select(chosen, new Set([temporary]));
+    assert.notEqual(once.value.cores[0]![0], select(chosen).value.cores[0]![0]);
+  });
+
   test("the ball of a link holds every corner of its solids", (): void => {
     const prepared = prepare([
       { parent: -1, line: null, solids: [{ kind: "box", id: "slab", material: "stone", halfExtents: { x: 2, y: 0.1, z: 1 }, transform: at(1, 0, 0) }] },
