@@ -423,7 +423,7 @@ export function prepareHumanImplicitContact(input: {
       start.z - from.z,
     ];
     const length: number = AutoMovieGeometryMath.hypot(axis[0]!, axis[1]!, axis[2]!);
-    if (!(length > 0)) return { segment: null, joined: [false, false] };
+    if (length <= 0) return { segment: null, joined: [false, false] };
     let reach: number = 0;
     for (let i: number = 0; i < vertices.length; ++i) {
       const v: number = vertices[i]!;
@@ -435,7 +435,7 @@ export function prepareHumanImplicitContact(input: {
           length,
       );
     }
-    if (!(reach > 0)) return { segment: null, joined: [false, false] };
+    if (reach <= 0) return { segment: null, joined: [false, false] };
     return {
       segment: [
         start.x,

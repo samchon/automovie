@@ -158,15 +158,14 @@ export function unwrapHumanSkin(
         upperHeights.set(heights);
       }
     }
-    if (!hasLower || !(lower > 0)) return false;
+    if (!hasLower || lower <= 0) return false;
     fillBoxes(lower);
     places.set(lowerPlaces);
     return true;
   }
   while (!lay()) {
     edge *= 2;
-    if (!(edge <=
-      LARGEST))
+    if (edge > LARGEST)
       throw new RangeError(`No image holds the skin's charts at a texel of ${texel} m.`);
   }
 

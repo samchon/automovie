@@ -55,7 +55,7 @@ export function fillHumanMouthLining(input: {
     const w: number = boundary.weight[e]!;
     for (let k: number = 0; k < stride; ++k) {
       const share: number = weights[stride * node + k]!;
-      if (!(share > 0)) continue;
+      if (share <= 0) continue;
       const joint: number = boneIndices[stride * node + k]!;
       let rhs: Float64Array | undefined = mass.get(joint);
       if (rhs === undefined) {
@@ -102,7 +102,7 @@ export function fillHumanMouthLining(input: {
     let sum: number = 0;
     for (let k: number = 0; k < stride && k < top.length; ++k)
       sum += top[k]![1];
-    if (!(sum > 0)) continue;
+    if (sum <= 0) continue;
     solved[i] = 1;
     for (let k: number = 0; k < stride; ++k) {
       solvedJoint[stride * i + k] = k < top.length ? top[k]![0] : top[0]![0];

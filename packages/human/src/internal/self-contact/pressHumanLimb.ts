@@ -47,7 +47,7 @@ export function pressHumanLimb(
     most = Math.max(most, stations![i]! + depth / slope);
   }
   most = Math.min(most, stations!.reduce((a, b) => Math.max(a, b), -Infinity));
-  if (!(most > least)) return null;
+  if (most <= least) return null;
 
   const width: number = (most - least) / SECTIONS;
   const bounds: { low: number; high: number; top: number; depth: number }[] =
@@ -64,7 +64,7 @@ export function pressHumanLimb(
   }
   const pressed: readonly ISection[] = bounds.flatMap(({ low, high, top, depth }, k): ISection[] => {
     const radius: number = (high - low) / 2;
-    if (!(radius > 0)) return [];
+    if (radius <= 0) return [];
     const flat: number = AutoMovieGeometryMath.acos(Math.max(-1, 1 - depth / lean / radius));
     return [{ station: least + (k + 0.5) * width, middle: (low + high) / 2, height: top - radius, radius, flat, wider: widen(Math.min(flat, HALF)) }];
   });

@@ -63,7 +63,7 @@ export function readHumanSelfContactRegions(input: {
     touched.length = 0;
     for (let k: number = 0; k < stride; ++k) {
       const w: number = input.skin.weights[off + k]!;
-      if (!(w > 0)) continue;
+      if (w <= 0) continue;
       const r: number = jointRegions[input.skin.boneIndices[off + k]!]!;
       if (regionWeights[r] === 0) touched.push(r);
       regionWeights[r] = regionWeights[r]! + w;

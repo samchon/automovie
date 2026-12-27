@@ -296,7 +296,7 @@ function principalAxis3x3(
   v: Float64Array,
 ): void {
   const trace: number = m00 + m11 + m22;
-  if (!(trace > 0)) {
+  if (trace <= 0) {
     out[offset] = 1;
     out[offset + 1] = 0;
     out[offset + 2] = 0;

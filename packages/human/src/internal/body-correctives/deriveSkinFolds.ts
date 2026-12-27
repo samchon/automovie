@@ -57,18 +57,15 @@ export function deriveSkinFolds(
   const posX: Float64Array = new Float64Array(vertexCount);
   const posY: Float64Array = new Float64Array(vertexCount);
   const posZ: Float64Array = new Float64Array(vertexCount);
-  let finiteY: boolean = true;
   for (let v: number = 0; v < vertexCount; ++v) {
     const o: number = 3 * v;
     posX[v] = positions[o]!;
-    const y: number = positions[o + 1]!;
-    posY[v] = y;
+    posY[v] = positions[o + 1]!;
     posZ[v] = positions[o + 2]!;
-    if (!Number.isFinite(y)) finiteY = false;
   }
   const orderByY: Int32Array = new Int32Array(vertexCount);
   const sortedY: Float64Array = new Float64Array(vertexCount);
-  if (finiteY && vertexCount > 0) {
+  if (vertexCount > 0) {
     const order: number[] = Array.from({ length: vertexCount }, (_, v: number): number => v);
     order.sort((a: number, b: number): number => {
       const diff: number = posY[a]! - posY[b]!;
@@ -184,27 +181,17 @@ export function deriveSkinFolds(
     if (depth <= 0 || depth === Infinity) return;
     const center: IAutoMovieVector3 = V.addScaled(joint, toward, depth);
     const inside: number[] = [];
-    if (finiteY && Number.isFinite(center.y)) {
-      const margin: number = depth * (1 + 1e-12);
-      const lo: number = lowerBound(sortedY, center.y - margin);
-      const hiY: number = center.y + margin;
-      for (let k: number = lo; k < vertexCount && sortedY[k]! <= hiY; ++k) {
-        const v: number = orderByY[k]!;
-        if (
-          Math.abs(posX[v]! - center.x) < depth &&
-          Math.abs(posY[v]! - center.y) < depth &&
-          Math.abs(posZ[v]! - center.z) < depth
-        )
-          inside.push(v);
-      }
-    } else {
-      for (let v: number = 0; v < vertexCount; ++v)
-        if (
-          Math.abs(posX[v]! - center.x) < depth &&
-          Math.abs(posY[v]! - center.y) < depth &&
-          Math.abs(posZ[v]! - center.z) < depth
-        )
-          inside.push(v);
+    const margin: number = depth * (1 + 1e-12);
+    const lo: number = lowerBound(sortedY, center.y - margin);
+    const hiY: number = center.y + margin;
+    for (let k: number = lo; k < vertexCount && sortedY[k]! <= hiY; ++k) {
+      const v: number = orderByY[k]!;
+      if (
+        Math.abs(posX[v]! - center.x) < depth &&
+        Math.abs(posY[v]! - center.y) < depth &&
+        Math.abs(posZ[v]! - center.z) < depth
+      )
+        inside.push(v);
     }
     if (inside.length === 0) return;
     for (let i: number = 0; i < inside.length; ++i) moved[inside[i]!] = 1;
@@ -244,28 +231,15 @@ export function deriveSkinFolds(
     const ty: number = toward.y;
     const tz: number = toward.z;
     let least: number = Infinity;
-    if (finiteY && Number.isFinite(jy)) {
-      const tBound: number = AutoMovieGeometryMath.hypot(tx, ty, tz) * (1 + 1e-12);
-      let up: number = lowerBound(sortedY, jy);
-      let down: number = up - 1;
-      while (up < vertexCount || down >= 0) {
-        const dyUp: number = up < vertexCount ? sortedY[up]! - jy : Infinity;
-        const dyDown: number = down >= 0 ? jy - sortedY[down]! : Infinity;
-        const nextDy: number = dyUp <= dyDown ? dyUp : dyDown;
-        if (nextDy > least * tBound) break;
-        const v: number = dyUp <= dyDown ? orderByY[up++]! : orderByY[down--]!;
-        const wx: number = posX[v]! - jx;
-        const wy: number = posY[v]! - jy;
-        const wz: number = posZ[v]! - jz;
-        const ahead: number = wx * tx + wy * ty + wz * tz;
-        if (ahead > 0) {
-          const candidate: number = (wx * wx + wy * wy + wz * wz) / ahead;
-          if (candidate < least) least = candidate;
-        }
-      }
-      return least;
-    }
-    for (let v: number = 0; v < vertexCount; ++v) {
+    const tBound: number = AutoMovieGeometryMath.hypot(tx, ty, tz) * (1 + 1e-12);
+    let up: number = lowerBound(sortedY, jy);
+    let down: number = up - 1;
+    while (up < vertexCount || down >= 0) {
+      const dyUp: number = up < vertexCount ? sortedY[up]! - jy : Infinity;
+      const dyDown: number = down >= 0 ? jy - sortedY[down]! : Infinity;
+      const nextDy: number = dyUp <= dyDown ? dyUp : dyDown;
+      if (nextDy > least * tBound) break;
+      const v: number = dyUp <= dyDown ? orderByY[up++]! : orderByY[down--]!;
       const wx: number = posX[v]! - jx;
       const wy: number = posY[v]! - jy;
       const wz: number = posZ[v]! - jz;
