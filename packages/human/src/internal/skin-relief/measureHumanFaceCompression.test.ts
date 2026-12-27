@@ -65,6 +65,29 @@ function makeCompressionTarget(
 }
 
 describe("compression-driven facial wrinkles (#6065)", (): void => {
+  test("only the first ring inherits the compressed triangle's direction with its strain", (): void => {
+    const positions = [0, 0, 0, 0.01, 0, 0, 0, 0.01, 0, 0.01, 0.01, 0, 0.02, 0.01, 0];
+    const indices = [0, 1, 2, 1, 3, 2, 1, 4, 3];
+    const shift: Float32Array = Float32Array.of(0.002, 0, 0);
+    const dense = new Float32Array(positions.length);
+    dense.set(shift);
+    const field = measureHumanFaceCompression(positions, indices, [
+      { name: "shorten", positions: shift, indices: Uint32Array.of(0), normals: null },
+    ]);
+    assert.deepEqual(field, measureHumanFaceCompression(positions, indices, [
+      { name: "shorten", positions: dense, normals: null },
+    ]));
+    assert.ok(Math.abs(field.strain[3]! - 0.35 * 3 / 4) < 1e-6);
+    const dot = field.axis[0]! * field.axis[9]! + field.axis[1]! * field.axis[10]!;
+    assert.ok(Math.abs(dot) > 1 - 1e-6);
+    assert.ok(field.strain[4]! > 0);
+    const extended = measureHumanFaceCompression([...positions, 0.02, 0.02, 0], [...indices, 3, 4, 5], [
+      { name: "shorten", positions: shift, indices: Uint32Array.of(0), normals: null },
+    ]);
+    assert.equal(extended.strain[5], 0);
+    assert.deepEqual(extended.axis.slice(15), new Float32Array(3));
+  });
+
   test("measures principal compressive strain and direction along arbitrary axes without zone names", (): void => {
     const { positions, indices } = makePatch(20, 0.1);
     for (const angleDeg of [0, 45, 90]) {
@@ -138,6 +161,15 @@ describe("compression-driven facial wrinkles (#6065)", (): void => {
         ],
       },
     };
+    let reads = 0;
+    const counted = new Proxy(Array.from(indices), {
+      get(values, key) {
+        if (key !== "length") ++reads;
+        return Reflect.get(values, key);
+      },
+    });
+    assert.equal(measureHumanFaceCompression(positions, counted, [driven]).hasExpressions, false);
+    assert.equal(reads, 0);
     const huge: IAutoMovieMeshMorphTarget = {
       name: "synthetic",
       positions: Float32Array.from(positions, (v: number): number => 2 * v),
