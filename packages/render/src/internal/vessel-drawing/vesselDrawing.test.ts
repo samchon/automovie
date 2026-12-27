@@ -62,6 +62,32 @@ describe("contents of a vessel", (): void => {
       }
     });
 
+  test("shades the entire lid with the cutting plane and keeps the wall crease", (): void => {
+    const mesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry());
+    const fill: IDrivenNumber = prepareFill({ type: "fill", part: "room", share: 0.5 }, mesh);
+    fill.write(0.5);
+    const position = mesh.geometry.getAttribute("position");
+    const normal = mesh.geometry.getAttribute("normal");
+    let lids: number = 0;
+    let walls: number = 0;
+    for (let at: number = 0; at < position.count; at += 3) {
+      const top: boolean = position.getY(at) === position.getY(at + 1) &&
+        position.getY(at) === position.getY(at + 2) && position.getY(at) > -0.5;
+      if (top) ++lids;
+      for (let i: number = at; i < at + 3; ++i) {
+        if (top) {
+          assert.equal(normal.getY(i), 1);
+          assert.equal(Math.abs(normal.getX(i)) + Math.abs(normal.getZ(i)), 0);
+        } else if (position.getY(i) > -0.5) {
+          ++walls;
+          assert.equal(Math.abs(normal.getY(i)), 0);
+        }
+      }
+    }
+    assert.equal(lids, 8);
+    assert.ok(walls > 0);
+  });
+
   test("seeking a fill in either direction draws the same cut as a fresh placement", (): void => {
     function bind() {
       const mesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry());

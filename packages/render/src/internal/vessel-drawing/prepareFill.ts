@@ -63,9 +63,9 @@ export function prepareFill(
         drawnUp !== null && Object.is(drawnUp.x, up.x) &&
         Object.is(drawnUp.y, up.y) && Object.is(drawnUp.z, up.z)
       ))) return;
-      const { walls, lid }: AutoMovieGeometryVesselContents.ICut = up === null
-        ? EMPTY_CUT
-        : room.cut(room.surface({ up, share: full, repose }));
+      const surface = up === null ? null : room.surface({ up, share: full, repose });
+      const { walls, lid }: AutoMovieGeometryVesselContents.ICut =
+        surface === null ? EMPTY_CUT : room.cut(surface);
       const total: number = walls.length + lid.length;
       drawnShare = undefined;
       if (cornersBuffer.length < total) {
@@ -79,7 +79,13 @@ export function prepareFill(
       }
       if (lid.length > 0) {
         cornersBuffer.set(lid, walls.length);
-        normalsBuffer.set(creasedNormals(lid), walls.length);
+        // Every triangle closing the cut lies on the same plane.
+        const { x, y, z } = surface!.normal;
+        for (let at: number = walls.length; at < total; at += 3) {
+          normalsBuffer[at] = x;
+          normalsBuffer[at + 1] = y;
+          normalsBuffer[at + 2] = z;
+        }
       }
       if (total !== activeFloats) {
         // Release GPU VBOs owned by the prior attribute instances before replacing them.
