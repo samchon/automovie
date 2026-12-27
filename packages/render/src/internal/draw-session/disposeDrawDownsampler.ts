@@ -48,6 +48,10 @@ export function disposeDrawDownsampler(downsampler: IDrawDownsampler): void {
   downsampler.packBytes = 0;
   downsampler.deepPackBytes = 0;
   downsampler.deepReadLength = 0;
+  downsampler.pqCodes = undefined;
+  downsampler.srgbPqCodes = undefined;
+  downsampler.hlgNeutralCodes = undefined;
+  downsampler.srgbHlgNeutralCodes = undefined;
   restoreRenderModeState([
     (): void => source?.dispose(),
     (): void => target?.dispose(),

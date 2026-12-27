@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
+import { WebGLAttributes } from "three/src/renderers/webgl/WebGLAttributes.js";
 import { describe, test } from "vitest";
 
 import { readShadowExtents } from "../environment-lighting/readShadowExtents";
@@ -226,5 +227,127 @@ describe("repeated meshes of a beauty picture", (): void => {
     assert.ok(posts.every(({ layers }) => layers.mask === 1));
     disposeRepeatPool(renderer as THREE.WebGLRenderer);
     assert.ok(released.includes(larger));
+  });
+
+  test("elides matrix writes and GPU uploads on unchanged frames and uploads only a single edited slot", (): void => {
+    const { scene, posts } = row(8);
+    // Use non-exact binary32 coordinates to prove Math.fround comparison avoids false dirtying.
+    for (const [i, post] of posts.entries()) {
+      post.position.set(i + 0.1, 0.3, -0.2);
+      post.rotation.y = 0.25;
+    }
+    const renderer = {};
+    const first = draw(scene, renderer);
+    assert.equal(first.length, 1);
+    const batch = first[0];
+    assert.ok(batch instanceof THREE.InstancedMesh);
+    const matrices: THREE.InstancedBufferAttribute = batch.instanceMatrix;
+    const host: THREE.TypedArray = matrices.array;
+    assert.ok(host instanceof Float32Array);
+
+    const received: Float32Array = new Float32Array(host.length);
+    const uploads: [number, number][] = [];
+    const attributes: WebGLAttributes = new WebGLAttributes({
+      createBuffer: () => ({}),
+      bindBuffer: () => {},
+      deleteBuffer: () => {},
+      bufferData(_type: number, data: Float32Array): void {
+        received.set(data);
+        uploads.push([0, data.byteLength]);
+      },
+      bufferSubData(
+        _type: number,
+        byteOffset: number,
+        data: Float32Array,
+        start = 0,
+        count = data.length,
+      ): void {
+        received.set(
+          data.subarray(start, start + count),
+          byteOffset / data.BYTES_PER_ELEMENT,
+        );
+        uploads.push([byteOffset, count * data.BYTES_PER_ELEMENT]);
+      },
+    } as unknown as WebGL2RenderingContext);
+
+    try {
+      // Initial upload consumes the full buffer (8 * 64 = 512 bytes).
+      attributes.update(matrices, 0);
+      assert.deepEqual(uploads, [[0, 512]]);
+      assert.deepEqual(received, host);
+      assert.deepEqual(matrices.updateRanges, []);
+
+      const drawCounted = (): number[] => {
+        const writes: number[] = [];
+        matrices.array = new Proxy(host, {
+          get: (array, key) => Reflect.get(array, key, array),
+          set(array, key, value): boolean {
+            if (typeof key === "string" && /^\d+$/u.test(key))
+              writes.push(Number(key));
+            return Reflect.set(array, key, value);
+          },
+        });
+        try {
+          draw(scene, renderer);
+        } finally {
+          matrices.array = host;
+        }
+        return writes;
+      };
+
+      // Repeat draw with unchanged matrices writes zero floats and triggers zero GPU uploads.
+      const versionBefore: number = matrices.version;
+      assert.deepEqual(drawCounted(), []);
+      attributes.update(matrices, 0);
+      assert.equal(matrices.version, versionBefore);
+      assert.deepEqual(matrices.updateRanges, []);
+      assert.deepEqual(uploads, [[0, 512]]);
+
+      // Positive control: editing slot 3 alone writes exactly 16 floats and uploads 64 bytes at offset 192.
+      posts[3]!.position.y = 4.5;
+      assert.deepEqual(
+        drawCounted(),
+        Array.from({ length: 16 }, (_, i): number => 3 * 16 + i),
+      );
+      assert.equal(matrices.version, versionBefore + 1);
+      assert.deepEqual(matrices.updateRanges, [{ start: 48, count: 16 }]);
+      attributes.update(matrices, 0);
+      assert.deepEqual(uploads, [[0, 512], [192, 64]]);
+      assert.deepEqual(received, host);
+
+      // Second unchanged draw after single-slot edit writes zero floats again.
+      assert.deepEqual(drawCounted(), []);
+      attributes.update(matrices, 0);
+      assert.equal(matrices.version, versionBefore + 1);
+      assert.deepEqual(uploads, [[0, 512], [192, 64]]);
+
+      // Two non-adjacent edits while an upload is deferred emit two minimal 16-float ranges.
+      posts[1]!.position.z = 2.0;
+      assert.throws(
+        (): void =>
+          drawBeautyScene(
+            Object.assign(renderer, {
+              render: (): void => {
+                throw new Error("deferred");
+              },
+            }),
+            scene,
+            new THREE.PerspectiveCamera(),
+          ),
+        /deferred/,
+      );
+      posts[6]!.position.x = 12.0;
+      draw(scene, renderer);
+      assert.deepEqual(matrices.updateRanges, [
+        { start: 16, count: 16 },
+        { start: 96, count: 16 },
+      ]);
+      attributes.update(matrices, 0);
+      assert.deepEqual(uploads, [[0, 512], [192, 64], [64, 64], [384, 64]]);
+      assert.deepEqual(received, host);
+    } finally {
+      attributes.remove(matrices);
+      disposeRepeatPool(renderer as THREE.WebGLRenderer);
+    }
   });
 });

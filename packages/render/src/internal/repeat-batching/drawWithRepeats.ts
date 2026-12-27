@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { applyAuxiliaryMaterial } from "../raster-processing/applyAuxiliaryMaterial";
 import { listShownObjects } from "../scene-assembly/listShownObjects";
+import type { IRepeatBatchState } from "./IRepeatBatchState";
 import type { IRepeatPool } from "./IRepeatPool";
 import { REPEAT_BATCHES } from "./REPEAT_BATCHES";
 import { REPEAT_POOLS } from "./REPEAT_POOLS";
@@ -34,7 +35,8 @@ const SQUARE: number = 1 / 255_000;
  * The cost of a draw is linear in the meshes of the scene. A mesh keeps its own
  * draw where {@link isRepeatable} says so, in a group of fewer than four, and with a
  * sheared place, whose normals an instance cannot turn. The instances of a group are
- * culled together.
+ * culled together. Unchanged instance matrices skip GPU uploads; partial changes
+ * queue minimal contiguous update ranges.
  *
  * @reference [three.js InstancedMesh](https://github.com/mrdoob/three.js/blob/r187/src/objects/InstancedMesh.js) and
  *   [its normals](https://github.com/mrdoob/three.js/blob/r187/src/renderers/shaders/ShaderChunk/defaultnormal_vertex.glsl.js):
@@ -61,17 +63,21 @@ export function drawWithRepeats(
   if (follows) scene.updateMatrixWorld();
   const pool: IRepeatPool = prepare(renderer);
   const restore: (() => void)[] = [];
+  const scratch: THREE.Matrix4 = new THREE.Matrix4();
   let used: number = 0;
   try {
     scene.matrixWorldAutoUpdate = false;
-    for (const meshes of alike)
-      for (const mirrored of [false, true]) {
-        const group: IRepeated[] = meshes.filter(
-          ({ matrixWorld }): boolean =>
-            matrixWorld.determinant() < 0 === mirrored && isSquare(matrixWorld),
-        );
-        if (group.length >= FEWEST) stand(group, mirrored);
+    for (const meshes of alike) {
+      const plain: IRepeated[] = [];
+      const mirrored: IRepeated[] = [];
+      for (const mesh of meshes) {
+        if (!isSquare(mesh.matrixWorld)) continue;
+        if (mesh.matrixWorld.determinant() < 0) mirrored.push(mesh);
+        else plain.push(mesh);
       }
+      if (plain.length >= FEWEST) stand(plain, false);
+      if (mirrored.length >= FEWEST) stand(mirrored, true);
+    }
     draw();
   } finally {
     for (const step of restore.reverse()) step();
@@ -81,7 +87,9 @@ export function drawWithRepeats(
   /** Let one instanced mesh stand for a group during the draw. */
   function stand(group: readonly IRepeated[], mirrored: boolean): void {
     const first: IRepeated = group[0]!;
-    const batch: THREE.InstancedMesh = lend(pool, used++, group.length);
+    const slotIndex: number = used++;
+    const batch: THREE.InstancedMesh = lend(pool, slotIndex, group.length);
+    const state: IRepeatBatchState = pool.states[slotIndex]!;
     batch.name = first.name;
     batch.geometry = first.geometry;
     batch.material = first.material;
@@ -92,19 +100,7 @@ export function drawWithRepeats(
     // Three turns the front of a mesh by the place of the whole mesh, so a mirrored
     // group stands in a mirror and its instances undo that.
     batch.matrixWorld.makeScale(mirrored ? -1 : 1, 1, 1);
-    const place: THREE.Matrix4 = new THREE.Matrix4();
-    for (const [at, { matrixWorld }] of group.entries())
-      batch.setMatrixAt(
-        at,
-        mirrored ? place.multiplyMatrices(batch.matrixWorld, matrixWorld) : matrixWorld,
-      );
-    // A smaller group borrows the larger buffer. Every active slot was
-    // rewritten, so even an upload left waiting by a culled group is obsolete.
-    const matrices = batch.instanceMatrix;
-    matrices.clearUpdateRanges();
-    if (batch.count < matrices.count)
-      matrices.addUpdateRange(0, batch.count * matrices.itemSize);
-    matrices.needsUpdate = true;
+    writeDirtyMatrices(batch, state, group, mirrored, scratch);
     batch.boundingSphere = null;
     scene.add(batch);
     restore.push((): void => {
@@ -114,6 +110,89 @@ export function drawWithRepeats(
     });
     for (const mesh of group) restore.push(applyAuxiliaryMaterial(mesh, null));
   }
+}
+
+/**
+ * Write only modified matrix slots into `batch.instanceMatrix` and schedule
+ * minimal contiguous GPU upload ranges. Unchanged frames write zero elements
+ * and preserve any already-queued ranges from an unconsumed prior draw.
+ */
+function writeDirtyMatrices(
+  batch: THREE.InstancedMesh,
+  state: IRepeatBatchState,
+  group: readonly IRepeated[],
+  mirrored: boolean,
+  scratch: THREE.Matrix4,
+): void {
+  const matrices: THREE.InstancedBufferAttribute = batch.instanceMatrix;
+  const array: THREE.TypedArray = matrices.array;
+  const capacity: number = matrices.count;
+  const count: number = group.length;
+
+  if (!state.initialized) {
+    for (let at: number = 0; at < count; ++at) {
+      const world: THREE.Matrix4 = group[at]!.matrixWorld;
+      const source: readonly number[] = mirrored
+        ? scratch.multiplyMatrices(batch.matrixWorld, world).elements
+        : world.elements;
+      const base: number = at * 16;
+      for (let i: number = 0; i < 16; ++i) array[base + i] = source[i]!;
+    }
+    state.initialized = true;
+    state.pendingFull = true;
+    state.dirty.fill(0);
+    matrices.clearUpdateRanges();
+    matrices.needsUpdate = true;
+    return;
+  }
+
+  let changed: boolean = false;
+  for (let at: number = 0; at < count; ++at) {
+    const world: THREE.Matrix4 = group[at]!.matrixWorld;
+    const source: readonly number[] = mirrored
+      ? scratch.multiplyMatrices(batch.matrixWorld, world).elements
+      : world.elements;
+    const base: number = at * 16;
+    let slotChanged: boolean = false;
+    for (let i: number = 0; i < 16; ++i) {
+      if (!Object.is(array[base + i], Math.fround(source[i]!))) {
+        slotChanged = true;
+        break;
+      }
+    }
+    if (slotChanged) {
+      for (let i: number = 0; i < 16; ++i) array[base + i] = source[i]!;
+      state.dirty[at] = 1;
+      changed = true;
+    }
+  }
+
+  if (!changed) return;
+
+  if (state.pendingFull) {
+    matrices.needsUpdate = true;
+    return;
+  }
+
+  let dirtySlots: number = 0;
+  for (let at: number = 0; at < capacity; ++at)
+    if (state.dirty[at] !== 0) ++dirtySlots;
+
+  matrices.clearUpdateRanges();
+  if (dirtySlots === capacity) {
+    state.pendingFull = true;
+  } else {
+    let runStart: number = -1;
+    for (let at: number = 0; at <= capacity; ++at) {
+      const isDirty: boolean = at < capacity && state.dirty[at] !== 0;
+      if (isDirty && runStart === -1) runStart = at;
+      else if (!isDirty && runStart !== -1) {
+        matrices.addUpdateRange(runStart * 16, (at - runStart) * 16);
+        runStart = -1;
+      }
+    }
+  }
+  matrices.needsUpdate = true;
 }
 
 /** The groups of enough meshes that differ by nothing but their places. */
@@ -172,6 +251,7 @@ function prepare(renderer: Pick<THREE.WebGLRenderer, "render">): IRepeatPool {
   if (pool === undefined) {
     pool = {
       batches: [],
+      states: [],
       geometry: new THREE.BufferGeometry(),
       material: new THREE.MeshBasicMaterial(),
     };
@@ -196,7 +276,18 @@ function lend(
   );
   batch.matrixAutoUpdate = false;
   batch.matrixWorldAutoUpdate = false;
+  const state: IRepeatBatchState = {
+    initialized: false,
+    pendingFull: false,
+    dirty: new Uint8Array(count),
+  };
+  batch.instanceMatrix.onUpload((): void => {
+    state.pendingFull = false;
+    state.dirty.fill(0);
+    batch.instanceMatrix.clearUpdateRanges();
+  });
   REPEAT_BATCHES.add(batch);
   pool.batches[at] = batch;
+  pool.states[at] = state;
   return batch;
 }
