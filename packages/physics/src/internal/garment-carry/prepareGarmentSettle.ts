@@ -177,10 +177,11 @@ export function prepareGarmentSettle(props: {
       const [x, y, z] = [spot[0]!, spot[1]!, spot[2]!];
       let face: number = touch.own(x, y, z);
       let room: number = touch.near(face, x, y, z, place);
-      if (solid && room > 0 && room < target(i)) {
-        // A neighbouring limb can come inside the clearance on the outer
-        // side of the cloth. Look for the wearer at the intended inner
-        // offset. Keep the original contact if there is no support there.
+      const reach = target(i);
+      if (solid && room > 0 && room < Math.max(reach, reach + place[6]! + RISE)) {
+        // A neighbouring limb may be nearer at the middle of a face even
+        // outside the clearance. Find the inner support throughout the same
+        // distance that the contact plane below can hold the cloth off.
         normals ??= AutoMovieGeometryPrimitiveMeshingOperations.vertexNormals(chart, indices, { x: 0, y: 0, z: 0 });
         let nx = 0, ny = 0, nz = 0;
         for (let k = 0; k < partsOf(i); ++k) {
@@ -191,13 +192,14 @@ export function prepareGarmentSettle(props: {
         }
         if ((place[0]! - x) * nx + (place[1]! - y) * ny + (place[2]! - z) * nz > 0) {
           const original = (x - place[0]!) * place[3]! + (y - place[1]!) * place[4]! + (z - place[2]!) * place[5]!;
-          const step = target(i) / AutoMovieGeometryMath.hypot(nx, ny, nz);
+          const barrier = Math.min(original, reach + Math.max(0, place[6]!));
+          const step = reach / AutoMovieGeometryMath.hypot(nx, ny, nz);
           const inner = touch.own(x - step * nx, y - step * ny, z - step * nz);
           if (inner !== face) {
             const distance = touch.near(inner, x, y, z, place);
             if (distance >= 0 && distance < Infinity &&
               (place[0]! - x) * nx + (place[1]! - y) * ny + (place[2]! - z) * nz < 0) {
-              (opposite ??= new Map()).set(i, { face, gap: original });
+              (opposite ??= new Map()).set(i, { face, gap: barrier });
               face = inner;
               room = distance;
             } else room = touch.near(face, x, y, z, place);
@@ -210,8 +212,8 @@ export function prepareGarmentSettle(props: {
       own[i] = face;
       // A cloth that is worn closer stays as close, by the plane that it is pushed off.
       rooms[i] = (spot[0]! - place[0]!) * place[3]! + (spot[1]! - place[1]!) * place[4]! + (spot[2]! - place[2]!) * place[5]!;
-      gaps[i] = Math.min(target(i) + place[6]! + RISE, rooms[i]!);
-      if (i >= middle) rise.gaps[i - middle] = Math.min(target(i), -climb(touch, chart, i, room, target(i)));
+      gaps[i] = Math.min(reach + place[6]! + RISE, rooms[i]!);
+      if (i >= middle) rise.gaps[i - middle] = Math.min(reach, -climb(touch, chart, i, room, reach));
     }
     return { touch, solid, own, gaps, rooms, target, rise, planes: new Float64Array(4 * total), on: new Uint8Array(total) };
   };

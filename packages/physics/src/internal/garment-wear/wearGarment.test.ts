@@ -511,5 +511,24 @@ for (const thickness of [fabric.thickness, 0.01])
       assert.ok(Number(/is kept (\S+) m apart/u.exec(reason)?.[1]) > 0.0015);
       assert.ok(Number(/maximum extension was (\S+)/u.exec(reason)?.[1]) < 1e-12);
       assert.ok(reason.includes(`and ${result.value.extension} after settling`));
+      // Only copies on the open seam move when it is joined. The middle
+      // of either square keeps its position despite the renumbering.
+      const joining = reason.split("At the peak after joining, ")[1];
+      assert.ok(joining, reason);
+      const changes = [...joining.matchAll(/vertex (\d+) at \(([^)]+)\) moved from \(([^)]+)\) to \(([^)]+)\)/gu)];
+      assert.equal(changes.length, 3, reason);
+      const rows = changes.map((change) => Number(change[1]));
+      assert.ok(rows.includes(4) || rows.includes(9));
+      assert.ok(rows.some((row) => [1, 2, 5, 8].includes(row)));
+      for (const [, vertex, chart, from, to] of changes) {
+        const row = Number(vertex);
+        const { x, y } = square[row % 5]!;
+        assert.deepEqual(chart!.split(", ").map(Number), [x, y]);
+        const start = from!.split(", ").map(Number);
+        const end = to!.split(", ").map(Number);
+        if (row === 1 || row === 2) assert.ok(end[0]! > start[0]!);
+        else if (row === 5 || row === 8) assert.ok(end[0]! < start[0]!);
+        else assert.deepEqual(end, start);
+      }
       assert.equal(seam.expected, reason);
     });

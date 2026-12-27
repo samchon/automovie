@@ -165,17 +165,23 @@ export function wearGarment(
   const open: IOpenGarment = openGarmentSeams(topology, cut.density ?? fabric.density, pattern);
   const panels: ReturnType<typeof prepareGarmentPanels> = prepareGarmentPanels(pattern);
   let seam: string | undefined;
+  let clearanceMoves: string = "";
+  let seamMoves: string = "";
   let openCrossings: string = "";
   let joinedCrossings: string = "";
   return { success: true, value: { draw, hang, finish } };
 
   function hang(drawing: ReturnType<IGarmentWear["draw"]>): ReturnType<typeof settleGarment> {
     if (drawing) report(drawing);
-    const start: Float64Array = closeGarmentSeams(topology, drawing?.value ?? placed, open.weights);
+    const drawn = drawing?.value ?? placed;
+    const start: Float64Array = closeGarmentSeams(topology, drawn, open.weights);
     // Only a missed seam needs the strain on both sides of the join.
     // Clearing moves the joined points in place. Settling reads them unchanged.
-    if (seam !== undefined)
-      seam += `, ${measureGarmentExtension(topology, panels, start).extension} immediately after joining`;
+    if (seam !== undefined) {
+      const sewn = measureGarmentExtension(topology, panels, start);
+      seam += `, ${sewn.extension} immediately after joining`;
+      seamMoves = describeMoves("joining", sewn, drawn, start, topology);
+    }
     let joinedFirst: number = 0;
     const joined = freeGarmentStart(topology, start, surfaces, fabric.thickness, gap,
       (count): void => { joinedFirst = count; });
@@ -207,7 +213,7 @@ export function wearGarment(
     if (seam !== undefined)
       tell("at", at, `${seam} and ${extension} after settling. ` +
         `After clearing the supports, untangling changed the number of edge piercings from ${openCrossings} in the open cloth ` +
-        `and from ${joinedCrossings} in the joined cloth before settling.`);
+        `and from ${joinedCrossings} in the joined cloth before settling.${clearanceMoves}${seamMoves}`);
     report(settled);
     if (extension > stretch)
       tell("stretch", support.stretch,
@@ -313,6 +319,7 @@ export function wearGarment(
       const { place, yarns, extension } = measureGarmentExtension(open.topology, panels, drawn);
       const original = measureGarmentExtension(open.topology, panels, laid);
       const before = measureGarmentExtension(open.topology, panels, placed);
+      clearanceMoves = describeMoves("clearing the pieces", before, laid, placed, open.topology);
       openCrossings = `${first} to ${cleared.length}`;
       seam = `the seam at ${widest.place} is kept ${widest.gap} m apart, while ${place} stretches by ${extension}${yarns}. It is sewn over that gap. ` +
         `The ${wrapped ? "wrapped" : "flat"} placement began with a gap of ${initial.gap} m at ${initial.place}. ` +
@@ -321,6 +328,22 @@ export function wearGarment(
         `The maximum extensions per flat metre were ${before.extension} before drawing the seams, ${extension} after drawing`;
     }
     return drawing;
+  }
+
+  /** Follow the same three corners across a step, even when joining has changed their particle numbers. */
+  function describeMoves(
+    step: string, peak: ReturnType<typeof measureGarmentExtension>,
+    before: Float64Array, after: Float64Array, next: IAutoMovieGarmentTopology,
+  ): string {
+    if (!peak.corners.length || peak.extension === 0) return "";
+    const changes = peak.corners.map((draw) => {
+      const { x, y } = topology.flat[draw]!;
+      const particle = next.particles[draw]!;
+      const from = before.subarray(3 * draw, 3 * draw + 3);
+      const to = after.subarray(3 * particle, 3 * particle + 3);
+      return `vertex ${draw} at (${x}, ${y}) moved from (${from.join(", ")}) to (${to.join(", ")})`;
+    });
+    return ` At the peak after ${step}, ${peak.place}, in metres, ${changes.join(", ")}.`;
   }
 
   /** Tell in how many places the laid cloth crosses itself, and name the first by its two pieces. */

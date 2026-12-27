@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { prepareGarmentCarrying } from "./prepareGarmentCarrying";
+import { prepareGarmentSettle } from "./prepareGarmentSettle";
 import { prepareGarmentSheet } from "./prepareGarmentSheet";
 import { prepareGarmentTouch } from "./prepareGarmentTouch";
 
@@ -314,10 +315,14 @@ describe("garment carrying", () => {
     const raised = grid(1, 0.125, 0.01);
     const cloth = grid(1, 0.0625, 0.006);
     for (let i = 0; i < cloth.positions.length; i += 3) cloth.positions[i]! /= 2;
-    const run = (order: readonly number[]) => {
+    // The plane rises to 10 mm. Both clearances plus the extra millimetre
+    // for curvature fit in the 3 mm between the neutral layers.
+    const thin = { clearance: 0.001, height: 0.012 };
+    const thick = { clearance: 0.002, height: 0.013 };
+    const run = (order: readonly (typeof thin)[]) => {
       const carrier = prepareGarmentCarrying({ positions: rest.positions, indices });
       assert.ok(carrier.success);
-      const layers = order.map((clearance) => {
+      const layers = order.map(({ clearance, height }) => {
         const bound = carrier.value.bind(wear(cloth, [{ ...base, clearance }]));
         assert.ok(bound.success);
         return (collapsed: boolean) => {
@@ -328,8 +333,10 @@ describe("garment carrying", () => {
           assert.deepEqual(reports, collapsed ? [[0], [2]] : []);
           assert.ok(points.every(Number.isFinite));
           if (!collapsed)
-            for (let i = 2; i < points.length; i += 3)
-              assert.ok(Math.abs(points[i]! - 0.01 - clearance) < 1e-6);
+            for (let i = 2; i < points.length; i += 3) {
+              assert.ok(points[i]! >= raised.positions[i]! + clearance);
+              assert.ok(Math.abs(points[i]! - height) < 1e-6, String(points[i]));
+            }
           return points;
         };
       });
@@ -341,7 +348,7 @@ describe("garment carrying", () => {
       }
       return order.map((_, i) => [first[i], lifted[i]]);
     };
-    assert.deepEqual(run([0.001, 0.002]), run([0.002, 0.001]).reverse());
+    assert.deepEqual(run([thin, thick]), run([thick, thin]).reverse());
   });
 
   it("binds on the neutral skin even after reading a raised pose", (): void => {
@@ -423,6 +430,36 @@ describe("garment carrying", () => {
       const nearest = touch.own(0.025, 0, 0.01);
       assert.equal(nearest < indices.length / 3, apart === 0.021);
       assert.ok(Math.abs(touch.any(0.025, 0, 0.01, 0.01, at) - gap) < 1e-12);
+
+      // At 19 mm the neighbouring finger is also nearer at two face
+      // centres, but there it is more than the 1 mm clearance away.
+      const sleeve = tube(0.01, 10, 11, false);
+      const anchors = new Uint32Array(sleeve.positions.length / 3);
+      const supports: number[] = [];
+      let probes = 0;
+      const bound = wear(sleeve);
+      prepareGarmentSettle({
+        ...bound, chart: sleeve.positions, anchors, flat: sleeve.flat,
+        under: [{
+          gap: bound.clearance, solid: true,
+          touch: {
+            ...touch,
+            own(x, y, z) {
+              ++probes;
+              return touch.own(x, y, z);
+            },
+            rise(from, ...args) {
+              supports.push(from);
+              return touch.rise(from, ...args);
+            },
+          },
+        }],
+      });
+      // Two rings, four edges and two faces per side. Only the two
+      // nearest vertices, their common edge and two faces need a second query.
+      assert.equal(probes, 8 * SIDES + (apart === 0.019 ? 5 : 0));
+      assert.equal(supports.length, sleeve.indices.length / 3);
+      for (const face of [...anchors, ...supports]) assert.ok(face >= 0 && face < indices.length / 3, String(face));
     }
   });
 
@@ -432,16 +469,17 @@ describe("garment carrying", () => {
     const indices = [...wall.indices, ...wall.indices.map((v) => v + count).reverse()];
     const pose = (low: number, high: number) =>
       Float64Array.of(...grid(2, 0.04, low).positions, ...grid(2, 0.04, high).positions);
-    for (const sign of [1, -1]) {
-      const carrier = prepareGarmentCarrying({ positions: pose(-0.001, 0.001), indices });
+    // The nearer wall lies outside the cloth, 0.5 or 1.25 mm away.
+    for (const [sign, outside] of [[1, 0.001], [-1, 0.001], [1, 0.00175], [-1, 0.00175]] as const) {
+      const moved = (distance: number) => sign > 0 ? pose(-distance, outside) : pose(-outside, distance);
+      const carrier = prepareGarmentCarrying({ positions: moved(0.001), indices });
       assert.ok(carrier.success);
-      // The nearer wall lies outside the cloth, only half a millimetre away.
       const cloth = grid(1, 0.02, sign * 0.0005);
       if (sign < 0) cloth.indices.reverse();
       const bound = carrier.value.bind(wear(cloth));
       assert.ok(bound.success);
       for (const distance of [0.011, 0.001, 0.006, 0.011]) {
-        carrier.value.pose(sign > 0 ? pose(-distance, 0.001) : pose(-0.001, distance));
+        carrier.value.pose(moved(distance));
         const points = bound.value([]);
         for (let i = 2; i < points.length; i += 3)
           assert.ok(Math.abs(points[i]! - sign * (0.0015 - distance)) < 1e-6);

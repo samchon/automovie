@@ -1105,6 +1105,101 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     }
   });
 
+  test("distinguishes a crossed armhole from a misplaced band whose cut is still available", (): void => {
+    // Measured inputs from the failed scene builds on 7fee84d120f, in metres and degrees.
+    // The first bust is only 9.354 mm above the waist, with the band starting 60.553 mm above it.
+    // In the second the underarm falls 0.234 mm below the bust.
+    const [low, crossed] = [
+      {
+        waist: 0.6100784282848171, chest: 0.6104494610075364, neck: 0.31987338302489315,
+        shoulderToShoulder: 0.39943352836705437, shoulderSlopeFront: 31.228792477974114, shoulderSlopeBack: 22.163519033735497,
+        hpsToBust: 0.3657382922507606, hpsToWaistFront: 0.37509235119386175, hpsToWaistBack: 0.36331934684293415,
+        waistToArmpit: 0.20498807017638576, waistToHips: 0.09923877254179536,
+      },
+      {
+        waist: 1.0825504488783286, chest: 1.3519519201995784, neck: 0.44825797253568767,
+        shoulderToShoulder: 0.4411301633661764, shoulderSlopeFront: 29.817220866809624, shoulderSlopeBack: 23.89691945769248,
+        hpsToBust: 0.3403740774991163, hpsToWaistFront: 0.5271656450796666, hpsToWaistBack: 0.39934696244368934,
+        waistToArmpit: 0.19036524164349533, waistToHips: 0.11494462068427724,
+      },
+    ].map((measurements) => {
+      const set = AutoMovieArchetypeUnderwear.draft(undefined, {
+        ...WORN, measures: { ...WORN.measures, ...measurements }, spacing: 0.02,
+      }, { ...BOTH, bottom: "none" });
+      return cutGarment(set.layers[0]!.garment);
+    });
+    assert.ok(low && crossed);
+    assertGarmentFields(low, ["$.measures.shoulderToShoulder", "$.measures.waistToUnderbust"]);
+    assert.ok(low.value?.topology);
+    const { solution } = low.value;
+    assert.ok(solution.pitch! > solution.chestWidth!);
+    assert.ok(solution.bustLevel! > solution.underbust!);
+    assertGarmentFields(crossed, ["$.measures.waistToArmpit"]);
+    assert.equal(crossed.value, null);
+    assert.deepEqual(crossed.warnings?.map(({ path, reason }) => [path, reason]), [
+      ["$.pieces[0].runs", "left.front crosses itself between edge 15 and edge 17"],
+    ]);
+  });
+
+  test("keeps both sewn leg openings and the body support distinct from the length under the seat", (): void => {
+    // Six measured cuts on 7fee84d120f. Waist, rise share, support height and finished leg girth.
+    // The last two lengths are rounded to micrometres. Only the fourth seat is narrower than the hips.
+    for (const [waist, rise, height, girth, measures] of [
+      [1.0832635202208005, 0.1, 1.000949, 0.494291, {
+        hips: 0.72795844873656, seat: 0.8725640799073239, upperLeg: 0.5095779247484148,
+        waistToHips: 0.09923877254179536, waistToUpperLeg: 0.2684775450835907, crossSeam: 0.6855199737592297,
+      }],
+      [1.051610900284009, 0.2, 0.974513, 0.624505, {
+        hips: 0.8827404226591379, seat: 0.9920575953978945, upperLeg: 0.643819258814904,
+        waistToHips: 0.10837276234834692, waistToUpperLeg: 0.2647455246966939, crossSeam: 0.7403579166392129,
+      }],
+      [1.0742903579667669, 0.1, 0.97764, 0.793849, {
+        hips: 1.2070443593901805, seat: 1.3190247509912598, upperLeg: 0.8184006349007114,
+        waistToHips: 0.11494462068427724, waistToUpperLeg: 0.29788924136855466, crossSeam: 0.9246982626576055,
+      }],
+      [0.9403874801502177, 0.2, 0.973983, 0.72721, {
+        hips: 1.2105319693515628, seat: 1.2099828564563027, upperLeg: 0.7497006515127015,
+        waistToHips: 0.001005861967669941, waistToUpperLeg: 0.17401172393534003, crossSeam: 0.6192458619768898,
+      }],
+      [1.1850430972091504, 0.1, 1.096438, 0.512341, {
+        hips: 0.754416604743538, seat: 0.9075875909071736, upperLeg: 0.528186744308133,
+        waistToHips: 0.10689435582135642, waistToUpperLeg: 0.289788711642713, crossSeam: 0.7258073335152315,
+      }],
+      [1.0118685909405838, 0.2, 0.928568, 0.559525, {
+        hips: 0.9587554955242353, seat: 0.9969308697372083, upperLeg: 0.576829675811589,
+        waistToHips: 0.11762517937991723, waistToUpperLeg: 0.2892503587598344, crossSeam: 0.8025861951617481,
+      }],
+    ] as const) {
+      const set = AutoMovieArchetypeUnderwear.draft(undefined, {
+        ...WORN, spacing: 0.02, measures: { ...WORN.measures, ...measures },
+        support: { ...WORN.support, at: { x: 0, y: waist, z: 0 } },
+        ...(rise === 0.2 && { cut: { boxerBriefs: { rise } } }),
+      }, { ...BOTH, top: "none" });
+      const cut = cutGarment(set.layers[0]!.garment);
+      assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+      const { pattern, topology, holds } = cut.value;
+      assert.ok(topology);
+      assert.equal(holds.length, 1);
+      assert.equal(holds[0]!.opening, "waist");
+      assert.ok(Math.abs(waist + holds[0]!.level! - height) < 1e-6, String(waist));
+      assert.deepEqual(topology.rims.map(({ names }) => names[0]).sort(), ["left.leg", "right.leg", "waist"]);
+      for (const seam of topology.seams)
+        for (const [i, row] of seam.a.entries()) assert.equal(topology.particles[row], topology.particles[seam.b[i]!]);
+      const edges = pattern.panels.flatMap((panel) => panel.edges);
+      for (const opening of ["left.leg", "right.leg"]) {
+        let length = 0;
+        for (const edge of edges) {
+          if (edge.opening !== opening) continue;
+          for (let i = 1; i < edge.points.length; ++i) {
+            const a = edge.points[i - 1]!, b = edge.points[i]!;
+            length += AutoMovieGeometryMath.hypot(b.x - a.x, b.y - a.y);
+          }
+        }
+        assert.ok(Math.abs(length - girth) < 1e-6, JSON.stringify({ opening, length, girth }));
+      }
+    }
+  });
+
   test("ends the bra at the measured underbust", (): void => {
     for (const [waistToUnderbust, level] of [["block", 0.42 - 0.42 / 6], [0.08, 0.42 - 0.08]] as const) {
       const set = AutoMovieArchetypeUnderwear.draft(
