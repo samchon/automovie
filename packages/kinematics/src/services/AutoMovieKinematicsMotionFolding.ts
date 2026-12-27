@@ -4,6 +4,7 @@ import type {
   IAutoMovieTolerance,
 } from "@automovie/interface";
 
+import type { IReplay } from "../internal/span-recalling/IReplay";
 import { foldMotion } from "../internal/least-work/foldMotion";
 import type { AutoMovieKinematicsMotionDemand } from "./AutoMovieKinematicsMotionDemand";
 
@@ -11,6 +12,9 @@ import type { AutoMovieKinematicsMotionDemand } from "./AutoMovieKinematicsMotio
 export namespace AutoMovieKinematicsMotionFolding {
   /** What is asked. */
   export interface IProps {
+    /** Comparisons already made on the same cubics in the preceding edition. */
+    readonly replay?: IReplay;
+
     /** The movement of every body. */
     readonly pieces: readonly IAutoMovieResolvedPieces[];
 

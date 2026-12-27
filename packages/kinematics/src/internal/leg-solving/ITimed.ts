@@ -18,12 +18,16 @@ import type { ILooseRequest } from "../loose-running/ILooseRequest";
 import type { IPreparedRoots } from "../root-carrying/IPreparedRoots";
 import type { IAskedDuration } from "../schedule-setting/IAskedDuration";
 import type { IFreeContact } from "../schedule-setting/IFreeContact";
+import type { IReplay } from "../span-recalling/IReplay";
 import type { IRigWeight } from "../target-solving/IRigWeight";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
 import type { IPasses } from "./IPasses";
 
 /** A staging whose moments have their seconds, with what follows from these alone. */
 export interface ITimed {
+  /** Present while playing a leg whose results can be used after an edit. */
+  readonly replay?: IReplay;
+
   /** The services of this compilation. */
   readonly passes: IPasses;
 

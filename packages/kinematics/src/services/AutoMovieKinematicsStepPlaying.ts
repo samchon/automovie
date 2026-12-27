@@ -29,12 +29,19 @@ import { playSteps } from "../internal/leg-solving/playSteps";
 import { tellWork } from "../internal/leg-solving/tellWork";
 import { untestedReport } from "../internal/leg-solving/untestedReport";
 import type { IDecision as Decision } from "../internal/schedule-setting/IDecision";
+import type { IReplay } from "../internal/span-recalling/IReplay";
 import { wantedWays } from "../internal/way-playing/wantedWays";
 
 /** Work out the movement of a leg step by step. */
 export namespace AutoMovieKinematicsStepPlaying {
   /** A staging whose moments have their seconds, with what follows from these alone. */
   export type ITimed = Timed;
+
+  /** The looks and the solved parts of one play of a leg, in declaration order. */
+  export interface IHistory {
+    readonly looks: ILooks;
+    readonly solved: IReplay.IHistory;
+  }
 
   /**
    * The services that one compilation calls, bound to its request.
