@@ -190,9 +190,9 @@ test("brows and lashes of both sides are bound by one posing of each eye", (): v
   arches.left = { ...arches.left, cards: {
     ...arches.left.cards,
     uvs: Float32Array.of(0, 0, 1, 0, 0, 1),
-    draw: () => {
+    draw: (colors) => {
       ++pictures;
-      return { width: 1, height: 1, shade: Uint8Array.of(1, 2, 3, 255) };
+      return { width: 1, height: 1, shade: Uint8Array.of(Math.round(255 * colors[0]!), 2, 3, 255) };
     },
   } };
   const changed = draw(input).model;
@@ -200,8 +200,13 @@ test("brows and lashes of both sides are bound by one posing of each eye", (): v
   for (const i of [0, 3]) assert.notDeepEqual(changed.parts[start + i], model.parts[start + i]);
   for (const i of [1, 2]) assert.equal(changed.parts[start + i], model.parts[start + i]);
   arches.left = { ...arches.left, shades: Float32Array.of(0.75) };
-  assert.equal(draw(input).model.parts[start], changed.parts[start]);
-  assert.equal(draw(input).model.parts[start], changed.parts[start]);
+  const painted = draw(input).model;
+  const repeated = draw(input).model;
+  const picture = source.model.images?.length ?? 0;
+  assert.equal(painted.parts[start], changed.parts[start]);
+  assert.equal(repeated.parts[start], changed.parts[start]);
+  assert.notEqual(painted.images![picture]!.id, changed.images![picture]!.id);
+  assert.equal(repeated.images![picture], painted.images![picture]);
   assert.equal(pictures, 2);
   assert.equal(rigs, 3);
 });

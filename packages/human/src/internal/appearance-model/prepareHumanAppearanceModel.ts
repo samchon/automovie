@@ -253,7 +253,7 @@ export function prepareHumanAppearanceModel(
           image: carryHumanHairPicture(
             id, [revision, dye, AutoMovieGeometryPicture.digestAutoMovieBytes(shade)], width, height, shade,
           ),
-          part: {
+          part: same ? previous.part : {
             id,
             name: id,
             material: id,
