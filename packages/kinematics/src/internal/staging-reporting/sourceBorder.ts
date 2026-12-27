@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryRigRoomOperations as Room,
-} from "@automovie/geometry";
+import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieRigJointBall,
@@ -10,10 +7,10 @@ import type {
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
-import { controlRange } from "../motion-measuring/controlRange";
 import { coordinateCubic } from "../motion-measuring/coordinateCubic";
 import { coordinateKnots } from "../motion-measuring/coordinateKnots";
 import { coordinateValue } from "../motion-measuring/coordinateValue";
+import { encloseBorder } from "../motion-measuring/encloseBorder";
 import { existenceEdges } from "../motion-measuring/existenceEdges";
 import { instantRange } from "../motion-measuring/instantRange";
 import { missingBody } from "../motion-measuring/missingBody";
@@ -40,21 +37,9 @@ export function sourceBorder(
 ): IMeasureSource {
   const body: IAutoMovieStagedBody = motion.bodies[number]!;
   const swing: readonly [number, number] = [first, first + 1];
-  const shareAt = (
-    x: number,
-    y: number,
-    reach: number,
-  ): readonly [least: number, most: number] => {
-    const { angle, most }: Room.IBorderRoom = Room.borderAround(
-      ball,
-      x,
-      y,
-      reach,
-    )!;
-    return [
-      angle.least / (most.most + allowance),
-      angle.most / (most.least + allowance),
-    ];
+  const shareAt = (x: number, y: number): number => {
+    const { angle, most } = Room.borderAround(ball, x, y, 0)!;
+    return angle.most / (most.least + allowance);
   };
   return {
     unit: "share",
@@ -63,13 +48,14 @@ export function sourceBorder(
       const absent = missingBody(body, start, "right");
       if (absent) return absent;
       const controls: readonly (readonly number[])[] = swing.map((one) => monomialControls(coordinateCubic(motion, body, one, start), end - start));
-      const [[left, right], [low, high]] = [controlRange(controls[0]!), controlRange(controls[1]!)];
-      const [least, most] = shareAt((left + right) / 2, (low + high) / 2, AutoMovieGeometryMath.hypot(right - left, high - low) / 2);
-      const at = (slot: number): number => shareAt(controls[0]![slot]!, controls[1]![slot]!, 0)[1];
+      const room = encloseBorder(ball, controls[0]!, controls[1]!);
+      const least: number = room.angle.least / (room.most.most + allowance);
+      const most: number = room.angle.most / (room.most.least + allowance);
+      const at = (slot: number): number => shareAt(controls[0]![slot]!, controls[1]![slot]!);
       return rangeOf({ least, most, first: at(0), last: at(3) }, "proof");
     },
     read: (second, side) =>
       missingBody(body, second, side) ??
-      instantRange(shareAt(coordinateValue(motion, body, first, second, side), coordinateValue(motion, body, first + 1, second, side), 0)[1]),
+      instantRange(shareAt(coordinateValue(motion, body, first, second, side), coordinateValue(motion, body, first + 1, second, side))),
   };
 }

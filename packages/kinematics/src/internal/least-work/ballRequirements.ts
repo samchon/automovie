@@ -63,7 +63,7 @@ export function ballRequirements(
     };
     const ranges: readonly [IAutoMovieRigRange, IAutoMovieRigRange] = [rangeOf(first), rangeOf(first + 1)];
     if (motion.border !== undefined)
-      add(name, "border", 1, "share", [first, first + 1], (one) => borderFaults(motion, one, past(first)));
+      add(name, "border", 1, "share", [first, first + 1], (one) => borderFaults(motion, one, past(first), time));
     else if (
       ranges.every(({ least, most }: IAutoMovieRigRange): boolean => [-least, most].some((
       half: number,

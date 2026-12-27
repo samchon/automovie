@@ -38,11 +38,14 @@ import { drawWheel } from "../internal/test/drawWheel";
 import { raiseBoom } from "../internal/test/raiseBoom";
 import { readStaged } from "../internal/test/readStaged";
 import { stageBases } from "../internal/test/stageBases";
+import { TRIAL_ORIGIN } from "../internal/test/trial/TRIAL_ORIGIN";
 
 type IPlainBase = stageBases.IPlainBase;
 type IPlainWish = stageBases.IPlainWish;
 import { AutoMovieKinematicsBaseChecking } from "./AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsBaseLaying } from "./AutoMovieKinematicsBaseLaying";
+import { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMotionWriting";
+import { AutoMovieKinematicsStagingReporting } from "./AutoMovieKinematicsStagingReporting";
 import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
 
 type IChecked = AutoMovieKinematicsBaseChecking.IChecked;
@@ -895,7 +898,16 @@ describe("What is asked between two frames", (): void => {
       },
     ];
     for (const one of asked) {
-      const met = only(one, { wanted: [{ id: "draws", place: way(0) }] });
+      const checked = stand({ out: 0.4, statements: [one], wanted: [{ id: "draws", place: way(0) }] });
+      const statement = checked.staging.statements.findIndex(({ statement }) => statement.id === "draws");
+      assert.ok(statement >= 0);
+      const answers = checked.answers.requirements.filter(({ asked }) => asked?.name.startsWith(`${statement}/`));
+      assert.ok(answers.length > 0);
+      for (const answer of answers) {
+        assert.deepEqual(answer.asked!.interval, { start: 20, end: 40 });
+        assert.deepEqual([answer.violations, answer.untested], [[], []]);
+      }
+      const met = of("draws", checked);
       assert.deepEqual([met.violations.length, met.untested.length], [0, 0]);
       const { violations: [found, ...others] } = only(one, { wanted: [{ id: "draws", place: way(0.02) }] });
       assert.ok(found !== undefined && others.length === 0);
@@ -1034,6 +1046,10 @@ describe("What is asked between two frames", (): void => {
     const ring = (out: number): IChecked => stand({ out, rig: { ...rack(2), couplings: [{ type: "loop", id: "ring", a: "arm-0", b: "arm-1", hold: {} }] } });
     const own = ({ of: named }: { readonly of: IAutoMovieStagingOpponent }): boolean => named.type === "limit" && named.part === "ring";
     const closed = ring(0.004);
+    const ringAnswer = closed.answers.requirements.find(({ asked }) => asked?.name.startsWith("rack/ring/"));
+    assert.ok(ringAnswer !== undefined);
+    assert.deepEqual(ringAnswer.asked!.interval, { start: 0, end: 60 });
+    assert.deepEqual([ringAnswer.violations, ringAnswer.untested], [[], []]);
     assert.deepEqual([closed.violations.filter(own).length, closed.untested.filter(own).length], [0, 0]);
     const open = ring(0.1);
     const [found, ...others] = open.violations.filter(own);
@@ -1115,7 +1131,14 @@ describe("What a ball bounds together", (): void => {
   const field = ({ of }: { readonly of: IAutoMovieStagingOpponent }): string | null => (of.type === "limit" ? of.field : null);
 
   test("two swings inside of their ranges leave the ellipse of both", (): void => {
-    assert.equal(swing([[across!, 96], [along!, 48]]).violations.length, 0);
+    const inside = swing([[across!, 96], [along!, 48]]);
+    assert.equal(inside.violations.length, 0);
+    const ellipse = inside.answers.requirements.find(({ asked }) => asked?.name.endsWith("/swing"));
+    assert.ok(ellipse !== undefined);
+    assert.deepEqual(ellipse.asked!.interval, { start: 0, end: 60 });
+    assert.deepEqual(ellipse.untested, []);
+    assert.ok(ellipse.parts?.some(({ start }) => start === 20));
+    assert.ok(ellipse.parts?.some(({ end }) => end === 40));
     const { violations: [found, ...others], spans } = swing([[across!, 128], [along!, 64]]);
     assert.ok(found !== undefined && others.length === 0 && field(found) === "swing");
     assert.ok(Math.abs(found.worst - 30) < 0.002 && Math.abs(found.remains.value - 0.28) < 1e-6);
@@ -1151,6 +1174,50 @@ describe("What a ball bounds together", (): void => {
     // It is told from the step of the pictures before, and the smooth step rises by 1.5 of its way at most.
     assert.ok(Math.abs(3 * u * u - 2 * u ** 3 - (50 + PAST) / 60) < (1.5 * AutoMovieGeometryMotionSampling.FRAME_STEP) / 10);
     assert.deepEqual(swing([[across!, 0], [along!, 90]], rig).violations.map(field).sort(), ["border", "range"]);
+  });
+
+  test("a measured border catches a turn between pictures in the check and the written motion", () => {
+    const rig = drawFollowers({
+      pole: { x: 0, y: 1, z: 0 }, from: { x: 0, y: 0, z: 1 }, rows: [{ at: 0, most: 40 }],
+    });
+    const end: number = 1 / 30;
+    const range = { least: -80, most: 80 };
+    const mast: IAutoMovieRig = {
+      ...rig, couplings: [], links: rig.links.slice(0, 2),
+      joints: rig.joints!.slice(0, 1).map((joint) => joint.motion.type === "ball"
+        ? { ...joint, motion: { ...joint.motion, x: { range, rest: 0 }, y: { range, rest: 0 } } }
+        : joint),
+    };
+    for (const peak of [40, 42]) {
+      // x = peak - 32(u - 1/4)^2. Both ends and the middle are inside.
+      const first = { of: "mast", axis: "x", value: peak - 2, rate: 16 / end };
+      const last = { ...first, value: peak - 18, rate: -48 / end };
+      const staged = stageBases([mast], [[first]], [{
+        from: 0, to: end, root: [[0, TRIAL_ORIGIN], [end, TRIAL_ORIGIN]], keys: [[0, [first]], [end, [last]]],
+      }], end);
+      const { staging, schedule } = staged;
+      const pieces = acceptStaged(AutoMovieKinematicsBaseLaying.lay({ ...staged, carried: [] }));
+      const { violations, spans } = acceptStaged(AutoMovieKinematicsBaseChecking.check({
+        ...staged, pieces, masses: [], clearances: [], wanted: [], interval: { start: 0, end }, last: null,
+      }));
+      const motion = acceptStaged(AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces, loose: [], events: [] }));
+      const { limits } = acceptStaged(AutoMovieKinematicsStagingReporting.report({
+        staging, schedule, motion, laid: null, masses: [], held: [], rounds: [], untested: [], assumed: [],
+      }));
+      if (peak === 40) {
+        assert.deepEqual(violations, []);
+        assert.deepEqual(limits, []);
+        continue;
+      }
+      assert.deepEqual(violations.map(field), ["border"]);
+      const fault = violations[0]!;
+      assert.ok(Math.abs(fault.worst - end / 4) < 1e-10);
+      assert.ok(Math.abs(fault.remains.value - 0.05) < 1e-10);
+      assert.ok(fault.interval.start < fault.worst && fault.interval.end > fault.worst);
+      assert.equal(spans[0]!.unknowns[0]!.coordinates.length, 2);
+      assert.ok(limits.some(({ limit, answer }) => limit.field === "border" && answer.outcome.type === "nearest"
+        && answer.interval.start <= fault.worst && fault.worst <= answer.interval.end));
+    }
   });
 
   test("what follows a crank or a swing is tested against its law and opens its leaders", (): void => {
