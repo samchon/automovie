@@ -53,8 +53,9 @@ const PARTS: readonly string[] = [
 export function admitRig(
   rig: IAutoMovieRig,
   keep?: readonly string[],
+  prepared?: IAutoMovieResolvedRig,
 ): IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> {
-  const { value, errors, warnings } = readMended(rig, {
+  const { value, errors, warnings } = prepared ? { value: prepared, errors: [], warnings: [] } : readMended(rig, {
     read: readRig,
     isLeft: ({ links }): boolean => links.length > 0,
     propose: listRigRemedies,

@@ -1,15 +1,26 @@
 import type {
   IAutoMovieResolvedPose,
   IAutoMovieResolvedRig,
+  IAutoMovieRig,
   IAutoMovieRigMass,
+  IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { sweepRest } from "../internal/tree-sweep/sweepRest";
 import { sweepTree } from "../internal/tree-sweep/sweepTree";
 
 /** Place every link of a body and tell how each coordinate moves it. */
 export namespace AutoMovieKinematicsTreeSweep {
+  /** Place selected links of a rig at rest, or return null when it needs admission and repair. */
+  export function rest(
+    rig: IAutoMovieRig,
+    links: ReadonlySet<string>,
+  ): ReadonlyMap<string, IAutoMovieRigidTransform> | null {
+    return sweepRest(rig, links);
+  }
+
   /** What is asked. */
   export interface IProps {
     /** The admitted rig. */

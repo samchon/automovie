@@ -73,4 +73,12 @@ export namespace AutoMovieKinematicsRigAdmission {
   ): IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> {
     return admitRig(props.rig, props.keep);
   }
+
+  /** Project a clean admission onto the links a staging names, retaining the full rig for readers. */
+  export function project(
+    admitted: IAutoMovieResolvedRig,
+    keep: readonly string[],
+  ): IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> {
+    return admitRig(admitted.rig, keep, admitted);
+  }
 }
