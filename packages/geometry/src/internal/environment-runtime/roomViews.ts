@@ -7,7 +7,7 @@ import type {
 
 import { inPlanarRegion } from "../planar-region/inPlanarRegion";
 import { partPlanarRegion } from "../planar-region/partPlanarRegion";
-import { subtractPlanarRegions } from "../planar-region/subtractPlanarRegions";
+import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { preparePoint } from "../rigid-transforms/rigidTransform";
 import { cross, dot, normalize, subtract } from "../vectors/vector3";
@@ -59,7 +59,7 @@ export function roomViews(
     });
     const face = { outer: flat(outline), holes: holes.map(flat) };
     const closed = openings.length
-      ? subtractPlanarRegions(face, openings.map((opening) => ({ outer: flat(opening.outline) })))
+      ? combinePlanarRegions([face], openings.map((opening) => ({ outer: flat(opening.outline) })), "difference")
       : partPlanarRegion(face, id);
     // Rings that cross are told where the building states them, and their parts are read.
     if (!closed.success && !closed.value?.length) {

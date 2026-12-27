@@ -13,7 +13,7 @@ import type {
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { prepareGradedGround } from "../graded-ground/prepareGradedGround";
 import { partPlanarRegion } from "../planar-region/partPlanarRegion";
-import { subtractPlanarRegions } from "../planar-region/subtractPlanarRegions";
+import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { multiply, rotateVector } from "../rotation/quaternion";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
@@ -345,7 +345,7 @@ export function terrainPatches(
     const own = holes.length ? planPieces(ring, [], name) : [];
     const cuts = holes.filter(({ pieces }) => own.some((piece) => pieces.some((other) => planOverlap(piece, other) > 0)));
     if (!cuts.length) return [{ name, ring, holes: inner, finish }];
-    const left = subtractPlanarRegions({ outer: flat(ring), holes: inner.map(flat) }, cuts.map((hole) => ({ outer: flat(hole.ring) })));
+    const left = combinePlanarRegions([{ outer: flat(ring), holes: inner.map(flat) }], cuts.map((hole) => ({ outer: flat(hole.ring) })), "difference");
     // A ring that crosses itself is told where it is read.
     if (!left.success && left.value === null) {
       tell(at, name + " cannot be cut around its holes and waters: " + left.errors[0]!.reason);

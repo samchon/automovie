@@ -15,7 +15,7 @@ import type {
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { pathNode } from "../path-tree/pathNode";
 import { partPlanarRegion } from "../planar-region/partPlanarRegion";
-import { subtractPlanarRegions } from "../planar-region/subtractPlanarRegions";
+import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import {
   prepareCompose,
   preparePoint,
@@ -439,7 +439,7 @@ export function environmentBuilding(
           report(new EnvironmentFault([...field, "walls", index], own.errors[0]!.reason));
         for (const stands of own.value) {
           const rest = group.length
-            ? subtractPlanarRegions(stands, group.map(({ ring }) => ({ outer: [...ring] })))
+            ? combinePlanarRegions([stands], group.map(({ ring }) => ({ outer: [...ring] })), "difference")
             : { success: true as const, value: [stands] };
           if (!rest.success)
             report(new EnvironmentFault([...field, "walls", index], "The openings cannot be cut out of the wall: " + rest.errors[0]!.reason));

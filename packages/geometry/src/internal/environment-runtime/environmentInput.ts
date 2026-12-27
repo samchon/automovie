@@ -26,6 +26,7 @@ import { environmentFinding } from "./environmentFinding";
 import { environmentKind } from "./environmentKind";
 import { environmentPose } from "./environmentPose";
 import { placedModelPath } from "./placedModelPath";
+import { prepareModelAddress } from "./prepareModelAddress";
 
 /**
  * Read an environment with every model that it places. A model that comes with findings
@@ -88,6 +89,9 @@ export function environmentInput(
   const shared: Use | undefined = source.seed === undefined && source.entries.length > 1
     ? { next: new Map() }
     : undefined;
+  // An unqualified name still checks the entry before a shared parent.
+  // This tree lives no longer than the request that recorded those reads.
+  const resolve = prepareModelAddress();
   const unavailable: string[] = [];
   const requested = new Set<Use>();
   const errors: IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">[] = root.success
@@ -132,12 +136,9 @@ export function environmentInput(
           const chain = ref.type === "reference" && ref.scope
             ? ref.scope
             : owners;
-          for (let n: number = chain.length; n >= 0; --n) {
-            const path = chain.slice(0, n);
-            if (context.member(target, ref.id, path))
-              return { success: true, value: path };
-            if (ref.type !== "reference" || ref.scope) break;
-          }
+          const path = resolve(target, ref.id, chain, ref.type !== "reference" || !!ref.scope,
+            (scope) => Boolean(context.member(target, ref.id, scope)));
+          if (path) return { success: true, value: path };
           return {
             success: false,
             value: null,
@@ -251,7 +252,9 @@ export function environmentInput(
         }
         base = { publication: publication.value, scene: scene.value, fixed: fixed.value,
           joints: joints.value, laws: statedLaws(joints.value, rig.value), solids: solids.value };
-        if (common) common.value = base;
+        // A recovered value carries diagnostics with an occurrence's
+        // path. A later stand must receive its own copy of each one.
+        if (common && !told.size) common.value = base;
       }
       if (!base) {
         missing = true;
