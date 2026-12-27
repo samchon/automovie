@@ -60,6 +60,29 @@ describe("The bodies that a decision concerns", (): void => {
     assert.deepEqual(changed(shorter, longer, 2), []);
   });
 
+  test("the exact lifetime of fixed ground follows the last second of a short horizon", () => {
+    const drive = createDrive([]);
+    const plan = timeStaging({
+      ...drive,
+      bodies: [{ ...drive.bodies[2]!, id: "ground" }],
+      statements: [momentAt("begin", 0), momentAt("end", 4)],
+    });
+    const ground = plan.staging.bodies[0]!;
+    assert.ok(ground.fixed);
+    const at = (last: number) => {
+      const seconds = plan.schedule.seconds.slice();
+      seconds[1] = last;
+      seconds[ground.to] = last;
+      return { ...plan, schedule: { ...plan.schedule, seconds } };
+    };
+    for (const [end, beyond] of [[1.4, 1.4000000000000004], [2.1, 2.1000000000000014]] as const) {
+      assert.deepEqual(changed(at(beyond), at(end), 1), ["ground"]);
+      assert.deepEqual(changed(at(end), at(beyond), 1), ["ground"]);
+      assert.deepEqual(changed(at(end), at(end), 1), []);
+      assert.deepEqual(changed(at(beyond), at(end), beyond), []);
+    }
+  });
+
   test("one whose wish is another one begins anew, and the others go on", (): void => {
     assert.deepEqual(changed(play([reaches(1)]), play([reaches(2)]), 1), ["box"]);
   });
