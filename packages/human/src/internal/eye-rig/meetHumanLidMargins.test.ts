@@ -106,6 +106,7 @@ test("the ring's chart is that of the drawn lids", (): void => {
   const nearest: number = shares.reduce((best: number, value: number, j: number): number =>
     Math.abs(value - HUMAN_LID_RING.front) < Math.abs(shares[best]! - HUMAN_LID_RING.front) ? j : best, 0);
   assert.equal(nearest, 2);
+  assert.ok(Math.abs(shares[2]! - HUMAN_LID_RING.front) < 0.001, `the front edge lies at ${shares[2]}`);
 });
 
 test("compiled margin matchers build once per eye and replay bit-identically across 120 posed applications", (): void => {

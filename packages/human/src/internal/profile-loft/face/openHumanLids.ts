@@ -298,10 +298,11 @@ interface ISegment {
 
 /**
  * From this share of their breadth on the lids go under the skin of the head, which itself goes under them inside the smaller share.
- * Each of the two leaves the other over 4 mm at least on a fissure of 30 mm, and they lie in one skin over 1 mm.
+ * Between both they lie in one skin over 2.0 to 4.0 mm on a fissure of 30 mm. The rows of the head lie 2.4 mm apart, and a narrower
+ * strip can fall between two of them. ESTIMATE: shares of the lid's breadth, for children and adults.
  */
-const LAP: number = 0.62;
-const UNDER: number = 0.52;
+const LAP: number = 0.67;
+const UNDER: number = 0.48;
 /** Skin of the upper lid that shows over its crease at least, so a high crease widens the lid, as a share of the fissure's length. */
 const OVER: number = 0.1073;
 /** Millimetres within which the breadth between the corners is found: a thousandth of the finest cell of the lids. */

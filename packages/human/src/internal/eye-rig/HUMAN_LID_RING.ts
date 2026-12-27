@@ -13,6 +13,7 @@ export const HUMAN_LID_RING = {
   /**
    * Share of the turn at which the margin's front edge lies. It counts by the
    * mean lengths of a section's steps, so it shifts by a hundredth with their size.
+   * Derived: 0.0347 on the sections that `drawHumanLids` draws for the reference woman.
    */
-  front: 0.05,
+  front: 0.035,
 } as const;
