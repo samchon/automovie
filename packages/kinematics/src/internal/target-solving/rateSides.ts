@@ -165,7 +165,7 @@ export function rateSides(
       ? { success: true, value: takeRates(near, one.value.pose, bodies) }
       : one;
   };
-  const blows: readonly (readonly [number, number])[] = blowsAt(timed, active, second);
+  const blows: readonly (readonly [number, number])[] = blowsAt(timed, active, second, props.pieces, knot.pose);
   if (blows.length > 0) {
     const met: ReadonlySet<number> = strikeBodies(timed, second, blows.flat());
     const comes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(

@@ -32,23 +32,23 @@ export function prepareGapReader(
   const begins: readonly number[] = staging.bodies.map(({ rig }): number => (count += rig.links.length) - rig.links.length);
   const readers: Map<number, AutoMoviePhysicsClearance.Reader> = new Map<number, AutoMoviePhysicsClearance.Reader>();
   const places: Float64Array = new Float64Array(14);
-  return (a: IPart, b: IPart, second: number, side: AutoMovieCompilerSide, statement?: number): AutoMoviePhysicsClearanceReading.IReading | null => {
+  return (a: IPart, b: IPart, second: number, side: AutoMovieCompilerSide, statement?: number, solved?: IAutoMovieResolvedPose): AutoMoviePhysicsClearanceReading.IReading | null => {
     // Read and sweep only the chains of the queried links instead of whole rigs.
     const links: ReadonlyMap<number, readonly number[]> = a.body === b.body
       ? new Map([[a.body, [a.link, b.link]]])
       : new Map([[a.body, [a.link]], [b.body, [b.link]]]);
-    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-      passes,
-      staging,
-      pieces,
-      bodies: links.keys(),
-      links,
-      second,
-      side,
-    });
-    if (!pose.success || pose.value.bodies.length < links.size)
-      return null;
-    for (const one of pose.value.bodies) {
+    // While solving rates the new pose has not yet been written to the curves.
+    const known = solved?.bodies.filter(({ body }) => links.has(body)) ?? [];
+    let posed: readonly IAutoMovieResolvedPose.IBody[] = known;
+    if (known.length < links.size) {
+      const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
+        passes, staging, pieces, links, second, side,
+        bodies: known.length === 0 ? links.keys() : [...links.keys()].filter((body) => body !== known[0]!.body),
+      });
+      if (!pose.success || pose.value.bodies.length + known.length < links.size) return null;
+      posed = known.length === 0 ? pose.value.bodies : [...known, ...pose.value.bodies];
+    }
+    for (const one of posed) {
       const swept: ReturnType<typeof passes.sweepTree> = passes.sweepTree({
         rig: staging.bodies[one.body]!.rig,
         pose: one,
@@ -117,4 +117,5 @@ type Read = (
   second: number,
   side: AutoMovieCompilerSide,
   statement?: number,
+  solved?: IAutoMovieResolvedPose,
 ) => AutoMoviePhysicsClearanceReading.IReading | null;

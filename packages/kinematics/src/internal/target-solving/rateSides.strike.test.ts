@@ -35,6 +35,21 @@ const DRIVES: readonly IDrive[] = [
 ];
 
 describe.each(DRIVES)("$name that a goal brings to a solid block", (drive): void => {
+  test("a world goal on a link without a solid has one rate and no impact", () => {
+    const input = stageOf(drive, 0.9, 0, { type: "solid", rebound: 0.5, friction: 0 });
+    const [arm, block] = input.bodies;
+    assert.ok(arm && block && arm.rig.type === "rig");
+    const links = arm.rig.links.map((link) => ({ ...link, solids: [] }));
+    const { timed, movement: { pieces }, detail } = playRounds({
+      ...input, bodies: [{ ...arm, rig: { ...arm.rig, links } }, block],
+    });
+    const curve = pieces.find(({ body }) => body === 0)!.coordinates[0]!;
+    const [place, left] = curveState(curve, HIT, "left");
+    near(place[0]!, drive.meets, withinOf(drive), detail);
+    near(curveState(curve, HIT, "right")[1][0]!, left[0]!, withinOf(drive) / HIT, detail);
+    assert.deepEqual(eventsOfImpacts(timed, pieces, 2 * HIT), [], detail);
+  });
+
   test("passes a place that a goal states without a speed as fast as its keys do", (): void => {
     const { movement: { pieces }, detail } = playRounds(stageOf(drive, 0.9, 0, { type: "pass" }));
     const curve = pieces.find(({ body }) => body === 0)!.coordinates[0]!;
