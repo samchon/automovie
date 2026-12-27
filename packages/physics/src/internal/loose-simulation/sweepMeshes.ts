@@ -236,7 +236,6 @@ export function sweepMeshes(
     alike: new Float64Array(1),
   };
   const sheetMatterCache = own.sheetMatterCache;
-  const matterHooks = own.matterHooks;
   const allThreadMatters: (readonly (ILooseThreadMatter | null)[])[] = new Array(
     meshes!.sheets.length,
   );
@@ -250,16 +249,15 @@ export function sweepMeshes(
       sheet.wear,
       sheet.wear + 3 * now.areas.length,
     );
-    const cached = sheetMatterCache?.[number] ?? null;
+    const cached = sheetMatterCache[number] ?? null;
     let prepared: IPreparedSheetMatter;
     if (cached !== null && cached.shape === now) {
       prepared = cached.prepared;
     } else {
-      prepared = prepareSheetMatter(sheet, now, matterHooks?.onThreadBuild);
-      if (sheetMatterCache !== undefined)
-        sheetMatterCache[number] = { shape: now, prepared };
+      prepared = prepareSheetMatter(sheet, now);
+      sheetMatterCache[number] = { shape: now, prepared };
     }
-    updateSheetThreadWear(sheet, now, prepared, stays, matterHooks?.onThreadWear);
+    updateSheetThreadWear(sheet, now, prepared, stays);
     allThreadMatters[number] = prepared.matters;
     allSingleMasks[number] = prepared.singleMask;
     allGives[number] = prepared.gives;

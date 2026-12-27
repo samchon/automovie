@@ -11,7 +11,6 @@ import { readSheetGives } from "./readSheetGives";
 export function prepareSheetMatter(
   { fabrics }: Pick<ILooseMeshes.ISheet, "fabrics">,
   { areas, threads, single, first, folds, curvatures }: ILooseSheet,
-  onBuildThread?: () => void,
 ): IPreparedSheetMatter {
   const singleMask: Uint8Array = new Uint8Array(areas.length);
   const single0: readonly number[] = single[0];
@@ -40,7 +39,6 @@ export function prepareSheetMatter(
       matters[t] = null;
       continue;
     }
-    if (onBuildThread !== undefined) onBuildThread();
     const edgeCount: number = facets.length;
     const gives: Float64Array = new Float64Array(edgeCount);
     const retardations: Float64Array = new Float64Array(edgeCount);

@@ -75,16 +75,10 @@ export interface ILooseMeshSpan {
   };
 
   /** Per-sheet prepared thread stiffness/retardation and single-cell masks cached per rest shape. */
-  readonly sheetMatterCache?: ({
+  readonly sheetMatterCache: ({
     shape: ILooseSheet;
     prepared: IPreparedSheetMatter;
   } | null)[];
-
-  /** Optional instrumentation callbacks for operation-count verification in tests. */
-  readonly matterHooks?: {
-    readonly onThreadBuild?: () => void;
-    readonly onThreadWear?: () => void;
-  };
 }
 export namespace ILooseMeshSpan {
   /** A point that goes with something that leads. */

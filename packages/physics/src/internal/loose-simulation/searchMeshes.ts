@@ -28,13 +28,7 @@ export function searchMeshes(
   places: Float64Array,
   slack: number,
   firstClose?: ICloseCollector,
-  ops?: {
-    readonly nearestOnFacet?: typeof nearestOnFacet;
-    readonly nearestShares?: typeof nearestShares;
-  },
 ): Omit<ILooseWatch, "room"> {
-  const readFacet = ops?.nearestOnFacet ?? nearestOnFacet;
-  const readShares = ops?.nearestShares ?? nearestShares;
   const { facets, edges, points, joins } = meshes!;
   const found: Omit<ILooseWatch, "room"> = {
     places: places.slice(),
@@ -125,7 +119,7 @@ export function searchMeshes(
       )
         continue;
       const reach: number = pointReachBase + wide[facet]!;
-      const distSq: number = readFacet(places, point, facets, facet, shares);
+      const distSq: number = nearestOnFacet(places, point, facets, facet, shares);
       if (distSq <= reach * reach) {
         corners.push(point, facet);
         if (firstClose !== undefined) firstClose.addCorner(point, facet, distSq, shares);
@@ -178,11 +172,11 @@ export function searchMeshes(
       if (reach === Infinity) {
         pairs.push(edge, other);
         if (firstClose !== undefined) {
-          const distSq: number = readShares(places, a, bPt, c, d, shares);
+          const distSq: number = nearestShares(places, a, bPt, c, d, shares);
           firstClose.addEdge(edge, other, distSq, shares);
         }
       } else {
-        const distSq: number = readShares(places, a, bPt, c, d, shares);
+        const distSq: number = nearestShares(places, a, bPt, c, d, shares);
         if (distSq <= reach * reach) {
           pairs.push(edge, other);
           if (firstClose !== undefined) firstClose.addEdge(edge, other, distSq, shares);

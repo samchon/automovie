@@ -12,13 +12,11 @@ export function updateSheetThreadWear(
   { areas, threads }: Pick<ILooseSheet, "areas" | "threads">,
   prepared: IPreparedSheetMatter,
   stays: Float64Array,
-  onUpdateThread?: () => void,
 ): void {
   const prepThreads = prepared.threads;
   for (let t: number = 0; t < threads.length; ++t) {
     const prep = prepThreads[t];
     if (prep === null || prep === undefined) continue;
-    if (onUpdateThread !== undefined) onUpdateThread();
     const { across, facets } = threads[t]!;
     const axisOffset: number = across ? 1 : 0;
     const wholes: Float64Array = prep.wholes;

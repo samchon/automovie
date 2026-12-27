@@ -69,6 +69,10 @@ describe("what was found at rest before the play", (): void => {
     });
     const budget: { left: number } = { left: 1e9 };
     const { state, rests } = settleLoose(one, budget);
+    // No initial pose was supplied. The free box stands upright at the origin.
+    const before = one.report.findings.length;
+    if (remaining === 0)
+      assert.deepEqual(one.report.findings.map(({ kind, value }) => [kind, value]), [["missing", 0]]);
     if (remaining !== undefined) budget.left = remaining;
     const moving = !seen ? one : { ...one, rigids: one.rigids.map((body) => ({
       ...body,
@@ -82,7 +86,7 @@ describe("what was found at rest before the play", (): void => {
     })) };
     const frames: readonly ILooseFrame[] = runLoose(moving, state, false, budget, undefined, rests).spans.flat();
     if (remaining === 0)
-      assert.deepEqual(one.report.findings.map(({ kind, value }) => [kind, value]), [["undecided", 0]]);
+      assert.deepEqual(one.report.findings.slice(before).map(({ kind, value }) => [kind, value]), [["undecided", 0]]);
     // What only stands goes on with the steps of the picture in which it was looked at.
     return { frames, rests, stepped: new Set(frames.map(({ steps }) => steps)).size };
   }
