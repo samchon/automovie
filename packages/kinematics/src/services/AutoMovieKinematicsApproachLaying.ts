@@ -223,7 +223,8 @@ export namespace AutoMovieKinematicsApproachLaying {
    *
    * What cannot be laid as it is asked is laid as near to it as it can be, and a finding
    * names the difference. A speed along the way of three times the mean one and more is
-   * lowered to just below that, with the longest time that would admit it. A target whose
+   * lowered to just below that, with the longest time that would admit it. A coordinate whose
+   * acceleration and range are known goes back for it as far as these allow. A target whose
    * second does not follow the one before is left out. A time is brought to the nearest one
    * that a movement can have. Movements that overlap too far to decide their sizes follow
    * one another. A body without any pose gets no pieces.

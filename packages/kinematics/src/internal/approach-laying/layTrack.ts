@@ -10,7 +10,6 @@ import { meetTurn } from "./meetTurn";
 import { passThrough } from "./passThrough";
 import { placeEarlyStep } from "./placeEarlyStep";
 import { placeRate } from "./placeRate";
-import { placeReturn } from "./placeReturn";
 import { placeRunOut } from "./placeRunOut";
 import { placeStep } from "./placeStep";
 import { shareForWay } from "./shareForWay";
@@ -68,8 +67,7 @@ export function layTrack(
     ...targets.flatMap((target) => target.beside),
   ];
   if (track.rate.some((rate) => rate !== 0)) {
-    const seconds: number = targets[0]!.second - start;
-    known.push(track.room === undefined ? placeRunOut(start, seconds, track.rate) : placeReturn(start, seconds, track.rate, track.room));
+    known.push(placeRunOut(start, targets[0]!.second - start, track.rate));
   }
   const met = targets.map((target) =>
     sumTerms(known, width, target.second, "left"),
@@ -100,7 +98,7 @@ export function layTrack(
     const { number, rate, second } = targets[k]!;
     const along: number = rate
       ? dot(
-          rate.map((value, c) => value - running[k]!.rates[c]!),
+          rate.map((value, c) => value - met[k]!.rates[c]!),
           plain[k]!,
         )
       : 0;
@@ -114,7 +112,7 @@ export function layTrack(
       continue;
     const share: number = (BELOW * MOST_SPEED * length) / (along * seconds);
     targets[k] =
-      { ...targets[k]!, rate: rate.map((value, c) => running[k]!.rates[c]! + share * (value - running[k]!.rates[c]!)) };
+      { ...targets[k]!, rate: rate.map((value, c) => met[k]!.rates[c]! + share * (value - met[k]!.rates[c]!)) };
     findings.push(tellApproach({
       kind: "missed",
       value: along / Math.sqrt(length),

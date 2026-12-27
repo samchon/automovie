@@ -125,12 +125,15 @@ export function layApproach(
         };
         coordinate = unknown.coordinates[index++]!;
         let passed: number = curve === null ? 0 : countPassed(curve, limits, track.tolerance);
-        for (const level of passed > 0 ? levelTracks(track, limits) : []) {
-          if (passed === 0) break;
+        // A speed that is not met here is added over the whole way later on, whatever the coordinate can do.
+        const isShort = (): boolean => told.length > 0 && limits.acceleration < Infinity;
+        for (const level of passed > 0 || isShort() ? levelTracks(track, limits) : []) {
+          if (passed === 0 && !isShort()) break;
           const other: IWhole = layWhole(level);
           const left: number = countPassed(other.curve!, limits, track.tolerance);
-          // It takes the place of the eased way only where it costs nothing else.
-          if (left >= passed || other.told.length > told.length || other.furthest.length > furthest.length) continue;
+          // It takes the place of the eased way only where it costs nothing else, but it may go back for a speed.
+          if (left > passed || other.told.length > told.length) continue;
+          if (other.told.length === told.length && (left === passed || other.furthest.length > furthest.length)) continue;
           ({ curve, furthest, told } = other);
           passed = left;
         }
