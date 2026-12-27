@@ -34,6 +34,13 @@ export function placeEnds(
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
   if (rig.ends.every((end) => end.rest !== undefined))
     return { success: true, value: { ...rig, ends: rig.ends.map((end) => ({ ...end, rest: end.rest! })) } };
+  const sites = new Map((rig.sites ?? []).map((site) => [site.id, site.on]));
+  // On a malformed input the first declaration still owns its name.
+  if (sites.size !== rig.sites?.length)
+    for (let i: number = (rig.sites?.length ?? 0) - 1; i >= 0; --i) {
+      const site = rig.sites![i]!;
+      sites.set(site.id, site.on);
+    }
   const errors: IRigFinding[] = [];
   const warnings: IRigFinding[] = [];
   const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = restFrames();
@@ -43,7 +50,7 @@ export function placeEnds(
   ): readonly IAutoMovieRigEnd[] => {
     if (end.rest !== undefined) return [{ ...end, rest: end.rest }];
     const from: IAutoMovieRigidTransform | undefined = frames.get(end.from);
-    const on = rig.sites?.find((site) => site.id === end.site)?.on;
+    const on = sites.get(end.site);
     const link: IAutoMovieRigidTransform | undefined = on?.type === "link" ? frames.get(on.id) : undefined;
     if (from !== undefined && on?.type === "link" && link !== undefined)
       return [{
@@ -63,6 +70,15 @@ export function placeEnds(
       (rig.joints ?? []).every((joint) => freedomsOf(joint).every((freedom) => freedom.rest === 0))
     )
       return framesAtZero(rig);
+    const wanted = new Set<string>();
+    for (const end of rig.ends) {
+      if (end.rest !== undefined) continue;
+      wanted.add(end.from);
+      const on = sites.get(end.site);
+      if (on?.type === "link") wanted.add(on.id);
+    }
+    const placed = AutoMovieKinematicsTreeSweep.rest({ ...rig, ends: [] }, wanted);
+    if (placed) return placed;
     const swept: IAutoMovieStagingResult<ReadonlyMap<string, IAutoMovieRigidTransform>> = sweepRest(
       rig,
     );

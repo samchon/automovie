@@ -26,6 +26,8 @@ export function modelWheels(
   links: readonly IAutoMovieRigLink[],
   report: IRigFinding[],
 ): IWheels {
+  let joints: Map<string, IAutoMovieRigJoint> | undefined;
+  let indexed: Map<string, IAutoMovieRigLink> | undefined;
   const treads: Map<string, IAutoMovieRigSolidCylinder> = new Map();
   const sites: IAutoMovieRigSite[] = [];
   for (const { id: spin, rollingRadius: radius } of source.affordances) {
@@ -41,14 +43,26 @@ export function modelWheels(
       }));
       continue;
     }
-    const joint: IAutoMovieRigJoint | undefined = tree.joints.find(
-      (one: IAutoMovieRigJoint): boolean => one.child === spin,
-    );
+    if (!joints) {
+      joints = new Map();
+      for (const one of tree.joints) {
+        const { child } = one;
+        if (!joints.has(child)) joints.set(child, one);
+      }
+    }
+    const joint = joints.get(spin);
     const axis: IAutoMovieRigAxis | undefined = joint?.motion.type === "axes"
       ? joint.motion.axes.at(-1)
       : undefined;
+    if (axis?.motion === "turn" && !indexed) {
+      indexed = new Map();
+      for (const link of links) {
+        const { id } = link;
+        if (!indexed.has(id)) indexed.set(id, link);
+      }
+    }
     const solids: readonly IAutoMovieRigSolid[] | undefined = axis?.motion === "turn"
-      ? links.find((link: IAutoMovieRigLink): boolean => link.id === spin)?.solids
+      ? indexed!.get(spin)?.solids
       : undefined;
     const id: string = `${spin}#tread`;
     const synthesized: AutoMovieGeometryRollingTreadOperations.IRollingTread | null =
@@ -89,7 +103,7 @@ export function modelWheels(
     });
   }
   return {
-    links: links.map((link): IAutoMovieRigLink => {
+    links: !treads.size ? links : links.map((link): IAutoMovieRigLink => {
       const tread: IAutoMovieRigSolidCylinder | undefined = treads.get(link.id);
       return tread === undefined
         ? link

@@ -85,23 +85,13 @@ export function modelCords(
   const stated: ReadonlySet<string> = new Set(
     (source.statedRig?.loose ?? []).map((part) => part.id),
   );
-  const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = new Map(
-    source.features.map((feature) => [
-      feature.partId,
-      rigidFrame(feature.frame),
-    ]),
-  );
-  const carriers: ReadonlyMap<string, string> = new Map(
-    [...riding].flatMap(([link, parts]) =>
-      parts.map((part): readonly [string, string] => [part, link]),
-    ),
-  );
-  const toRoot = AutoMovieGeometryRigidTransform.preparePoint(
-    AutoMovieGeometryRigidTransform.inverse(tree.frames.get(tree.root)!),
-  );
-  const turnToRoot = AutoMovieGeometryRigidTransform.prepareLocalDirection(
-    tree.frames.get(tree.root)!,
-  );
+  let frames: ReadonlyMap<string, IAutoMovieRigidTransform> | undefined;
+  let carriers: ReadonlyMap<string, string> | undefined;
+  let contacts: Map<string, IAutoMovieModelPlace> | undefined;
+  let joints: ReadonlySet<string> | undefined;
+  let loose: ReadonlySet<string> | undefined;
+  let toRoot: ReturnType<typeof AutoMovieGeometryRigidTransform.preparePoint> | undefined;
+  let turnToRoot: ReturnType<typeof AutoMovieGeometryRigidTransform.prepareLocalDirection> | undefined;
   const cords: readonly IAutoMovieRigLooseCord[] = source.lines.flatMap(
     (line, index): readonly IAutoMovieRigLooseCord[] => {
       if (stated.has(line.id)) return [];
@@ -130,7 +120,8 @@ export function modelCords(
     const mass: number = source.masses[line.id] ?? 0;
     if (mass <= 0)
       return "A line without a mass is drawn between its ends only.";
-    const [from, to] = [endOf(line.from), endOf(line.to)];
+    const from = endOf(line.from);
+    const to = from === null ? null : endOf(line.to);
     if (from === null || to === null)
       return "A line that is made fast to no rigid part is drawn between its ends only.";
     const apart: number = AutoMovieGeometryVector3.distance(from.at, to.at);
@@ -211,7 +202,11 @@ export function modelCords(
       id: looseId(line.id, taken),
       closed: false,
       rest: Float64Array.from(
-        rest.flatMap((point) => AutoMovieGeometryVector3.toTuple(toRoot(point))),
+        rest.flatMap((point) => AutoMovieGeometryVector3.toTuple(
+          (toRoot ??= AutoMovieGeometryRigidTransform.preparePoint(
+            AutoMovieGeometryRigidTransform.inverse(tree.frames.get(tree.root)!),
+          ))(point),
+        )),
       ),
       fixed: fixedBy([
         [from, before],
@@ -248,6 +243,7 @@ export function modelCords(
       AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({ bend, width, thickness }),
     );
     if (rigidity === null) return null;
+    turnToRoot ??= AutoMovieGeometryRigidTransform.prepareLocalDirection(tree.frames.get(tree.root)!);
     const side: readonly number[] = AutoMovieGeometryVector3.toTuple(
       turnToRoot(AutoMovieGeometryVector3.scale(out, 1 / size)),
     );
@@ -261,15 +257,20 @@ export function modelCords(
   /** Where an end is made fast, or `null` where nothing rigid holds it. */
   function endOf(end: IAutoMovieCompiledModel.ILineEnd): ICordEnd | null {
     if (end.type === "affordance") {
-      const contact: IAutoMovieModelPlace | undefined = source.affordances.find(
-        (one) => one.id === end.affordance,
-      );
+      if (!contacts) {
+        contacts = new Map();
+        for (const place of source.affordances) {
+          const { id } = place;
+          if (!contacts.has(id)) contacts.set(id, place);
+        }
+      }
+      const contact = contacts.get(end.affordance);
       if (contact === undefined) return null;
-      const id: string = siteId(tree, contact.id);
-      if (sites.some((site) => site.id === id && site.on.type === "loose"))
-        return null;
+      loose ??= new Set(sites.flatMap((site) => site.on.type === "loose" ? [site.id] : []));
+      if (loose.has(siteId(tree, contact.id))) return null;
+      joints ??= new Set(source.joints.map(({ id }) => id));
       return {
-        link: contactLink(contact, source.joints, tree),
+        link: contactLink(contact, joints, tree),
         at: contact.frame.translation,
         axes: contact.frame.rotation,
         beyond: end.overhang ?? 0,
@@ -277,9 +278,14 @@ export function modelCords(
     }
     if (end.part === null)
       return { link: tree.root, at: end.at, axes: UPRIGHT, beyond: 0 };
+    carriers ??= new Map([...riding].flatMap(([link, parts]) =>
+      parts.map((part): readonly [string, string] => [part, link]),
+    ));
     const link: string | undefined = carriers.get(end.part);
+    if (link === undefined || limp.has(end.part)) return null;
+    frames ??= new Map(source.features.map((feature) => [feature.partId, rigidFrame(feature.frame)]));
     const frame: IAutoMovieRigidTransform | undefined = frames.get(end.part);
-    if (link === undefined || frame === undefined || limp.has(end.part))
+    if (frame === undefined)
       return null;
     return {
       link,

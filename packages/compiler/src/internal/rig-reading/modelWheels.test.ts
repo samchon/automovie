@@ -129,3 +129,27 @@ describe("The wheels of a model", (): void => {
     assert.deepEqual(report, []);
   });
 });
+
+test("rolling joints and links are indexed once and keep the first match", () => {
+  for (const count of [8, 16]) {
+    let children = 0;
+    let ids = 0;
+    const wheel = modelTree({ joints, entity: null }).joints[0]!;
+    const names = Array.from({ length: count }, (_, index) => "wheel" + index);
+    const tree: IModelTree = {
+      ...modelTree({ joints, entity: null }),
+      joints: names.map((name) => ({ ...wheel, get child() { ++children; return name; } })),
+    };
+    const entries = names.map((name) => ({ ...links(true)[1]!, get id() { ++ids; return name; } }));
+    const source = { affordances: names.map((id) => ({ ...affordances[0]!, id })) };
+    const report: IRigFinding[] = [];
+    const made = modelWheels(source, tree, [...entries, { ...links(false)[0]!, id: names[0]! }], report);
+    assert.deepEqual(report, []);
+    assert.deepEqual(made.sites.map((site) => site.id), names.map((id) => id + "#tread"));
+    assert.equal(children, count);
+    assert.ok(ids <= 3 * count);
+    const empty = modelWheels({ affordances: [] }, tree, entries, []);
+    assert.equal(empty.links, entries);
+    assert.equal(children, count);
+  }
+});

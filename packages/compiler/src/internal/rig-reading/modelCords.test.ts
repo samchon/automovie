@@ -150,6 +150,22 @@ describe("A line of a model with matter and a length", (): void => {
     assert.equal(warnings, 4);
   });
 
+  test("two cords sharing one eye keep their own inner points", () => {
+    const { rig } = read({
+      ...crane,
+      fixedParts: [...crane.fixedParts, "tail"],
+      masses: { ...crane.masses, tail: 0.5 },
+      lines: [line, { ...line, id: "tail", to: { type: "affordance", affordance: "eye", overhang: 0.3 } }],
+    });
+    const [rope, tail] = rig.loose ?? [];
+    assert.ok(rope?.type === "cord" && tail?.type === "cord");
+    assert.deepEqual(rope.fixed.map(({ link }) => link), ["root", "slew"]);
+    assert.deepEqual(tail.fixed.map(({ link }) => link), ["root", "slew"]);
+    assert.equal(rope.fixed[1]!.points[0], rope.rest.length / 3 - 1);
+    assert.ok(tail.fixed[1]!.points[0]! < tail.rest.length / 3 - 1);
+    assert.deepEqual(rope.fixed[1]!.at, tail.fixed[1]!.at);
+  });
+
   test("runs on beyond a site in its whole length and is held at an inner point", (): void => {
     const { cord } = read({ ...crane, lines: [{ ...line, to: { type: "affordance", affordance: "eye", overhang: 0.3 } }] });
     const points = pointsOf(cord!);

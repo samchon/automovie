@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerReference,
   IAutoMovieDeclaration,
   IAutoMovieRig,
+  IAutoMovieResolvedRig,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -24,6 +25,12 @@ export namespace AutoMovieCompilerRigReading {
   export interface IProps {
     /** Where the rigs that were made are recorded. */
     readonly records: IAutoMovieCompilerRecords;
+
+    /** Admission shared with requests that later name links of this same rig. */
+    readonly admit?: (
+      context: IAutoMovieCompilerQueryContext,
+      rig: IAutoMovieRig,
+    ) => IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null>;
 
     /**
      * Owner-registered rig readers keyed by declaration kind. Absent, only declared
@@ -103,6 +110,7 @@ export namespace AutoMovieCompilerRigReading {
       compute: (context, key: IDeclarationKey) =>
         readRig(context, key, {
           readers,
+          admit: props.admit,
           resolveReader: props.resolveReader,
         }),
     });

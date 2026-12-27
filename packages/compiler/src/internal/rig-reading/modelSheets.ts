@@ -87,6 +87,7 @@ export function modelSheets(
     },
   );
   report.push(...rigLosses(losses));
+  if (!sheets.length) return { parts: stated, sites, loose: [] };
   const parts: ReadonlySet<string> = new Set([
     ...sheets.flatMap((sheet) => [...sheet.parts, ...carriedBy(sheet)]),
     ...stated,

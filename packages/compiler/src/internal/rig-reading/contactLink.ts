@@ -1,6 +1,5 @@
 import type { IAutoMovieModelPlace } from "@automovie/interface";
 
-import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 
 /**
@@ -12,10 +11,10 @@ import type { IModelTree } from "./IModelTree";
  */
 export function contactLink(
   contact: IAutoMovieModelPlace,
-  joints: IModelSource["joints"],
+  joints: ReadonlySet<string>,
   tree: IModelTree,
 ): string {
-  if (joints.some((joint) => joint.id === contact.id)) return contact.id;
+  if (joints.has(contact.id)) return contact.id;
   return contact.rides !== undefined && tree.frames.has(contact.rides)
     ? contact.rides
     : tree.root;
