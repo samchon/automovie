@@ -39,6 +39,7 @@ import { humanFinding } from "./humanFinding";
 import { humanResult } from "./humanResult";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { installHumanAppearance } from "./installHumanAppearance";
+import { installHumanArms } from "./installHumanArms";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 import { readWearerDeviation } from "./readWearerDeviation";
 
@@ -46,10 +47,11 @@ export function installModelSkin(
   registry: IAutoMovieCompilerRegistry,
   factories?: IAutoMovieHumanPartFactories,
 ): IQueries {
+  const arms = installHumanArms(registry);
   const surface = registry.register<IPreparation, IRegisteredHumanConstruction.IPacked, IAutoMovieModelReader.Finding>(
     {
       name: "human.skinSurface",
-      execute: (_current, key) => prepareHumanSkinSurface(key.input, factories),
+      execute: (current, key) => prepareHumanSkinSurface(key.input, factories, arms(current)),
     },
   );
   const bound = registry.register<IPreparation, IRegisteredBoundSkin, IAutoMovieModelReader.Finding>(

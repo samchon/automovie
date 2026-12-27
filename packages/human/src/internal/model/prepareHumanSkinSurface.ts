@@ -20,6 +20,7 @@ import type { IHumanSurface } from "../profile-loft/IHumanSurface";
 import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
 import { sealHumanLips } from "../profile-loft/face/sealHumanLips";
 import { sketchHumanOralLining } from "../profile-loft/face/sketchHumanOralLining";
+import type { drawHumanArms } from "../profile-loft/limb/drawHumanArms";
 import { sketchHumanSkin } from "../profile-loft/sketchHumanSkin";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
 import { registerHumanSkinFace } from "../skin-rig/registerHumanSkinFace";
@@ -38,6 +39,7 @@ import { readHumanSkinJoints } from "./readHumanSkinJoints";
 export function prepareHumanSkinSurface(
   input: IAutoMovieModelProducts.ISkinPreparation,
   factories?: IAutoMovieHumanPartFactories,
+  readArms?: drawHumanArms.Read,
 ): IAutoMovieResult<IRegisteredHumanConstruction.IPacked, ReturnType<typeof humanFinding>, null> {
   const { bind, skeleton, identity, construction } = input;
   if (!bind?.length) return {
@@ -75,6 +77,7 @@ export function prepareHumanSkinSurface(
       input.parameters.design?.parts,
       factories,
       construction.accuracy,
+      readArms,
     );
     // The lining of the mouth fits the person's own teeth and tongue.
     const mouth: IAutoMovieConstructionDiagnostic[] = [];
