@@ -6,6 +6,7 @@ import { SITE_BASE } from "../../SITE_BASE";
 import { REDUCED_MOTION } from "../../stage/REDUCED_MOTION";
 import { SharedStage } from "../../stage/SharedStage";
 import type { IMotion } from "../catalog/MOTIONS";
+import { followMotionCard } from "./followMotionCard";
 import type { IMotionView } from "./mountMotion";
 import styles from "./motions.module.css";
 
@@ -22,25 +23,27 @@ export function MotionCard({ motion: { id, title, text, still }, open }: {
   open: (id: string) => void;
 }): ReactElement {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const view = useRef<IMotionView | null>(null);
+  const link = useRef<HTMLAnchorElement>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
 
   useEffect(() => {
     const element = canvas.current!;
     const controller = new AbortController();
     const { signal } = controller;
+    let view: IMotionView | undefined;
+    let stop: (() => void) | undefined;
     const cancel = SharedStage.near(element, () => {
       import("./mountMotion")
         .then(({ mountMotion }) => mountMotion(id, element, undefined, signal))
         .then((mounted) => {
           if (signal.aborted) return mounted.unmount();
           try {
-            mounted.seek(still);
+            stop = followMotionCard(link.current!, window.matchMedia(REDUCED_MOTION), mounted, still);
           } catch (error) {
             mounted.unmount();
             throw error;
           }
-          view.current = mounted;
+          view = mounted;
           setState("ready");
         })
         .catch(() => {
@@ -50,16 +53,11 @@ export function MotionCard({ motion: { id, title, text, still }, open }: {
     return () => {
       controller.abort();
       cancel();
-      view.current?.unmount();
-      view.current = null;
+      stop?.();
+      view?.unmount();
     };
   }, [id, still]);
 
-  function play(on: boolean): void {
-    if (window.matchMedia(REDUCED_MOTION).matches) return;
-    view.current?.seek(on ? 0 : still);
-    view.current?.play(on);
-  }
   function click(event: MouseEvent): void {
     // A new tab or window stays the browser's own matter.
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -69,13 +67,10 @@ export function MotionCard({ motion: { id, title, text, still }, open }: {
   return (
     <li className="am-object-card" data-motion-card={id} data-state={state}>
       <a
+        ref={link}
         href={`${SITE_BASE}/motions/?motion=${id}`}
         className="am-object-link"
         onClick={click}
-        onPointerEnter={() => play(true)}
-        onPointerLeave={() => play(false)}
-        onFocus={() => play(true)}
-        onBlur={() => play(false)}
       >
         <span className="am-object-view">
           <canvas ref={canvas} aria-hidden="true" />
