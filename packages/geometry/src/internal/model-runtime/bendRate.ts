@@ -16,15 +16,15 @@ import { chordTurn } from "./chordTurn";
  * @param points The ends of the links at rest, one more than there are links.
  * @param weights Degrees of the hinge before each link for each unit of the rate.
  * @param axis Unit direction that the hinges turn about.
- * @param held Number of the link that stays, or `both` ends. Then only the way across the
- *   line between them counts.
+ * @param held The fixed link, a fixed hinge and its bisector, or `both`
+ *   ends. Only in the last case does just the way across the chord count.
  * @param way Metres.
  */
 export function bendRate(
   points: readonly IAutoMovieVector3[],
   weights: readonly number[],
   axis: IAutoMovieVector3,
-  held: number | "both",
+  held: number | { hinge: number } | "both",
   way: number,
 ): number {
   const turned: ReturnType<typeof prepareAxisAngle> = prepareAxisAngle(axis);
@@ -40,11 +40,13 @@ export function bendRate(
     const angles: number[] = [];
     let angle: number = held === "both" ? chordTurn(points, weights, axis, rate) : 0;
     for (const weight of weights) angles.push(angle += weight * rate);
-    const still: number = held === "both" ? 0 : angles[held]!;
+    const anchor: number = held === "both" ? 0 : typeof held === "number" ? held : held.hinge;
+    const still: number = held === "both" ? 0 : typeof held === "number"
+      ? angles[held]!
+      : (angles[anchor - 1]! + angles[anchor]!) / 2;
     const moved: IAutoMovieVector3[] = [points[0]!];
     for (const [i, one] of angles.entries())
       moved.push(add(moved[i]!, rotateVector(turned(one - still), subtract(points[i + 1]!, points[i]!))));
-    const anchor: number = held === "both" ? 0 : held;
     const shift: IAutoMovieVector3 = subtract(points[anchor]!, moved[anchor]!);
     return Math.max(...moved.map((point, i): number => {
       const off: IAutoMovieVector3 = add(subtract(point, points[i]!), shift);

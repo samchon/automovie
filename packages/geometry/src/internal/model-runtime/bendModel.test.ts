@@ -73,6 +73,25 @@ describe("bendModel", (): void => {
     assert.deepEqual(hinges[0]!.rows.map(({ leader }) => leader), [-2, 2]);
   });
 
+  test("shares a driven hinge at the grip between the two branches", (): void => {
+    const by = { coordinate: { of: "draw" }, full: 2 };
+    const { hinges, owners } = bend({ held: 0.5, by });
+    assert.deepEqual(owners, ["bow1", "bow2", "bow0", "bow3"]);
+    const turns = new Map(hinges.map(({ id, parent, frame, rows }) =>
+      [id, [parent, frame.translation.x, rows.at(-1)!.follower]]));
+    assert.deepEqual(turns, new Map<string, (string | number | null)[]>([
+      ["bow1", ["bow2", 0.5, 30]],
+      ["bow2", [null, 1, 15]],
+      ["bow0", [null, 1, -15]],
+      ["bow3", ["bow0", 1.5, -30]],
+    ]));
+    // With two one-metre arms a 60 degree turn moves each tip by one metre.
+    const sag = bend({ held: 0.5, by, turn: undefined, sag: 1, longest: 1 });
+    assert.equal(sag.hinges.length, 2);
+    for (const hinge of sag.hinges) assert.ok(Math.abs(hinge.travel - 60) < 1e-9);
+    assert.equal(bend({ held: 0.5 }).hinges.length, 3);
+  });
+
   test("a bar on two posts turns at its first end by half of its bend", (): void => {
     const { hinges } = bend({ held: "both", by: { coordinate: { of: "load" }, full: 1 } });
     const [first, ...others] = hinges;
