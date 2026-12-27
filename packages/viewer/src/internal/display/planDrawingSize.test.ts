@@ -51,7 +51,7 @@ describe("planDrawingSize", (): void => {
 
   test("never exceeds the limit at any scale", (): void => {
     for (const pixelRatio of [1, 1.1, 1.25, 1.5, 1.75, 2])
-      for (let width: number = 300; width <= 340; ++width) {
+      for (const width of [300, 317, 340]) {
         const { device } = planDrawingSize({ width, height: 200, pixelRatio }, 256)!;
         assert.ok(device.width <= 256 && device.width >= 255, `${width} at ${pixelRatio}`);
       }

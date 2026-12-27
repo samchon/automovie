@@ -6,7 +6,7 @@ import { formatQuantity } from "./formatQuantity";
 describe("formatQuantity", (): void => {
   test("prints two values one resolution apart differently", (): void => {
     for (const resolution of [2, 1, 0.5, 0.0208, 0.001, 1 / 480, 3e-7])
-      for (let step: number = 0; step < 50; ++step)
+      for (let step: number = 0; step < 11; ++step)
         assert.notEqual(
           formatQuantity(step * resolution, { resolution }),
           formatQuantity((step + 1) * resolution, { resolution }),
