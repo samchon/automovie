@@ -560,6 +560,39 @@ describe("Reading of a staging", (): void => {
     ], [-30, 0.4, 2 * Math.sqrt(0.4 / 9.81), 2 * Math.sqrt(0.4 * 9.81), 7, 15, 10, 30], 1e-4);
   });
 
+  test("a tabled and a drawn share of a length are the same part of a small and of a large body", (): void => {
+    const read = (scale: number, value: IAutoMovieStagingNumber): number => {
+      const staging: IAutoMovieStaging = stageSixLegged([
+        START,
+        { type: "manner", id: "how", body: "walker", during: { type: "interval", from: at("start"), to: null }, values: [{ name: "care", value: 0.5 }] },
+        { type: "keys", id: "bends", body: "walker", pace: { type: "keyed" }, keys: [{ at: at("start"), values: [{ of: "upper-0", axis: "turn", value }] }] },
+      ]);
+      const bodies = staging.bodies.map((body) => {
+        if (body.id !== "walker" || body.rig.type !== "rig") return body;
+        const joints = body.rig.joints?.map((joint) => {
+          const { x, y, z } = joint.frame.position;
+          return { ...joint, frame: { ...joint.frame, position: { x: scale * x, y: scale * y, z: scale * z } } };
+        });
+        return { ...body, rig: { ...body.rig, ...(joints === undefined ? {} : { joints }) } };
+      });
+      const last = acceptStaged(readStaged({ ...staging, bodies })).statements.at(-1)?.statement;
+      assert.ok(last?.type === "keys");
+      return last.keys[0]!.values[0]!.value;
+    };
+    const drawn: IAutoMovieStagingNumber = { type: "drawn", law: "even", mean: 0.5, deviation: 0.2, per: "occurrence", key: "part", seed: 11 };
+    const table: IAutoMovieStagingNumber = { type: "table", by: "care", rows: [{ at: 0, value: 0.1 }, { at: 1, value: 0.5 }] };
+    const part: number = read(1, drawn);
+    assert.ok(part !== 0.5 && Math.abs(part - 0.5) <= 0.2);
+    for (const [share, expected] of [[table, 0.3], [drawn, part]] as const)
+      for (const scale of [0.05, 1, 12]) {
+        // Opposite hips stand 0.8 m apart at a scale of 1.
+        const value: number = read(scale, {
+          type: "length", from: { type: "body", body: "walker", frame: "upper-0" }, to: { type: "body", body: "walker", frame: "upper-3" }, share,
+        });
+        assert.ok(Math.abs(value / (0.8 * scale) - expected) < 1e-9, `${share.type} at ${scale}: ${value}`);
+      }
+  });
+
   test("the error of a place may be a share of a length of the body that it asks", (): void => {
     const read = (share: number) => readStaged(stageSixLegged([START, {
       type: "goal", id: "reaches", when: { type: "moment", at: at("start") },
