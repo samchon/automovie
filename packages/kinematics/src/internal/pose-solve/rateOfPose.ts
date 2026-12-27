@@ -26,8 +26,8 @@ import { yieldRates } from "./yieldRates";
  *
  * The rows stay at what is asked of them, and of all such rates those are taken that are the
  * nearest to those of `near` by the cost of each unknown. So a joint that no row holds goes on
- * with its base. This is one linear solve, and a second one only where the rates pass the bounds
- * that the caller has for them. Where the program of the rates has no answer, those
+ * with its base. The linear solve is repeated at a change of tangent or where the rates pass
+ * the bounds that the caller has for them. Where the program of the rates has no answer, those
  * are taken that nothing holds, and the problem tells why.
  *
  * @param rests Whether the pose meets all its rows and is at rest. Without that the loads of
@@ -105,14 +105,15 @@ export function rateOfPose(
   // The direct projection needs no identity rows, even with caller bounds that it meets.
   let asked: readonly (readonly IRateRow[])[] | undefined;
   const requests = (): readonly (readonly IRateRow[])[] =>
-    (asked ??= rateRows(problem, state, { ...hold, pressed, atLeast, atMost }, speeds));
+    (asked ??= rateRows(problem, state, { ...hold, pressed, atLeast, atMost }, speeds, base));
   // Rows of the ranges and of the limits of several coordinates that a passing body only touches.
   const touches: boolean = pressed.some((
     side: number,
     unknown: number,
   ): boolean => side !== hold.pressed[unknown] && !isLocked(unknown))
     || state.box.lines.some((line) => line.room <= AT_LIMIT && passesLine(problem, line));
-  const plain: boolean = rests && !touches && speeds.length === 0;
+  const corners = state.rows.some((rank) => rank.some((row) => row.corner !== undefined));
+  const plain: boolean = rests && !touches && speeds.length === 0 && !corners;
   const along = (change: Float64Array, rates: Float64Array): number => change.reduce(
     (sum: number, share: number, unknown: number): number => sum + share * rates[unknown]!,
     0,
@@ -178,11 +179,35 @@ export function rateOfPose(
       }
     }
     // Which rows hold the rates is known only behind the program, so what gives way is asked there.
-    const wanted = withBounds || props.rates === null ? requests() : requests().slice(0, -1);
+    let wanted = withBounds || props.rates === null ? requests() : requests().slice(0, -1);
     let softness: Float64Array | null = null;
+    let turns = 0;
     for (;;) {
       const program = takeStaged(rankRates(wanted, bends, centre, softness), findings);
       if (program === null) return [centre, false, []];
+      if (corners) {
+        const rates = centre.map((rate, i) => rate + program.step[i]!);
+        let changed = false;
+        const next = wanted.map((rank) => rank.map((row) => {
+          if (!row.turn) return row;
+          const other = row.turn(rates);
+          // At zero velocity either tangent gives the same derivative.
+          // Keep the one already chosen to avoid cycling at a stop.
+          if (other.least === row.least && other.most === row.most &&
+            Math.abs(along(other.change, rates) - along(row.change, rates)) <= STILL) return row;
+          changed = true;
+          return other;
+        }));
+        if (changed) {
+          // Each leader in a chain can switch the next follower. A
+          // cycle that has no consistent tangent is not a settled rate.
+          if (++turns > count + 1) return [rates, false, []];
+          wanted = next;
+          asked = withBounds || props.rates === null ? next : [...next, requests().at(-1)!];
+          softness = null;
+          continue;
+        }
+      }
       const { active } = program;
       const free: Uint8Array = new Uint8Array(count).fill(1);
       for (const row of active[0]!) if (row < count) free[row] = 0;
@@ -255,7 +280,15 @@ export function rateOfPose(
       const ranks = asked.length - (bounds ? 1 : 0);
       for (let i = 0; i < ranks; ++i) {
         const rank = asked[i]!;
-        for (let j = i === 0 ? count : 0; j < rank.length; ++j) mark(rank[j]!.change);
+        for (let j = i === 0 ? count : 0; j < rank.length; ++j) {
+          const row = rank[j]!;
+          mark(row.change);
+          // Easing cannot cross into the other branch of a rate law.
+          for (const k of row.pinned ?? []) {
+            held[k] = 1;
+            if (open(k)) ties.push([[k, 1]]);
+          }
+        }
       }
     }
     for (let i = 0; i < count; ++i)

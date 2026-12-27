@@ -31,6 +31,7 @@ export function rateRows(
   { rows, box }: Pick<IPoseState, "rows" | "box">,
   { rows: held, pressed, atLeast, atMost }: IPoseHold,
   speeds: readonly ISpeedRow[],
+  direction?: Float64Array,
 ): readonly (readonly IRateRow[])[] {
   const { props, ranks, freedoms, bodies } = problem;
   const { staging, rates } = props;
@@ -97,10 +98,28 @@ export function rateRows(
           speed: null,
           behind: [name, name],
         };
-        if (lower === upper || pressing.has(row))
-          return [{ ...own, least: wanted, most: wanted }];
+        const fixed = lower === upper || pressing.has(row);
         const [isMost, isLeast]: readonly [boolean, boolean] = [upper <= AT_BOUND, lower >= -AT_BOUND];
-        if (!isMost && !isLeast) return [];
+        if (!fixed && !isMost && !isLeast) return [];
+        const { corner } = row;
+        if (corner) {
+          // A rate through a kink has to satisfy both tangents. At a
+          // single endpoint only the tangent on the occupied side counts.
+          const sides = props.passing?.includes(corner.body) ? [true, false] : [arrives];
+          return sides.map((left): IRateRow => {
+            const turn = (rates: Float64Array): IRateRow => {
+              const tangent = corner.tangent(rates, left);
+              const target = rate - tangent.drift;
+              return {
+                ...own, change: tangent.change, turn, pinned: corner.columns,
+                least: fixed || isMost === left ? target : -Infinity,
+                most: fixed || isMost !== left ? target : Infinity,
+              };
+            };
+            return turn(direction ?? new Float64Array(count));
+          });
+        }
+        if (fixed) return [{ ...own, least: wanted, most: wanted }];
         // It leaves a bound inward, and it comes to one from within.
         return [isMost !== arrives
           ? { ...own, least: -Infinity, most: wanted }

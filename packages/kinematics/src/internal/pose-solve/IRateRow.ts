@@ -7,6 +7,11 @@ export interface IRateRow {
   /** Change with each rate, radians or metres per second. */
   readonly change: Float64Array;
 
+  /** At a corner the resolved rates determine which side of the law applies. */
+  readonly turn?: (rates: Float64Array) => IRateRow;
+  /** The coordinates that must not switch branches while adjoining spans are eased. */
+  readonly pinned?: readonly number[];
+
   /** Least value. */
   readonly least: number;
 
