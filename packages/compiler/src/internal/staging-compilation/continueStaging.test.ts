@@ -57,7 +57,13 @@ describe("A staging that goes on from an earlier motion", (): void => {
 
   test("a body takes its loose parts over as they were, and one without any gets none", (): void => {
     readOf(open(), (staging) => {
-      const loose ={ loose: [Float32Array.of(3, 0.5, 0)], looseSpeeds: [Float32Array.of(0, 0, 2)], cells: [null], rest: [Float64Array.of(0, -0.6, 0)], memory: [Float64Array.of(7)] };
+      const loose = {
+        loose: [Float32Array.of(3, 0.5, 0)],
+        looseSpeeds: [Float32Array.of(0, 0, 2)],
+        cells: [null],
+        rest: [Float64Array.of(0, -0.6, 0)],
+        memory: [{ format: "automovie.loose.v1", data: Float64Array.of(7) }],
+      };
       const corded: IAutoMovieResolvedStaging = {
         ...staging,
         bodies: staging.bodies.map((body) => body.id !== "box" ? body : { ...body, rig: { ...body.rig, rig: { ...body.rig.rig, loose: [LINE] } } }),
