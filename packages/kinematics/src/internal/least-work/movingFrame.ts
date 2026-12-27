@@ -2,7 +2,6 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
-  IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedSchedule,
@@ -21,9 +20,9 @@ import type { IPlaceState } from "./IPlaceState";
 import { coordinatesOnWay } from "./coordinatesOnWay";
 import { curveKnots } from "./curveKnots";
 import { firstLaid } from "./firstLaid";
-import { frameLeaves } from "./frameLeaves";
 import { frameUnknowns } from "./frameUnknowns";
 import { joinedRelations } from "./joinedRelations";
+import { leafBodies } from "./leafBodies";
 import { poseBody } from "./poseBody";
 import { readsMass } from "./readsMass";
 
@@ -54,10 +53,7 @@ export function movingFrame(
   );
   const mass: boolean = readsMass(frame);
   // Only a mass asks who holds whom, so any other frame rests on the same links at every second.
-  const leaves: readonly IAutoMovieResolvedFrameFixed[] = frameLeaves(staging, mass ? joinedRelations(staging) : null, frame);
-  const bodies: ReadonlySet<number> = new Set(
-    leaves.map(({ body }): number => body),
-  );
+  const bodies: ReadonlySet<number> = new Set(leafBodies(mass ? joinedRelations(staging) : [], frame));
   // Only what lies between a root and the link of the frame moves it. A mass counts every joint of its bodies.
   const asked: ReadonlyMap<number, ReadonlySet<number>> = coordinatesOnWay(
     staging,
@@ -99,7 +95,7 @@ export function movingFrame(
       const relations = mass ? holdingRelations(staging, schedule.seconds, second, side) : [];
       const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = staging.bodies.map((): null => null);
       const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
-      for (const { body } of mass ? frameLeaves(staging, relations, frame) : leaves) {
+      for (const body of mass ? leafBodies(relations, frame) : bodies) {
         if (body < 0 || links[body] !== null) continue;
         const pose: IAutoMovieResolvedPose.IBody | string = poseBody(staging, pieces, body, second, side, seen, asked);
         if (typeof pose === "string") return pose;
