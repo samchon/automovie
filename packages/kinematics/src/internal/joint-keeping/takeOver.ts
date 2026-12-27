@@ -11,6 +11,7 @@ import { AutoMovieKinematicsCoordinateTolerance } from "../../services/AutoMovie
 import { awayAt } from "../curve-writing/awayAt";
 import { fadeCurve } from "../curve-writing/fadeCurve";
 import { fadeSecond } from "../curve-writing/fadeSecond";
+import { nextCurveKnot } from "../curve-writing/nextCurveKnot";
 import { standCurve } from "../curve-writing/standCurve";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -34,11 +35,82 @@ export function takeOver(props: {
   readonly second: number;
   readonly ramp: number | null;
 }): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
-  const { timed: { passes, staging, demand }, pieces, freedom, second, ramp } = props;
+  return takeOvers(props.timed, props.pieces, [props]);
+}
+
+/** Independent ways that leave their joints or the root of one body to the base. */
+export function takeOvers(
+  timed: Pick<ITimed, "passes" | "staging" | "demand">,
+  pieces: IAutoMovieResolvedPieces,
+  ways: readonly Pick<Parameters<typeof takeOver>[0], "freedom" | "second" | "ramp">[],
+): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
+  const { body, holder } = pieces;
+  const groups = new Map<string, {
+    readonly interval: IAutoMovieMotionInterval;
+    place: IAutoMovieStagedCurve | null;
+    attitude: IAutoMovieStagedCurve | null;
+    readonly coordinates: (IAutoMovieStagedCurve | null)[];
+  }>();
+  const joints = new Set<number>();
+  let root = false;
+  for (const way of ways) {
+    const { freedom, second } = way;
+    const change = returnToBase(timed, pieces, way);
+    if (change === null) continue;
+    const { until, faded } = change;
+    const key = `${second}/${until}`;
+    let group = groups.get(key);
+    if (group === undefined) {
+      group = { interval: { start: second, end: until }, place: null, attitude: null, coordinates: pieces.coordinates.map(() => null) };
+      groups.set(key, group);
+    }
+    if (freedom === "root") {
+      root = true;
+      group.place = faded[0]!;
+      group.attitude = faded[1]!;
+    } else {
+      joints.add(freedom);
+      group.coordinates[freedom] = faded[0]!;
+    }
+  }
+  if (groups.size === 0) return { success: true, value: pieces };
+  const folded = timed.passes.foldMotion({
+    pieces: [{
+      ...pieces,
+      place: root ? pieces.place : null,
+      attitude: root ? pieces.attitude : null,
+      coordinates: pieces.coordinates.map((curve, index) => joints.has(index) ? curve : null),
+    }],
+    corrections: [...groups.values()].map((group) => ({
+      ...group, body, holder, still: new Float64Array(pieces.still.length),
+    })),
+    demand: timed.demand ?? null,
+    tolerance: timed.staging.staging.tolerance,
+  });
+  if (!folded.success) return folded;
+  const { place, attitude, coordinates, still } = folded.value[0]!;
+  return {
+    success: true,
+    value: {
+      ...pieces,
+      ...(root ? { place, attitude } : {}),
+      ...(joints.size === 0 ? {} : {
+        still, coordinates: pieces.coordinates.map((curve, index) => joints.has(index) ? coordinates[index]! : curve),
+      }),
+    },
+  };
+}
+
+/** The difference left by one way, before any curve of the body is folded. */
+function returnToBase(
+  { passes, staging }: Pick<ITimed, "passes" | "staging">,
+  pieces: IAutoMovieResolvedPieces,
+  { freedom, second, ramp }: Pick<Parameters<typeof takeOver>[0], "freedom" | "second" | "ramp">,
+): { until: number; faded: readonly IAutoMovieStagedCurve[] } | null {
   const { tolerance } = staging.staging;
   const { id, rig } = staging.bodies[pieces.body]!;
   const { start, end }: IAutoMovieMotionInterval = pieces.interval;
-  if (second <= start || end <= second) return { success: true, value: pieces };
+  if (second <= start || end <= second) return null;
   const curves: readonly (readonly [IAutoMovieStagedCurve, number])[] = (
     freedom === "root"
       ? ([
@@ -75,43 +147,13 @@ export function takeOver(props: {
         }),
     );
   }
-  if (faded.every(({ coefficients }) => coefficients.every((one) => one === 0)))
-    return { success: true, value: pieces };
-  // Nothing else of the body gets another curve, so only that of the freedom is folded.
-  const own = (curves: IAutoMovieResolvedPieces["coordinates"]): IAutoMovieResolvedPieces["coordinates"] =>
-    curves.map((curve, coordinate) => (coordinate === freedom ? curve : null));
-  const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = passes.foldMotion(
-    {
-      pieces: [freedom === "root"
-        ? { ...pieces, coordinates: own(pieces.coordinates) }
-        : { ...pieces, place: null, attitude: null, coordinates: own(pieces.coordinates) }],
-      corrections: [
-        {
-          body: pieces.body,
-          interval: { start: second, end: until },
-          holder: pieces.holder,
-          place: freedom === "root" ? faded[0]! : null,
-          attitude: freedom === "root" ? faded[1]! : null,
-          coordinates: own(pieces.coordinates.map(() => faded[0]!)),
-          still: new Float64Array(pieces.still.length),
-        },
-      ],
-      demand: demand ?? null,
-      tolerance,
-    },
-  );
-  if (!folded.success) return folded;
-  const { place, attitude, coordinates, still } = folded.value[0]!;
-  return {
-    success: true,
-    value: freedom === "root"
-      ? { ...pieces, place, attitude }
-      : { ...pieces, still, coordinates: pieces.coordinates.map((curve, index) => (index === freedom ? coordinates[index]! : curve)) },
-  };
+  if (faded.every(({ coefficients }) => coefficients.every((one) => one === 0))) return null;
+  return { until, faded };
 
   /** The second at which a way back without a stated ramp ends. */
   function untilOfReturn(): number {
-    const bend: number = Math.min(end, ...curves.flatMap(([{ times }]) => times.find((one) => one > second) ?? []));
+    let bend: number = end;
+    for (const [curve] of curves) bend = Math.min(bend, nextCurveKnot(curve, second));
     const limit: number | undefined = freedom === "root" ? undefined : coordinateLimits(id, rig, freedom).acceleration?.limit.value;
     if (limit === undefined || curves.length === 0) return bend;
     const [curve]: readonly [IAutoMovieStagedCurve, number] = curves[0]!;
