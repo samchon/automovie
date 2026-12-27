@@ -8,7 +8,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { standCurve } from "../curve-writing/standCurve";
+import { readPose } from "../frame-moving/readPose";
 import type { ITimed } from "../leg-solving/ITimed";
+import { acceptStaged } from "../test/acceptStaged";
 import { layBase } from "../root-carrying/layBase";
 import { setTimes } from "../schedule-setting/setTimes";
 import { readDeclaration } from "../staging-opening/readDeclaration";
@@ -22,8 +24,10 @@ import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { layWays } from "../way-playing/layWays";
+import { isGoalMet } from "./isGoalMet";
 import { solidsAt } from "./solidsAt";
 import { solveSecond } from "./solveSecond";
+import { withoutBlows } from "./withoutBlows";
 
 const ORIGIN = { x: 0, y: 0, z: 0 } as const;
 const STILL = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -116,6 +120,52 @@ const BLOCK: IAutoMovieRig = {
 };
 
 describe("solidsAt", (): void => {
+  test("a selected ball needs one enclosing volume and clearance has the opposite sign", () => {
+    const ball = (id: string, radius: number, x: number) => ({
+      kind: "sphere" as const, id, material: "wood", radius,
+      transform: { position: { x, y: 0, z: 0 }, rotation: STILL },
+    });
+    const rig = (id: string, ...solids: ReturnType<typeof ball>[]): IAutoMovieRig => ({
+      ...BLOCK, id, links: [{ id: "root", mass: null, solids }],
+    });
+    const group = { bodies: ["ball"], only: [{ body: "ball", part: "chosen" }] };
+    const volume = { bodies: ["far", "near"] };
+    const timed = timeStaging({
+      ...TRIAL_SETTING, clearance: null, id: "containers", end: atMoment("end"),
+      bodies: [
+        placeBody("ball", rig("ball", ball("chosen", 0.1, 0.05), ball("other", 0.1, 2))),
+        placeBody("far", rig("far", ball("wall", 0.3, 4)), {}, true),
+        placeBody("near", rig("near", ball("wall", 0.3, 0)), {}, true),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 1),
+        {
+          type: "goal", id: "fits", when: { type: "moment", at: atMoment("end") },
+          aim: { type: "measure", measure: { type: "inside", group, volume }, within: { least: 0 } },
+        },
+        {
+          type: "goal", id: "outside", when: { type: "moment", at: atMoment("end") },
+          aim: { type: "measure", measure: { type: "clearance", a: group, b: volume }, within: { least: 0 } },
+        },
+      ],
+    });
+    const { pieces } = acceptStaged(layBase(timed));
+    const at = solidsAt(timed, pieces, []);
+    const open = [{ body: 0, root: true, coordinates: new Int32Array() }];
+    const kinds = at(1, "left", open)!.solids.pairs.map(({ pair }) => pair.type);
+    assert.ok(kinds.includes("inside") && kinds.includes("apart"));
+    const pose = acceptStaged(readPose({
+      passes: timed.passes, staging: timed.staging, pieces, bodies: [0, 1, 2], second: 1, side: "left",
+    }));
+    for (const x of [0, 1, 0]) {
+      const current = { bodies: pose.bodies.map((one) => one.body !== 0 ? one : {
+        ...one, root: { ...one.root, position: { x, y: 0, z: 0 } },
+      }) };
+      assert.equal(isGoalMet(timed, pieces, 2, current, 1), x === 0);
+      assert.equal(isGoalMet(timed, pieces, 3, current, 1), x === 1);
+    }
+  });
+
   test("a solid in the way of a world strike stops it on the way without steering its target", (): void => {
     const aim = goalOnPlace("aim", atMoment("hit"), onBody("vice", "leftJaw"), { ...ORIGIN, x: 0.1 });
     const staging: IAutoMovieStaging = {
@@ -1007,6 +1057,21 @@ describe("solidsAt", (): void => {
     });
     assert.ok(knot.success, JSON.stringify(knot));
     assert.equal(payloadEnteredSolvePose, false, "payload 2 m above ground must remain reduced in order.carried");
+    // A blow between the carrier and ground must not discard the payload's
+    // candidate place when solving the incoming side.
+    const read = solidsAt(timed.value, base.value.pieces, []);
+    const incoming = withoutBlows(read, [[0, 2]]);
+    const open = [{ body: 1, root: true, coordinates: new Int32Array(0) }];
+    const alternate = new Set([1]);
+    const payloadPairs = (solids: ReturnType<typeof read>) =>
+      solids?.solids.pairs.filter(({ pair }) =>
+        pair.a === solids.first[1] && pair.b === solids.first[2] ||
+        pair.b === solids.first[1] && pair.a === solids.first[2],
+      ) ?? [];
+    const after = payloadPairs(read(1, "right", open, alternate));
+    assert.ok(after.length > 0);
+    assert.deepEqual(payloadPairs(incoming(1, "left", open, alternate)), after);
+    assert.deepEqual(payloadPairs(incoming(1, "left", open)), []);
     const payloadPos = knot.value.pose.bodies.find(({ body }) => body === 1)!.root.position;
     assert.ok(Math.abs(payloadPos.x - 0.2) <= 0.005, `payload.x=${payloadPos.x}`);
     assert.ok(Math.abs(payloadPos.y - 2) <= 0.005, `payload.y=${payloadPos.y}`);

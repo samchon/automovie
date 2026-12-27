@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { activeAt } from "../frame-moving/activeAt";
-import { bodyOfLink } from "../frame-owners/bodyOfLink";
 import { readPose } from "../frame-moving/readPose";
 import type { IStated } from "../joint-keeping/IStated";
 import { statedBy } from "../joint-keeping/statedBy";
@@ -26,6 +25,7 @@ import { strikeBodies } from "../strike-resolving/strikeBodies";
 import { waysOfRoot } from "../way-playing/waysOfRoot";
 import { solidsAt } from "./solidsAt";
 import { solveSecond } from "./solveSecond";
+import { withoutBlows } from "./withoutBlows";
 
 /**
  * Give a solved second a rate for each of its sides, where one rate cannot serve both.
@@ -283,23 +283,6 @@ export function rateSides(
     const goes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = asks(right!) ? rate(on, "right", all) : { success: true, value: on };
     return goes.success ? { success: true, value: { ...knot, pose: goes.value, before: comes.value } } : goes;
   }
-}
-
-/** The solids to keep apart without those of the bodies that are about to strike each other. */
-function withoutBlows(
-  solidsOf: ReturnType<typeof solidsAt>,
-  blows: readonly (readonly [number, number])[],
-): ReturnType<typeof solidsAt> {
-  return (second, side, open) => {
-    const found = solidsOf(second, side, open);
-    if (found === null) return null;
-    const { solids, first } = found;
-    const pairs = solids.pairs.filter(({ pair }) => {
-      const [a, b] = [bodyOfLink(first, pair.a), bodyOfLink(first, pair.b)];
-      return !blows.some(([one, other]) => (a === one && b === other) || (a === other && b === one));
-    });
-    return { solids: { ...solids, pairs }, first };
-  };
 }
 
 /** A root needs no correction at the base pose. Opposite quaternions give the same turn. */
