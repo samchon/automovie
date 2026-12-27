@@ -561,4 +561,80 @@ describe("AutoMovieFilmOperations.install", (): void => {
     assert.equal(refused.success, false);
     assert.equal(refused.value, null);
   });
+
+  test("playback reports loop wrap separately from once-mode completion and in-interval advance", (): void => {
+    const ops = AutoMovieFilmOperations.transport();
+    const ntsc24 = { numerator: 24000, denominator: 1001 };
+
+    // Advancing strictly inside the interval does not wrap.
+    const inside = ops.playback(
+      {
+        clock: "film",
+        interval: [1, 5],
+        second: 2,
+        grid: null,
+        rate: 1,
+        mode: "loop",
+        playing: true,
+      },
+      0.5,
+    );
+    assert.ok(inside.success);
+    assert.equal(inside.value.wrapped, false);
+    assert.equal(inside.value.second, 2.5);
+
+    // Reaching or passing interval end in loop mode wraps and reports wrapped = true.
+    const looped = ops.playback(
+      {
+        clock: "film",
+        interval: [1, 5],
+        second: 4.5,
+        grid: { rate: ntsc24, origin: 1 },
+        rate: 2,
+        mode: "loop",
+        playing: true,
+      },
+      0.5,
+    );
+    assert.ok(looped.success);
+    assert.equal(looped.value.wrapped, true);
+    assert.equal(looped.value.next.playing, true);
+    assert.equal(looped.value.next.second, 1.5);
+
+    // Reaching interval end in once mode pauses at the left limit with wrapped = false.
+    const ended = ops.playback(
+      {
+        clock: "film",
+        interval: [1, 5],
+        second: 4.5,
+        grid: null,
+        rate: 1,
+        mode: "once",
+        playing: true,
+      },
+      1,
+    );
+    assert.ok(ended.success);
+    assert.equal(ended.value.wrapped, false);
+    assert.equal(ended.value.next.playing, false);
+    assert.equal(ended.value.second, 5);
+    assert.equal(ended.value.side, "left");
+
+    // A paused clock sitting at the end reports wrapped = false.
+    const pausedAtEnd = ops.playback(
+      {
+        clock: "film",
+        interval: [1, 5],
+        second: 5,
+        grid: null,
+        rate: 1,
+        mode: "loop",
+        playing: false,
+      },
+      1,
+    );
+    assert.ok(pausedAtEnd.success);
+    assert.equal(pausedAtEnd.value.wrapped, false);
+    assert.equal(pausedAtEnd.value.second, 5);
+  });
 });

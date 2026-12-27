@@ -34,7 +34,15 @@ export function playback(
     return refuse("film.playback", "clock", ["elapsedWallSeconds"], elapsed, "Finite transport time",
       "Scaled time overflowed.", "Use a shorter wall interval.");
   if (reached >= end && (clock.mode === "once" || !clock.playing))
-    return { success: true, value: { next: { ...clock, second: end, playing: false }, second: end, side: "left" } };
+    return {
+      success: true,
+      value: {
+        next: { ...clock, second: end, playing: false },
+        second: end,
+        wrapped: false,
+        side: "left",
+      },
+    };
   const wrapped: boolean = reached >= end;
   const cursor: number = wrapped
     ? start + (reached - start) % (end - start)
@@ -59,5 +67,5 @@ export function playback(
   const next: IAutoMovieCompilerFilm.ITransport = grid
     ? { ...clock, second: cursor, placed: second }
     : { ...clock, second: cursor };
-  return { success: true, value: { next, second } };
+  return { success: true, value: { next, second, wrapped } };
 }

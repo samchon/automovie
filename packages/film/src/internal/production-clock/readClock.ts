@@ -165,5 +165,88 @@ export function readClock(): IAutoMovieFilmFrameClock {
       return result(errors, clock?.frames(duration, "nearest") ?? null, "durationSeconds", duration,
         "The encoded count exceeds the safe frame range.", "Shorten the duration or lower the frame rate.");
     },
+    step(
+      seconds: number,
+      rate: IAutoMovieProductionFrameRate,
+      direction: -1 | 1,
+      origin: number = 0,
+    ): ReturnType<NonNullable<IAutoMovieFilmFrameClock["step"]>> {
+      const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
+      // Reject infinite inputs before subtracting or adding origin.
+      if (Math.abs(seconds) === Infinity)
+        errors.push(filmFinding(
+          "film.clock", "clock", ["seconds"], seconds, "A finite time in seconds",
+          "An infinite instant has no neighbouring frame boundary.",
+          "Supply a finite second on the clock.",
+        ));
+      const clock: IPreparedFrameClock | null = prepare(rate, errors);
+      if (direction !== -1 && direction !== 1)
+        errors.push(filmFinding(
+          "film.clock", "clock", ["direction"], direction, "Either -1 or 1",
+          "A frame step must move backward (-1) or forward (1).",
+          "Supply -1 to step back or 1 to step forward.",
+        ));
+      // Reject infinite grid origins before measuring elapsed time.
+      if (Math.abs(origin) === Infinity)
+        errors.push(filmFinding(
+          "film.clock", "clock", ["origin"], origin, "A finite origin in seconds",
+          "An infinite grid origin has no representable frame boundaries.",
+          "Supply a finite grid origin in seconds.",
+        ));
+      if (errors.length !== 0 || clock === null)
+        return { success: false, value: null, errors };
+      if (seconds < origin) return { success: true, value: origin };
+      const elapsed: number = seconds - origin;
+      // Detect overflow when subtracting a large negative origin.
+      if (elapsed === Infinity)
+        return result(errors, null, "seconds", seconds,
+          "The elapsed time from the grid origin overflowed.",
+          "Supply a second within finite distance of the origin.");
+      let passed: number;
+      let onBoundary: boolean;
+      if (elapsed === 0) {
+        passed = 0;
+        onBoundary = true;
+      } else {
+        const exact: number | null = exactFrameCount(clock, elapsed);
+        if (exact !== null) {
+          passed = exact;
+          onBoundary = true;
+        } else {
+          const floored: number | null = exactFrameCount(clock, elapsed, "floor");
+          if (floored === null)
+            return result(errors, null, "seconds", seconds,
+              "The time has no unique representable frame index.",
+              "Use a second within the safe frame range of the clock.");
+          const at: number | null = clock.seconds(floored);
+          const next: number | null = clock.seconds(floored + 1);
+          // Compare published origin-shifted boundaries to prevent rounding
+          // drift in `seconds - origin` from stalling adjacent frame steps.
+          if (next !== null && origin + next === seconds) {
+            passed = floored + 1;
+            onBoundary = true;
+          } else if (at !== null && origin + at === seconds) {
+            passed = floored;
+            onBoundary = true;
+          } else {
+            passed = floored;
+            onBoundary = false;
+          }
+        }
+      }
+      const targetFrame: number = direction === 1
+        ? passed + 1
+        : onBoundary
+          ? Math.max(0, passed - 1)
+          : passed;
+      const offset: number | null = clock.seconds(targetFrame);
+      const stepped: number | null = offset === null ? null : origin + offset;
+      // Detect overflow when adding the stepped boundary offset to the origin.
+      if (stepped === null || Math.abs(stepped) === Infinity)
+        return result(errors, null, "seconds", seconds,
+          "The neighbouring frame boundary exceeds the safe frame range.",
+          "Use a shorter span or a coarser frame rate.");
+      return { success: true, value: stepped };
+    },
   };
 }
