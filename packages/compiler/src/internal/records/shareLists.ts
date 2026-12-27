@@ -6,15 +6,18 @@ import { readView } from "./inputs/readView";
 /**
  * Find independently charged lists and buffers that can replace fresh data at the same path.
  *
- * A buffer is shared only by one view that shows all of it, or by itself. It stays writable, so it is no
- * part of `immutable`: `lendAnswer` has to copy it for whoever reads the answer from outside.
+ * A buffer is shared only by one view that shows all of it, or by itself. It stays writable, so
+ * `lendAnswer` has to copy it for whoever reads the answer from outside. A list is frozen and holds
+ * numbers alone.
+ *
+ * @returns What the last answer holds for each fresh object that equals it.
  */
 export function shareLists(
   store: IStore,
   before: unknown,
   after: unknown,
   findings: object,
-): ISharing | undefined {
+): ReadonlyMap<object, object> | undefined {
   if (before === after || before === null || typeof before !== "object" ||
       after === null || typeof after !== "object" || store.kept.has(after))
     return undefined;
@@ -29,7 +32,8 @@ export function shareLists(
   if (!candidates) return undefined;
 
   const matches: Map<object, object> = new Map();
-  const immutable: Set<object> = new Set();
+  /** Lists of the last answer that already stand for a fresh one. */
+  const taken: Set<object> = new Set();
   const visited: Set<object> = new Set();
   const unpaired: object[] = [];
   /** Buffers of the last answer that already stand for a fresh one. */
@@ -46,7 +50,7 @@ export function shareLists(
     if (!visit(undefined, child)) return undefined;
   // A caller can also return the earlier list itself at a different path.
   // Substituting it for a distinct copy would then join two children.
-  for (const old of immutable) if (visited.has(old)) return undefined;
+  for (const old of taken) if (visited.has(old)) return undefined;
   // The same holds for a buffer. One that several views show would also
   // be held twice when only one of them moves to the old storage.
   for (const [next, old] of matches)
@@ -57,7 +61,7 @@ export function shareLists(
           shown.get(nextInfo.buffer) !== next || (next !== old && shown.has(oldInfo.buffer)))
         matches.delete(next);
     }
-  return matches.size === 0 ? undefined : { matches, immutable };
+  return matches.size === 0 ? undefined : matches;
 
   function visit(old: unknown, next: unknown): boolean {
     if (next === null || typeof next !== "object") return true;
@@ -73,10 +77,10 @@ export function shareLists(
       return true;
     }
     if (Array.isArray(next) && Array.isArray(old) && candidates!.has(old) &&
-        !store.charges.has(next) && !immutable.has(old)) {
+        !store.charges.has(next) && !taken.has(old)) {
       if (equalNumbers(old, next)) {
         matches.set(next, old);
-        immutable.add(old);
+        taken.add(old);
         return true;
       }
       // When this was the only possible saving, let the ordinary owner
@@ -159,12 +163,4 @@ function describeBinary(value: ArrayBuffer | ArrayBufferView): IBinary | null {
 interface IBinary {
   readonly buffer: ArrayBufferLike;
   readonly whole: boolean;
-}
-
-interface ISharing {
-  /** What the last answer holds for each fresh object that equals it. */
-  readonly matches: ReadonlyMap<object, object>;
-
-  /** The matched lists, which are frozen with all that they hold. */
-  readonly immutable: ReadonlySet<object>;
 }

@@ -1,6 +1,7 @@
 import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 
 import type { IAnswer } from "./IAnswer";
+import { isMutable } from "./isMutable";
 
 /**
  * Give a frozen answer to somebody outside, who can write into its arrays. Only what is
@@ -40,10 +41,4 @@ export function lendAnswer(
     return copy;
   }
   return lend(answer) as IAnswer;
-}
-
-function isMutable(item: object): boolean {
-  return ArrayBuffer.isView(item) ||
-    item instanceof ArrayBuffer ||
-    item instanceof Map;
 }

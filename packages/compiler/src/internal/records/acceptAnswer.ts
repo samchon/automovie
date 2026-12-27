@@ -6,9 +6,9 @@ import type { IStore } from "./IStore";
 import { charge } from "./charge";
 import { digestAnswer } from "./digestAnswer";
 import { equalValues } from "./equalValues";
-import { freezePlain } from "./freezePlain";
 import { isPlainShape } from "./inputs/isPlainShape";
 import { inspectOpaque } from "./inspectOpaque";
+import { isMutable } from "./isMutable";
 import { keepValue } from "./keepValue";
 import { measureValue } from "./measureValue";
 import { shareLists } from "./shareLists";
@@ -39,7 +39,7 @@ export function acceptAnswer(
     readonly answer: IAnswer;
     readonly owners: ReadonlyMap<object, number>;
     readonly valueOwners: ReadonlyMap<object, number>;
-    readonly immutable?: ReadonlySet<object> | undefined;
+    readonly spine?: Set<object> | undefined;
   } = query.opaque
     ? ownOpaque(store, answer)
     : ownPlain(store, answer, query, previous);
@@ -47,10 +47,7 @@ export function acceptAnswer(
     ? equalObjects(query, before, fresh.answer)
     : equalValues(before, fresh.answer, query.frozen)))
     return before;
-  const spine: Set<object> | null = !query.opaque && query.frozen
-    ? new Set()
-    : null;
-  if (spine) freezePlain(fresh.answer, { spine, immutable: fresh.immutable });
+  const spine: Set<object> | null = fresh.spine ?? null;
   const value = fresh.answer.value;
   const added = !query.opaque && value !== null && typeof value === "object" && !store.kept.has(value)
     ? value : undefined;
@@ -128,7 +125,10 @@ function readBufferByteLength(item: object): number | null {
   return null;
 }
 
-/** Normalize aliases across both sides, but charge the findings to the answer alone. */
+/**
+ * Normalize aliases across both sides, but charge the findings to the answer alone. The one walk
+ * that measures the answer of a frozen query also freezes it.
+ */
 function ownPlain(
   store: IStore,
   answer: IAnswer,
@@ -138,7 +138,7 @@ function ownPlain(
   readonly answer: IAnswer;
   readonly owners: ReadonlyMap<object, number>;
   readonly valueOwners: ReadonlyMap<object, number>;
-  readonly immutable: ReadonlySet<object> | undefined;
+  readonly spine: Set<object> | undefined;
 } {
   const findings = { ...answer };
   const raw = findings.value;
@@ -147,13 +147,15 @@ function ownPlain(
   const lists = (query.frozen || query.key !== undefined) && previous
     ? shareLists(store, previous.value, raw, findings)
     : undefined;
+  const spine: Set<object> | undefined = query.frozen ? new Set() : undefined;
   const value = measureValue(store, raw, {
     detach: query.key !== undefined,
     // Even a non-frozen child can be the value of a frozen parent. Every
     // root admitted to store.kept must already consist of data properties.
     snapshot: true,
-    lists: lists?.matches,
+    lists,
     findings,
+    spine,
   });
   const rest = value.findings!;
   const kept: IKept | undefined = value.value !== null && typeof value.value === "object"
@@ -173,10 +175,16 @@ function ownPlain(
     ? rest.bytes
     : value.bytes + rest.bytes;
   if (restCharge > 0) owners.set(rest.value as object, restCharge);
-  return {
-    answer: { ...(rest.value as IAnswer), value: value.value } as IAnswer,
-    owners,
-    valueOwners,
-    immutable: lists?.immutable,
-  };
+  const whole = { ...(rest.value as IAnswer), value: value.value } as IAnswer;
+  if (spine) {
+    Object.freeze(whole);
+    const held: object | null = value.value !== null && typeof value.value === "object"
+      ? value.value
+      : null;
+    const changing: boolean = held !== null && (spine.has(held) || isMutable(held));
+    if (held && !changing) store.immutable.add(held);
+    // The record of the findings goes into the answer, and is no part of it itself.
+    if (spine.delete(rest.value as object) || changing) spine.add(whole);
+  }
+  return { answer: whole, owners, valueOwners, spine };
 }

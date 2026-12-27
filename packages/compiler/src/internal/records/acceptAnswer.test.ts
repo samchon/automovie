@@ -1292,6 +1292,61 @@ test("partial immutable answer describes no slot of the list that the store froz
   }
 });
 
+test("an answer is frozen in the walk that measures it, and what a child froze is not walked again", () => {
+  type Leaf = { readonly at: number; readonly data?: Uint8Array };
+  type Child = { readonly rows: readonly Leaf[] };
+  type Parent = { readonly id: number; readonly child: Child; readonly lists: ReadonlyMap<string, readonly Leaf[]> };
+  const work = (count: number, data: boolean): readonly number[] => {
+    const db = createDatabase();
+    let listed = 0;
+    // A frozen record keeps its identity in the store, so each look at its fields can be counted.
+    const rows: readonly Leaf[] = Array.from({ length: count }, (_, at) =>
+      new Proxy(Object.freeze({ at, ...(data && { data: new Uint8Array([at]) }) }), {
+        ownKeys(target) {
+          ++listed;
+          return Reflect.ownKeys(target);
+        },
+      }));
+    const child = db.register<number, Child, never>({
+      name: "child", frozen: true,
+      execute: () => ({ success: true, value: { rows } }),
+    });
+    const parent = db.register<number, Parent, never>({
+      name: "parent", frozen: true,
+      execute: (context, { input: id }) => {
+        const made = child(context, { input: 0 });
+        assert.ok(made.success);
+        return { success: true, value: { id, child: made.value, lists: new Map([["own", [{ at: id }]]]) } };
+      },
+    });
+    read(db, (context) => child(context, { input: 0 }));
+    const first: number = listed;
+    listed = 0;
+    const answers = [1, 2, 3].map((input) => read(db, (context) => parent(context, { input })));
+    const later: number = listed;
+    for (const [i, answer] of answers.entries()) {
+      assert.ok(answer.success);
+      const { child: held, lists } = answer.value;
+      assert.deepEqual(held.rows.map(({ at }) => at), Array.from({ length: count }, (_, at) => at));
+      assert.ok(Object.isFrozen(lists.get("own")![0]));
+      // What can change is lent as a copy each time, and the rest as it is kept.
+      assert.equal(held === (answers[0] as typeof answer).value.child, !data || i === 0);
+      if (data) held.rows[1]!.data![0] = 99;
+    }
+    const again = read(db, (context) => parent(context, { input: 1 }));
+    assert.ok(again.success);
+    assert.equal(again.value.child.rows[1]!.data?.[0], data ? 1 : undefined);
+    db.close();
+    return [first, later];
+  };
+  for (const count of [8, 16]) {
+    // One look each: whether the row is frozen, its names, and whether anything hides beside them.
+    assert.deepEqual(work(count, false), [3 * count, 0]);
+    // The rows that hold a buffer are looked through for each answer that has to lend copies of them.
+    assert.ok(work(count, true)[1]! > 0);
+  }
+});
+
 test("partial answer copies a mutable part once and describes a frozen part once, whoever takes it over", () => {
   for (const size of [64, 128])
     for (const frozen of [false, true]) {

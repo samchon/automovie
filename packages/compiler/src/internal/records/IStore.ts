@@ -24,10 +24,19 @@ export interface IStore {
 
   /**
    * Lists, records and maps that hold own enumerable data alone all the way down, because the
-   * store made the copy or described every slot of it once. A later snapshot measures them again
-   * but keeps their identity and describes nothing. A small part is left out, as in `SMALL_PART`.
+   * store made the copy or described every slot of it once. A later snapshot keeps their identity
+   * and describes nothing. A small part is left out, as in `SMALL_PART`.
+   *
+   * The number is the bytes of a part all of whose own parts are small, which no later snapshot
+   * walks again. Nobody writes into such a part any more. Any other part has 0 and is measured again.
    */
-  readonly verifiedPlain: WeakSet<object>;
+  readonly verifiedPlain: WeakMap<object, number>;
+
+  /**
+   * Kept values and long lists that are frozen all the way down and hold no buffer and no map. An
+   * answer that takes one over neither freezes it again nor looks for what could change in it.
+   */
+  readonly immutable: WeakSet<object>;
 
   /** The records by their address. */
   readonly records: Map<string, IRecord>;

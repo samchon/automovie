@@ -64,7 +64,7 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
     const copy: unknown = own(item);
     // A query may answer with its input or with a part of it. That holds data alone already.
     if (item === value || bytes - before > SMALL_PART || elsewhere !== outside)
-      store.verifiedPlain.add(copy as object);
+      if (!store.verifiedPlain.has(copy as object)) store.verifiedPlain.set(copy as object, 0);
     if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
       ++elsewhere;
       walked.set(item, copy);
