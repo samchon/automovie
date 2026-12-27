@@ -14,6 +14,7 @@ import { describe, test, vi } from "vitest";
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import type { IFramePlayer } from "./IFramePlayer";
 import type { IMeasureContext } from "./IMeasureContext";
+import { linkFrame } from "../staging-reporting/linkFrame";
 import { partedLoad } from "../test/partedLoad";
 import { playStated } from "../test/playStated";
 import { createContext } from "./createContext";
@@ -171,4 +172,42 @@ test("a mass frame uses one sweep and follows the connected links on either side
     assert.ok(Math.abs(placed[0]!.at.position.x - x) <= 1e-12);
     assert.equal(visits, joints);
   }
+});
+
+test("one report prepares a repeated selection once and forgets it on replacement", () => {
+  const context = partedLoad();
+  let reads = 0;
+  const motion: IAutoMovieStagedMotion = {
+    ...context.motion,
+    get orders() { ++reads; return context.motion.orders; },
+  };
+  const report = createContext({ ...context, motion }, null);
+  const first = [linkFrame(1, 0)];
+  const placed = prepareFramePlayer(report, first).place(first, 0.5, "left");
+  assert.ok(!("type" in placed));
+  const initial = reads;
+  assert.ok(initial > 0);
+  for (let i = 0; i < 10; ++i) {
+    const next = [linkFrame(1, 0)];
+    assert.deepEqual(prepareFramePlayer(report, next).place(next, 0.5, "left"), placed);
+  }
+  assert.equal(reads, initial);
+  prepareFramePlayer(report, [linkFrame(0, 0)]);
+  assert.ok(reads > initial);
+  const changed = reads;
+  prepareFramePlayer(report, first);
+  assert.ok(reads > changed);
+  const mass: IAutoMovieResolvedFrameDerived = {
+    type: "derived", rule: { type: "mass", bodies: ["crate"] }, of: [],
+    bodies: Int32Array.of(1), statements: new Int32Array(), moment: -1,
+  };
+  const weighed = prepareFramePlayer(report, [mass]).place([mass], 0.5, "left");
+  assert.ok(!("type" in weighed));
+  assert.ok(Math.abs(weighed[0]!.at.position.x - 0.2) < 1e-12);
+  const after = reads;
+  prepareFramePlayer(report, first);
+  assert.ok(reads > after);
+  const fresh = reads;
+  prepareFramePlayer(createContext(report, null), first);
+  assert.ok(reads > fresh);
 });

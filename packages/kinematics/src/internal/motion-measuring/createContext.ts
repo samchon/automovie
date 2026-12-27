@@ -39,6 +39,7 @@ export function createContext(
   const statementAt = prepareStatementNumbers(staging);
   return {
     staging,
+    selected: new WeakMap(),
     prepareSolids: (props) => {
       prepare ??= AutoMoviePhysicsClearancePreparing.prepareSelections();
       return prepare(props);
