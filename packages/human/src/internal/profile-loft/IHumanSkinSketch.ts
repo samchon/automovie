@@ -6,6 +6,8 @@ import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
  * has a name that ends in `.right`, and is drawn in the mirror.
  */
 export interface IHumanSkinSketch extends AutoMovieGeometryLoftAssembly.ISketch {
+  /** Measured place of the sternal notch in bones, before the assembly gives the turn its shared address. */
+  readonly suprasternale?: number;
   /** Half the breadth of the part where it joins its neighbour. A part without it gives no measure to a join. */
   readonly half?: number;
 }
