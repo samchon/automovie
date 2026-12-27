@@ -230,7 +230,7 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
       owner: "AC34",
       target: "AC34:FireRing",
       sharedBuilder:
-        "models/nature/internal/declareFireRingPart.ts#declareFireRingPart",
+        "internal/nature-parts/declareFireRingPart.ts#declareFireRingPart",
       create: () => AutoMovieArchetypeFireRing.part(),
       expectedAffordances: ["base", "edge", "fire"],
       expectedBehavior:
@@ -245,7 +245,7 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
       owner: "AC34",
       target: "AC34:Flower",
       sharedBuilder:
-        "models/nature/internal/declareFlowerPart.ts#declareFlowerPart",
+        "internal/nature-parts/declareFlowerPart.ts#declareFlowerPart",
       create: () => AutoMovieArchetypeFlower.part(),
       expectedAffordances: [
         "base",
@@ -267,7 +267,7 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
       owner: "AC34",
       target: "AC34:Grass",
       sharedBuilder:
-        "models/nature/internal/declareGrassPart.ts#declareGrassPart",
+        "internal/nature-parts/declareGrassPart.ts#declareGrassPart",
       create: () =>
         AutoMovieArchetypeGrass.part({ form: { blades: 2, culms: 1 } }),
       expectedAffordances: ["base", "blade0", "blade1", "culm0", "culm0Tip"],
@@ -283,7 +283,7 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
       owner: "AC34",
       target: "AC34:Rock",
       sharedBuilder:
-        "models/nature/internal/declareRockPart.ts#declareRockPart",
+        "internal/nature-parts/declareRockPart.ts#declareRockPart",
       create: () => AutoMovieArchetypeRock.part(),
       expectedAffordances: ["base", "grip", "side", "top"],
       expectedBehavior:
@@ -298,7 +298,7 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
       owner: "AC34",
       target: "AC34:Shrub",
       sharedBuilder:
-        "models/nature/internal/declareShrubPart.ts#declareShrubPart",
+        "internal/nature-parts/declareShrubPart.ts#declareShrubPart",
       create: () => AutoMovieArchetypeShrub.part({ form: { stems: 2 } }),
       expectedAffordances: [
         "base",
@@ -319,7 +319,7 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
       owner: "AC34",
       target: "AC34:Tent",
       sharedBuilder:
-        "models/nature/internal/declareTentPart.ts#declareTentPart",
+        "internal/nature-parts/declareTentPart.ts#declareTentPart",
       create: () => AutoMovieArchetypeTent.part(),
       expectedAffordances: [
         "backDoor",
@@ -349,7 +349,7 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
       owner: "AC34",
       target: "AC34:Tree",
       sharedBuilder:
-        "models/nature/internal/declareTreePart.ts#declareTreePart",
+        "internal/nature-parts/declareTreePart.ts#declareTreePart",
       create: () => AutoMovieArchetypeTree.part({ branches: 1 }),
       expectedAffordances: [
         "base",
