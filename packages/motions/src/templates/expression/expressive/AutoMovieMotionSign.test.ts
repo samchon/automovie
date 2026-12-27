@@ -1,4 +1,4 @@
-import type { IAutoMovieNumberSum, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { IAutoMovieNumberSum, IAutoMovieStagingGroup, IAutoMovieStagingNumber } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -32,7 +32,7 @@ const placed = (group: IAutoMovieStagingGroup, path: string) => {
 };
 
 /** What a declared sum of plain numbers comes to, each `by` being one more factor of the whole. */
-function metresOf({ terms, by = [] }: Pick<IAutoMovieNumberSum, "terms" | "by">): number {
+function metresOf({ terms, by = [] }: Pick<IAutoMovieNumberSum<IAutoMovieStagingNumber>, "terms" | "by">): number {
   const total = terms.reduce((sum, { value, factor = 1 }) => {
     const factors = [value, factor].flat();
     return sum + factors.reduce<number>((all, one) => (assert.ok(typeof one === "number"), all * one), 1);
