@@ -10,21 +10,29 @@ import type { ICompiledScene } from "./ICompiledScene";
  */
 export function gatherEarlier(
   found: IFindings,
-  { earlier, faults }: ICompiledScene,
+  current: ICompiledScene,
   later: readonly string[] = ["scene"],
 ): void {
-  if (!earlier) return;
-  const continues: readonly string[] = [...later, "continues"];
-  const scene: readonly string[] = [...continues, "scene"];
-  gatherEarlier(found, earlier, scene);
-  gatherCauses(
-    found,
-    "film.bind",
-    { segments: [...scene, "staging"], value: earlier.staging.id },
-    earlier.result,
-  );
-  for (const { value, expected, reason, fix } of faults)
-    found.errors.push(
-      filmFinding("film.bind", "edit", [...continues, "at"], value, expected, reason, fix),
-    );
+  const chain: ICompiledScene[] = [];
+  const path: string[] = [...later];
+  for (let scene = current; scene.earlier; scene = scene.earlier) {
+    chain.push(scene);
+    path.push("continues", "scene");
+  }
+  for (const scene of chain.reverse()) {
+    const earlier: ICompiledScene = scene.earlier!;
+    if (!earlier.result.success || earlier.result.warnings?.length)
+      gatherCauses(
+        found,
+        "film.bind",
+        { segments: [...path, "staging"], value: earlier.staging.id },
+        earlier.result,
+      );
+    path.pop();
+    for (const { value, expected, reason, fix } of scene.faults)
+      found.errors.push(
+        filmFinding("film.bind", "edit", [...path, "at"], value, expected, reason, fix),
+      );
+    path.pop();
+  }
 }

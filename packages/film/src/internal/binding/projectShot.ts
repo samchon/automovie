@@ -94,6 +94,7 @@ export function projectShot(
   const earlier: ReturnType<typeof projectEarlier> = projectEarlier(
     context,
     scene,
+    stage,
     missing,
   );
   errors.push(...earlier.errors);

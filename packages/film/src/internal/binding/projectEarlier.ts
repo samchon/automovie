@@ -22,6 +22,7 @@ type IMissing = IAutoMovieCompilerRegistry.IRelative<"edit">;
 export function projectEarlier(
   context: IAutoMovieCompilerQueryContext,
   scene: IAutoMovieCompilerSelection<"scene">,
+  current: IAutoMovieCompilerQueryContext.IMember<IAutoMovieScene>,
   missing: (
     target: IAutoMovieCompilerSelection<"scene" | "staging">,
     segments: readonly string[],
@@ -32,16 +33,17 @@ export function projectEarlier(
   const before: IBinding.IEarlier[] = [];
   const passed: Set<string> = new Set([JSON.stringify(eachOwner(scene))]);
   let later: IAutoMovieCompilerSelection<"scene"> = scene;
-  let segments: readonly string[] = ["scene"];
+  let stage = current;
+  const segments: string[] = ["scene"];
   function end(error: IMissing): ReturnType<typeof projectEarlier> {
     return { before, errors: [error] };
   }
   for (;;) {
     const continues:
       | IAutoMovieCompilerQueryContext.IData<IAutoMovieScene["continues"]>
-      | undefined = context.member("scene", later.id, later.scope)?.field("continues")?.value;
+      | undefined = stage.field("continues")?.value;
     if (!continues) return { before, errors: [] };
-    segments = [...segments, "continues", "scene"];
+    segments.push("continues", "scene");
     const earlier: IAutoMovieCompilerSelection<"scene"> = findScope(
       context,
       "scene",
@@ -77,6 +79,7 @@ export function projectEarlier(
     if (!context.member("staging", staging.id, staging.scope))
       return end(missing(staging, [...segments, "staging"], instead));
     before.push({ scene: earlier, staging, at: continues.at });
+    stage = member;
     later = earlier;
   }
 }

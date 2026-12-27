@@ -7,10 +7,11 @@ import { projectShot } from "./projectShot";
 const shot = { type: "shot", id: "wide", name: null, scene: { type: "reference", target: "scene", id: "yard" }, subjects: [] };
 
 /** Project the shot of a module that holds the given declarations. */
-function project(members: readonly { type: string; id: string }[]): ReturnType<typeof projectShot> {
+function project(members: readonly { type: string; id: string }[], scenes?: string[]): ReturnType<typeof projectShot> {
   const context = {
     index: () => [],
     member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+      if (!scope.length && target === "scene") scenes?.push(id);
       const found = scope.length ? undefined : members.find((item) => item.type === target && item.id === id);
       return found && { field: (name: string) => ({ value: (found as unknown as Record<string, unknown>)[name] }) };
     },
@@ -92,4 +93,16 @@ test("a scene without its staging has nothing to show, and one without its envir
   assert.deepEqual(bare.errors.map(({ segments, value }) => [segments, value]), [[["scene", "environment"], "court"]]);
   assert.equal(bare.value.environment, null);
   assert.deepEqual(bare.value.models.map(({ id }) => id), ["first"]);
+});
+
+test("projecting a continuation reads each resolved scene once", () => {
+  for (const count of [8, 16]) {
+    const names = Array.from({ length: count }, (_, i) => i === 0 ? "yard" : String(i));
+    const scenes: string[] = [];
+    const projected = project([shot, staging, ...names.map((id, i) =>
+      i + 1 < count ? after(id, names[i + 1]!) : { ...staged, id, environment: null })], scenes);
+    assert.ok(projected.value);
+    assert.deepEqual(projected.value.before.map(({ scene }) => scene.id), names.slice(1));
+    assert.deepEqual(scenes, names);
+  }
 });
