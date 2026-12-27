@@ -4,9 +4,12 @@ import type {
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieStagedMotion,
+  IAutoMovieStagedRelation,
   IAutoMovieStagingAddress,
 } from "@automovie/interface";
+import type { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
+import type { ICubicEvidence } from "../least-work/ICubicEvidence";
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 
 /** What every measure of one motion reads. */
@@ -14,6 +17,15 @@ export interface IMeasureContext {
   readonly staging: IAutoMovieResolvedStaging;
   readonly schedule: IAutoMovieResolvedSchedule;
   readonly motion: IAutoMovieStagedMotion;
+
+  /** The played relation for a statement, if it produced one. */
+  readonly relationAt?: (statement: number) => IAutoMovieStagedRelation | null;
+
+  /** Prepare shared collision shapes once for the measures that need them. */
+  readonly prepareSolids?: typeof AutoMoviePhysicsClearancePreparing.prepare;
+
+  /** Raw ranges indexed once per report, by body, coordinate, start and derivative. */
+  readonly ranges?: ReadonlyMap<string, ICubicEvidence>;
 
   /** The curves of the motion as pieces of each body, one entry for each placement. */
   readonly pieces: readonly IAutoMovieResolvedPieces[];
