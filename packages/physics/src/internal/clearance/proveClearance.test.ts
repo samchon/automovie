@@ -5,11 +5,15 @@ import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
+import { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
 import type { IClearanceGrounds } from "./IClearanceGrounds";
 import type { IClearancePart } from "./IClearancePart";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
+import { centreDifference } from "./centreDifference";
+import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { prepareClearanceGrounds } from "./prepareClearanceGrounds";
 import { proveClearance } from "./proveClearance";
+import { readBallDistance } from "./readBallDistance";
 
 interface IWork {
   hulls: number;
@@ -270,11 +274,22 @@ test("swept apart candidates fall through at the travel cutoff and keep containm
   });
   assert.equal(inside.candidates, 2);
   const ball: AutoMoviePhysicsClearanceProof.IBall = { centre: { x: 0, y: 0, z: 0 }, radius: 0 };
+  const loops: number[] = [];
   const [, , closed] = compareWalk(grounds, {
     ...sweep, until: "first",
-    closed: [{ type: "measured", a: 0, b: 1, gap: 0, ballA: ball, ballB: ball, read: () => 0 }],
+    closed: [{
+      type: "measured", a: 0, b: 1, gap: 0, ballA: ball, ballB: ball,
+      read(places) {
+        loops.push(places[7]!);
+        return 0;
+      },
+    }],
   });
+  assert.deepEqual(closed.poses, [0, 1]);
+  // The direct, pruned and public proofs each read both loop ends once.
+  assert.deepEqual(loops, [0, 0.1, 0, 0.1, 0, 0.1]);
   assert.equal(closed.candidates, 2);
+  assert.equal(closed.exact, 2);
   assert.equal(closed.hulls, 0);
 });
 
@@ -343,6 +358,61 @@ test("swept apart candidates reuse widths without reusing a gap, witness or admi
       assert.equal(witness.normal.y, order[index]!.a === 0 ? 1 : -1);
       assert.equal(answers[index]!.spans[0]!.missed.from, null);
     }
+  }
+});
+
+test("swept apart candidates cancel overflowing translations in both link orders", (): void => {
+  const far: number = Number.MAX_VALUE;
+  const shift: number = far / 2;
+  const work = createClearanceWorkspace([]);
+  const balls = Float64Array.of(far, 0, 0, 0.5, -far, 0, 0, 0.5);
+  const places = Float64Array.of(-far, 0, 0, 0, 0, 0, 1, far, 0, 0, 0, 0, 0, 1);
+  for (const sign of [-1, 1]) {
+    const origin: number = sign * far;
+    const offset: number = sign * shift;
+    assert.equal(centreDifference(-origin, origin, origin, -origin), 0);
+    assert.equal(centreDifference(-origin, origin, offset, -offset), origin);
+    assert.equal(centreDifference(-offset, offset, origin, -origin), -origin);
+    assert.equal(centreDifference(-origin, offset, origin, 0), offset);
+    const a = sign === 1 ? 0 : 1;
+    const b = 1 - a;
+    assert.equal(readBallDistance("apart", balls, a, b, places, 7 * a, 7 * b, work, work.trial), -1);
+    assert.equal(work.trial.pointA.x, 0);
+    assert.equal(work.trial.pointB.x, 0);
+  }
+});
+
+test("swept apart candidates preserve a half-metre overlap below a common translation tick", (): void => {
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+    links: [0.75, 1.25].map((x): AutoMoviePhysicsClearancePreparing.ILink => ({
+      parent: -1, line: null, solids: [{
+        id: "tip", kind: "sphere", radius: 0.5, material: "wood",
+        transform: { position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      }],
+    })),
+  });
+  assert.equal(prepared.success, true);
+  const grounds = prepareClearanceGrounds()(prepared.value);
+  for (const shift of [0, Number.MAX_SAFE_INTEGER + 1]) for (const a of [0, 1]) {
+    const places = Float64Array.of(shift, 0, 0, 0, 0, 0, 1, shift, 0, 0, 0, 0, 0, 1);
+    const pairs = [{ type: "apart", a, b: 1 - a, gap: 0.02 }] as const;
+    const props: AutoMoviePhysicsClearanceReading.IProps = { bodies: prepared.value, pairs, places };
+    // The unbounded query bypasses both enclosing-ball tests.
+    const direct = AutoMoviePhysicsClearanceReading.read(props);
+    assert.equal(direct.success, true);
+    assert.equal(direct.value[0]!.distance, -0.5);
+    assert.equal(direct.value[0]!.normal.x, a === 0 ? 1 : -1);
+    assert.deepEqual(AutoMoviePhysicsClearanceReading.read({ ...props, near: 0 }), direct);
+    const [answers, before, after] = compareWalk(grounds, {
+      ...passage(1, 0), pairs, domain: [{ from: 0, to: 0 }],
+      place: (_, out) => out.set(places),
+      vary: (_, __, out) => { out.fill(0); },
+    });
+    assert.equal(before.exact, 1);
+    assert.equal(after.exact, 1);
+    assert.equal(answers[0]!.type, "below");
+    const hit = answers[0]!.spans[0]!.worst;
+    assert.ok(hit && hit.distance === -0.5 && hit.normal.x === (a === 0 ? 1 : -1));
   }
 });
 

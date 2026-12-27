@@ -18,8 +18,8 @@ import { squaredHullGap } from "./squaredHullGap";
 
 /**
  * Refine the nearest squared distance on the prepared surface trees.
- * Core radii apply after the search. A disc is enclosed by its outer
- * polygon, whose overhang the caller charges to the contact bound.
+ * Origins and rotations place each solid's own axes. Core radii apply
+ * after the search. A disc can be bounded from either side.
  */
 export function squaredSurfaceGap(
   first: ITraveller.ISolid,
@@ -29,9 +29,10 @@ export function squaredSurfaceGap(
   originB: readonly IMotionKeyFraction[],
   rotationB: IAutoMovieQuaternion,
   floors: readonly [number, number],
+  rim?: Parameters<typeof placedHull>[3],
 ): IMotionKeyFraction | null {
-  const a: ISurface = place(first, originA, rotationA, floors[0]);
-  const b: ISurface = place(second, originB, rotationB, floors[1]);
+  const a: ISurface = place(first, originA, rotationA, floors[0], rim);
+  const b: ISurface = place(second, originB, rotationB, floors[1], rim);
   if (a.core && b.core) return squaredHullGap(a.core, b.core);
   let best: IMotionKeyFraction | null = null;
   let unresolved: boolean = false;
@@ -104,10 +105,11 @@ function place(
   origin: readonly IMotionKeyFraction[],
   rotation: IAutoMovieQuaternion,
   floor: number,
+  rim: Parameters<typeof placedHull>[3],
 ): ISurface {
   const body: ISurfaceGapBody = solid.body;
   const values: Float64Array = body.corners;
-  const core: readonly IMotionKeyFraction[] | null = placedHull(solid, rotation, origin);
+  const core: readonly IMotionKeyFraction[] | null = placedHull(solid, rotation, origin, rim);
   let axes: readonly (readonly IMotionKeyFraction[])[] | undefined;
   let bounds: readonly IMotionKeyFraction[] | undefined;
   return {

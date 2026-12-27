@@ -21,6 +21,7 @@ import type { ITraveller } from "./ITraveller";
 import { placedCentre } from "./placedCentre";
 import { pointOffset } from "./pointOffset";
 import { rotateFractions } from "./rotateFractions";
+import { solidFrame } from "./solidFrame";
 
 /** Read the normal and the point on the second solid only at a reportable time. */
 export function readTravelWitness(
@@ -72,16 +73,16 @@ export function readTravelWitness(
     }
   }
   const zero = { x: 0, y: 0, z: 0 };
-  const origin: readonly IMotionKeyFraction[] = placedCentre(first, a.rotation, zero, time);
-  const target: readonly IMotionKeyFraction[] = placedCentre(second, b.rotation, zero, time);
-  const relative: number[] = target.map((coordinate, i) => round(subtract(coordinate, origin[i]!)));
+  const one = solidFrame(own, placedCentre(first, a.rotation, zero, time), a.rotation);
+  const two = solidFrame(other, placedCentre(second, b.rotation, zero, time), b.rotation);
+  const relative: number[] = two.origin.map((coordinate, i) => round(subtract(coordinate, one.origin[i]!)));
   if (!relative.every(representableBinary64)) return false;
-  if (!readSurfaceGap(own.body, { position: zero, rotation: a.rotation }, other.body, {
-    position: { x: relative[0]!, y: relative[1]!, z: relative[2]! }, rotation: b.rotation,
+  if (!readSurfaceGap(own.body, { position: zero, rotation: one.rotation }, other.body, {
+    position: { x: relative[0]!, y: relative[1]!, z: relative[2]! }, rotation: two.rotation,
   }, Infinity, workspace(), out)) return false;
   for (const [i, key] of (["x", "y", "z"] as const).entries()) {
     if (!representableBinary64(out.pointB[key]) || !representableBinary64(out.normal[key])) return false;
-    out.pointB[key] = round(add(origin[i]!, fraction(out.pointB[key])));
+    out.pointB[key] = round(add(one.origin[i]!, fraction(out.pointB[key])));
     if (!representableBinary64(out.pointB[key])) return false;
   }
   return true;

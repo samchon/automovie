@@ -15,6 +15,7 @@ import { arcError } from "./arcError";
 import { linearCentre } from "./linearCentre";
 import { placedHull } from "./placedHull";
 import { rotateFractions } from "./rotateFractions";
+import { solidFrame } from "./solidFrame";
 import { squaredHullGap } from "./squaredHullGap";
 
 /**
@@ -49,8 +50,10 @@ export function clearSurfaceSpan(
   const left: IMotionKeyFraction[] = [];
   const right: IMotionKeyFraction[] = [];
   for (const side of [0, 1] as const) {
-    append(left, own, posesA[side], x[side].map((p, i) => subtract(p, y[side][i]!)));
-    append(right, other, posesB[side], null);
+    const one = solidFrame(own, x[side], posesA[side]);
+    const two = solidFrame(other, y[side], posesB[side]);
+    append(left, own, one.rotation, one.origin.map((p, i) => subtract(p, two.origin[i]!)));
+    append(right, other, two.rotation, null);
   }
   const radii: IMotionKeyFraction = add(fraction(a?.radius ?? 0), fraction(b?.radius ?? 0));
   const spread: IMotionKeyFraction = add(fraction(own.body.spread), fraction(other.body.spread));

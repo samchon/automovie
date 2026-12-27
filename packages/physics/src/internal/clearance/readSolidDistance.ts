@@ -4,12 +4,13 @@ import type { IClearanceSolid } from "./IClearanceSolid";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import type { ISurfaceFrontier } from "./ISurfaceFrontier";
 import type { ISurfaceWitness } from "./ISurfaceWitness";
+import { centreDifference } from "./centreDifference";
 import { copyReadout } from "./copyReadout";
-import { placePoint } from "./placePoint";
 import { readGroundDistance } from "./readGroundDistance";
 import { readReliefDistance } from "./readReliefDistance";
 import { readSurfaceDistance } from "./readSurfaceDistance";
 import { readWithinConvex } from "./readWithinConvex";
+import { turnDirection } from "./turnDirection";
 import { turnReadout } from "./turnReadout";
 
 /**
@@ -117,11 +118,13 @@ function isBeyond(
   const apart: number = within + a.corners.reach + b.corners.reach;
   if (apart <= 0) return true;
   if (apart === Infinity) return false;
-  placePoint(places, atA, a.corners.centre, 0, point);
-  placePoint(places, atB, b.corners.centre, 0, way);
+  const first = a.corners.centre;
+  const second = b.corners.centre;
+  turnDirection(places, atA, 1, first[0]!, first[1]!, first[2]!, point);
+  turnDirection(places, atB, 1, second[0]!, second[1]!, second[2]!, way);
   // As shares of the limit, so that no square leaves the numbers in any unit.
-  const x: number = (way[0]! - point[0]!) / apart;
-  const y: number = (way[1]! - point[1]!) / apart;
-  const z: number = (way[2]! - point[2]!) / apart;
+  const x = centreDifference(places[atA]!, places[atB]!, point[0]!, way[0]!) / apart;
+  const y = centreDifference(places[atA + 1]!, places[atB + 1]!, point[1]!, way[1]!) / apart;
+  const z = centreDifference(places[atA + 2]!, places[atB + 2]!, point[2]!, way[2]!) / apart;
   return x * x + y * y + z * z >= 1;
 }

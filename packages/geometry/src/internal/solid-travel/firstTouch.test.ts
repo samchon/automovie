@@ -17,6 +17,7 @@ import { firstTouch } from "./firstTouch";
 import { linearSphereEntry } from "./linearSphereEntry";
 import { prepareTraveller } from "./prepareTraveller";
 import { readTravelWitness } from "./readTravelWitness";
+import { solidFrame } from "./solidFrame";
 import { squaredSurfaceGap } from "./squaredSurfaceGap";
 import { surfaceEntry } from "./surfaceEntry";
 
@@ -559,6 +560,7 @@ test("interior margin crossing prunes sparse paces without changing dense ties o
   for (const count of [8, 16]) {
     const sparse: number[] = Array.from({ length: count }, (_, index) => 8 + index);
     for (const values of [sparse, sparse.map(() => 0.75),
+      sparse.map((y, index) => index === 0 ? 0.75 : y),
       sparse.map((y, index) => index === 1 ? 0.75 : y),
       sparse.map((y, index) => index === count - 1 ? 0.75 : y), sparse]) {
       const [direct, calls] = measure(values, true);
@@ -577,6 +579,7 @@ test("interior margin crossing reads only the nearest leaf on either side of a p
   const prepare = (shape: IAutoMovieRigSolid): ITraveller.ISolid =>
     prepareTraveller(goes("link", [shape], [0, at(0, 0, 0)]), ["body"], (fault) => { throw fault; })!.solids[0]!;
   const probe: ITraveller.ISolid = prepare(ball("probe", 0.25, at(0, 1.5, 0)));
+  const centre = solidFrame(probe, origin, STILL).origin;
   for (const count of [16, 32]) for (const side of [-1, 1]) {
     const positions: Float64Array = new Float64Array(9 * count);
     for (let i: number = 0; i < count; ++i) {
@@ -597,12 +600,14 @@ test("interior margin crossing reads only the nearest leaf on either side of a p
       });
       // A single leaf contains the identical triangles in the same order.
       let visits: number = 0;
+      let bounds: number = 0;
       let updates: number = 0;
       const tree: Float64Array = direct ? deck.body.nodes.slice(0, 8) : deck.body.nodes;
       if (direct) tree.set([0, count], 6);
       const nodes = new Proxy(tree, {
         get(target, key) {
           if (typeof key === "string" && Number(key) % 8 === 7) ++visits;
+          if (typeof key === "string" && Number(key) % 8 < 6) ++bounds;
           return Reflect.get(target, key, target);
         },
         set(target, key, value) {
@@ -612,12 +617,14 @@ test("interior margin crossing reads only the nearest leaf on either side of a p
       });
       const target: ITraveller.ISolid = { ...deck, body: { ...deck.body, nodes, corners } };
       const distance: ReturnType<typeof squaredSurfaceGap> = side < 0
-        ? squaredSurfaceGap(probe, origin, STILL, target, origin, STILL, [0, 0])
-        : squaredSurfaceGap(target, origin, STILL, probe, origin, STILL, [0, 0]);
+        ? squaredSurfaceGap(probe, centre, STILL, target, origin, STILL, [0, 0])
+        : squaredSurfaceGap(target, origin, STILL, probe, centre, STILL, [0, 0]);
       assert.ok(distance && distance.numerator === distance.denominator);
       assert.equal(updates, 0);
       // Every split halves the primitive count, until four remain.
       assert.equal(visits, direct ? 1 : count === 16 ? 3 : 4);
+      // Each opened branch reads six coordinates of each child once.
+      assert.equal(bounds, direct ? 0 : count === 16 ? 24 : 36);
       return reads;
     };
     assert.equal(measure(true), count);
@@ -708,6 +715,69 @@ test("interior margin crossing cancels common translation on unequal box clocks 
   assert.equal(found.gap, 0.125 - found.time / 4);
   assert.equal(found.normal.x, 1);
   assert.equal(found.at.x, run * found.time + 0.625 - found.time / 4);
+});
+
+test("interior margin crossing keeps a thin box inside a cylinder after cancelling its local offset", (): void => {
+  const half = at(1 / 32, 1 / 32, 1 / 32);
+  for (const x of [0, 0.375, -0.375]) for (const reversed of [false, true]) {
+    const probe = goes("probe", [box("block", half)], [0, at(x, 0, 0)]);
+    const ask = (offset: number) => {
+      const drum = goes("drum", [{
+        ...base("cylinder", at(offset, 0, 0)), kind: "cylinder", radius: 0.5, halfLength: 0.5,
+      }], [0, at(-offset, 0, 0)]);
+      return reversed ? touch(probe, [drum]) : touch(drum, [probe]);
+    };
+    const found = ask(0);
+    assert.ok(found && found.time === 0 && found.gap < 0);
+    assert.ok(Math.abs(found.gap + 0.5 + half.x - Math.abs(x)) <= 1e-12);
+    assert.deepEqual(ask(Number.MAX_SAFE_INTEGER + 1), found);
+  }
+});
+
+test("interior margin crossing separates both cylinder caps, sides and an oblique corner by one tick", (): void => {
+  const half = at(1 / 32, 1 / 32, 1 / 32);
+  const drum = goes("drum", [{
+    ...base("drum"), kind: "cylinder", radius: 0.5, halfLength: 0.5,
+  }], [0, at(0, 0, 0)]);
+  for (const sign of [-1, 1]) for (const reversed of [false, true]) {
+    const ask = (margin: number, ...stops: Stop[]) => {
+      const probe = goes("probe", [box("block", half)], ...stops);
+      return firstTouch({ body: reversed ? drum : probe, others: [reversed ? probe : drum], margin },
+        (fault) => { throw fault; });
+    };
+    // Every nearest box point is 5/8 from the axis or the cap midplane.
+    for (const centre of [at(sign * 21 / 32, 0, 0), at(0, sign * 21 / 32, 0),
+      at(sign * 13 / 32, 0, 17 / 32)]) {
+      assert.equal(ask(previous(0.125), [0, centre]), null);
+      assert.equal(ask(0.125, [0, centre]), null);
+      const found = ask(0.125 + Number.EPSILON / 8, [0, centre]);
+      assert.ok(found && found.time === 0 && found.gap === 0.125);
+    }
+    const found = ask(1 / 1024, [0, at(sign * 33 / 32, 0, 0)], [1, at(sign / 32, 0, 0)]);
+    assert.ok(found && previous(found.time) === 0.5 - 1 / 1024);
+    assert.equal(found.gap, 0.5 - found.time);
+  }
+});
+
+test("interior margin crossing preserves the local vertices of a translated mesh and hull", (): void => {
+  const probe = goes("probe", [ball("tip", 1 / 8)], [0, at(0.5, 0.25, 0)]);
+  const points = [at(-1, 0, -1), at(0, 0, 1), at(1, 0, -1), at(0, -1, 0)];
+  for (const hull of [true, false]) for (const reversed of [false, true]) {
+    const ask = (offset: number) => {
+      const common = base("surface", at(offset, 0, 0));
+      const shape: IAutoMovieRigSolid = hull ? { ...common, kind: "hull", points } : {
+        ...common, kind: "mesh", closed: false,
+        positions: Float64Array.from(points.flatMap(({ x, y, z }) => [x, y, z])),
+        indices: Uint32Array.of(0, 1, 2),
+      };
+      const target = goes("target", [shape], [0, at(-offset, 0, 0)]);
+      return firstTouch({ body: reversed ? target : probe, others: [reversed ? probe : target], margin: 0.25 },
+        (fault) => { throw fault; });
+    };
+    const found = ask(0);
+    assert.ok(found && found.time === 0 && found.gap === 0.125);
+    assert.deepEqual(ask(Number.MAX_SAFE_INTEGER + 1), found);
+  }
 });
 
 test("interior margin crossing measures a cylinder rim beyond both its radius and cap", (): void => {

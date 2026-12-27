@@ -24,6 +24,7 @@ import { enclosesTraveller } from "./enclosesTraveller";
 import { linearCentre } from "./linearCentre";
 import { pointGap } from "./pointGap";
 import { roundedSphereGap } from "./roundedSphereGap";
+import { solidFrame } from "./solidFrame";
 import { squaredSurfaceGap } from "./squaredSurfaceGap";
 
 /**
@@ -53,55 +54,67 @@ export function surfaceInterval(
   const right: ISeparationCore | undefined = other.body.cores?.[0];
   const surface: boolean = left === undefined || right === undefined;
   const origin = { x: 0, y: 0, z: 0 };
-  const x = linearCentre(first, origin, time, time)![0];
-  const y = linearCentre(second, origin, time, time)![0];
+  const one = solidFrame(own, linearCentre(first, origin, time, time)![0], a.rotation);
+  const two = solidFrame(other, linearCentre(second, origin, time, time)![0], b.rotation);
   const walls: boolean = own.body.floor !== null || other.body.floor !== null;
-  if (walls) {
+  const disc: boolean = own.source.kind === "cylinder" || other.source.kind === "cylinder";
+  if (walls || disc) {
     if (!readDepth()) return [-Infinity, null];
     // The exit search restores placed, but its last trial may have left
     // the relative frame and the bottoms of the walls at the exit.
-    if (!out.least) {
+    if (walls && !out.least) {
       relatePlaced(work.placed, work.relative);
       sinkSurfaceFloors(own.body, other.body, work);
     }
   }
-  const square: IMotionKeyFraction | null = squaredSurfaceGap(
-    own, x, a.rotation, other, y, b.rotation,
-    work.floors,
+  const measure = (inner: boolean): IMotionKeyFraction | null => squaredSurfaceGap(
+    own, one.origin, one.rotation, other, two.origin, two.rotation,
+    work.floors, disc ? { direction: out.normal, inner } : undefined,
   );
+  const square: IMotionKeyFraction | null = measure(false);
   if (square === null) return [-Infinity, null];
   const radii: IMotionKeyFraction = add(fraction(left?.radius ?? 0), fraction(right?.radius ?? 0));
   const spread: IMotionKeyFraction = add(fraction(own.body.spread), fraction(other.body.spread));
-  const overhang: IMotionKeyFraction = add(fraction(left?.disc?.margin ?? 0), fraction(right?.disc?.margin ?? 0));
-  const error: IMotionKeyFraction = add(add(spread, overhang), turn);
-  if (square.numerator === 0n || (surface && (
-      enclosesTraveller(own.body, x, a.rotation, other.body, y, b.rotation) ||
-      enclosesTraveller(other.body, y, b.rotation, own.body, x, a.rotation)))) {
+  const error: IMotionKeyFraction = add(spread, turn);
+  const inside = surface && (
+    enclosesTraveller(own.body, one.origin, one.rotation, other.body, two.origin, two.rotation) ||
+    enclosesTraveller(other.body, two.origin, two.rotation, own.body, one.origin, one.rotation));
+  if (inside || (!disc && square.numerator === 0n)) {
     // Intersection gives an upper bound of zero for the proxy. Read the
     // signed depth for delivery only after accounting for both errors.
     if (compare(error, threshold) >= 0) return [-Infinity, null];
-    if (!walls && !readDepth()) return [-Infinity, null];
+    if (!walls && !disc && !readDepth()) return [-Infinity, null];
     return [-Infinity, out.distance > -Infinity && out.distance <= 0 ? out.distance : null];
   }
   const limit: IMotionKeyFraction = add(radii, threshold);
-  if (spread.numerator === 0n && overhang.numerator === 0n)
+  if (spread.numerator === 0n && !disc)
     return bounds(roundedSphereGap(square, radii), compare(square, multiply(limit, limit)));
   // The polygon enclosing a disc can only reduce the distance. A proxy
   // surface can lie on either side of the actual one.
   const clear: IMotionKeyFraction = add(add(limit, spread), turn);
   if (compare(square, multiply(clear, clear)) >= 0)
     return bounds(roundedSphereGap(square, add(radii, spread)), 1);
+  // Any intersection with the inscribed hull is also an intersection
+  // with the disc. A miss of this hull alone proves nothing.
+  const upper = disc ? measure(true) : square;
+  if (upper === null) return [-Infinity, null];
+  if (disc && spread.numerator === 0n && square.numerator > 0n) {
+    const lowerGap = roundedSphereGap(square, radii);
+    const upperGap = roundedSphereGap(upper, radii);
+    if (Object.is(lowerGap, upperGap) && compare(upper, multiply(limit, limit)) < 0)
+      return bounds(upperGap, -1);
+  }
   const hit: IMotionKeyFraction = subtract(limit, error);
-  if (hit.numerator <= 0n || compare(square, multiply(hit, hit)) >= 0)
+  if (hit.numerator <= 0n || compare(upper, multiply(hit, hit)) >= 0)
     return [-Infinity, null];
-  if (!walls && !readDepth()) return [-Infinity, null];
+  if (!walls && !disc && !readDepth()) return [-Infinity, null];
   return [-Infinity, out.distance > -Infinity && out.distance < margin ? out.distance : null];
 
   function readDepth(): boolean {
-    const delta: number[] = y.map((value, i) => round(subtract(value, x[i]!)));
+    const delta: number[] = two.origin.map((value, i) => round(subtract(value, one.origin[i]!)));
     if (!delta.every(representableBinary64)) return false;
-    return readSurfaceGap(own.body, { position: origin, rotation: a.rotation }, other.body, {
-      position: { x: delta[0]!, y: delta[1]!, z: delta[2]! }, rotation: b.rotation,
+    return readSurfaceGap(own.body, { position: origin, rotation: one.rotation }, other.body, {
+      position: { x: delta[0]!, y: delta[1]!, z: delta[2]! }, rotation: two.rotation,
     }, Infinity, work, out);
   }
 

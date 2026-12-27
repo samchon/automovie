@@ -39,7 +39,13 @@ export function prepareTraveller(
   if (!kept.length)
     tell(new EnvironmentFault([...path, "stops"], `${id} has no stop, so it stands nowhere.`));
   const read: ITraveller.ISolid[] = solids.flatMap((solid, i) => {
-    const { value: body, ...result } = prepareSurfaceGap(solid);
+    // A remote link offset can swallow the entire rim of a cylinder
+    // or merge distinct mesh vertices. Keep the solid in its own frame
+    // until the two link placements are known.
+    const { value: body, ...result } = prepareSurfaceGap(solid.kind === "terrain" ? solid : {
+      ...solid,
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
     if (!result.success)
       for (const { reason } of result.errors)
       tell(new EnvironmentFault([...path, "solids", i], reason));
@@ -50,15 +56,17 @@ export function prepareTraveller(
     const size: number[] = [0, 1, 2].map((axis) => {
       if (body.floor !== null && axis === 1) return Infinity;
       const half: number = Math.max(Math.abs(body.nodes[axis]!), Math.abs(body.nodes[axis + 3]!));
-      if (solid.kind === "box" || solid.kind === "capsule" || solid.kind === "cylinder") {
+      if (solid.kind !== "terrain") {
         const { position, rotation } = solid.transform;
         const along: boolean = rotation[axes[(axis + 1) % 3]!] === 0 &&
           rotation[axes[(axis + 2) % 3]!] === 0;
         const key: "x" | "y" | "z" = axes[axis]!;
-        const width: number = solid.kind === "box"
-          ? along ? solid.halfExtents[key] : up(up(solid.halfExtents.x + solid.halfExtents.y) + solid.halfExtents.z)
-          : up(solid.radius + (along && axis !== 1 ? 0 : solid.halfLength));
-        return Math.max(up(half), up(Math.abs(position[key]) + width));
+        const width: number = solid.kind === "sphere" ? body.cores![0]!.radius :
+          solid.kind === "capsule" || solid.kind === "cylinder"
+            ? up(solid.radius + (along && axis !== 1 ? 0 : solid.halfLength))
+            : along ? half : [0, 1, 2].reduce((sum, i) =>
+              up(sum + Math.max(Math.abs(body.nodes[i]!), Math.abs(body.nodes[i + 3]!))), 0);
+        return up(Math.abs(position[key]) + width);
       }
       return up(up(half) + body.spread);
     });

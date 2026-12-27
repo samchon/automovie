@@ -33,6 +33,7 @@ export namespace ITraveller {
     readonly id: string;
     readonly source: IAutoMovieRigSolid;
     readonly path: readonly (string | number)[];
+    /** Geometry in solid axes. Terrain is already in its link frame. */
     readonly body: ISurfaceGapBody;
     /** Half widths about the link origin, including the surface error. */
     readonly widths: readonly number[];
