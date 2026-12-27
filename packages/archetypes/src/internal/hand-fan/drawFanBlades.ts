@@ -42,5 +42,5 @@ export function drawFanBlades(
       { x: scaled(-wide, foot), y: up(from + 0.06) },
     ]),
   );
-  return Array.from({ length: ribs }, (_, index) => ({ part: `rib${index}`, form }));
+  return ["rib0", ...(ribs > 2 ? ["rib"] : []), `rib${ribs - 1}`].map((part) => ({ part, form }));
 }
