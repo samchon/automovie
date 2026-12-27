@@ -1,4 +1,5 @@
 import type { IAutoMovieRenderAllocations } from "../../renderBudgetPreflight/IAutoMovieRenderAllocations";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IGraphicsFormats } from "./IGraphicsFormats";
 import type { IGraphicsImage } from "./IGraphicsImage";
 import type { IGraphicsStorage } from "./IGraphicsStorage";
@@ -26,15 +27,25 @@ export function recordGraphicsAllocations(
   // An index buffer is bound to the vertex array and not to the context.
   const indices: Map<object | null, object | null> = new Map();
 
+  const undo: (() => void)[] = [];
   function follow(name: string, note: (args: readonly unknown[]) => void): void {
     const calls: Record<string, unknown> = gl as unknown as Record<string, unknown>;
     const original: (...args: unknown[]) => unknown =
       calls[name] as (...args: unknown[]) => unknown;
-    calls[name] = (...args: unknown[]): unknown => {
-      const result: unknown = original.apply(gl, args);
-      note(args);
-      return result;
-    };
+    const descriptor = Object.getOwnPropertyDescriptor(calls, name);
+    try {
+      calls[name] = (...args: unknown[]): unknown => {
+        const result: unknown = original.apply(gl, args);
+        note(args);
+        return result;
+      };
+      undo.push((): void => {
+        if (descriptor) Object.defineProperty(calls, name, descriptor);
+        else delete calls[name];
+      });
+    } catch (error) {
+      restoreRenderModeState(undo.reverse(), { error });
+    }
   }
   function bind(key: string, handle: unknown): void {
     if (handle === null || handle === undefined) bound.delete(key);
