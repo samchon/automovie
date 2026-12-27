@@ -25,6 +25,7 @@ import { relativeColumns } from "./relativeColumns";
  * @param near Metres beside its gap beyond which a pair is only bounded, or `null` when every
  *   distance is wanted.
  * @param skipped The number of already answered valid pairs before each request in the full list.
+ * @param readMoves The same link columns that bound the step of this pose.
  */
 export function readSolids(
   scene: IMeasuringScene,
@@ -33,6 +34,7 @@ export function readSolids(
   near: number | null,
   findings: StagedFinding[],
   skipped?: readonly number[],
+  readMoves?: Parameters<typeof moveFrameColumns>[2],
 ): readonly ISolidGap[] {
   const { bodies, first, pairs } = solids;
   const places: Float64Array = new Float64Array(7 * bodies.links.length);
@@ -227,7 +229,7 @@ export function readSolids(
     };
     const ownFindings: StagedFinding[] = [];
     const there: IMovedFrame | null = takeStaged(
-      moveFrameColumns(scene, frame),
+      moveFrameColumns(scene, frame, readMoves),
       ownFindings,
     );
     const entry = {

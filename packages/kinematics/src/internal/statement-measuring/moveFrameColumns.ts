@@ -18,10 +18,13 @@ const RADIAN: number = Math.PI / 180;
  * the column of the links in place of their velocity. The rates of everything that is no
  * unknown make the last column. A body without an unknown gives the velocity of its link there,
  * which one sweep tells without the column of any freedom. At another moment nobody asks for one.
+ *
+ * @param readMoves The link columns of this sweep when the caller also uses them to bound a step.
  */
 export function moveFrameColumns(
   scene: IMeasuringScene,
   frame: IAutoMovieResolvedFrame,
+  readMoves?: (body: number, link: number) => Float64Array | undefined,
 ): IAutoMovieStagingResult<IMovedFrame> {
   const placed: IAutoMovieStagingResult<Rule.IFramePlace> = placeFrame(
     scene.placing,
@@ -90,7 +93,7 @@ export function moveFrameColumns(
     }
     const moves: Float64Array = mass
       ? scene.placing.links[body]!.mass!.derivative
-      : scene.moves.get(body)!.get(link)!;
+      : readMoves === undefined ? scene.moves.get(body)!.get(link)! : readMoves(body, link)!;
     const rows: number = mass ? 3 : 6;
     const stride: number = moves.length / rows;
     const isRigid: boolean = !mass && goesAlong(matrix);

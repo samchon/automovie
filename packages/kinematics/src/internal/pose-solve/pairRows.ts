@@ -155,6 +155,22 @@ export function pairRows(
   };
 
   let columnsByBody: Map<number, IMeasuringScene.IColumns> | null = null;
+  // A step bound and a distance derivative use the same sweep. Keep its
+  // original columns only for the links asked for in this call.
+  const byBody = new Map<number, Map<number, Float64Array>>();
+  const readMoves = (body: number, link: number): Float64Array | undefined => {
+    let links = byBody.get(body);
+    const known = links?.get(link);
+    if (known !== undefined) return known;
+    const columns = scene.moves.get(body)?.get(link);
+    if (columns === undefined) return undefined;
+    if (links === undefined) {
+      links = new Map();
+      byBody.set(body, links);
+    }
+    links.set(link, columns);
+    return columns;
+  };
   const moveBoundCache: Map<number, number> = new Map();
   const moveBoundOf = (solid: number, ball: IWorldBall): number => {
     const cached: number | undefined = moveBoundCache.get(solid);
@@ -171,7 +187,7 @@ export function pairRows(
       moveBoundCache.set(solid, 0);
       return 0;
     }
-    const moves: Float64Array | undefined = scene.moves.get(ball.body)?.get(ball.local);
+    const moves: Float64Array | undefined = readMoves(ball.body, ball.local);
     if (moves === undefined || moves.length < 6 || moves.length % 6 !== 0) {
       moveBoundCache.set(solid, Infinity);
       return Infinity;
@@ -341,12 +357,14 @@ export function pairRows(
       allBounded,
       cutoff === Infinity ? null : cutoff,
       findings,
+      undefined,
+      readMoves,
     );
     if (cutoff < Infinity) {
       if (findings.length > before) {
         // Beside a pair that has no distance, a far one could not be told from it.
         findings.length = before;
-        gaps = readSolids(scene, solids, allBounded, null, findings);
+        gaps = readSolids(scene, solids, allBounded, null, findings, undefined, readMoves);
       } else {
         gaps = gaps.filter(({ pair, distance, exact }) => exact || distance < gapOf(pair) + cutoff);
         let there: number = 0;
@@ -477,7 +495,7 @@ export function pairRows(
     reading: number,
   ): readonly ISolidGap[] {
     const fresh = (numbers: readonly number[], skipped?: readonly number[]): readonly ISolidGap[] =>
-      readSolids(scene, solids!, numbers, reading === Infinity ? null : reading, findings, skipped);
+      readSolids(scene, solids!, numbers, reading === Infinity ? null : reading, findings, skipped, readMoves);
     if (boundedGaps === null || cutoff < 0) return fresh(query);
     // The bounded read had no cutoff. Only the kept gap limits reuse of
     // its exact distance, even when the two declarations differ.
