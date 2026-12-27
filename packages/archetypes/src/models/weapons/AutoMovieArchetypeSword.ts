@@ -5,19 +5,12 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { scaled } from "../../internal/authored-measures/scaled";
-import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
-import { declareHandledToolPart } from "../../internal/part-templates/declareHandledToolPart";
-import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
-import { partFrame } from "../../internal/part-templates/partFrame";
-import { partPort } from "../../internal/part-templates/partPort";
-
 import { SWORD_BANDS } from "../../internal/blade-geometry/SWORD_BANDS";
 import { SWORD_MODELS } from "../../internal/blade-geometry/SWORD_MODELS";
+import { declareSwordPart } from "../../internal/blade-parts/declareSwordPart";
 import { CREATE_SWORD_SHAPES_KINDS } from "../../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_KINDS";
 import { CREATE_SWORD_SHAPES_NAMES } from "../../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_NAMES";
 import { CREATE_SWORD_SHAPES_SHAPES } from "../../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_SHAPES";
@@ -281,114 +274,57 @@ export namespace AutoMovieArchetypeSword {
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
 
-  /** Pure declarative part parameters for a sword, dagger or fighting knife prop. */
-  export interface IPartParams {
-    /** Blade kind; defaults to `"armingSword"`. */
-    readonly kind?: Kind;
+  /** One kind's sword as a part, with only the models that this kind reads. */
+  export interface IKindPartParams<K extends Kind>
+    extends Readonly<
+      Partial<Record<"bladeLength" | "bladeWidth" | "hiltLength", PartMeasure>>
+    > {
+    /**
+     * The read sword that gives the sizes its author leaves out: the first of its kind in
+     * {@link MODELS} when absent. A kind without read models has those of {@link REFERENCE}.
+     */
+    readonly model?: IKindModels[K];
 
-    /** Model preset or specimen tag; defaults to `"specimen"`. */
-    readonly model?: "specimen" | string;
+    /**
+     * Its whole mass, kilograms. Absent, an unchanged model has its own mass and any other
+     * sword weighs by its matter.
+     */
+    readonly kg?: number;
 
-    /** Blade length from guard to tip in metres; defaults to `0.85`. */
-    readonly bladeLength?: PartMeasure;
-
-    /** Blade width at the guard in metres; defaults to `0.045`. */
-    readonly bladeWidth?: PartMeasure;
-
-    /** Hilt length in metres; defaults to `0.18`. */
-    readonly hiltLength?: PartMeasure;
-
-    /** Measured hilt mass in kilograms; defaults to `0.4`. */
-    readonly hiltKg?: PartMeasure;
-
-    /** Measured blade mass in kilograms; defaults to `0.7`. */
+    /** The blade's own mass, kilograms, which leaves the rest of `kg` to the hilt. */
     readonly bladeKg?: PartMeasure;
 
-    /** Optional replaceable hilt exposing `base`, `mount` and `grip`. */
-    readonly hilt?: IAutoMoviePart | IAutoMoviePartUse;
+    /** What this sword is made to, over its kind's row of {@link SHAPES}. */
+    readonly build?: Readonly<Partial<IShape>>;
 
-    /** Optional replaceable blade exposing `mount`, `edge`, `flat` and `tip`. */
+    /**
+     * Another blade. Its port `base` comes to the shoulder, `+Y` toward the point and `+Z` to
+     * the true edge, and it has the sites of the blade that it replaces.
+     */
     readonly blade?: IAutoMoviePart | IAutoMoviePartUse;
 
-    /** Optional assembly total mass budget in kilograms. */
-    readonly totalKg?: number;
+    /**
+     * Another hilt, guard and pommel with it. Its port `base` comes to the shoulder, `+Y`
+     * toward the pommel, and it has the grips of the hilt that it replaces.
+     */
+    readonly hilt?: IAutoMoviePart | IAutoMoviePartUse;
   }
 
-  /** Declare a pure reusable sword assembly composing replaceable hilt and blade parts. */
+  /** The kind of blade, its read sword and what differs from it; an arming sword when absent. */
+  export type IPartParams =
+    | ({ readonly kind?: "armingSword" } & IKindPartParams<"armingSword">)
+    | { [K in Kind]: { readonly kind: K } & IKindPartParams<K> }[Kind];
+
+  /**
+   * Declare a sword, a dagger or a knife up `+Y`, the blade's shoulder at the origin and the
+   * hilt below it, with every place of {@link Affordance} that its kind has.
+   *
+   * Its centre of mass follows from its matter and masses, and `bladeKg` moves it along the
+   * blade.
+   *
+   * @param params What differs from the read sword.
+   */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    const kind: Kind = params.kind ?? "armingSword";
-    const bladeLength: PartMeasure = params.bladeLength ?? (kind === "dagger" ? 0.33 : kind === "knife" ? 0.18 : 0.85);
-    const bladeWidth: PartMeasure = params.bladeWidth ?? 0.045;
-    const hiltLength: PartMeasure = params.hiltLength ?? (kind === "longsword" ? 0.28 : 0.18);
-    const doubleEdged: boolean = kind !== "sabre" && kind !== "katana" && kind !== "knife";
-    const reversible: boolean = kind === "dagger" || kind === "knife";
-
-    const defaultHilt: IAutoMoviePartLeaf = declareSolidPart({
-      shape: { type: "box", width: 0.03, height: hiltLength, depth: 0.036 },
-      material: "leather",
-      weight: { type: "measured", kg: params.hiltKg ?? 0.4 },
-      ports: {
-        base: partPort([0, scaled(-1, hiltLength), 0], "base"),
-        mount: partPort([0, 0, 0], "support"),
-      },
-      sites: {
-        grip: {
-          frame: partFrame([0, scaled(-0.5, hiltLength), 0], PART_FRAMES.Y_TO_NEG_Z),
-          surface: { type: "rectangle", width: 0.03, depth: hiltLength },
-          material: "leather",
-        },
-        ...(reversible
-          ? {
-              supportGrip: {
-                frame: partFrame([0, scaled(-0.5, hiltLength), 0], PART_FRAMES.Y_TO_POS_Z),
-                surface: { type: "rectangle", width: 0.03, depth: hiltLength },
-                material: "leather",
-              },
-            }
-          : {}),
-      },
-    });
-
-    const defaultBlade: IAutoMoviePartLeaf = declareSolidPart({
-      shape: { type: "box", width: 0.008, height: bladeLength, depth: bladeWidth },
-      material: "steel",
-      weight: { type: "measured", kg: params.bladeKg ?? 0.7 },
-      ports: {
-        mount: partPort([0, scaled(-0.5, bladeLength), 0], "base"),
-      },
-      sites: {
-        edge: {
-          frame: partFrame([0, 0, scaled(0.5, bladeWidth)], PART_FRAMES.Y_TO_POS_Z),
-          surface: { type: "rectangle", width: 0.008, depth: bladeLength },
-          material: "steel",
-        },
-        ...(doubleEdged
-          ? {
-              falseEdge: {
-                frame: partFrame([0, 0, scaled(-0.5, bladeWidth)], PART_FRAMES.Y_TO_NEG_Z),
-                surface: { type: "rectangle", width: 0.008, depth: bladeLength },
-                material: "steel",
-              },
-            }
-          : {}),
-        flat: {
-          frame: partFrame([0.004, 0, 0], PART_FRAMES.Y_TO_POS_X),
-          surface: { type: "rectangle", width: bladeWidth, depth: bladeLength },
-          material: "steel",
-        },
-        tip: {
-          frame: partFrame([0, scaled(0.5, bladeLength), 0]),
-          surface: { type: "point" },
-        },
-      },
-    });
-
-    return declareHandledToolPart({
-      handle: params.hilt ?? defaultHilt,
-      head: params.blade ?? defaultBlade,
-      headSites: doubleEdged ? ["edge", "falseEdge", "flat", "tip"] : ["edge", "flat", "tip"],
-      supportGrip: reversible,
-      ...(params.totalKg !== undefined ? { totalKg: params.totalKg } : {}),
-    });
+    return declareSwordPart(params, REFERENCE);
   }
 }

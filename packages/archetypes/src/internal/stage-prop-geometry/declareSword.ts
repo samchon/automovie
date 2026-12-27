@@ -8,8 +8,10 @@ import type {
 
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { difference } from "../authored-measures/difference";
+import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { smaller } from "../authored-measures/smaller";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
@@ -71,11 +73,24 @@ export function declareSword(
     }
   };
 
+  /** How high a corner of the blade lies. The shoulder is level on the guard once the blade is turned back. */
+  const height = (at: number, z: Bind): Bind =>
+    at === 1
+      ? bladeLength
+      : at === 0 && shape.curve > 0
+        ? scaled(-shape.curve, { operator: "/", left: z, right: bladeLength })
+        : scaled(at, bladeLength);
+
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "blade",
       color: colors.blade,
-      shape: { type: "loft", outer: swordBladeSections(shape) },
+      shape: {
+        type: "loft",
+        outer: swordBladeSections<Dimension>(shape, bladeWidth).map(({ at, corners }) =>
+          corners.map(({ x, z }) => ({ x, y: height(at, z), z })),
+        ),
+      },
     },
     {
       id: "guard",
@@ -279,13 +294,13 @@ export function declareSword(
       ...(shape.curve > 0
         ? [{
             parts: ["blade", "guard"],
-            depth: Math.min(shape.curve, guardHeight),
+            depth: smaller(shape.curve, guardHeight),
           }]
         : []),
       // The bow runs out of the guard and into the pommel.
       ...(bow === null
         ? []
-        : [{ parts: ["guard", "bow", "bowEnd", "pommel"], depth: Math.max(bow.radius, 0.5 * guardHeight) }]),
+        : [{ parts: ["guard", "bow", "bowEnd", "pommel"], depth: larger(bow.radius, 0.5 * guardHeight) }]),
     ],
     connections,
     relations: [

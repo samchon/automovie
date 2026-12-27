@@ -8,9 +8,7 @@ const SHAPE: AutoMovieArchetypeSword.IShape = AutoMovieArchetypeSword.SHAPES.lon
 
 /** Half the thickness at each corner of a section, from the edge round to the edge. */
 const halves = (shape: AutoMovieArchetypeSword.IShape): number[][] =>
-  (swordBladeSections(shape) as readonly (readonly { x: number }[])[]).map((section) =>
-    section.map(({ x }) => x),
-  );
+  swordBladeSections(shape, 0.05).map(({ corners }) => corners.map(({ x }) => x));
 
 test("hollows both flats by a fuller that keeps its depth, then runs out", (): void => {
   const plain: number[][] = halves(SHAPE);

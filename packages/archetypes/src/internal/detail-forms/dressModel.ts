@@ -5,6 +5,7 @@ import type {
 
 import { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { IDetailForm } from "./IDetailForm";
+import { dressHasForm } from "./dressHasForm";
 
 /** Shapes that fill one straight cell or one round wall. */
 const FILLED: ReadonlySet<string> = new Set([
@@ -56,23 +57,12 @@ export function dressModel<Id extends string, D extends string>(
   });
 }
 
-type Form = IDetailForm.Dress["bodies"][number]["form"];
-
-function hasForm(
-  { bodies }: IDetailForm.Dress,
-  is: (form: Form) => boolean,
-): boolean {
-  return bodies.some(
-    ({ form }) => is(form) || (form.type === "finish" && hasForm(form, is)),
-  );
-}
-
 /** Whether a dress is one for a shape: it works a cut outline, follows a wall or fills a cell. */
 function suits(dress: IDetailForm.Dress, shape: string): boolean {
-  if (hasForm(dress, ({ type }) => type === "edge"))
+  if (dressHasForm(dress, ({ type }) => type === "edge"))
     return shape ===
     "extrusion";
   return FILLED.has(shape)
     || (WALLED.has(shape) &&
-      hasForm(dress, (form) => form.type === "turned" && form.wall === true));
+      dressHasForm(dress, (form) => form.type === "turned" && form.wall === true));
 }

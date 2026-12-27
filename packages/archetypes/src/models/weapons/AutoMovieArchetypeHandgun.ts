@@ -4,22 +4,11 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
-  IAutoMoviePartAxis,
-  IAutoMoviePartLeaf,
-  IAutoMoviePartRef,
-  IAutoMoviePartUse,
 } from "@automovie/interface";
-
-import { scaled } from "../../internal/authored-measures/scaled";
-import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
-import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
-import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
-import { partFrame } from "../../internal/part-templates/partFrame";
-import { partPort } from "../../internal/part-templates/partPort";
-import { AutoMovieArchetypePart as Part } from "../core/AutoMovieArchetypePart";
 
 import { HANDGUN_BANDS } from "../../internal/firearm-geometry/HANDGUN_BANDS";
 import { HANDGUN_MODELS } from "../../internal/firearm-geometry/HANDGUN_MODELS";
+import { declareHandgunPart } from "../../internal/firearm-parts/declareHandgunPart";
 import { HANDGUN_ACTIONS_SIZES } from "../../internal/stage-mechanisms/HANDGUN_ACTIONS_SIZES";
 import { HANDGUN_AMMUNITION } from "../../internal/stage-mechanisms/HANDGUN_AMMUNITION";
 import { HANDGUN_COLORS } from "../../internal/stage-mechanisms/HANDGUN_COLORS";
@@ -472,169 +461,54 @@ export namespace AutoMovieArchetypeHandgun {
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
 
-  /** Pure declarative part parameters for a stage handgun prop. */
-  export interface IPartParams {
-    /** Handgun frame type; defaults to `"fullSize"`. */
-    readonly frame?: Frame;
+  /** One frame's pistol as a part, with only the models that this frame reads. */
+  export interface IFramePartParams<K extends Frame>
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "triggerTravel">, PartMeasure>>> {
+    /**
+     * The read pistol that gives the sizes its author leaves out: the first of its frame in
+     * {@link MODELS} when absent. What its own record leaves out is that of the first one.
+     */
+    readonly model?: IKindModels[K];
 
-    /** Published or specimen sizing tag. */
-    readonly sizes?: "published" | "specimen";
+    /** A GLOCK's sights, which set its sight radius; polymer when absent. */
+    readonly sights?: Sights;
 
-    /** Sight style for self-loading pistols. */
-    readonly sights?: "gns" | "polymer" | "steel";
+    /** The trigger's pull, metres, a plain number because the sear lets go after a share of it. */
+    readonly triggerTravel?: number;
 
-    /** Whether a loaded magazine or rounds are seated. */
+    /** Whether its rounds are in it; empty when absent. */
     readonly loaded?: boolean;
 
-    /** Overall length along Z in metres; defaults to `0.2`. */
-    readonly length?: PartMeasure;
+    /** What a full load weighs, kilograms; its frame's in {@link AMMUNITION} when absent. */
+    readonly load?: number;
 
-    /** Overall height along Y in metres; defaults to `0.14`. */
-    readonly height?: PartMeasure;
+    /**
+     * Its mass without a load, kilograms. Absent, an unchanged model has its own mass and any
+     * other pistol weighs by its matter.
+     */
+    readonly kg?: number;
 
-    /** Slide width along X in metres; defaults to `0.032`. */
-    readonly width?: PartMeasure;
-
-    /** Measured mass in kilograms when `weight` is omitted; defaults to `0.71`. */
-    readonly kg?: PartMeasure;
-
-    /** Explicit weight rule for the frame. */
-    readonly weight?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string>;
-
-    /** Optional assembly total mass budget in kilograms. */
-    readonly totalKg?: number;
+    /** Measures of the build that differ from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
   }
 
-  /** Declare a pure reusable handgun stage prop with articulating action, trigger and sights. */
+  /** The frame, its read pistol and what differs from it; a full-size pistol when absent. */
+  export type IPartParams =
+    | ({ readonly frame?: "fullSize" } & IFramePartParams<"fullSize">)
+    | { [K in Frame]: { readonly frame: K } & IFramePartParams<K> }[Frame];
+
+  /**
+   * Declare a handgun on the base of its grip, its muzzle toward `+Z` and its backstrap at
+   * `z = 0`.
+   *
+   * It carries every place of {@link Affordance} that its frame has, and its moves have the
+   * names that they have there. A pistol's channels `magazineRelease` and `slideStop` work its
+   * two catches. A cocked hammer or cock waits for the trigger, and the hammer turns the
+   * cylinder on.
+   *
+   * @param params What differs from the read pistol.
+   */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    const frame: Frame = params.frame ?? "fullSize";
-    const length: PartMeasure = params.length ?? (frame === "compact" ? 0.185 : 0.2);
-    const height: PartMeasure = params.height ?? 0.14;
-    const width: PartMeasure = params.width ?? 0.032;
-    const halfLen: PartMeasure = scaled(0.5, length);
-    const halfHeight: PartMeasure = scaled(0.5, height);
-    const frameWeight =
-      params.weight ?? { type: "measured" as const, kg: params.kg ?? (params.loaded ? 0.94 : 0.71) };
-
-    const receiver: IAutoMoviePartLeaf = declareSolidPart({
-      shape: { type: "box", width, height, depth: length },
-      material: frame === "flintlock" ? "wood" : "polymer",
-      weight: frameWeight,
-      ports: {
-        base: partPort([0, scaled(-0.5, height), 0], "base"),
-        triggerPivot: partPort([0, 0, scaled(0.15, length)], "support", PART_FRAMES.Y_TO_POS_X),
-        slideRail: partPort([0, scaled(0.35, height), 0], "support", PART_FRAMES.Y_TO_NEG_Z),
-        actionPivot: partPort([0, scaled(0.2, height), scaled(-0.1, length)], "support", PART_FRAMES.Y_TO_POS_X),
-        cylinderAxis: partPort([0, scaled(0.25, height), scaled(0.1, length)], "support", PART_FRAMES.Y_TO_POS_Z),
-      },
-      sites: {
-        grip: {
-          frame: partFrame([0, scaled(-0.15, height), scaled(-0.3, length)], PART_FRAMES.Y_TO_NEG_Z),
-          surface: { type: "rectangle", width, depth: scaled(0.65, height) },
-        },
-        mouth: {
-          frame: partFrame([0, scaled(0.35, height), halfLen], PART_FRAMES.Y_TO_POS_Z),
-          surface: { type: "round", radius: 0.005 },
-        },
-        sight: {
-          frame: partFrame([0, halfHeight, scaled(-0.3, length)]),
-          surface: { type: "point" },
-        },
-        frontSight: {
-          frame: partFrame([0, halfHeight, scaled(0.45, length)]),
-          surface: { type: "point" },
-        },
-        magazine: {
-          frame: partFrame([0, scaled(-0.5, height), scaled(-0.3, length)], PART_FRAMES.Y_TO_NEG_Y),
-          surface: { type: "rectangle", width: 0.024, depth: 0.036 },
-        },
-        chamber: {
-          frame: partFrame([0, scaled(0.35, height), 0]),
-          surface: { type: "point" },
-        },
-        ejection: {
-          frame: partFrame([scaled(-0.5, width), scaled(0.35, height), 0], PART_FRAMES.Y_TO_NEG_X),
-          surface: { type: "rectangle", width: 0.014, depth: 0.03 },
-        },
-      },
-    });
-
-    const triggerLeaf: IAutoMoviePartLeaf = declareSolidPart({
-      shape: { type: "box", width: 0.008, height: 0.022, depth: 0.008 },
-      material: "steel",
-      weight: { type: "allocated", share: 0.1 },
-      ports: { pivot: partPort([0, 0.011, 0], "base", PART_FRAMES.Y_TO_POS_X) },
-    });
-
-    const parts: Record<string, IAutoMoviePartLeaf | IAutoMoviePartUse> = {
-      receiver,
-      trigger: triggerLeaf,
-    };
-    const joins: Record<string, IAutoMoviePartAxis> = {
-      trigger: Part.hinge(Part.ref("receiver", "triggerPivot"), Part.ref("trigger", "pivot"), [0, 22]),
-    };
-    const controls: Record<string, { readonly joint: string }> = {
-      trigger: { joint: "trigger" },
-    };
-    const sites: Record<string, IAutoMoviePartRef> = {
-      grip: Part.ref("receiver", "grip"),
-      mouth: Part.ref("receiver", "mouth"),
-      sight: Part.ref("receiver", "sight"),
-      frontSight: Part.ref("receiver", "frontSight"),
-      magazine: Part.ref("receiver", "magazine"),
-      chamber: Part.ref("receiver", "chamber"),
-      ejection: Part.ref("receiver", "ejection"),
-    };
-
-    if (frame === "fullSize" || frame === "compact") {
-      parts["slide"] = declareSolidPart({
-        shape: { type: "box", width, height: 0.03, depth: length },
-        material: params.sights === "polymer" ? "polymer" : "steel",
-        weight: { type: "allocated", share: 0.5 },
-        ports: { rail: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_NEG_Z) },
-      });
-      joins["slide"] = Part.slide(Part.ref("receiver", "slideRail"), Part.ref("slide", "rail"), [0, 0.05]);
-      controls["slide"] = { joint: "slide" };
-    } else if (frame === "revolver") {
-      parts["cylinder"] = declareSolidPart({
-        shape: { type: "tube", stations: [{ y: 0, outer: 0.02, inner: 0.004 }, { y: 0.042, outer: 0.02, inner: 0.004 }] },
-        material: "steel",
-        weight: { type: "allocated", share: 0.4 },
-        ports: { axis: partPort([0, 0, 0], "base", PART_FRAMES.Y_TO_POS_Z) },
-      });
-      parts["hammer"] = declareSolidPart({
-        shape: { type: "box", width: 0.01, height: 0.025, depth: 0.02 },
-        material: "steel",
-        weight: { type: "allocated", share: 0.1 },
-        ports: { pivot: partPort([0, -0.012, 0], "base", PART_FRAMES.Y_TO_POS_X) },
-        sites: { spur: { frame: partFrame([0, 0.012, -0.01]), surface: { type: "point" } } },
-      });
-      joins["cylinder"] = Part.hinge(Part.ref("receiver", "cylinderAxis"), Part.ref("cylinder", "axis"), "endless");
-      joins["hammer"] = Part.hinge(Part.ref("receiver", "actionPivot"), Part.ref("hammer", "pivot"), [0, 50]);
-      controls["cylinder"] = { joint: "cylinder" };
-      controls["hammer"] = { joint: "hammer" };
-      sites["spur"] = Part.ref("hammer", "spur");
-    } else {
-      parts["cock"] = declareSolidPart({
-        shape: { type: "box", width: 0.012, height: 0.04, depth: 0.02 },
-        material: "steel",
-        weight: { type: "allocated", share: 0.2 },
-        ports: { pivot: partPort([0, -0.02, 0], "base", PART_FRAMES.Y_TO_POS_X) },
-        sites: { pan: { frame: partFrame([0, 0, 0.02]), surface: { type: "point" } } },
-      });
-      joins["cock"] = Part.hinge(Part.ref("receiver", "actionPivot"), Part.ref("cock", "pivot"), [0, 60]);
-      controls["cock"] = { joint: "cock" };
-      sites["pan"] = Part.ref("cock", "pan");
-    }
-
-    return declareArticulatedPart({
-      base: "receiver",
-      parts,
-      joins,
-      ports: { base: Part.ref("receiver", "base") },
-      controls,
-      sites,
-      ...(params.totalKg !== undefined ? { totalKg: params.totalKg } : {}),
-    });
+    return declareHandgunPart(params, REFERENCE);
   }
 }
