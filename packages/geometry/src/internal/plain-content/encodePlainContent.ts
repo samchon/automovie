@@ -65,8 +65,9 @@ export function encodePlainContent(
   }
 
   function string(text: string): void {
-    length(text.length);
-    let at: number = reserve(text.length * 2);
+    let at: number = reserve(8 + text.length * 2);
+    view.setFloat64(at, text.length, true);
+    at += 8;
     for (let i: number = 0; i < text.length; ++i) {
       const code: number = text.charCodeAt(i);
       bytes[at++] = code & 0xff;
@@ -137,10 +138,8 @@ export function encodePlainContent(
         `Expected plain content${placeInPlainContent(value, item)}`,
       );
     tag(PLAIN_KINDS.record);
-    // By code units. The names of a record are unlike each other.
-    const names: string[] = Object.keys(item).sort(
-      (a: string, b: string): number => (a < b ? -1 : 1),
-    );
+    const names: string[] = Object.keys(item);
+    order(names);
     length(names.length);
     for (const name of names) {
       string(name);
@@ -183,7 +182,8 @@ export function encodePlainContent(
       bytes.set(known.bytes, at);
       return;
     }
-    const [start, paid]: readonly [number, number] = [offset, payload];
+    const start: number = offset;
+    const paid: number = payload;
     content(item);
     if (!kept || active.size === 0 || offset - start < PLAIN_LARGE) return;
     const digest: string = digestSha256Bytes(
@@ -219,3 +219,20 @@ export function encodePlainContent(
     overhead: offset - payload,
   };
 }
+
+/** Order names by their code units. Those of a record are unlike each other and mostly few, so each is put in at its place. */
+function order(names: string[]): void {
+  if (names.length > FEW) {
+    names.sort((a: string, b: string): number => (a < b ? -1 : 1));
+    return;
+  }
+  for (let index: number = 1; index < names.length; ++index) {
+    const name: string = names[index]!;
+    let at: number = index;
+    for (; at > 0 && names[at - 1]! > name; --at) names[at] = names[at - 1]!;
+    names[at] = name;
+  }
+}
+
+/** Names up to which putting in one by one is the shorter way. It changes no byte. */
+const FEW: number = 24;

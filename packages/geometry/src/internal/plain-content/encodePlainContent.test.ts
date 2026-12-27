@@ -14,7 +14,13 @@ test("canonical identity preserves SameValue, field presence and boundaries", ()
     new Float32Array([0]), new Float64Array([0]), new Uint8Array(4), new ArrayBuffer(4),
   ];
   assert.equal(new Set(values.map(digestPlainContent)).size, values.length);
-  assert.equal(digestPlainContent({ a: 1, b: 2 }), digestPlainContent({ b: 2, a: 1 }));
+  for (const count of [2, 24, 25, 60]) {
+    const names: string[] = Array.from({ length: count }, (_, i: number): string => `n${(i * 7) % count}`);
+    const record = (own: readonly string[]): unknown => Object.fromEntries(own.map((name) => [name, name]));
+    const read = decodePlainContent(encodePlainContent(record(names)).bytes) as object;
+    assert.deepEqual(Object.keys(read), [...names].sort((a, b) => (a < b ? -1 : 1)));
+    assert.equal(digestPlainContent(record(names)), digestPlainContent(record([...names].reverse())));
+  }
   assert.equal(digestPlainContent(new Map([[12, "a"], [2, "b"]])), digestPlainContent(new Map([[2, "b"], [12, "a"]])));
   assert.notEqual(digestPlainContent(new Float64Array([-0])), digestPlainContent(new Float64Array([0])));
   assert.equal(digestPlainContent(new Float32Array([NaN])), digestPlainContent(new Float32Array(new Uint32Array([0xffc00001]).buffer)));
