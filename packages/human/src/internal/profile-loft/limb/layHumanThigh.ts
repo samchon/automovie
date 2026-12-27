@@ -44,7 +44,11 @@ export function layHumanThigh(
   thigh: IHumanLimbTube, trunk: IHumanLimbTube, fold: IHumanFold, [seat, tape, free]: readonly [seat: number, tape: number, free: number], plane: (height: number) => number,
 ): IHumanLimbTube {
   const planeAt = (place: number): number => plane(thigh.frame(place).origin[1]);
-  const clearAt = (place: number): number => Math.max(APART * fold.clear, planeAt(place));
+  // The buried ends stay apart, but a positive gap at the seat already separates them.
+  // Lifting that gap to the buried minimum would move the start of the curve off its own tangent.
+  const gap: number = planeAt(seat);
+  const apart: number = gap > 0 ? Math.min(gap, APART * fold.clear) : APART * fold.clear;
+  const clearAt = (place: number): number => Math.max(apart, planeAt(place));
   /** Middle of the thigh's own section, from which its directions go. Those of the hip and the fold go from there too, or a corner of the one would pass into a side of the other. */
   const middle = (place: number): AutoMovieVector3Tuple => {
     const [left, height]: AutoMovieVector3Tuple = thigh.at(place, 90);
@@ -69,7 +73,8 @@ export function layHumanThigh(
   };
   const between = (place: number, turn: number): AutoMovieVector3Tuple =>
     V.add(thigh.at(place, turn), V.scale(moreAt(turn), 1 - U.smoothstepBetween(0, 1, (place - tape) / (free - tape))));
-  let [level, past]: [number, number] = [Number.NaN, 0];
+  let level: number | undefined;
+  let past: number = 0;
   /** Direction in which the fold lies on the plane. */
   const inmost: number = RING.reduce((best, turn) => (moreAt(turn)[0] + thigh.at(tape, turn)[0] < moreAt(best)[0] + thigh.at(tape, best)[0] ? turn : best));
   /**

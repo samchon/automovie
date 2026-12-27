@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -10,11 +11,11 @@ const CLEAR: number = clearHumanThigh(GIRTH);
 test("one turn of the leg closes the plane at every height", (): void => {
   const at: ReturnType<typeof partHumanLegs> = partHumanLegs(GIRTH, 750, [85, 880, 0], [140, 80, 0]);
   assert.ok(Math.abs(at(750) - CLEAR) < 1e-9 && Math.abs(at(880)) < 1e-9, `${at(750)}, ${at(880)}`);
-  const turn: number = Math.atan(CLEAR / 130);
+  const turn: number = AutoMovieGeometryMath.atan2(CLEAR, 130);
   for (let height: number = 80; height <= 880; height += 100) {
     // Out from the middle after the turn about the hip. The hip lies 85 aside, which leaves 85 * (1 - cos(turn)) everywhere.
-    const left: number = 85 + (at(height) - 85) * Math.cos(turn) - (880 - height) * Math.sin(turn);
-    assert.ok(Math.abs(left - 85 * (1 - Math.cos(turn))) < 1e-9, `${left} at ${height}`);
+    const left: number = 85 + (at(height) - 85) * AutoMovieGeometryMath.cos(turn) - (880 - height) * AutoMovieGeometryMath.sin(turn);
+    assert.ok(Math.abs(left - 85 * (1 - AutoMovieGeometryMath.cos(turn))) < 1e-9, `${left} at ${height}`);
   }
 });
 

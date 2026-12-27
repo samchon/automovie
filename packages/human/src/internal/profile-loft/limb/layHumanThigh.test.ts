@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -38,7 +38,7 @@ const TURNS: readonly number[] = Array.from({ length: 24 }, (_, i) => 15 * i);
 const apart = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number => V.norm(V.sub(a, b));
 /** Point of the fold in a direction from the bone. Its sides are drawn out or in, so its own points stand beside their directions. */
 function foldTowards(turn: number): readonly [number, number] {
-  const [cos, sin]: [number, number] = [Math.cos(turn * Math.PI / 180), Math.sin(turn * Math.PI / 180)];
+  const [cos, sin]: [number, number] = [AutoMovieGeometryMath.cos(turn * Math.PI / 180), AutoMovieGeometryMath.sin(turn * Math.PI / 180)];
   const asideOf = ([left, ahead]: readonly [number, number]): number => ahead * cos - (95 - left) * sin;
   let [low, high]: [number, number] = [turn - 30, turn + 30];
   for (let round: number = 0; round < 40; ++round) {
@@ -57,7 +57,7 @@ test("the thigh is the half of the trunk at the seat", (): void => {
   for (const turn of TURNS.filter((one) => one >= 105 && one <= 255)) {
     const [x, y, z]: AutoMovieVector3Tuple = thigh.at(SEAT, turn);
     assert.equal(y, 850);
-    assert.ok(Math.abs(Math.hypot(x, z) - Math.hypot(right, ahead)) < 1e-3, `${turn}: ${x}, ${z}`);
+    assert.ok(Math.abs(AutoMovieGeometryMath.hypot(x, z) - AutoMovieGeometryMath.hypot(right, ahead)) < 1e-3, `${turn}: ${x}, ${z}`);
   }
 });
 
@@ -66,9 +66,9 @@ test("the thigh never crosses the plane between the two", (): void => {
     for (const turn of TURNS) assert.ok(thigh.at(place, turn)[0] >= 0, `${place.toFixed(2)} at ${turn}`);
 });
 
-test("a leaning plane has the inner side on it from the seat down, though the ends in the trunk are held farther apart", (): void => {
-  // At the seat the plane lies at 1.6, under the 1.75 at which the ends are held.
-  const plane = (height: number): number => CLEAR - 0.054 * (height - 750);
+test.each([0.054, 0.062])("the thigh follows a plane leaning by %s from the seat down", (lean): void => {
+  // At the seat the plane lies at 1.6 or 0.8 mm, under the 1.75 mm allowance for the buried ends.
+  const plane = (height: number): number => CLEAR - lean * (height - 750);
   const leaning: IHumanLimbTube = layHumanThigh(own, trunk, fold, [SEAT, TAPE, FREE], plane);
   for (let place: number = SEAT; place <= TAPE + 1e-9; place += 0.025) {
     const [inner, height]: AutoMovieVector3Tuple = leaning.at(place, 0);
@@ -112,11 +112,12 @@ test.each([520, 560, 640, 680, 760])("a fold with a tape of %d mm has it", (girt
 
 test.each([[20, 560], [20, 700], [100, 560], [100, 640], [100, 760]])("outside its bone a fold %d mm down with a tape of %d has the line of the hip and only its sides move", (way, girth): void => {
   const { at }: IHumanFold = foldOf(girth, way);
-  const radius: number = Math.hypot(...trunk.at(1.5, 0).filter((_, axis) => axis !== 1));
+  const [left, , ahead] = trunk.at(1.5, 0);
+  const radius: number = AutoMovieGeometryMath.hypot(left, ahead);
   /** The skin against that of the hip in the same direction, to the side and to the front or the back. */
   const sharesAt = (turns: readonly number[], axis: 0 | 1): number[] => turns.map((turn) => {
-    const [cos, sin]: [number, number] = [-Math.cos(turn * Math.PI / 180), Math.sin(turn * Math.PI / 180)];
-    const half: number = Math.sqrt(radius * radius - (95 * sin) ** 2) - 95 * cos;
+    const [cos, sin]: [number, number] = [-AutoMovieGeometryMath.cos(turn * Math.PI / 180), AutoMovieGeometryMath.sin(turn * Math.PI / 180)];
+    const half: number = Math.sqrt(radius * radius - (95 * sin) * (95 * sin)) - 95 * cos;
     return (at(turn)[axis] - [95, 0][axis]!) / (half * [cos, sin][axis]!);
   });
   const [front, back]: number[][] = [[105, 120, 135, 150, 165], [195, 210, 225, 240, 255]];
