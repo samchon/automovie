@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -7,8 +8,26 @@ import type { IClearanceConvex } from "./IClearanceConvex";
 import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
-import { gatherClearanceSolids } from "./gatherClearanceSolids";
+import { cylinderSides, gatherClearanceSolids } from "./gatherClearanceSolids";
 import { readLinkDistance } from "./readLinkDistance";
+
+test("the least even prism is found on both sides of a spread boundary", () => {
+  const out = (n: number) => 1 / AutoMovieGeometryMath.cos(Math.PI / n) - 1;
+  for (const count of [4, 6, 64, 630]) {
+    const edge = out(count);
+    for (const limit of [AutoMovieGeometryMath.adjacentFloat64(edge, false), edge, AutoMovieGeometryMath.adjacentFloat64(edge, true)]) {
+      const seen = new Set<number>();
+      const actual = cylinderSides((sides) => {
+        assert.ok(!seen.has(sides));
+        seen.add(sides);
+        return out(sides);
+      }, limit);
+      const expected = limit < edge ? count + 2 : count;
+      assert.deepEqual(actual, { sides: expected, excess: out(expected) });
+      assert.ok(seen.size <= 17);
+    }
+  }
+});
 
 const box = (half: number, x: number): IAutoMovieRigSolid => ({
   kind: "box", id: `box-${x}`, material: "stone", halfExtents: { x: half, y: half, z: half },
