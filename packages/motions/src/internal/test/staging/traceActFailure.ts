@@ -30,8 +30,8 @@ export function traceActFailure({ motion, report }: IPlayedActs): string {
       interval.start <= second && second <= interval.end ? [{ path: statement.path, interval }] : []);
     return { limit, answer, axes, roots, contacts };
   });
-  return JSON.stringify(seen, (_, value: unknown) =>
-    typeof value === "number" && !Number.isFinite(value) ? String(value) : value);
+  // Every number is printed as text so open bounds cannot become JSON null.
+  return JSON.stringify(seen, (_, value: unknown) => typeof value === "number" ? String(value) : value);
 }
 
 /** One-sided values and the rates and accelerations of each component in its own units. */

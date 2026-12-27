@@ -35,9 +35,9 @@ test("a failure tells the two sides of the first bad knot even on the second pas
   });
   const seen = JSON.parse(text);
   assert.equal(seen.length, 1);
-  assert.equal(seen[0].answer.worst, 3);
+  assert.equal(seen[0].answer.worst, "3");
   assert.deepEqual(seen[0].axes[0].pieces, [
-    { side: "left", start: 2, end: 3, outside: false, values: [{ from: 3, to: 4, value: 4, rate: 2, acceleration: 2 }] },
-    { side: "right", start: 3, end: 4, outside: false, values: [{ from: 4, to: 6, value: 4, rate: -1, acceleration: 6 }] },
+    { side: "left", start: "2", end: "3", outside: false, values: [{ from: "3", to: "4", value: "4", rate: "2", acceleration: "2" }] },
+    { side: "right", start: "3", end: "4", outside: false, values: [{ from: "4", to: "6", value: "4", rate: "-1", acceleration: "6" }] },
   ]);
 });
