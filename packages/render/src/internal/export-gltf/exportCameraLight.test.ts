@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { type GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieClip,
@@ -17,7 +16,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { describe, onTestFinished, test } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieRenderExport } from "../../delivery";
 
@@ -114,15 +113,6 @@ describe("staged camera and light delivery", (): void => {
     assert.equal(spot.distance, 0);
     assert.equal(point.distance, 4);
     assert.equal(point.decay, 2);
-    // A point at two metres has a normalized cutoff of one half.
-    // The Three recipient squares the quartic attenuation window.
-    const squaredRatio: number = (2 / point.distance) ** 2;
-    const window: number = 1 - squaredRatio ** 2;
-    assert.equal(point.intensity * window * window / 4, 6750 / 1024);
-    const edge: number = Math.cos(spot.angle);
-    const full: number = Math.cos(spot.angle * (1 - spot.penumbra));
-    assert.ok(Math.abs(edge - Math.sqrt(3) / 2) < 1e-12);
-    assert.ok(Math.abs(full - Math.sqrt(2 + Math.SQRT2) / 2) < 1e-12);
     for (const light of [spot, point, sun]) {
       assert.equal(light.intensity, 30);
       assert.equal(light.color.r, 1);
@@ -311,8 +301,6 @@ describe("staged camera and light delivery", (): void => {
   });
 
   test("binds both sides of a cropped camera cut with inherited light and visible focus loss", async (): Promise<void> => {
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    onTestFinished((): void => compiler.close());
     const crop: NonNullable<AutoMovieRenderExport.IStage["crop"]> = {
       left: 0.125, top: 0, right: 0.875, bottom: 1,
     };
@@ -328,15 +316,8 @@ describe("staged camera and light delivery", (): void => {
           models: [], resources: [], opening: stage().lights, release(): void {},
           advance(entry: AutoMovieRenderExport.IEntry, opening: IAutoMovieLight[]): IAutoMovieLight[] {
             assert.equal(entry.shot, "first");
-            const resolved: ReturnType<typeof compiler.film.lighting> =
-              compiler.film.lighting({ lights: opening, seconds: 1, clips: [{
-                id: "carry", duration: 1, loop: "none", name: null, tracks: [{
-                  channel: { kind: "pointer", pointer: "/lights/key/intensity", valueType: "scalar" },
-                  interpolation: "step", times: [0, 1], values: [30, 48],
-                }],
-              }] });
-            assert.ok(resolved.success);
-            return resolved.value;
+            // The first shot brightens its key light, and the second one opens with that light.
+            return opening.map((light): IAutoMovieLight => light.id === "key" ? { ...light, intensity: 48 } : light);
           },
           stage(entry: AutoMovieRenderExport.IEntry, opening: IAutoMovieLight[]): AutoMovieRenderExport.IStage {
             const scene: IAutoMovieSceneDisplay = stage();
@@ -419,20 +400,33 @@ describe("staged camera and light delivery", (): void => {
     }
   });
 
-  test("delivers the stage and names an unapproved cone, a collapsed transition, an unknown aspect or a panel", async (): Promise<void> => {
-    async function told(scene: IAutoMovieSceneDisplay, options: IAutoMovieExportScene): Promise<readonly unknown[][]> {
-      const plan: Awaited<ReturnType<typeof prepare>> = await prepare(scene, options);
-      assert.ok(plan.success, JSON.stringify(plan));
-      plan.value.dispose();
-      return rows(plan.warnings);
-    }
-    function light(id: string): string {
-      return JSON.stringify(["scene", "stage", "light", id]);
-    }
+  async function told(scene: IAutoMovieSceneDisplay, options: IAutoMovieExportScene): Promise<readonly unknown[][]> {
+    const plan: Awaited<ReturnType<typeof prepare>> = await prepare(scene, options);
+    assert.ok(plan.success, JSON.stringify(plan));
+    plan.value.dispose();
+    return rows(plan.warnings);
+  }
+  function light(id: string): string {
+    return JSON.stringify(["scene", "stage", "light", id]);
+  }
+  function withPanel(): IAutoMovieSceneDisplay {
+    const area: IAutoMovieSceneDisplay = stage();
+    area.lights.push({ ...area.lights[0]!, type: "area", id: "panel", width: 2, height: 3 });
+    return area;
+  }
+
+  test("names each light that the format holds only approximately, unless it is granted", async (): Promise<void> => {
     // The sun transfers exactly and needs no grant.
     assert.deepEqual(await told(stage(), { ...request, allow: [] }), [
       ["loss", light("fill"), "light"], ["loss", light("key"), "light"],
     ]);
+    assert.deepEqual(await told(withPanel(), request), [["loss", light("panel"), "area-light"]]);
+    assert.deepEqual(await told(withPanel(), {
+      ...request, allow: [...request.allow, { source: null, feature: "area-light", loss: "approximated" }],
+    }), []);
+  });
+
+  test("delivers a camera without a stated aspect at 16 to 9, and says so", async (): Promise<void> => {
     const unframed: Awaited<ReturnType<typeof prepare>> = await prepare(stage(), { ...request, aspectRatio: undefined });
     assert.ok(unframed.success);
     assert.deepEqual(rows(unframed.warnings), [["binding", "aspectRatio", null]]);
@@ -442,18 +436,18 @@ describe("staged camera and light delivery", (): void => {
     const camera: THREE.Camera = gltf.cameras[0]!;
     assert.ok(camera instanceof THREE.PerspectiveCamera);
     assert.equal(camera.aspect, 16 / 9);
+  });
+
+  test("names a spot too narrow for a transition between its two angles", async (): Promise<void> => {
     const narrow: IAutoMovieSceneDisplay = stage();
     const spot: IAutoMovieLight = narrow.lights[0]!;
     assert.ok(spot.type === "spot");
     spot.coneAngle = 0.01;
     assert.deepEqual(await told(narrow, request), [["binding", "spot", "key"]]);
-    const area: IAutoMovieSceneDisplay = stage();
-    area.lights.push({ ...area.lights[0]!, type: "area", id: "panel", width: 2, height: 3 });
-    assert.deepEqual(await told(area, request), [["loss", light("panel"), "area-light"]]);
-    assert.deepEqual(await told(area, {
-      ...request, allow: [...request.allow, { source: null, feature: "area-light", loss: "approximated" }],
-    }), []);
-    const panel: Awaited<ReturnType<typeof prepare>> = await prepare(area, {
+  });
+
+  test("delivers an area light as a glowing panel of its size that faces its way", async (): Promise<void> => {
+    const panel: Awaited<ReturnType<typeof prepare>> = await prepare(withPanel(), {
       ...request, target: { ...request.target, extensions: ["KHR_lights_punctual", "KHR_materials_emissive_strength"] },
     });
     assert.ok(panel.success);

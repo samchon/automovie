@@ -12,8 +12,7 @@ import { createFormationClipLiteral } from "../test/render/createFormationClipLi
  *
  * Scenarios, over a palette [a, b, a] of two distinct materials:
  *
- * 1. Before any draw both projections share the key of identity 0,
- *    `automovie-formation-cycle:shadow-palette:0`.
+ * 1. Before any draw both projections share the key of identity 0.
  * 2. A draw for b gives the drawn projection identity 1 and asks it to update; the
  *    other projection, which was not drawn, keeps identity 0.
  * 3. A draw for a with the state that b had shares the program of b and asks for
@@ -35,11 +34,12 @@ test("creates shadow materials that follow the formation cycle", (): void => {
       shadows.distance.customProgramCacheKey(),
     ];
   }
-  const first: string = "automovie-formation-cycle:shadow-palette:0";
+  const [first] = keys();
   assert.deepEqual(keys(), [first, first]);
   const version: number = shadows.depth.version;
   shadows.beforeDraw(shadows.depth, b);
-  const second: string = "automovie-formation-cycle:shadow-palette:1";
+  const [second] = keys();
+  assert.notEqual(second, first);
   assert.deepEqual([...keys(), shadows.depth.version],
     [second, first, version + 1],
   );

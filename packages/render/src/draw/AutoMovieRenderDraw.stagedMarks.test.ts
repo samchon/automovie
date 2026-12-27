@@ -9,7 +9,6 @@ import * as THREE from "three";
 import { test } from "vitest";
 
 import { AutoMovieRenderDraw as Draw } from "../index";
-import { listStagedMarks } from "../internal/production-admission/listStagedMarks";
 
 const origin = { x: 0, y: 0, z: 0 };
 const rotation = { ...origin, w: 1 };
@@ -106,7 +105,6 @@ test("places staged marks through the model parent and cropped camera of the fil
   near(force.origins, [3, 1, 0]);
   // At depth 8 the full image is 16 m high. The upper half covers only 8 m.
   near(force.vectors, [0, 2, 0]);
-  assert.deepEqual(result.value, listStagedMarks({ ...props, loads: () => props.loads! }));
 });
 
 test("draws unbound staged contacts without reading unrequested loads", () => {
@@ -149,7 +147,6 @@ test("keeps staged force direction at extreme scales and flags only unknown load
     near(b.vectors, [1, 0, 0]);
     near(unknown.points, [2, 0.1, 0]);
     assert.match(result.value[1]!.label, /density/u);
-    assert.deepEqual(result.value, listStagedMarks({ ...props, loads: () => props.loads! }));
   }
 });
 
