@@ -56,7 +56,7 @@ export function shareTurns(
       for (let i = 0; i < 4; ++i)
         for (let j = 0; j < 4; ++j)
           product[i + j] = product[i + j]! + part[i]! * correction[j]!;
-      const slope: number[] = Array<number>(9).fill(0);
+      const slope: number[] = new Array<number>(9).fill(0);
       for (let i = 0; i < product.length; ++i)
         for (let j = 0; j < 4; ++j)
           if (i !== j)

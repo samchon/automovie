@@ -25,7 +25,7 @@ export function shiftSeconds(
   for (let i = 1; i < cuts.length; ++i) {
     const from = cuts[i - 1]!;
     const seconds = cuts[i]! - from;
-    const slope = Array<number>(6).fill(0);
+    const slope = new Array<number>(6).fill(0);
     const rows = Array.from({ length: curve.width }, (_, axis) => cubicFrom(curve, axis, from));
     for (const part of scaleCubics(rows, seconds)) {
       for (const t of Cubic.cubicTurns(part, 0, 0, 1)) found.push(from + t * seconds);
