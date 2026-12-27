@@ -16,6 +16,8 @@ export function listPianoKeys(
   const numbers: number[] = Array.from({ length: count }, (_, k) => k + 1);
   const black = (key: number): boolean =>
     key >= 1 && key <= count && BLACK.includes((lowest + key - 1) % 12);
+  const below: number[] = [0];
+  for (const key of numbers) below.push(below[key - 1]! + (black(key) ? 0 : 1));
   const group = (
     id: string,
     keys: readonly number[],
@@ -23,9 +25,7 @@ export function listPianoKeys(
   ): IPianoKeys => ({
     id,
     keys,
-    below: keys.map(
-      (key) => numbers.filter((other) => other < key && !black(other)).length,
-    ),
+    below: keys.map((key) => below[key - 1]!),
     cut,
   });
   const whites = (id: string, left: boolean, right: boolean): IPianoKeys =>
