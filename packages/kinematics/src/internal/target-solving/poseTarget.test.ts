@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { standCurve } from "../curve-writing/standCurve";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
@@ -21,6 +22,7 @@ import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
+import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
@@ -101,6 +103,47 @@ test("a hold keeps its posture where another body has met the held one behind it
   const kept = (solved: readonly ISolvedKnot[]): number => read(2, [stay, joins], [0, 1], solved).near.bodies.find(({ body }) => body === 0)!.values[0]!;
   near(kept([taken, met]), -40, TRIAL_SETTING.tolerance.angle, "it was met there");
   near(kept([taken]), 0, TRIAL_SETTING.tolerance.angle, "nobody has met it yet");
+  const begins: IPosedTarget = read(1.5, [stay, joins], [0, 1], [taken]);
+  near(begins.near.bodies.find(({ body }) => body === 0)!.values[0]!, -40, TRIAL_SETTING.tolerance.angle, "it is met where it stands");
+});
+
+test.each([
+  { name: "a leg of 0.8 m", axis: "x" as const, length: 0.4, lower: 0.35, open: [] },
+  { name: "an arm of 6 m that turns level", axis: "y" as const, length: 3, lower: 2, open: [] },
+  { name: "a leg whose root is wished in two directions alone", axis: "x" as const, length: 0.4, lower: 0.35, open: ["x"] },
+])("$name straightens where a wish places the root that its mass has only brought near", ({ axis, length, lower, open }): void => {
+  const reach: number = 2 * length;
+  const timed: ITimed = timeStaging({
+    ...TRIAL_SETTING, tolerance: { distance: 0.001 * length, angle: 1, time: 0.001 }, id: "rise", end: atMoment("end"),
+    bodies: [placeBody("body", createReachRig("body", [axis, axis], length, 0))],
+    statements: [
+      momentAt("begin", 0), momentAt("up", 1), momentAt("end", 2),
+      {
+        type: "relation", id: "holds", during: spanOf(atMoment("begin")), a: offsetFrom(TRIAL_WORLD, { x: 0, y: 0, z: reach }), b: onBody("body", "tip"), meet: "frames",
+        hold: { turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+      },
+      {
+        type: "goal", id: "rises", when: { type: "moment", at: atMoment("up") },
+        aim: { type: "frame", in: TRIAL_WORLD, frame: onBody("body"), hold: Object.fromEntries(open.map((name) => [name, OPEN])) },
+      },
+    ],
+  });
+  const base: Pick<IMovement, "pieces" | "added"> = acceptStaged(layBase(timed));
+  // The mass stands nearer to what the end is held at, where both hinges are bent.
+  const lowered: Pick<IMovement, "pieces" | "added"> = {
+    ...base, pieces: base.pieces.map((one) => ({ ...one, place: standCurve("place", [0, 0, lower], one.interval) })),
+  };
+  const [holds, rises] = ["holds", "rises"].map((id) => timed.staging.statements.findIndex(({ statement }) => statement.id === id)) as [number, number];
+  const answer: IPosedTarget | null = acceptStaged(poseTarget(
+    timed, lowered, { second: 1, statements: [holds, rises], open: [{ body: 0, root: true, coordinates: Int32Array.of(0, 1) }], roots: [0] },
+    [], [], [], [], undefined, new Set([0]),
+  ));
+  assert.ok(answer);
+  const { root, values } = answer.knot.pose.bodies[0]!;
+  near(Math.hypot(root.position.x, root.position.y, root.position.z), 0, 0.001 * length, "place of the root");
+  // Two bars that end within two tolerances of their whole reach are bent by no more than this.
+  const most: number = (2 * Math.acos(1 - 0.001) * 180) / Math.PI;
+  for (const value of values) near(value, 0, most, "hinge");
 });
 
 const FREE: IAutoMovieDirections = { x: OPEN, y: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN };
