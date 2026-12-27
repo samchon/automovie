@@ -53,6 +53,8 @@ jobs:
         run: pnpm --filter @automovie/test build
         env:
           NODE_OPTIONS: --max-old-space-size=8192
+      - name: Type-check and lint config sources
+        run: pnpm --filter @automovie/config check
       - name: Check SDK roots and workspace source imports
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/sdk.ts
       - name: Report changed numeric literals in assertions
