@@ -8,6 +8,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPose,
+  IAutoMovieResolvedRig,
   IAutoMovieRigJoint,
   IAutoMovieRigJointBall,
   IAutoMovieVector3 as Vector,
@@ -20,6 +21,7 @@ import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import type { IPoseProblem } from "./IPoseProblem";
 import { hingeTurn } from "./hingeTurn";
+import { holdTarget } from "./holdTarget";
 import { movePose } from "./movePose";
 import { softminReach } from "./softminReach";
 
@@ -37,19 +39,25 @@ const PARALLEL_DOT: number = 0.99;
  * chains at their full length that have to get shorter and can bend to one side alone. Such a chain has
  * no other posture that the search could lose.
  *
+ * A link that stays in the world is a target like a stated one. An addition states the place of a root that it moves, so
+ * the chains fold below that place. The other frame of a closed loop moves along, so its chains are no targets.
+ *
  * @reference [ajian-motion](https://github.com/Ajian-Motion/ajian-motion): smooth reach-ceiling clamping.
  */
 export function warmPose(
   problem: IPoseProblem,
   pose: IAutoMovieResolvedPose,
 ): IAutoMovieResolvedPose | null {
-  const { ground, statements, bodies, freedoms } = problem;
-  if (bodies.length === 0 || statements.length === 0) return null;
+  const { ground, statements, additions, joints, bodies, freedoms } = problem;
+  const wishes: readonly number[] = [...statements, ...additions];
+  if (bodies.length === 0 || wishes.length === 0) return null;
 
   let swept: IMeasuringScene | null = null;
   /** The pose as it stands, swept once a place is asked. */
   const standing = (): IMeasuringScene => (swept ??= sweepScene(ground, pose, []));
   const rootShifts: Map<number, Vector> = new Map();
+  /** Bodies whose root an addition moves, so that its place is stated and the chains have to follow. */
+  const added: Set<number> = new Set();
   const targetsByBody: Map<number, IChainTarget[]> = new Map();
   const bodyByStaging: Map<number, number> = new Map(
     bodies.map((one, index) => [one.body, index]),
@@ -74,13 +82,14 @@ export function warmPose(
   };
 
   // Gather position targets whose reference frame is stationary relative to the unknowns.
-  for (const statement of statements) {
-    const asks = ground.asks.get(statement);
+  for (const number of [...wishes, ...joints.map((one) => one.number)]) {
+    const asks = ground.asks.get(number);
     if (!asks) continue;
     for (const ask of asks) {
       let frame: IAutoMovieResolvedFrameFixed;
       let targetWorld: Vector;
-      if (ask.type === "place" && ask.shift && ask.frame.type === "fixed") {
+      let attitude: IAutoMovieQuaternion | null = null;
+      if (ask.type === "place" && ask.shift && ask.kept !== true && ask.frame.type === "fixed") {
         if (!frameMoves(ask.frame)) continue;
         if (ask.in.type === "fixed" && frameMoves(ask.in)) continue;
         const placedIn = placeFrame(standing().placing, ask.in);
@@ -90,46 +99,24 @@ export function warmPose(
           placedIn.value.at.position,
           Q.rotateVector(placedIn.value.at.rotation, ask.at.position),
         );
-      } else if (
-        ask.type === "hold" &&
-        ask.surfaces === null &&
-        ask.directions.slice(0, 3).some((one) => one?.type === "range")
-      ) {
+      } else if (ask.type === "hold") {
         const aMoves: boolean = ask.a.type === "fixed" && frameMoves(ask.a);
         const bMoves: boolean = ask.b.type === "fixed" && frameMoves(ask.b);
         if (aMoves === bMoves) continue;
         const moving = bMoves ? ask.b : ask.a;
-        if (moving.type !== "fixed") continue;
-        const first = placeFrame(standing().placing, ask.a);
-        const second = placeFrame(standing().placing, ask.b);
-        if (!first.success || !second.success) continue;
-        const a = first.value.at;
-        const b = second.value.at;
-        // Leave open directions where they are, in the frame that measures the hold.
-        const relative: Vector = Q.rotateVector(
-          Q.inverse(a.rotation),
-          V.subtract(b.position, a.position),
-        );
-        const delta = (axis: number, value: number): number => {
-          const direction = ask.directions[axis];
-          return direction?.type === "range"
-            ? Math.min(direction.most, Math.max(direction.least, value)) - value
-            : 0;
-        };
-        const shift: Vector = Q.rotateVector(a.rotation, {
-          x: delta(0, relative.x),
-          y: delta(1, relative.y),
-          z: delta(2, relative.z),
-        });
+        const target = holdTarget(standing(), ask, bMoves ? "b" : "a");
+        if (moving.type !== "fixed" || target === null) continue;
         frame = moving;
-        targetWorld = bMoves ? V.add(b.position, shift) : V.subtract(a.position, shift);
+        ({ position: targetWorld, rotation: attitude } = target);
       } else continue;
       const bodyPlace: number = bodyByStaging.get(frame.body)!;
       const own: IPoseProblem.IBody = bodies[bodyPlace]!;
       if (frame.link === 0 && own.root) {
         const placed = placeFrame(standing().placing, frame);
-        if (placed.success && !rootShifts.has(bodyPlace))
+        if (placed.success && !rootShifts.has(bodyPlace)) {
           rootShifts.set(bodyPlace, V.subtract(targetWorld, placed.value.at.position));
+          if (additions.includes(number)) added.add(bodyPlace);
+        }
         continue;
       }
       const exactSiteIndex: number =
@@ -142,10 +129,13 @@ export function warmPose(
           : own.rig.ends.findIndex(
               ({ site }) => own.rig.sites[site]!.link === frame.link,
             );
-      if (endIndex < 0) continue;
+      const end: IAutoMovieResolvedRig.IEnd | undefined = own.rig.ends[endIndex];
+      const [links, bend]: readonly [readonly number[], number] = end === undefined
+        ? [chainOf(own.rig, frame.link), -1]
+        : [[...end.links], end.bend];
       const list: IChainTarget[] = targetsByBody.get(bodyPlace) ?? [];
-      if (!list.some((one) => one.end === endIndex)) {
-        list.push({ end: endIndex, frame, world: targetWorld, tolerance: ask.tolerance.distance });
+      if (links.length > 0 && !list.some((one) => one.links.at(-1) === links.at(-1))) {
+        list.push({ links, bend, declared: end !== undefined, frame, world: targetWorld, attitude, tolerance: ask.tolerance.distance });
         targetsByBody.set(bodyPlace, list);
       }
     }
@@ -155,6 +145,8 @@ export function warmPose(
   const scene: IMeasuringScene = standing();
   const step: Float64Array = new Float64Array(freedoms.length);
   let changed: boolean = false;
+  /** Whether a root has gone where an addition states it. The slopes tell that too, so it counts only with a chain that folds. */
+  let moved: boolean = false;
 
   // Step 1: Softmin multi-limb reach-ceiling root shift (carrier-tilt / reach sharing).
   for (const [bodyPlace, targets] of targetsByBody) {
@@ -164,19 +156,23 @@ export function warmPose(
       freedoms[own.first]!.habit &&
       freedoms[own.first + 1]!.habit &&
       freedoms[own.first + 2]!.habit;
+    const requested: Vector = rootShifts.get(bodyPlace) ?? ORIGIN;
+    if ((added.has(bodyPlace) || (rootShiftHabit && !targets.some(({ declared }) => declared))) && V.length(requested) > 0) {
+      [step[own.first], step[own.first + 1], step[own.first + 2]] = [requested.x, requested.y, requested.z];
+      moved = true;
+      continue;
+    }
     if (!rootShiftHabit) continue;
     const swept = scene.placing.links[own.body];
     const bodyPose = pose.bodies.find((one) => one.body === own.body);
     if (!swept || !bodyPose) continue;
-    const requested: Vector = rootShifts.get(bodyPlace) ?? ORIGIN;
     let shiftX: number = 0;
     let shiftY: number = 0;
     let shiftZ: number = 0;
     let excessCount: number = 0;
-    for (const { end, frame, world } of targets) {
-      const chain = own.rig.ends[end]!;
-      if (chain.links.length === 0) continue;
-      const baseLink: number = chain.links[0]!;
+    for (const { links, declared, frame, world } of targets) {
+      if (!declared) continue;
+      const baseLink: number = links[0]!;
       const baseFrame = frameOfLink(swept.frames, baseLink);
       const boundReach = problem.props.boundReach ?? AutoMovieKinematicsReach.bound;
       const bound = boundReach({
@@ -210,10 +206,10 @@ export function warmPose(
     if (excessCount > 0 || V.length(requested) > 0) changed = true;
   }
 
-  const currentPose: IAutoMovieResolvedPose = changed
+  const currentPose: IAutoMovieResolvedPose = changed || moved
     ? movePose(problem, pose, step)
     : pose;
-  const afterRootScene = changed ? sweepScene(ground, currentPose, []) : scene;
+  const afterRootScene = changed || moved ? sweepScene(ground, currentPose, []) : scene;
 
   // Step 2: Closed-form 2-link analytical IK warm-start (planar or spherical+hinge).
   const ikStep: Float64Array = new Float64Array(freedoms.length);
@@ -223,15 +219,12 @@ export function warmPose(
     const swept = afterRootScene.placing.links[own.body];
     const bodyPose = currentPose.bodies.find((one) => one.body === own.body);
     if (!swept || !bodyPose) continue;
-    for (const { end, frame, world, tolerance } of targets) {
+    for (const target of targets) {
       if (
         solveTwoLinkChain(
           own,
           freedoms,
-          end,
-          frame,
-          world,
-          tolerance,
+          target,
           swept.frames,
           bodyPose.values,
           ikStep,
@@ -251,10 +244,29 @@ interface ITurn {
 }
 
 interface IChainTarget {
-  readonly end: number;
+  /** Links from the first joint of the chain to its end. */
+  readonly links: readonly number[];
+
+  /** The link that bends, or -1 where nobody states it. */
+  readonly bend: number;
+
+  /** Whether the rig declares this chain. The others are folded only at their full length. */
+  readonly declared: boolean;
+
   readonly frame: IAutoMovieResolvedFrameFixed;
   readonly world: Vector;
+
+  /** The attitude that the frame has to have in the world, or `null` where some of it is open. */
+  readonly attitude: IAutoMovieQuaternion | null;
   readonly tolerance: number;
+}
+
+/** The links between a root and a link that have a joint which moves, the first one in front. */
+function chainOf(rig: IAutoMovieResolvedRig, link: number): readonly number[] {
+  const links: number[] = [];
+  for (let one: number = link; one > 0; one = rig.links[one]!.parent)
+    if (rig.links[one]!.count > 0) links.unshift(one);
+  return links;
 }
 
 /**
@@ -264,22 +276,18 @@ interface IChainTarget {
 function solveTwoLinkChain(
   own: IPoseProblem.IBody,
   freedoms: readonly IPoseProblem.IFreedom[],
-  endIndex: number,
-  frame: IAutoMovieResolvedFrameFixed,
-  targetWorld: Vector,
-  tolerance: number,
+  { links, bend, declared, frame, world: targetWorld, attitude, tolerance }: IChainTarget,
   frames: Float64Array,
   values: Float64Array,
   outStep: Float64Array,
 ): boolean {
   const { rig, columns } = own;
-  const end = rig.ends[endIndex]!;
-  if (end.links.length < 2) return false;
-  const hingeLink: number = end.bend >= 0 ? end.bend : end.links[1]!;
-  if (!end.links.includes(hingeLink)) return false;
+  if (links.length < 2) return false;
+  const hingeLink: number = bend >= 0 ? bend : links[1]!;
+  if (!links.includes(hingeLink)) return false;
   const hingeInfo = rig.links[hingeLink]!;
   const upperLink: number =
-    hingeInfo.parent >= 0 ? hingeInfo.parent : end.links[0]!;
+    hingeInfo.parent >= 0 ? hingeInfo.parent : links[0]!;
   if (hingeLink <= upperLink || upperLink < 0) return false;
 
   const upperInfo = rig.links[upperLink]!;
@@ -290,7 +298,8 @@ function solveTwoLinkChain(
     upperJoint.motion.type === "ball" &&
     upperInfo.parent >= 0;
 
-  if (end.links.length > 2 && (end.bend < 0 || !end.links.includes(upperLink)))
+  // Behind the bend one more joint keeps the attitude of the end. A longer chain folds in more than one way.
+  if (links.length > 2 && ((bend < 0 && (declared || links.length > 3)) || !links.includes(upperLink)))
     return false;
 
   // With a parallel turn beyond the bend, solve to its pivot and undo the net
@@ -311,7 +320,17 @@ function solveTwoLinkChain(
   );
   if (V.distance(at, targetWorld) <= tolerance) return false;
   const sitePos: Vector = distal < 0 ? at : frameOfLink(frames, distal).position;
-  const wanted: Vector = distal < 0 ? targetWorld : V.add(sitePos, V.subtract(targetWorld, at));
+  // A chain of a stated posture that is bent already stays on its side, and its end takes the attitude that is asked.
+  // A free root takes a part of the way, so each chain alone would go too far.
+  const isPosed: boolean = !own.root && [hingeLink, upperLink].every((link) => {
+    const { first, count } = rig.links[link]!;
+    const own: readonly number[] = Array.from(columns.subarray(first, first + count)).filter((unknown) => unknown >= 0);
+    return own.length > 0 && own.every((unknown) => !freedoms[unknown]!.habit);
+  });
+  const back: IAutoMovieQuaternion = !isPosed || distal < 0 || attitude === null
+    ? IDENTITY
+    : Q.multiply(attitude, Q.inverse(Q.multiply(siteWorld.rotation, frame.transform.rotation)));
+  const wanted: Vector = distal < 0 ? targetWorld : V.add(targetWorld, Q.rotateVector(back, V.subtract(sitePos, at)));
   const upperVec: Vector = V.subtract(hingeWorld.position, upperWorld.position);
   const lowerVec: Vector = V.subtract(sitePos, hingeWorld.position);
   const l1: number = V.length(upperVec);
@@ -323,6 +342,9 @@ function solveTwoLinkChain(
   const curDist: number = V.distance(sitePos, upperWorld.position);
   // At its full length no slope shows a chain how it gets shorter.
   const stretched: boolean = maxReach - curDist <= tolerance && rawDist < curDist;
+  const isBent: boolean = isPosed && !isBallUpper && !stretched && rawDist <= maxReach && rawDist >= Math.abs(l1 - l2) &&
+    (distal < 0 || attitude !== null);
+  if (!declared && !stretched && !isBent) return false;
 
   // A joint can have several intrinsic axes. Each earlier turn carries the next axis.
   const turnOf = (link: number, parallel: Vector | null): ITurn | null => {
@@ -340,7 +362,7 @@ function solveTwoLinkChain(
       if (axis.motion !== "turn") continue;
       const coord: number = info.first + index;
       const unknown: number = columns[coord]!;
-      if (unknown >= 0 && (stretched || freedoms[unknown]!.habit)) {
+      if (unknown >= 0 && (stretched || isBent || freedoms[unknown]!.habit)) {
         const direction: Vector = Q.rotateVector(rotation, axis.direction);
         const arm: number = parallel === null
           ? V.length(V.cross(direction, lowerVec))
@@ -368,10 +390,13 @@ function solveTwoLinkChain(
     if (Math.abs(outOfPlane) > tolerance) return false;
     // Away from extension the bend already has leverage. Let the ranked solve
     // choose the distal attitude instead of imposing a translation on the chain.
-    if (counter !== null && !stretched) return false;
+    if (counter !== null && !stretched && !isBent) return false;
   }
+  // A turn of the end out of the plane of the chain is none of its three turns.
+  const spin: number = 2 * M.atan2((back.w < 0 ? -1 : 1) * V.dot(back, hingeAxisWorld), Math.abs(back.w));
+  if (V.length(V.cross(back, hingeAxisWorld)) > 1 - PARALLEL_DOT) return false;
   // Keep an interior request exact, especially when another rank already pins the end.
-  const targetDist: number = rawDist < curDist
+  const targetDist: number = isBent ? rawDist : rawDist < curDist
     ? Math.max(Math.abs(l1 - l2), rawDist)
     : softminReach(rawDist, maxReach);
 
@@ -394,10 +419,12 @@ function solveTwoLinkChain(
   let appliedHingeRad: number;
   if (rigid) {
     appliedHingeRad = hingeTurn(upperVec, lowerVec, hingeAxisWorld, l1, l2, targetDist, least, most, tolerance);
-    // A chain that begins at a stated posture is folded only where its range leaves it one side.
+    // A chain that begins at a stated posture is folded only where its range or its own bend leaves it one side.
     const straight: number = posed ? hingeTurn(upperVec, lowerVec, hingeAxisWorld, l1, l2, maxReach, -Math.PI, Math.PI, 0) : 0;
     const other: number = 2 * straight - appliedHingeRad;
-    if (posed && other >= least && other <= most) return false;
+    const isOther: boolean = isBent && (appliedHingeRad - straight) * straight > 0;
+    if (isOther) appliedHingeRad = other;
+    if (isOther ? other < least || other > most : posed && !isBent && other >= least && other <= most) return false;
   } else {
     // Start a compound chain with its local change in interior angle. A turn
     // about a nearly axial joint can sweep a full circle for negligible gain.
@@ -447,7 +474,7 @@ function solveTwoLinkChain(
     const applied: number = turn(upper, angle);
     movedRoot = applied !== 0;
     if (counter !== null) {
-      const rotation: Vector = V.add(V.scale(normal, applied), V.scale(hingeAxisWorld, appliedHingeRad));
+      const rotation: Vector = V.add(V.scale(normal, applied), V.scale(hingeAxisWorld, appliedHingeRad - spin));
       turn(counter, -V.dot(rotation, counter.direction));
     }
   } else if (

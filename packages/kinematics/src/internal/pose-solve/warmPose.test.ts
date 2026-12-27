@@ -309,7 +309,7 @@ describe("warmPose", (): void => {
     );
   });
 
-  test("folds a straight chain of a stated posture only where its range leaves it one side", (): void => {
+  test("folds a chain of a stated posture only where its range or its own bend leaves it one side", (): void => {
     const reach: number = 0.9;
     const foldFrom = (least: number, most: number, value: number): number | null => {
       const stated: stateBodies.IStated = stateBodies({
@@ -328,9 +328,11 @@ describe("warmPose", (): void => {
     const bend: number = 2 * AutoMovieGeometryMath.acos(reach) * 180 / Math.PI;
     for (const [least, most, value, wanted] of [[-110, 5, 4, -bend], [0, 110, 0, bend]] as const)
       assert.ok(Math.abs(foldFrom(least, most, value)! - wanted) <= 1e-6, `${value} of ${least} to ${most}`);
-    // Either side would serve, or the chain is bent already.
+    // Either side would serve.
     assert.equal(foldFrom(-110, 110, 0), null);
-    assert.equal(foldFrom(-110, 5, -30), null);
+    // A chain that is bent already has told its side.
+    for (const value of [-30, 30])
+      assert.ok(Math.abs(foldFrom(-110, 110, value)! - Math.sign(value) * bend) <= 1e-6, `${value}`);
   });
 
   test("keeps rejecting planar non-ball chains with a movable distal hinge", (): void => {

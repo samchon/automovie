@@ -43,6 +43,7 @@ import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { nameSwings } from "../span-correcting/nameSwings";
 import { bindPoses } from "../target-solving/bindPoses";
 import { leadTargets } from "../target-solving/leadTargets";
+import { recallPoses } from "../target-solving/recallPoses";
 import type { ICorrected } from "./ICorrected";
 import type { ILegAsked } from "./ILegAsked";
 import type { ILook } from "./ILook";
@@ -243,7 +244,7 @@ export function playSteps(
     // What was found is told only of the movement that stays.
     const told: Parameters<IPasses["tell"]>[] = [...from.told];
     timed =
-      { ...timed, passes: { ...timed.passes, tell: (...one) => told.push(one) } };
+      { ...timed, passes: { ...timed.passes, ...recallPoses(timed.passes), tell: (...one) => told.push(one) } };
     const knots: ISolvedKnot[] = [...from.knots];
     const held: IAutoMovieStagingHeld[] = [...from.held];
     const rounds: IAutoMovieStagingReportRound[] = [...from.rounds];

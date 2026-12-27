@@ -1,5 +1,5 @@
 import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieRigidTransform, IAutoMovieStagingValue } from "@automovie/interface";
+import type { IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieStagingValue } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -16,6 +16,7 @@ import { readState } from "./readState";
 import { solvePose } from "./solvePose";
 import { stateProblem } from "./stateProblem";
 import { tryDirect } from "./tryDirect";
+import { warmPose } from "./warmPose";
 
 /** Metres from a hip to its ankle at full stretch. */
 const LEG: number = 0.875;
@@ -24,8 +25,7 @@ const LEG: number = 0.875;
 type Legs = Readonly<Record<"left" | "right", readonly [hip: number, knee: number]>>;
 
 /** Ask the pelvis of a body whose feet stay for a place or an attitude. */
-function ask(legs: Legs, wanted: IAutoMovieRigidTransform, turn: boolean): AutoMovieKinematicsPoseSolve.IProps {
-  const rig = supportRig();
+function ask(legs: Legs, wanted: IAutoMovieRigidTransform, turn: boolean, rig: IAutoMovieRig = supportRig()): AutoMovieKinematicsPoseSolve.IProps {
   const stated = stateBodies({
     bodies: [{
       rig, place: { position: { x: 0, y: 1, z: 0 }, rotation: Q.identity() },
@@ -47,8 +47,8 @@ function ask(legs: Legs, wanted: IAutoMovieRigidTransform, turn: boolean): AutoM
 }
 
 /** Lead the pelvis of a body whose feet stay, and tell its root. */
-function lead(legs: Legs, wanted: IAutoMovieRigidTransform, turn: boolean): IAutoMovieRigidTransform {
-  const solved = acceptStaged(solvePose(ask(legs, wanted, turn)));
+function lead(legs: Legs, wanted: IAutoMovieRigidTransform, turn: boolean, rig?: IAutoMovieRig): IAutoMovieRigidTransform {
+  const solved = acceptStaged(solvePose(ask(legs, wanted, turn, rig)));
   assert.equal(solved.stopped, "settled");
   assert.ok(solved.answers.length > 0 && solved.answers.every(({ outcome }) => outcome.type === "met"), JSON.stringify(solved.answers));
   return solved.pose.bodies[0]!.root;
@@ -58,6 +58,36 @@ describe("What an addition leaves of a pelvis over held feet", (): void => {
   test("a lowered pelvis does not turn to spare the joints of one leg", (): void => {
     const place = { x: 0, y: 0.95, z: 0 };
     const { position, rotation } = lead({ left: [-25, 20], right: [5, 25] }, { position: place, rotation: Q.identity() }, false);
+    assert.ok(V.distance(position, place) <= 1e-6, JSON.stringify(position));
+    assert.ok(Q.angle(rotation, Q.identity()) <= 1e-6, JSON.stringify(rotation));
+  });
+
+  test("straight legs fold below a lowered pelvis before the search begins", (): void => {
+    const place = { x: 0, y: 0.95, z: 0 };
+    const [legs, wanted] = [{ left: [-12, 0], right: [12, 0] }, { position: place, rotation: Q.identity() }] as const;
+    // Knees that bend to one side alone leave a straight leg no other posture.
+    const plain = supportRig();
+    const rig: IAutoMovieRig = {
+      ...plain,
+      joints: plain.joints!.map((one) => (one.id.endsWith("Shank") && one.motion.type === "axes"
+        ? { ...one, motion: { ...one.motion, axes: one.motion.axes.map((axis) => ({ ...axis, range: { least: 0, most: 150 } })) } }
+        : one)),
+      ends: ["left", "right"].map((side) => ({
+        id: side, from: "pelvis", site: side + "Sole",
+        rest: { position: { x: side === "left" ? 0.125 : -0.125, y: -1, z: 0 }, rotation: Q.identity() },
+        bend: { type: "toward", joint: side + "Shank", direction: { x: 0, y: 0, z: 1 } },
+      })),
+    };
+    const problem = stateProblem(ask(legs, wanted, false, rig));
+    const begun = beginPose(problem);
+    const folded = warmPose(problem, begun);
+    assert.ok(folded !== null);
+    assert.ok(V.distance(folded.bodies[0]!.root.position, place) <= 1e-9, JSON.stringify(folded.bodies[0]!.root));
+    assert.ok(Q.angle(folded.bodies[0]!.root.rotation, Q.identity()) <= 1e-9, JSON.stringify(folded.bodies[0]!.root));
+    // Both legs lack the same height, so their knees fold alike and leave the feet where they stay.
+    const state = readState(problem, folded);
+    assert.ok(state.misses.every(({ most }) => most <= 0.1), state.misses.map(({ most }) => most).join(" "));
+    const { position, rotation } = lead(legs, wanted, false, rig);
     assert.ok(V.distance(position, place) <= 1e-6, JSON.stringify(position));
     assert.ok(Q.angle(rotation, Q.identity()) <= 1e-6, JSON.stringify(rotation));
   });

@@ -50,6 +50,31 @@ test("a chain that is a hair too short ends at its full length and does not swin
   assert.ok(Math.abs(lift! - 36.8699) <= 0.1, `lifted by ${lift}`);
 });
 
+test("a bar that is a hair too short for a weak wish keeps its stronger contact and the key of the thing it touches", (): void => {
+  const stated: stateBodies.IStated = stateBodies({
+    bodies: [
+      { rig: drawChain("bar", [{ length: 0.07 }]) },
+      {
+        rig: drawChain("key", [{ length: 0, direction: { x: 0, y: 0, z: 1 }, freedom: { motion: "slide", range: { least: -0.1, most: 0.1 } } }]), fixed: true,
+        place: { position: { x: 0, y: 0.07, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, values: [{ of: "joint-1", value: 0.01 }],
+      },
+    ],
+    statements: [
+      { ...goalOnValue({ id: "dips", at: { type: "instant", id: "start" }, body: "key", of: "joint-1", axis: "turn", value: 0.01, spread: 0 }), rank: 0 },
+      wishFrame({ id: "touches", rank: 10, around: onBody("key", "tip"), of: onBody("bar", "tip"), hold: { x: 0, y: 0, z: 0 } }),
+      wishFrame({ id: "stands", rank: 1000, of: onBody("bar"), hold: { x: 0, y: 0, z: 0, turnX: 0, turnY: 0, turnZ: 0 } }),
+    ],
+  });
+  // Nobody states anything of the bar. Its tip has to go 0.01 m aside, so its foot comes 0.711 mm nearer to the key.
+  const { state, stopped, rounds } = searchPose(stateProblem(askPose(stated, { habits: Int32Array.of(0, 1, 2, 3, 4, 5, 6), rounds: 20 })));
+  const [bar, key] = state.pose.bodies as [IAutoMovieResolvedPose.IBody, IAutoMovieResolvedPose.IBody];
+  const told: string = `${stopped} after ${rounds} rounds, bar at ${JSON.stringify(bar)}, key at ${key.values[0]}`;
+  assert.ok(Math.abs(key.values[0]! - 0.01) <= 1e-12, told);
+  assert.ok(state.misses[2]!.most <= 0.1, `the contact misses ${state.misses[2]!.most}, ${told}`);
+  const { y, z } = bar.root.position;
+  assert.ok(Math.abs(Math.sqrt(y * y + z * z) - (Math.sqrt(0.07 * 0.07 + 0.01 * 0.01) - 0.07)) <= 1e-5, told);
+});
+
 describe("tryDirect early exit on conflicting or stagnant unmet poses", (): void => {
   test("exits early instead of burning 12 rounds when a lower-rank bend rule conflicts with a higher-rank wish", (): void => {
     const rig: IAutoMovieRig = drawChain(

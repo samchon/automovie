@@ -59,6 +59,7 @@ export function numberBodies(
       part: { ...props.part, unknowns: props.part.unknowns.map(use) },
       near: poseIn(props.near),
       guess: props.guess === null ? null : poseIn(props.guess),
+      ...(props.former === undefined ? {} : { former: poseIn(props.former) }),
       kept: props.kept.map((one) => ({ ...one, pose: poseIn(one.pose) })),
       bases: props.bases === null ? null : poseIn(props.bases),
       masses: props.masses.map((mass) => ({ ...mass, bodies: list(mass.bodies) })),

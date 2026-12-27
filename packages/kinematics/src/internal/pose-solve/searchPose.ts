@@ -40,12 +40,16 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   if (freedoms.length === 0 || limit <= 0)
     return { state: begun, rounds: 0, stopped: "settled", eased: true };
 
+  // The first rank that nothing has met yet. A start that was led to the contacts, or a former answer, stands in them already.
+  const least: number = props.former === undefined ? begun.misses.findIndex(({ most }) => most > MET) : 0;
   // A guess can itself be fully extended. Only a missed wish justifies a new start.
   let restored: number = 0;
   const open: number = begun.misses.findIndex(({ most }, rank: number): boolean =>
     ranks[rank]!.phase <= 2 && most > 1,
   );
-  if (problem.joints.length === 0 && open >= 0) {
+  // One chain of a closed loop cannot fold alone. A link that stays in the world leaves its chain free.
+  const isClosed: boolean = problem.joints.some(({ ask: { a } }) => a.type !== "fixed" || a.body >= 0);
+  if (!isClosed && open >= 0) {
     const candidate: IAutoMovieResolvedPose | null = warmPose(problem, begun.pose);
     if (candidate !== null) {
       let warmed: IPoseState = readState(problem, candidate, undefined, true);
@@ -80,7 +84,9 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   const beyond: NonNullable<IPoseProblem["beyond"]> = findBeyond(problem, begun);
   if (beyond.size > 0) return searchBeyond({ ...problem, beyond }, begun, restored);
 
-  const { rounds, state, nearest, contradicts } = tryDirect(problem, begun, limit - restored);
+  const { rounds, state, nearest, fixed, contradicts } = tryDirect(
+    problem, begun, limit - restored, undefined, limit - restored, least < 0 ? ranks.length : least,
+  );
   const spent: number = restored + rounds;
   if (state !== null)
     return { state, rounds: spent, stopped: "settled", eased: true };
@@ -89,7 +95,7 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
 
   const stated: boolean = isPosed(problem);
   const solved: ISolvedSteps = nearest !== undefined
-    ? { state: nearest, rounds: 0, stopped: "rounds", eased: false, contradicts: true }
+    ? { state: nearest, rounds: 0, stopped: "rounds", eased: false, contradicts: true, ...(fixed && { fixed }) }
     : stated
       ? followBase(problem, begun, limit - spent)
       : solveSteps(problem, begun, limit - spent, undefined, false, true);
@@ -144,7 +150,12 @@ function shareOut(problem: IPoseProblem, begun: IPoseState, found: ISolvedSteps,
   if (shared !== found.shared || found.contradicts === true) {
     const from: IPoseState = shared === problem ? plain
       : shared === found.shared ? found.state : readState(shared, plain.pose, undefined, true);
-    parted = solveSteps(shared, from, limit - rounds, undefined, true);
+    // Where the stronger wishes decide what is missed and the posture is kept already, a further round changes nothing.
+    const isShared: boolean = found.fixed === true &&
+      from.misses.every(({ sum }, rank) => sum <= plain.misses[rank]!.sum + MET * MET);
+    parted = isShared
+      ? { state: from, rounds: 0, stopped: "settled", eased: true }
+      : solveSteps(shared, from, limit - rounds, undefined, true);
     parted = { ...parted, rounds: rounds + parted.rounds };
   }
   const ended: ISolvedSteps = searchOn(shared, begun, parted, stated);

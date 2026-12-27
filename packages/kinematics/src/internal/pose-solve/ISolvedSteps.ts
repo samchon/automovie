@@ -22,6 +22,9 @@ export interface ISolvedSteps {
    */
   readonly contradicts?: boolean;
 
+  /** Set beside `contradicts` where the stronger wishes leave no freedom in what is missed, so there is nothing to share out. */
+  readonly fixed?: true;
+
   /**
    * The problem with the joints counted whole, where the first step has shown that stronger wishes contradict
    * those for joints. The state is one of it then. Absent, what was asked is what was solved.

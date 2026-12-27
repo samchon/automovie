@@ -57,6 +57,13 @@ export namespace AutoMovieKinematicsPoseSolve {
      */
     readonly guess: IAutoMovieResolvedPose | null;
 
+    /**
+     * The answer that the same statements had here from another `near` or under another mass. Every freedom
+     * begins there instead of at `near` or the guess, which saves rounds. The answer still departs from `near`
+     * as little as it can. Absent, the question was not asked before.
+     */
+    readonly former?: IAutoMovieResolvedPose;
+
     /** Poses at other moments that the statements read, by number of moment. */
     readonly kept: readonly IKept[];
 
