@@ -1251,6 +1251,20 @@ test("a light rides the joint of its part and shines along its anchor, also in a
   }
 });
 
+test("a loose part of a nested model names the parts that it is and carries as they are named there", (): void => {
+  const child = compile({ ...panel, joints: [], sites: [],
+    rig: { loose: [{ type: "cord", id: "rope", closed: false, radius: 0.01, density: 0.1, stretch: null, bend: 0, twist: 0, material: "hemp",
+      rest: new Float64Array([0, 0, 0, 1, 0, 0]), fixed: [], parts: ["leaf"], carries: [{ part: "leaf", points: [{ index: 1, weight: 1 }] }] }] } });
+  const parent = compile({ ...panel, joints: [], sites: [], assemblies: { 0: child },
+    physics: { material: "wood" },
+    parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel" } } }],
+    connections: [{ parent: { part: null }, child: { part: "unit" } }] });
+  const [rope] = parent.statedRig!.loose!;
+  assert.ok(rope!.type === "cord");
+  const leaf: string = JSON.stringify(["unit", "leaf"]);
+  assert.deepEqual([rope.parts, rope.carries!.map(({ part }) => part)], [[leaf], [leaf]]);
+});
+
 test("a fit reaches the scene by part id, also from a nested model, and a lost name is told", (): void => {
   const fitted: IModelInput = { ...panel, joints: [], sites: [],
     parts: [...panel.parts, { id: "pin", shape: { type: "sphere", radius: 0.1 } }],

@@ -251,7 +251,16 @@ export function placeAssembly(
       );
     }
     return stated
-      ? { stated, names: members, root, frame: stands, owner }
+      ? {
+          stated,
+          rename: (id, space) =>
+            (space === "part" ? ids.get(id) : undefined) ??
+            members.get(id) ??
+            id,
+          root,
+          frame: stands,
+          owner,
+        }
       : null;
   };
 

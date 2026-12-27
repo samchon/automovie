@@ -22,9 +22,6 @@ import { multiply, rotateVector } from "../rotation/quaternion";
 import { cross } from "../vectors/vector3/cross";
 import { dot } from "../vectors/vector3/dot";
 import { length } from "../vectors/vector3/length";
-import { normalize } from "../vectors/vector3/normalize";
-import { scale } from "../vectors/vector3/scale";
-import { subtract } from "../vectors/vector3/subtract";
 import type { IModelInput } from "./IModelInput";
 import type { IModelMirror } from "./IModelMirror";
 import type { IModelPiece } from "./IModelPiece";
@@ -32,6 +29,7 @@ import type { IModelRecord } from "./IModelRecord";
 import type { INestedRig } from "./INestedRig";
 import type { ModelIssues } from "./ModelIssues";
 import { NoFloorContact } from "./NoFloorContact";
+import { foldTravel } from "./foldTravel";
 import { invertFrame } from "./invertFrame";
 import { joinStatedRigs } from "./joinStatedRigs";
 import { mirrorAxis } from "./mirrorAxis";
@@ -317,12 +315,7 @@ export function modelEntity(
     });
   }
 
-  /**
-   * An end with a fold as the way to which its joint gives in.
-   *
-   * A turn of the sign `s` about the axis `a` moves the site, which lies along `l` from the
-   * joint, by `s * (a x l)`. The joint itself gives in to the other side.
-   */
+  /** An end with a fold as the way to which its joint gives in. */
   function stateEnd(
     { bend, ...end }: IAutoMovieModelRig.IEnd,
     index: number,
@@ -347,23 +340,16 @@ export function modelEntity(
     const from: IAutoMovieTransform | undefined = local.get(end.from);
     // A link or a site that is not there is told where the end finds its place.
     if (!from || !tip) return end;
-    const across: IAutoMovieVector3 = cross(
-      rotateVector(frame.rotation, axis),
-      subtract(tip, frame.translation),
+    const direction: IAutoMovieVector3 | null = foldTravel(
+      frame,
+      axis,
+      tip,
+      bend.direction,
+      from.rotation,
     );
-    // A site on the axis itself does not move, so the fold shows no side.
-    if (length(across) === 0) return end;
-    return {
-      ...end,
-      bend: {
-        type: "travel",
-        joint: bend.joint,
-        direction: rotateVector(
-          from.rotation,
-          normalize(scale(across, 0 - bend.direction)),
-        ),
-      },
-    };
+    return direction === null
+      ? end
+      : { ...end, bend: { type: "travel", joint: bend.joint, direction } };
   }
 }
 

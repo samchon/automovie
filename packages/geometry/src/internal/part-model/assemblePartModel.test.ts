@@ -126,6 +126,173 @@ test("publishes every entry of a stated rig or tells it where it stands", (): vo
   assert.deepEqual(missing, []);
 });
 
+/** The doors with a knob on each leaf, which they publish. */
+const knobbed = (rig: IAutoMovieModelRig): IAutoMoviePartAssembly => {
+  const plain: IAutoMoviePartAssembly = doors(rig);
+  const leaf = (pin: number): IAutoMoviePartLeaf => ({
+    ...block({ pin: port(pin, 0, 0) }),
+    sites: {
+      knob: {
+        frame: { xyz: [-pin / 2, 0, 0.1], xyzw: [0, 0, 0, 1] },
+        surface: { type: "rectangle", width: 0.04, depth: 0.02 },
+        holds: { x: { type: "open" } },
+        material: "brass",
+      },
+    },
+  });
+  return {
+    ...plain,
+    uses: { ...plain.uses, left: { part: leaf(0.1) }, right: { part: leaf(-0.1) } },
+    sites: { leftKnob: { use: "left", name: "knob" }, rightKnob: { use: "right", name: "knob" } },
+  };
+};
+
+const paired: IAutoMovieModelRig = {
+  shares: [{ id: "both", parts: [{ coordinate: { of: "left" } }, { coordinate: { of: "right" } }] }],
+  symmetries: [{
+    id: "mirror",
+    map: { type: "mirror", point: { x: 0, y: 0, z: 0 }, normal: { x: 1, y: 0, z: 0 } },
+    parts: [{ from: "left", to: "right" }, { from: "leftKnob", to: "rightKnob" }, { from: "leftHand", to: "rightHand" }],
+    values: [{ coordinate: { of: "left" }, factor: -1, offset: 0 }],
+    preferred: ["rightKnob"],
+  }],
+  loose: [
+    { type: "joints", id: "leaves", joints: ["left", "right"] },
+    {
+      type: "cord", id: "rope", closed: false, radius: 0.01, density: 0.1, stretch: null, bend: 0, twist: 0, material: "brass",
+      rest: new Float64Array([0, 0, 0, 1, 0, 0]), fixed: [{ link: "left", points: new Uint32Array([0]) }],
+      parts: ["post"], carries: [{ part: "post", points: [{ index: 1, weight: 1 }], mass: 0.2 }],
+    },
+  ],
+  relations: [
+    { type: "covered", id: "shut", of: "leftKnob", on: "rightKnob", tolerance: 0.001 },
+    { type: "apart", id: "clear", a: ["left"], b: ["post"], gap: 0.01, tolerance: 0.001 },
+  ],
+  materials: [{ id: "brass", friction: 0.4 }],
+  sounds: [{ id: "creak", values: [{ of: "both", value: 5 }] }],
+  coordinates: [{ coordinate: { of: "left" }, stiffness: 3, damping: 1 }],
+  ends: [
+    { id: "leftHand", from: "root", site: "leftKnob", bend: { type: "fold", joint: "left", direction: 1 } },
+    { id: "rightHand", from: "root", site: "rightKnob" },
+  ],
+  carriers: [{ link: "right", ends: ["rightHand"], speed: 2 }],
+};
+
+test("gives what is stated for a rig the names and the frames of the whole model", (): void => {
+  // The doors stand 2 m aside, a quarter turn about +Y, which carries +X to -Z and +Z to +X.
+  const half: number = Math.SQRT1_2;
+  const yard = (part: IAutoMoviePartAssembly["uses"][string]["part"]): IAutoMoviePartAssembly => ({
+    type: "assembly",
+    base: "ground",
+    uses: {
+      ground: { part: block({}) },
+      pair: { part, copies: ["a", "b"].map((key, index) => ({ key, frame: { xyz: [2 + index, 0, 0], xyzw: [0, half, 0, half] } })) },
+    },
+    joins: {},
+  });
+  const inner = AutoMovieGeometryModel.assemblePart({ id: "doors", root: { part: knobbed(paired) } });
+  assert.ok(inner.success, JSON.stringify(inner));
+  assert.equal(inner.warnings, undefined);
+  const whole = AutoMovieGeometryModel.assemblePart({ id: "yard", root: { part: yard(knobbed(paired)) } });
+  assert.ok(whole.success, JSON.stringify(whole));
+  const rig = whole.value.statedRig!;
+  const close = (actual: object, expected: Readonly<Record<string, number>>): void => {
+    for (const [key, value] of Object.entries(expected))
+      assert.ok(nclose((actual as Readonly<Record<string, number>>)[key]!, value, 1e-12), `${key}: ${JSON.stringify(actual)}`);
+  };
+
+  const mirror = rig.symmetries![0]!;
+  assert.deepEqual(rig.symmetries!.map(({ id }) => id), ["pair[a]:mirror", "pair[b]:mirror"]);
+  assert.deepEqual(mirror.parts, [
+    { from: "pair[a]:left", to: "pair[a]:right" },
+    { from: "pair[a]:leftKnob", to: "pair[a]:rightKnob" },
+    { from: "pair[a]:leftHand", to: "pair[a]:rightHand", of: "end" },
+  ]);
+  assert.deepEqual(mirror.preferred, ["pair[a]:rightKnob"]);
+  assert.deepEqual(mirror.values.map(({ coordinate }) => coordinate.of), ["pair[a]:left"]);
+  assert.ok(mirror.map.type === "mirror");
+  close(mirror.map.point, { x: 2, y: 0, z: 0 });
+  close(mirror.map.normal, { x: 0, y: 0, z: -1 });
+
+  assert.deepEqual(rig.shares![0], { id: "pair[a]:both", parts: [{ coordinate: { of: "pair[a]:left" } }, { coordinate: { of: "pair[a]:right" } }] });
+  assert.deepEqual(rig.sounds![0]!.values, [{ of: "pair[a]:both", value: 5 }]);
+  assert.deepEqual(rig.coordinates![0], { coordinate: { of: "pair[a]:left" }, stiffness: 3, damping: 1 });
+  assert.deepEqual(rig.carriers![0], { link: "pair[a]:right", ends: ["pair[a]:rightHand"], speed: 2 });
+  assert.deepEqual(rig.relations!.slice(0, 2), [
+    { type: "covered", id: "pair[a]:shut", of: "pair[a]:leftKnob", on: "pair[a]:rightKnob", tolerance: 0.001 },
+    { type: "apart", id: "pair[a]:clear", a: ["pair[a]:left"], b: ["pair[a]:post:post"], gap: 0.01, tolerance: 0.001 },
+  ]);
+  assert.deepEqual(rig.materials, paired.materials);
+
+  const [leaves, rope] = rig.loose!;
+  assert.deepEqual(leaves, { type: "joints", id: "pair[a]:leaves", joints: ["pair[a]:left", "pair[a]:right"] });
+  assert.ok(rope!.type === "cord");
+  assert.deepEqual([rope.id, rope.fixed[0]!.link, rope.parts, rope.carries![0]!.part, rope.carries![0]!.mass],
+    ["pair[a]:rope", "pair[a]:left", ["pair[a]:post:post"], "pair[a]:post:post", 0.2]);
+  close(rope.rest, { 0: 2, 1: 0, 2: 0, 3: 2, 4: 0, 5: -1 });
+
+  // The knob lies at -0.05 of a leaf that hangs 0.1 before its pin.
+  const knob = rig.sites!.find(({ id }) => id === "pair[a]:leftKnob")!;
+  assert.ok(knob.on.type === "link");
+  assert.equal(knob.on.id, "pair[a]:left");
+  close(knob.on.frame.position, { x: -0.15, y: 0, z: 0.1 });
+  assert.deepEqual([knob.material, knob.holds, knob.surface!.type], ["brass", { x: { type: "open" } }, "patch"]);
+
+  // y x (-0.15, 0, 0.1) is (0.1, 0, 0.15). The joint gives in against it, then the quarter turn.
+  const hand = rig.ends!.find(({ id }) => id === "pair[a]:leftHand")!;
+  assert.deepEqual([hand.from, hand.site], ["root", "pair[a]:leftKnob"]);
+  assert.ok(hand.bend?.type === "travel");
+  assert.equal(hand.bend.joint, "pair[a]:left");
+  const size: number = Math.sqrt(0.1 * 0.1 + 0.15 * 0.15);
+  close(hand.bend.direction, { x: -0.15 / size, y: 0, z: 0.1 / size });
+
+  // A compiled part and its declaration give one rig.
+  const reused = AutoMovieGeometryModel.assemblePart({
+    id: "yard",
+    root: { part: yard({ type: "reference", target: "part-model", id: "doors" }) },
+    resolveCompiled: () => inner.value,
+  });
+  assert.ok(reused.success);
+  const sorted = (stated: typeof rig): object => ({ ...stated, sites: [...stated.sites!].sort((a, b) => (a.id < b.id ? -1 : 1)) });
+  assert.deepEqual(sorted(reused.value.statedRig!), sorted(rig));
+});
+
+test("publishes the stated surface, hold and material of a public site", (): void => {
+  const made = AutoMovieGeometryModel.assemblePart({ id: "doors", root: { part: knobbed(paired) } });
+  assert.ok(made.success);
+  const place = made.value.scene.affordances!.find(({ id }) => id === "leftKnob")!;
+  assert.deepEqual(place.surface, {
+    type: "patch",
+    outline: [{ x: -0.02, z: -0.01 }, { x: 0.02, z: -0.01 }, { x: 0.02, z: 0.01 }, { x: -0.02, z: 0.01 }],
+  });
+  assert.deepEqual(place.holds, { x: { type: "open" } });
+  const rig = made.value.statedRig!;
+  assert.deepEqual(rig.sites!.map(({ id, material }) => [id, material]), [["leftKnob", "brass"], ["rightKnob", "brass"]]);
+  assert.equal(rig.ends![0]!.site, "leftKnob");
+  assert.deepEqual(rig.symmetries![0]!.parts[1], { from: "leftKnob", to: "rightKnob" });
+});
+
+test("tells each name that a rig cannot find and keeps the rest", (): void => {
+  const made = AutoMovieGeometryModel.assemblePart({ id: "doors", root: { part: knobbed({
+    ...paired,
+    symmetries: [{ ...paired.symmetries![0]!, preferred: [], parts: [{ from: "left", to: "rightKnob" }, ...paired.symmetries![0]!.parts] }],
+    relations: [...paired.relations!, paired.relations![0]!, { type: "covered", id: "lost", of: "leftKnob", on: "left", tolerance: 1 }],
+    coordinates: [{ coordinate: { of: "pin" }, stiffness: 1 }],
+    materials: [{ id: "brass", friction: 0.4 }, { friction: 0.4, id: "brass" }, { id: "brass", friction: 0.5 }],
+  }) } });
+  assert.ok(!made.success && made.value !== null);
+  assert.deepEqual(made.errors.map(({ kind, segments }) => [kind, ...segments.slice(2)]), [
+    ["conflict", "materials", 2],
+    ["reference", "symmetries", 0, "parts", 0],
+    ["duplicate", "relations", 2, "id"],
+    ["reference", "relations", 3, "on"],
+    ["reference", "coordinates", 0, "coordinate", "of"],
+  ]);
+  const rig = made.value.statedRig!;
+  assert.deepEqual([rig.symmetries![0]!.parts.length, rig.relations!.length, rig.coordinates, rig.materials],
+    [3, 2, [], paired.materials]);
+});
+
 test("keeps the speed and the tolerance of a channel", (): void => {
   const made = AutoMovieGeometryModel.assemblePart({ id: "doors", root: { part: doors({ channels: everything.channels! }) } });
   assert.ok(made.success);
