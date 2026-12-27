@@ -97,7 +97,7 @@ describe("Who begins anew when a leg begins", (): void => {
     assert.deepEqual([of("crate"), of("box")], [[CRATE], [CRATE, BOX]]);
     // One that they push has counted the push, so it begins anew with them.
     const force: IAutoMovieStagedCurve = { kind: "place", width: 3, times: Float64Array.of(0, 4), coefficients: new Float64Array(12) };
-    assert.deepEqual(of("crate", [{ statement: -1, body: BOX, link: 0, force, moment: force }]), [CRATE, BOX]);
+    assert.deepEqual(of("crate", [{ statement: -1, body: BOX, link: 0, force, moment: force, impulses: [] }]), [CRATE, BOX]);
   });
 
   test("a lock that changes at the second concerns what its statement moves", (): void => {

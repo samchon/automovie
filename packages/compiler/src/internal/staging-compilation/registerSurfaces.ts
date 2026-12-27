@@ -117,5 +117,8 @@ function askOnce<Value extends object>(
 ): () => Value {
   if (typeof context === "function") return () => context(ask);
   let answer: Value | undefined;
-  return () => answer ??= ask(context);
+  return () => {
+    answer ??= ask(context);
+    return answer;
+  };
 }
