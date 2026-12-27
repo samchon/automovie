@@ -119,6 +119,70 @@ function framelessDoubleOpening(
   });
 }
 
+/** A housing whose flange turns without end about +Y, with its mount 0.04 m above the middle of the housing. */
+function serviceHub(): IAutoMoviePartModel {
+  return A.model(
+    "service-hub",
+    A.use(
+      A.assemble({
+        base: "housing",
+        uses: {
+          housing: A.use(
+            block(0.3, 0.04, 0.3, {
+              foot: port(0, -0.02, 0, "base"),
+              bearing: port(0, 0.02, 0, "support"),
+            }),
+          ),
+          flange: A.use(
+            block(0.12, 0.02, 0.12, {
+              pivot: port(0, -0.01, 0, "base"),
+              mount: port(0, 0.01, 0, "support"),
+            }),
+          ),
+        },
+        joins: {
+          spin: A.hinge(
+            A.ref("housing", "bearing"),
+            A.ref("flange", "pivot"),
+            "endless",
+          ),
+        },
+        ports: {
+          base: A.ref("housing", "foot"),
+          mount: A.ref("flange", "mount"),
+        },
+        controls: { spin: { joint: "spin" } },
+      }),
+    ),
+  );
+}
+
+/** A 2 kg wheel about +Y whose seat is the middle of its lower face. */
+function detachableWheel(): IAutoMoviePartModel {
+  return A.model(
+    "detachable-wheel",
+    A.use(
+      A.leaf({
+        element: {
+          shape: {
+            type: "tube",
+            stations: [
+              { y: 0, outer: 0.3, inner: 0.02 },
+              { y: 0.2, outer: 0.3, inner: 0.02 },
+            ],
+          },
+          material: "rubber",
+          weight: { type: "measured", kg: 2 },
+        },
+        ports: {
+          seat: port(0, 0, 0, "base"),
+          mark: port(0.3, 0.1, 0, "support"),
+        },
+      }),
+    ),
+  );
+}
+
 /** Two-room building layout reserving one bare wall opening between hall and study. */
 function twoRoomLayout(
   openingWidth: number,
@@ -190,62 +254,8 @@ test("declares nested spaces, frameless openings and timed port attachments", ()
       "frameless-double-door",
       A.use(framelessDoubleOpening(1.2, 2.1, 0.04)),
     );
-    const hubModel: IAutoMoviePartModel = A.model(
-      "service-hub",
-      A.use(
-        A.assemble({
-          base: "housing",
-          uses: {
-            housing: A.use(
-              block(0.3, 0.04, 0.3, {
-                foot: port(0, -0.02, 0, "base"),
-                bearing: port(0, 0.02, 0, "support"),
-              }),
-            ),
-            flange: A.use(
-              block(0.12, 0.02, 0.12, {
-                pivot: port(0, -0.01, 0, "base"),
-                mount: port(0, 0.01, 0, "support"),
-              }),
-            ),
-          },
-          joins: {
-            spin: A.hinge(
-              A.ref("housing", "bearing"),
-              A.ref("flange", "pivot"),
-              "endless",
-            ),
-          },
-          ports: {
-            base: A.ref("housing", "foot"),
-            mount: A.ref("flange", "mount"),
-          },
-          controls: { spin: { joint: "spin" } },
-        }),
-      ),
-    );
-    const wheelModel: IAutoMoviePartModel = A.model(
-      "detachable-wheel",
-      A.use(
-        A.leaf({
-          element: {
-            shape: {
-              type: "tube",
-              stations: [
-                { y: 0, outer: 0.3, inner: 0.02 },
-                { y: 0.2, outer: 0.3, inner: 0.02 },
-              ],
-            },
-            material: "rubber",
-            weight: { type: "measured", kg: 2 },
-          },
-          ports: {
-            seat: port(0, 0, 0, "base"),
-            mark: port(0.3, 0.1, 0, "support"),
-          },
-        }),
-      ),
-    );
+    const hubModel: IAutoMoviePartModel = serviceHub();
+    const wheelModel: IAutoMoviePartModel = detachableWheel();
     for (const model of [doubleDoorModel, hubModel, wheelModel])
       requireArchetypeFixture(compiler.add(model));
 
@@ -389,9 +399,173 @@ test("declares nested spaces, frameless openings and timed port attachments", ()
   }
 });
 
-// Open until AC24/AC26 land compiler.parts.scene, compiler.parts.passage and moving clearance.
+// Open until AC26 lands compiler.parts.passage.
 test.todo("evaluates nested room opening passage polygons independently for west and east occurrences");
-test.todo("attaches and releases the wheel on the hub interval while preserving spin and single ownership");
+
+test("attaches and releases the wheel on the hub interval while preserving spin and single ownership", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const hubModel: IAutoMoviePartModel = serviceHub();
+    const wheelModel: IAutoMoviePartModel = detachableWheel();
+    requireArchetypeFixture(compiler.parts.replace([hubModel, wheelModel]));
+    const hubRef: IAutoMovieCompilerReference<"part-model"> = {
+      type: "reference",
+      target: "part-model",
+      id: hubModel.id,
+    };
+
+    // The hub hangs upside down, half a turn about +X, so that nothing is below the wheel it lets go.
+    const bay: IAutoMoviePartSpace = AutoMovieArchetypeSpace.compose({
+      id: "service-bay",
+      places: [
+        {
+          name: "ceilingHub",
+          frame: { xyz: [1.5, 2.5, 2], xyzw: [1, 0, 0, 0] },
+          use: A.use(hubRef),
+        },
+      ],
+    });
+    const wing: IAutoMoviePartSpace = AutoMovieArchetypeSpace.compose({
+      id: "twin-bay",
+      places: [],
+      children: [
+        { name: "west", frame: frame(-5, 0, 0), space: bay },
+        { name: "east", frame: frame(5, 0, 0), space: bay },
+      ],
+    });
+    // The spin runs at 90 degrees per second through the release at 1 s.
+    const play = requireArchetypeFixture(
+      compiler.parts.scene({
+        space: wing,
+        bodies: [
+          {
+            id: "westHub",
+            fixed: true,
+            rig: hubRef,
+            replaces: { path: ["west", "ceilingHub"], iterations: [] },
+          },
+          {
+            id: "serviceWheel",
+            fixed: false,
+            rig: {
+              type: "reference",
+              target: "part-model",
+              id: wheelModel.id,
+            },
+          },
+        ],
+        bindings: [],
+        attachments: [
+          {
+            during: {
+              type: "interval",
+              from: { type: "instant", id: "service/begin" },
+              to: { type: "instant", id: "service/release" },
+            },
+            support: { body: "westHub", port: "mount" },
+            base: { body: "serviceWheel", port: "seat" },
+          },
+        ],
+        statements: [
+          {
+            type: "group",
+            id: "service",
+            statements: [
+              { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+              { type: "instant", id: "release", at: { type: "second", second: 1 } },
+              { type: "instant", id: "finish", at: { type: "second", second: 2 } },
+              {
+                type: "keys",
+                id: "turn",
+                body: "westHub",
+                pace: { type: "keyed" },
+                keys: [
+                  {
+                    at: { type: "instant", id: "begin" },
+                    values: [{ of: "spin", value: 0, rate: 90 }],
+                  },
+                  {
+                    at: { type: "instant", id: "finish" },
+                    values: [{ of: "spin", value: 180, rate: 90 }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        seconds: 2,
+        body: "westHub",
+        request: { ports: ["mount"], controls: ["spin"] },
+      }),
+    );
+    try {
+      const near = (
+        actual: readonly number[],
+        expected: readonly number[],
+        tolerance: number,
+      ): void => {
+        assert.equal(actual.length, expected.length);
+        for (const [i, value] of expected.entries())
+          assert.ok(
+            nclose(actual[i]!, value, tolerance),
+            JSON.stringify({ actual, expected }),
+          );
+      };
+      const wheel = (seconds: number, side?: "left" | "right") =>
+        requireArchetypeFixture(play.world("serviceWheel", seconds, side));
+      // Half a turn about +X after a spin s about +Y is the quaternion (cos s/2, 0, sin s/2, 0).
+      const attitude = (
+        xyzw: readonly number[],
+        cosHalf: number,
+        sinHalf: number,
+      ): void =>
+        near(
+          xyzw.map((value) => value * Math.sign(xyzw[0]!)),
+          [cosHalf, 0, sinHalf, 0],
+          1e-3,
+        );
+
+      // The seat is on the mount, 0.04 m below the place of the hub in the west bay.
+      const held = wheel(0);
+      assert.equal(held.support, "westHub");
+      near(held.frame.xyz, [-3.5, 2.46, 2], 1e-3);
+      attitude(held.frame.xyzw, 1, 0);
+
+      // Both sides of the release have one place and one motion, and only the left one has a support.
+      for (const [side, support] of [
+        ["left", "westHub"],
+        ["right", undefined],
+      ] as const) {
+        const released = wheel(1, side);
+        assert.equal(released.support, support);
+        near(released.frame.xyz, [-3.5, 2.46, 2], 1e-3);
+        attitude(released.frame.xyzw, Math.SQRT1_2, Math.SQRT1_2);
+        near(released.metresPerSecond, [0, 0, 0], 1e-2);
+        near(released.radiansPerSecond, [0, -Math.PI / 2, 0], 1e-2);
+      }
+
+      // Half a second later it fell 9.81 * 0.5^2 / 2 m and turned by 45 degrees more, 135 in all.
+      const falling = wheel(1.5);
+      assert.equal(falling.support, undefined);
+      near(falling.frame.xyz, [-3.5, 2.46 - 9.81 / 8, 2], 1e-2);
+      attitude(falling.frame.xyzw, 0.3826834323650898, 0.9238795325112867);
+      near(falling.metresPerSecond, [0, -9.81 / 2, 0], 1e-2);
+      near(falling.radiansPerSecond, [0, -Math.PI / 2, 0], 1e-2);
+
+      // The hub keeps its place, its mount and its own spin.
+      const hub = requireArchetypeFixture(play.world("westHub", 1.5));
+      assert.equal(hub.support, undefined);
+      near(hub.frame.xyz, [-3.5, 2.5, 2], 1e-6);
+      const turned = requireArchetypeFixture(play.sample(1.5));
+      near([turned.values.spin!], [135], 1e-3);
+      near(turned.ports.mount!.xyz, [0, 0.04, 0], 1e-6);
+    } finally {
+      play.close();
+    }
+  } finally {
+    compiler.close();
+  }
+});
 
 /** User-provided sliding opening built strictly from public part primitives. */
 function userSlidingOpening(
@@ -1302,6 +1476,6 @@ test("composes all room-kit spaces, keyed repetitions, lift and passage spaces",
   }
 });
 
-// Open until AC24/AC26 land compiler.parts.scene, compiler.parts.passage and moving clearance.
+// Open until AC26 lands compiler.parts.passage and the moving clearance of a scene.
 test.todo("checks signed leaf swing, changing clear passage polygon and blocked carried-object clearance across adjacent floors");
 test.todo("verifies staged ride car replacement removes its static obstacle during scene playback");
