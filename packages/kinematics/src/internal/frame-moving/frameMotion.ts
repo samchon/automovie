@@ -10,6 +10,7 @@ import { bodiesRead } from "../frame-owners/bodiesRead";
 import { linksRead } from "../frame-owners/linksRead";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ILooseFollowed } from "../loose-running/ILooseFollowed";
+import { addWarnings } from "../staged-answers/addWarnings";
 import type { IMoving } from "./IMoving";
 import { keptFrames } from "./keptFrames";
 import { placeFramesIn } from "./placeFramesIn";
@@ -56,15 +57,15 @@ export function frameMotion(
     );
     if (missing.length === 0) return found;
     starts ??= placeStarts({ passes, staging });
-    if (!starts.success) return starts;
+    if (!starts.success) return addWarnings<IAutoMovieResolvedPose>(starts, [found]);
     const added: readonly IAutoMovieResolvedPose.IBody[] = starts.value.bodies.filter(
       ({ body }) => missing.includes(body),
     );
-    if (added.length === 0) return found;
-    return {
+    if (added.length === 0) return addWarnings(found, [starts]);
+    return addWarnings<IAutoMovieResolvedPose>({
       success: true,
       value: { bodies: [...found.value.bodies, ...added] },
-    };
+    }, [found, starts]);
   };
   const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
     second,
@@ -81,7 +82,7 @@ export function frameMotion(
     read,
     looseAt,
   );
-  if (!kept.success) return kept;
+  if (!kept.success) return addWarnings<readonly IMoving[]>(kept, [pose]);
   const placed: ReturnType<typeof placeFramesIn> = placeFramesIn({
     passes,
     staging: scene,
@@ -91,12 +92,12 @@ export function frameMotion(
     kept: kept.value,
     loose: looseAt(second, side),
   });
-  if (!placed.success) return placed;
+  if (!placed.success) return addWarnings<readonly IMoving[]>(placed, [pose, kept]);
   // Every body that is read from curves has rates, so every frame on one has a velocity.
-  return {
+  return addWarnings<readonly IMoving[]>({
     success: true,
     value: placed.value.map(({ at, velocity }) => ({ at, velocity: velocity! })),
-  };
+  }, [pose, kept, placed]);
 }
 
 /** Whether placing a frame or one of its parts needs the surfaces of the stage. */

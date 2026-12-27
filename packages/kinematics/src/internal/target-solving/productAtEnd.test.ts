@@ -8,12 +8,15 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
+import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import type { IPosedTarget } from "./IPosedTarget";
 import { productAtEnd } from "./productAtEnd";
@@ -56,4 +59,43 @@ test.each<readonly [string, IAutoMovieStagingGoal["aim"], number]>([
     };
     near(acceptStaged(productAtEnd(timed, pieces, target, 0)), product, 1e-9, "the product");
   });
+});
+
+test("the speed product uses the mass group at each end of the approach", (): void => {
+  const box = createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  const finish = { ...TRIAL_ORIGIN, position: { x: 2, y: 0, z: 0 } };
+  for (const [start, end, expected] of [
+    ["half", "end", 0.2], ["begin", "half", 0.4], ["begin", "end", 0.4], ["half", "half", 0.2],
+  ] as const) {
+    withTimed({
+      ...TRIAL_SETTING, id: "transfer", end: atMoment("end"),
+      bodies: [placeBody("lift", box), placeBody("load", box, { place: finish })],
+      statements: [
+        momentAt("begin", 0), momentAt("half", 0.5), momentAt("end", 1),
+        {
+          type: "goal", id: "arrives", when: { type: "moment", at: atMoment("end") },
+          aim: { type: "frame", in: TRIAL_WORLD, frame: { type: "mass", bodies: ["lift"] },
+            hold: {}, velocity: { linear: { x: 0.4, y: 0, z: 0 } } },
+        },
+        ...(start === end ? [] : [
+          meetAt("carry", spanOf(atMoment(start), atMoment(end)), onBody("lift"), onBody("load"), { lead: 1 }),
+        ]),
+      ],
+    }, (timed) => {
+      const pieces: IAutoMovieResolvedPieces[] = [0, 1].map((body) => ({
+        body, interval: LIFE, holder: -1,
+        place: lineCurve("place", 0, 1, [2 * body, 0, 0], [2, 0, 0]),
+        attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+        coordinates: [], still: new Float64Array(),
+      }));
+      const pose = { bodies: [0, 1].map((body) => ({
+        body, root: finish, values: new Float64Array(), velocity: null, rates: null,
+      })) };
+      const target: IPosedTarget = {
+        second: 1, statements: [3], open: [], roots: [], laid: [], near: pose, starts: () => "rest",
+        knot: { second: 1, pose, asked: [], parts: [] },
+      };
+      near(acceptStaged(productAtEnd(timed, pieces, target, 0)), expected, 1e-12, start + " to " + end);
+    });
+  }
 });

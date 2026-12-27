@@ -1,7 +1,9 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedPose } from "@automovie/interface";
+import type { IAutoMovieResolvedFrame, IAutoMovieResolvedPieces, IAutoMovieResolvedPose, IAutoMovieRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { lineCurve } from "../curve-writing/lineCurve";
+import { standCurve } from "../curve-writing/standCurve";
 import { BALL_AND_SLIDE_RIG } from "../test/BALL_AND_SLIDE_RIG";
 import { FOUR_LEGGED_RIG } from "../test/FOUR_LEGGED_RIG";
 import { acceptStaged } from "../test/acceptStaged";
@@ -9,14 +11,19 @@ import { bindPasses } from "../test/bindPasses";
 import { refuseStaged } from "../test/refuseStaged";
 import { stateBodies } from "../test/stateBodies";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { meetAt } from "../test/trial/meetAt";
+import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
+import { withTimed } from "../test/trial/withTimed";
 import { wishFrame } from "../test/wishFrame";
+import { frameMotion } from "./frameMotion";
 import { placeFramesIn } from "./placeFramesIn";
 
 test("link and base frames need no mass, relation or whole sweep until a nested frame asks for a centre", (): void => {
@@ -94,5 +101,72 @@ test("a moving body carries no mass from a fixed support on either side of a rel
       frames: [staging.statements[numbers.get("centre")!]!.frames[1]!],
     }));
     near(centre!.at.position.x, 2, 1e-12, "centre of the load");
+  }
+});
+
+test("a root requested beside a carried mass leaves the full child motion in the centre", (): void => {
+  const box = createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  const load: IAutoMovieRig = {
+    ...box, id: "slide",
+    links: [...box.links, { id: "tip", mass: box.links[0]!.mass, solids: [] }],
+    joints: [{
+      id: "rail", parent: "boxBody", child: "tip", frame: TRIAL_ORIGIN,
+      motion: { type: "axes", axes: [{ id: "along", motion: "slide", direction: { x: 1, y: 0, z: 0 }, rest: 0, range: null }] },
+    }],
+  };
+  withTimed({
+    ...TRIAL_SETTING, id: "carries", end: atMoment("end"),
+    bodies: [placeBody("lift", box), placeBody("load", load)],
+    statements: [
+      momentAt("start", 0), momentAt("half", 0.5), momentAt("end", 1),
+      meetAt("carry", spanOf(atMoment("half")), onBody("lift"), onBody("load"), { lead: 1 }),
+      wishFrame({ id: "centre", of: { type: "mass", bodies: ["lift"] }, hold: { x: 0 } }),
+      wishFrame({ id: "both", of: { type: "mass", bodies: ["lift", "load"] }, hold: { x: 0 } }),
+      wishFrame({ id: "root", of: onBody("load"), hold: { x: 0 } }),
+    ],
+  }, (timed) => {
+    const interval = { start: 0, end: 1 };
+    const slide = lineCurve("scalar", 0, 1, [0], [0.3]);
+    let reads = 0;
+    const pieces: IAutoMovieResolvedPieces[] = [0, 1].map((body) => ({
+      body, interval, holder: -1, place: standCurve("place", [0, 0, 0], interval),
+      attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      coordinates: body ? [{ ...slide, get coefficients() { ++reads; return slide.coefficients; } }] : [],
+      still: new Float64Array(body),
+    }));
+    const [centre, both, root] = [4, 5, 6].map((i) => timed.staging.statements[i]!.frames[1]!);
+    const single = acceptStaged(frameMotion(timed, pieces, [root!], 1, "left"));
+    assert.equal(single[0]!.at.position.x, 0);
+    assert.equal(reads, 0);
+    for (const second of [0.25, 0.75, 1]) {
+      for (const mass of [centre!, both!]) for (const frames of [[mass], [root!, mass], [mass, root!]]) {
+        const placed = acceptStaged(frameMotion(timed, pieces, frames, second, "left"));
+        const here = placed[frames.indexOf(mass)]!;
+        const speed = second >= 0.5 || mass === both ? 0.1 : 0;
+        near(here.at.position.x, speed * second, 1e-12, "three equal masses");
+        near(here.velocity.linear.x, speed, 1e-12, "one of them slides");
+      }
+    }
+    assert.ok(reads > 0);
+  });
+});
+
+test("a mass assumption survives successful placement and a later missing body", (): void => {
+  const rig = createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, sites: [] });
+  const { staging, pose, numbers } = stateBodies({
+    bodies: [{ id: "first", rig }, { id: "last", rig }],
+    statements: [
+      wishFrame({ id: "centre", of: { type: "mass", bodies: ["first"] }, hold: { x: 0 } }),
+      wishFrame({ id: "other", of: onBody("last"), hold: { x: 0 } }),
+    ],
+  });
+  const frames = ["centre", "other"].map((id) => staging.statements[numbers.get(id)!]!.frames[1]!);
+  for (const count of [1, 2]) {
+    const answer = placeFramesIn({
+      passes: bindPasses(), staging, pose: { bodies: pose.bodies.slice(0, 1) },
+      relations: [], frames: frames.slice(0, count),
+    });
+    assert.equal(answer.success, count === 1);
+    assert.deepEqual(answer.warnings?.map(({ segments }) => segments), [["links", 0, "mass"]]);
   }
 });

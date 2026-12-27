@@ -8,8 +8,10 @@ export function linksRead(
   frames: readonly IAutoMovieResolvedFrame[],
 ): ReadonlyMap<number, readonly number[] | null> {
   const read: Map<number, number[] | null> = new Map();
+  let weighs = false;
   const walk = (frame: IAutoMovieResolvedFrame): void => {
     if (frame.type === "derived") {
+      weighs ||= frame.rule.type === "mass";
       frame.of.forEach(walk);
       for (const body of frame.bodies) read.set(body, null);
     } else if (frame.type === "fixed" && frame.body !== -1) {
@@ -19,5 +21,8 @@ export function linksRead(
     }
   };
   frames.forEach(walk);
+  // Any body may be carried at the time a mass is read. A separate
+  // request for its root must not suppress the motion of its children.
+  if (weighs) for (const body of read.keys()) read.set(body, null);
   return read;
 }
