@@ -7,7 +7,6 @@ import { HUMAN_SKIN_ASSEMBLY } from "../../profile-loft/HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "../../profile-loft/IHumanSkinNode";
 import type { IHumanSkinSketch } from "../../profile-loft/IHumanSkinSketch";
 import { composeHumanSkin } from "../../profile-loft/composeHumanSkin";
-import { drawHumanHead } from "../../profile-loft/face/drawHumanHead";
 import { drawHumanLids } from "../../profile-loft/face/drawHumanLids";
 import { drawHumanLips } from "../../profile-loft/face/drawHumanLips";
 import { drawHumanNose } from "../../profile-loft/face/drawHumanNose";
@@ -37,13 +36,14 @@ function parent(name: string, node: IHumanSkinNode = HUMAN_SKIN_ASSEMBLY): IHuma
  *   the bare ridge for locating its junction with the cheek, and the
  *   outermost crossing at shares of the length ahead and above the base.
  */
-export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanFace>): {
+export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanFace>, drawn: IHumanSkinSketch): {
   readonly node: IHumanSkinNode.IBlend;
   readonly sketches: Readonly<Record<string, IHumanSkinSketch>>;
   readonly body: IDistance;
   readonly cut: IDistance;
   readonly ridge: IDistance;
   readonly side: (ahead: number, over: number) => number;
+  readonly describe: (point: AutoMovieVector3Tuple) => string;
 } {
   const { nose } = head;
   const [left, right] = lids;
@@ -52,7 +52,7 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
   assert.equal(node.type, "union");
   assert.equal(opening.type, "difference");
   const sketches = {
-    head: drawHumanHead(head, lids, mouth),
+    head: drawn,
     lids: { ...drawHumanLids(head, left), half: left.half[0] },
     ...(right && { "lids.right": { ...drawHumanLids(head, right), half: right.half[0] } }),
     lips: drawHumanLips(head, mouth), ...drawHumanNose(nose),
@@ -65,11 +65,20 @@ export function readHumanNose({ head, lids, mouth }: ReturnType<typeof layHumanF
   let joined: IDistance | undefined;
   let opened: IDistance | undefined;
   let ridge: IDistance | undefined;
+  let leaves: readonly (readonly [string, IDistance])[] | undefined;
   const body: IDistance = (point) => (joined ??= prepare(node))(point);
+  const bridge: IDistance = (point) => (ridge ??= AutoMovieGeometryLoftAssembly.prepareDistance(sketches.nose))(point);
   return {
     node, sketches, body,
     cut: (point) => (opened ??= prepare({ ...opening, children: [node, ...opening.children.slice(1)] }))(point),
-    ridge: (point) => (ridge ??= AutoMovieGeometryLoftAssembly.prepareDistance(sketches.nose))(point),
+    ridge: bridge,
+    // Only a failed observation needs the individual parts. A positive
+    // distance to every part at a joined crossing measures blend growth.
+    describe: (point) => {
+      leaves ??= Object.entries(sketches).filter(([key]) => key !== "nostril").map(([key, sketch]) =>
+        [key, key === "nose" ? bridge : AutoMovieGeometryLoftAssembly.prepareDistance(sketch)] as const);
+      return `at ${point} mm, before cutting ${body(point)}, original parts ${leaves.map(([key, read]) => `${key} ${read(point)}`).join(", ")}`;
+    },
     side: (ahead, over) => {
       const at = (x: number): number => body(nose.place(x, ahead * nose.long, -over * nose.long));
       // A ray through the cheek can begin inside the head. Walk out of

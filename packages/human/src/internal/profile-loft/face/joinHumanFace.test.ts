@@ -80,21 +80,28 @@ function turnedOver(
 ): { readonly sites: readonly (readonly [site: string, count: number])[]; readonly loose: readonly string[]; readonly first: string | undefined; readonly total: number } {
   let total: number = 0;
   let first: string | undefined;
-  const { positions, normals, indices, owners, parts, notes } = buildHumanSurface(node, sketches);
+  const { positions, normals, indices, owners, parts, notes, charts } = buildHumanSurface(node, sketches);
   const read = (from: Float64Array, id: number): AutoMovieVector3Tuple => [from[3 * id]!, from[3 * id + 1]!, from[3 * id + 2]!];
   const turned: Map<string, number> = new Map();
   for (let i: number = 0; i < indices.length; i += 3) {
     const ids = corners(indices[i]!, indices[i + 1]!, indices[i + 2]!);
     const points = ids.map((id) => read(positions, id));
     const [a, b, c] = points as [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
-    if (V.dot(V.cross(V.sub(b, a), V.sub(c, a)), V.combine(ids.map((id) => [1, read(normals, id)]))) > 0) continue;
+    const area = V.cross(V.sub(b, a), V.sub(c, a));
+    if (V.dot(area, V.combine(ids.map((id) => [1, read(normals, id)]))) > 0) continue;
     ++total;
     const band = region(a[1], b[1], c[1], lowest);
     if (band === "below") continue;
     const centre = V.scale(V.add(a, V.add(b, c)), 1 / 3);
     const names = [...new Set(ids.map((id) => parts[owners[id]!]))].sort();
     const site: string = `${names.join("+")} ${band} ${centre.map((one) => Math.round(100 * one)).join(",")}`;
-    first ??= ids.map((id, k) => `${points[k]!.map((one) => (1000 * one).toFixed(3)).join()} faces ${read(normals, id).map((one) => one.toFixed(3)).join()}`).join("; ");
+    first ??= `before retaining the exterior: ${notes.find(({ contract }) => contract === "every face of the skin looks outwards")?.detail ?? "no turns reported"}. ` +
+      `face ${i / 3}, twice area ${V.norm(area) * 1e6} mm²: ` + ids.map((id, k) => {
+      const normal = read(normals, id);
+      const owner = parts[owners[id]!]!;
+      return `${id} ${owner} chart(${charts[2 * id]},${charts[2 * id + 1]}) ` +
+        `${points[k]!.map((one) => (1000 * one).toFixed(3)).join()} faces ${normal.map((one) => one.toFixed(3)).join()} dot ${V.dot(area, normal) * 1e6}`;
+    }).join("; ");
     turned.set(site, (turned.get(site) ?? 0) + 1);
   }
   return {
@@ -114,13 +121,14 @@ test("no face at the corners of the opened mouth of averageWoman lies turned ove
   const lips = { ...joined, children: ["head", "lips"] };
   const sac = sketchHumanOralLining(mouth, HUMAN_SKIN_ACCURACY);
   const found: string[] = [joined, lips].flatMap((base) => [["lipSlit", "mouth.sac"], ["lipSlit"]].flatMap((cuts): string[] => {
-    const { sites, first, total } = turnedOver(
+    const { sites, first, total, loose } = turnedOver(
       { ...cutBy("globe")!, children: [base, ...cuts] },
       { ...sketches, "mouth.sac": sac },
       // The end of the head lies in the trunk, which is not joined here.
       face.landmarks.menton[1],
     );
-    return sites.length === 0 ? [] : [`${base === lips ? "lips" : "lips and lids"} ${cuts.join()} (${total} including neck): ${sites.map(([site, count]) => `${site} x${count}`).join("; ")}, one of them ${first}`];
+    return !sites.length && !loose.length ? [] : [`${base === lips ? "lips" : "lips and lids"} ${cuts.join()} (${total} including neck): ` +
+      `${sites.map(([site, count]) => `${site} x${count}`).join("; ")}, one of them ${first}, loose ${loose.join("; ")}`];
   }));
   assert.deepEqual(found, []);
 });
