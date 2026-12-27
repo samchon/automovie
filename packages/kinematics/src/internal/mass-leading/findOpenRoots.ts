@@ -8,6 +8,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import type { IRootSection } from "../root-carrying/IRootSection";
 import { rootSections } from "../root-carrying/rootSections";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { frameBodies } from "../solve-order/frameBodies";
 import { holdsRootWhole } from "../solve-order/holdsRootWhole";
 import { approachOf } from "../target-solving/approachOf";
 import { isWeighed } from "./isWeighed";
@@ -89,41 +90,60 @@ function unanchored(
 /**
  * Whether one relation alone says where the root of a jointed body is, so that no weight moves it.
  *
- * It holds a link that is rigid in the root in all three translations. Turns that it leaves free move
- * the mass about that point and never the point itself. The other side has to be known without
- * the mass: something stationary, or the link in whose axes the root is curved, which carries it along.
+ * A relation that fixes all six directions of a root-rigid link against a stationary frame pins the
+ * root completely. A translational-only hold that leaves turns open still pins the root when it is
+ * the body's carrying holder and either explicitly leads the body or rides an articulated link of a
+ * fixed body — not a stationary support contact (where turning moves the centre of mass over the
+ * contact, handled by `leadsOfContacts`) and not an unstated contact with another unfixed body.
  *
- * One that also fixes the turns says more than one that leaves them free. Two that say equally much can
- * ask for different places, and then neither counts.
+ * Two relations that say equally much can ask for different places, and then neither counts.
  */
 function isPinned(
   { staging }: ITimed,
   { body, holder, relations }: ITimed["holders"][number],
 ): boolean {
   const carried = holder >= 0 ? holderLink(staging, body, holder) : null;
-  const isKnown = (index: number): boolean => {
-    const link: ReturnType<typeof holderLink> = holderLink(staging, body, index);
-    if (link === null) return false;
-    if (
-      carried !== null &&
-      link.body === carried.body &&
-      link.link === carried.link
-    )
-      return true;
-    if (link.body < 0) return true;
+  const isRigidOnFixed = (
+    link: { readonly body: number; readonly link: number },
+  ): boolean => {
+    if (link.body < 0) return false;
     const { fixed, rig: { links } } = staging.bodies[link.body]!;
     if (!fixed) return false;
     for (let at: number = link.link; at > 0; at = links[at]!.parent)
       if (links[at]!.count > 0) return false;
     return true;
   };
+  const isStationary = (index: number): boolean => {
+    const link: ReturnType<typeof holderLink> = holderLink(staging, body, index);
+    if (link === null) return false;
+    return link.body < 0 || isRigidOnFixed(link);
+  };
+  const isCarriedPin = (index: number): boolean => {
+    if (carried === null) return false;
+    const link: ReturnType<typeof holderLink> = holderLink(staging, body, index);
+    if (link === null || link.body !== carried.body || link.link !== carried.link)
+      return false;
+    const resolved = staging.statements[index]!;
+    const { statement } = resolved;
+    if (statement.type === "relation" && (statement.lead === 0 || statement.lead === 1)) {
+      const led: readonly number[] = frameBodies(resolved.frames[statement.lead]!);
+      if (led.length === 1 && led[0] === body) return true;
+    }
+    return link.body >= 0 && staging.bodies[link.body]!.fixed && !isRigidOnFixed(link);
+  };
+  const whole: Int32Array = relations.filter(
+    (index: number): boolean =>
+      holdsRootWhole(staging, staging.statements[index]!, body) &&
+      (isStationary(index) || isCarriedPin(index)),
+  );
+  if (whole.length > 0) return whole.length === 1;
+  if (carried === null) return false;
   const pins: Int32Array = relations.filter(
-    (index) => holdsPlace(staging, body, index) && isKnown(index),
+    (index: number): boolean =>
+      holdsPlace(staging, body, index) &&
+      (isStationary(index) || isCarriedPin(index)),
   );
-  const whole: Int32Array = pins.filter((index) =>
-    holdsRootWhole(staging, staging.statements[index]!, body),
-  );
-  return (whole.length > 0 ? whole : pins).length === 1;
+  return pins.length === 1 && isCarriedPin(pins[0]!);
 }
 
 /**

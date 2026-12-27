@@ -134,6 +134,55 @@ test("a root pin to a free body does not count as known just because a holder ca
   );
 });
 
+test("a stationary open-turn support contact or an unstated touch with a standing body keeps the root mass-led", (): void => {
+  const openTurns: IAutoMovieDirections = {
+    turnX: { type: "open" },
+    turnY: { type: "open" },
+    turnZ: { type: "open" },
+  };
+  const railStaging: IAutoMovieStaging = {
+    ...TRIAL_SETTING, id: "stationaryRail", end: atMoment("end"),
+    bodies: [
+      placeBody("post", createBlockRig({ id: "post", half: { x: 0.1, y: 0.5, z: 0.1 }, mass: null, sites: [] }), {}, true),
+      placeBody("slider", createSlider(1)),
+    ],
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      {
+        type: "relation", id: "rail", meet: "frames", during: spanOf(atMoment("begin")),
+        a: onBody("post"), b: onBody("slider", "grip"), hold: openTurns,
+      },
+    ],
+  };
+  assert.deepEqual(
+    findOpenRoots(timeStaging(railStaging)).filter(({ body }) => body === 1).map(({ interval }) => interval),
+    [{ start: 0, end: 1 }],
+  );
+  const touchStaging: IAutoMovieStaging = {
+    ...TRIAL_SETTING, id: "standingTouch", end: atMoment("end"),
+    bodies: [
+      placeBody("floor", createBlockRig({ id: "floor", half: { x: 1, y: 0.1, z: 1 }, mass: null, sites: [] }), {}, true),
+      placeBody("other", createSlider(1)),
+      placeBody("mover", createSlider(1)),
+    ],
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      {
+        type: "relation", id: "stands", meet: "frames", during: spanOf(atMoment("begin")),
+        a: onBody("floor"), b: onBody("other", "partBody"), hold: openTurns,
+      },
+      {
+        type: "relation", id: "touches", meet: "frames", during: spanOf(atMoment("begin")),
+        a: onBody("other"), b: onBody("mover", "grip"), hold: openTurns,
+      },
+    ],
+  };
+  assert.deepEqual(
+    findOpenRoots(timeStaging(touchStaging)).filter(({ body }) => body === 2).map(({ interval }) => interval),
+    [{ start: 0, end: 1 }],
+  );
+});
+
 test.each([0.5, 3])("a jointed body stays at the link that holds it while this one moves, size %d", (size): void => {
   const input = timeStaging(carry(size, true, {}));
   const played = playSteps(input, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
