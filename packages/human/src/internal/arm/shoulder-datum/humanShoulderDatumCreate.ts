@@ -9,16 +9,11 @@ import { humanAcromionForward } from "./humanAcromionForward";
  * The left shoulder point and the shoulder joint's centre under it.
  *
  * @param measures Resolved body measures, mm.
- * @param neck The neck's joint with the trunk, mm. The neck's side stands its
- * tape radius out from there and turns the joint's offset.
  *
  * ESTIMATE: the joint's offset was published for adults in millimetres. It grows with
  * stature over the mean one, which a child does not have.
  */
-export function humanShoulderDatumCreate(
-  measures: IAutoMovieHumanBodyMeasures,
-  neck: AutoMovieVector3Tuple,
-): IHumanLimbRest.IShoulder {
+export function humanShoulderDatumCreate(measures: IAutoMovieHumanBodyMeasures): IHumanLimbRest.IShoulder {
   const shoulder: AutoMovieVector3Tuple = [
     humanAcromionForward(measures),
     measures.acromialHeight,
@@ -26,10 +21,6 @@ export function humanShoulderDatumCreate(
   ];
   return {
     shoulder,
-    glenohumeral: humanShoulderJointOf(
-      shoulder,
-      [neck[0], neck[1], measures.neckCircumference / (2 * Math.PI)],
-      measures.stature / HUMAN_MEASURE_TABLE[measures.sex].stature[0]!,
-    ),
+    glenohumeral: humanShoulderJointOf(shoulder, measures.stature / HUMAN_MEASURE_TABLE[measures.sex].stature[0]!),
   };
 }

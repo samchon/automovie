@@ -36,8 +36,7 @@ export function humanBodySourcesCreate(
     measures,
     head,
   );
-  const shoulder: IHumanLimbRest.IShoulder =
-    humanShoulderDatumCreate(measures, headJoints.neck);
+  const shoulder: IHumanLimbRest.IShoulder = humanShoulderDatumCreate(measures);
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [
     ...humanBodyBoxDiagnose(measures),
     ...diagnoseHumanPosture(posture, params.body.jointRanges),
