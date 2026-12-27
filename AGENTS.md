@@ -8,6 +8,7 @@ Work from evidence and fix by cause.
 
 - When evidence leaves the answer unclear or sources conflict, decide by the field's standard practice. Ask the user only about a conflict with a user order.
 - Follow the [workflow](.agents/skills/development/workflow.md). Finish each [round](.agents/skills/development/workflow.md#rounds) before fixing its findings by cause.
+- When a change can affect the appearance of a realistic person, follow [Human inspection](packages/human/.agents/skills/inspection/SKILL.md) even if the change is in a shared dependency.
 - Run tests under the [local run rules](.agents/skills/development/testing/running.md#local-runs) and check types under [type checking](.agents/skills/development/testing/running.md#type-checking).
 - [Restore a broken viewer or capture](.agents/skills/visual-debugging/capture.md#restoring-the-instrument) at its owner first.
 
@@ -60,7 +61,7 @@ Follow only the links that match the task, before starting work and again when t
 | [pull-request](.agents/skills/pull-request/SKILL.md) | Commit or push work, or open, update or merge an authorized PR |
 | [review](.agents/skills/review/SKILL.md) | Review or self-review |
 | [scaffold-prompting](.agents/skills/scaffold-prompting/SKILL.md) | Change instructions shipped to productions, including root skill pages the scaffold copies |
-| [visual-debugging](.agents/skills/visual-debugging/SKILL.md) | Inspect pictures or change a viewer or capture |
+| [visual-debugging](.agents/skills/visual-debugging/SKILL.md) | Inspect pictures, change what appears in them or change a viewer or capture |
 
 ## Workspace members
 

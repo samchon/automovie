@@ -4,6 +4,8 @@ AutoMovie lets you work with a coding agent to write a screenplay and stage it i
 
 You can stop at a screenplay, export a standalone asset, render a film directly or give a video diffusion model motion hints from the same staging. The diffusion model runs separately.
 
+For AutoMovie to succeed, its realistic human figures must look convincing at first sight. Viewers can read a character's expression and posture in a single frame. A distorted eyelid can change where the character seems to look. A sharp crease where the arm meets the chest can make a relaxed pose look strained. Even when the compiler reproduces the action exactly, those defects can contradict what the screenplay asks the audience to see.
+
 ## Start a production
 
 Use Node.js 22.23.2 or later, npm and pnpm. Create a production in a new folder.
