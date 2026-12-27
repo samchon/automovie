@@ -128,6 +128,36 @@ test("bounds of rates change nothing while the rates keep them, and else another
   assert.ok(Math.abs(rise - 1) <= 1e-6, `${rise} m/s`);
 });
 
+test("a short lever in a weaker wish cannot loosen the planted tip", (): void => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const stated = stateBodies({
+    bodies: [
+      { fixed: true, rig: drawChain("leg", [{ length: 1 }, { length: 0.001 }]) },
+      { fixed: true, rig: GROUND_RIG },
+    ],
+    statements: [
+      wishFrame({ id: "tip", of: { type: "body", body: "leg", frame: "tip" },
+        hold: { z: 0 }, when: LASTING, rank: 100 }),
+      wishFrame({ id: "knee", of: { type: "body", body: "leg", frame: "link-2" },
+        around: { type: "body", body: "ground", frame: "top" },
+        hold: { z: 0 }, when: LASTING, rank: 1000 }),
+    ],
+  });
+  const near = { bodies: stated.pose.bodies.map((one) => ({
+    ...one, velocity: { linear: one.body === 1 ? { ...zero, z: 1 } : zero, angular: zero },
+    rates: new Float64Array(one.values.length),
+  })) };
+  const problem = stateProblem(askPose(stated, { near }));
+  const state = readState(problem, near);
+  const held = holdPose(problem, state);
+  const direct = rateOfPose(problem, state, held, true);
+  assert.deepEqual(direct, rateOfPose(problem, state, held, false));
+  assert.ok(direct.settled);
+  const [hip, knee] = direct.pose.bodies[0]!.rates!;
+  assert.ok(Math.abs((1.001 * hip! + 0.001 * knee!) * Math.PI / 180) < 1e-8);
+  assert.ok(Math.abs(knee!) < 1000 * 180 / Math.PI);
+});
+
 test("a radial component cannot change the rate of a single turning link", (): void => {
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const [length, turn, speed] of [[1, 0.002, 2], [0.2, -40, -0.4], [7, 110, 0.7]] as const) {

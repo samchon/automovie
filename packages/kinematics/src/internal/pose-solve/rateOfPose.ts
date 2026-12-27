@@ -166,16 +166,22 @@ export function rateOfPose(
           change, gives: gives[index]!, statement: row?.statement ?? -1, rank: row === null ? -1 : state.rows.findIndex((own) => own.includes(row)),
         })), bends, free);
         if (softness === null) return [rates, true, yields];
-        const wide: readonly Float64Array[] = softenRows(changes, softness);
-        const width: number = wide[0]!.length;
-        const yielding = prepareBalance(
-          wide,
-          Float64Array.from({ length: width }, (_, place: number): number => bends[place] ?? 1),
-          Uint8Array.from({ length: width }, (_, place: number): number => free[place] ?? 1),
-        );
-        const given: Float64Array = yielding.pull(yielding.load(right));
-        const bent = eased.map((rate: number, unknown: number): number => rate + given[unknown]!);
-        if (!leaves(bent)) return [bent, true, yields];
+        // The direct balance treats every row as a peer. A weak lower
+        // priority must not make a stronger contact give way with it.
+        const firstRank = kept[0]?.row;
+        if (firstRank && state.rows.some((rank) =>
+          rank.includes(firstRank) && kept.every(({ row }) => row !== null && rank.includes(row)))) {
+          const wide: readonly Float64Array[] = softenRows(changes, softness);
+          const width: number = wide[0]!.length;
+          const yielding = prepareBalance(
+            wide,
+            Float64Array.from({ length: width }, (_, place: number): number => bends[place] ?? 1),
+            Uint8Array.from({ length: width }, (_, place: number): number => free[place] ?? 1),
+          );
+          const given: Float64Array = yielding.pull(yielding.load(right));
+          const bent = eased.map((rate: number, unknown: number): number => rate + given[unknown]!);
+          if (!leaves(bent)) return [bent, true, yields];
+        }
       }
     }
     // Which rows hold the rates is known only behind the program, so what gives way is asked there.
