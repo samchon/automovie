@@ -32,8 +32,8 @@ export function prepareHumanCaptureTouch(
   let links: ReturnType<typeof prepareHumanTouchLinks> | undefined;
   return (touch): readonly IAutoMovieRigPose.IValue[] => {
     const rig: IAutoMovieModelProducts["rig"] = (figure ??= figureOf(parameters));
-    const [numbered, sample] = sampleHumanTouch(rig, touch);
-    return readHumanTouchValues(numbered, sample.values, (links ??= prepareHumanTouchLinks(rig))(touch));
+    const [motion, sample] = sampleHumanTouch(rig, touch);
+    return readHumanTouchValues(motion.bodies[0]!.rig, sample.values, (links ??= prepareHumanTouchLinks(rig))(touch));
   };
 }
 

@@ -1,8 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import {
-  AutoMovieGeometryQuaternion as Q,
-  type AutoMovieGeometryRigPoseOperations as RigPose,
-} from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieModelProducts,
@@ -15,17 +12,17 @@ import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import { takeHumanProduct } from "../takeHumanProduct";
 import type { IHumanCaptureTouch } from "./IHumanCaptureTouch";
 
-/** The exact coordinates and link frames at the instant contact starts. */
+/** The compiled touch and its coordinates and link frames at the instant contact starts. */
 export function sampleHumanTouch(
   rig: IAutoMovieModelProducts["rig"], touch: IHumanCaptureTouch,
-): readonly [RigPose.INumberedRig, IAutoMovieStagedSamplePresent] {
+): readonly [IAutoMovieStagedMotion, IAutoMovieStagedSamplePresent] {
   const motion: IAutoMovieStagedMotion = compile(rig, touch);
   const sample = takeHumanProduct(
     `the pose of ${touch.by} on ${touch.on}`,
     AutoMovieKinematicsMotionPlaying.prepare({ motion }),
   ).read({ second: TOUCH }).bodies[0]!;
   if (sample.type !== "present") throw new Error("The person of a touch is always there.");
-  return [motion.bodies[0]!.rig, sample];
+  return [motion, sample];
 }
 
 /** Let the figure come from its first pose to the touch and stay there, weightless on held hips. */

@@ -16,6 +16,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { HUMAN_TEST_PEOPLE } from "../../internal/test/people/HUMAN_TEST_PEOPLE";
+import { readHumanTouchKeys } from "../../internal/test/skin-rig/readHumanTouchKeys";
 import { HUMAN_CAPTURE_TOUCHES } from "./HUMAN_CAPTURE_TOUCHES";
 import { nameHumanRigValues } from "./nameHumanRigValues";
 import { prepareHumanCaptureTouch } from "./prepareHumanCaptureTouch";
@@ -65,7 +66,9 @@ test("a palm lies on the cheek and on the chest of its own body, face to face", 
   const links = prepareHumanTouchLinks(figure);
   const missed: string[] = [];
   for (const shown of [HUMAN_CAPTURE_TOUCHES["hand-on-cheek"], HUMAN_CAPTURE_TOUCHES["arm-across-chest"]]) {
-    const [numbered, sample] = sampleHumanTouch(figure, shown);
+    const [motion, sample] = sampleHumanTouch(figure, shown);
+    const body = motion.bodies[0]!;
+    const numbered = body.rig;
     const given = links(shown);
     const reads: number[] = [];
     const values = new Proxy(sample.values, {
@@ -85,6 +88,7 @@ test("a palm lies on the cheek and on the chest of its own body, face to face", 
     const drivers = nameHumanRigValues(numbered, numbered.coordinates.flatMap((_, i) =>
       followers.has(i) ? [] : [[i, sample.values[i]!] as const]));
     const full = readHumanTouchValues(numbered, sample.values, new Set(numbered.links.map(({ id }) => id)));
+    const prior = missed.length;
     for (const [stage, bones] of [
       ["played", RigPose.linkBones(numbered, sample.frames)],
       ["all drivers", RigPose.linkBones(poser.rig, poser.pose({ root: null, values: drivers }).frames)],
@@ -103,6 +107,10 @@ test("a palm lies on the cheek and on the chest of its own body, face to face", 
       const degrees = [turn.x, turn.y, turn.z].map((radians) => AutoMovieGeometryMath.degrees(radians));
       missed.push(`${stage} ${shown.by} is ${gap} m from ${shown.on} (normal product ${facing}), ` +
         `local xyz (${x}, ${y}, ${z}) m, rotation vector (${degrees.join(", ")}) degrees`);
+    }
+    if (missed.length !== prior) {
+      const keys = readHumanTouchKeys(body, motion.curves, 1, sample.values, followers, reads);
+      missed.push(`${shown.by} on ${shown.on}, driver index, stored and played values ${JSON.stringify(keys)}`);
     }
   }
   assert.deepEqual(missed, []);
