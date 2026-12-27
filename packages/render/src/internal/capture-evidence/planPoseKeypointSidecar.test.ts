@@ -24,7 +24,15 @@ describe("planPoseKeypointSidecar", (): void => {
     const production: IAutoMovieProductionReader = compileTestProduction(
       ["shot:a", "shot:b", "shot:a"].map((shot) => ({ shot, duration: 1 })), 4,
     );
-    const sidecar = planPoseKeypointSidecar({ production });
+    const calls: number[] = [];
+    const frame: IAutoMovieProductionReader["frame"] = (index) => {
+      calls.push(index);
+      return production.frame(index);
+    };
+    const sidecar = planPoseKeypointSidecar({
+      production: Object.assign(Object.create(production) as IAutoMovieProductionReader, { frame }),
+    });
+    assert.deepEqual(calls, Array.from({ length: 12 }, (_, index) => index));
     assert.equal(sidecar.frameCount, 12);
     assert.deepEqual(sidecar.frames.map(({ frame, plays }) => [frame, plays[0]!.beat]),
       Array.from({ length: 12 }, (_, index) => [index, index >= 4 && index < 8 ? "b" : "a"]));

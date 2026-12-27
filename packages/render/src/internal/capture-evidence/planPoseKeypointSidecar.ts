@@ -13,6 +13,7 @@ import { statelessFilm } from "../compiler-services/statelessFilm";
 import { weighLayers } from "../draw-session/weighLayers";
 import { productionSchedule } from "../production-scheduling/productionSchedule";
 import { shotBeat } from "../production-scheduling/shotBeat";
+import { collectPoseMisses } from "./collectPoseMisses";
 
 
 /**
@@ -27,21 +28,7 @@ export function planPoseKeypointSidecar(
   );
   const keypoints: IAutoMovieCompilerFilm["keypoints"] = statelessFilm().keypoints;
   const misses: IAutoMoviePoseKeypointMiss[] = [];
-  function miss(
-    node: string | null,
-    frame: number,
-    errors: readonly { readonly reason: string }[],
-  ): void {
-    const reason: string = errors.map((error): string => error.reason).join(
-      " ",
-    );
-    const run: IAutoMoviePoseKeypointMiss | undefined =
-      misses.find(
-        (one): boolean => one.node === node && one.last === frame - 1 && one.reason === reason,
-      );
-    if (run) run.last = frame;
-    else misses.push({ node, first: frame, last: frame, reason });
-  }
+  const miss = collectPoseMisses(misses);
   const frames: IAutoMoviePoseKeypointFrame[] = schedule.frames.map(
     ({ index: frame }): IAutoMoviePoseKeypointFrame => {
       const read: ReturnType<typeof props.production.frame> = props.production.frame(frame);
