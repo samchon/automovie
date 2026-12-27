@@ -123,8 +123,8 @@ export function placeAssembly(
     partId: id, source: { ...feature.source, path: [parent, ...feature.source.path] },
     frame: compose(frame, feature.frame), cells: physical ? feature.cells : [],
   });
-  for (const { parts, depth } of child.scene.fits ?? [])
-    output.fits.push({ parts: parts.flatMap(partId), depth });
+  for (const fit of child.scene.fits ?? [])
+    output.fits.push({ ...fit, parts: fit.parts.flatMap(partId) });
   // Names that only the rig has. A loose part may have that of the part it is drawn as.
   const members: Map<string, string> = new Map([...ids, ...names]);
   const stated = child.statedRig;

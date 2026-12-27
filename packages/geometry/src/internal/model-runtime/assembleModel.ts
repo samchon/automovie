@@ -336,9 +336,9 @@ export function assembleModel(
         issues.tell("model.fit", "reference", [...layout.path(fit), "parts", index], "The model has no part of this name.", name);
       for (const { part } of named) parts.push(part.id);
     }
-    if (fit.depth < 0)
+    if (fit.depth !== undefined && fit.depth < 0)
       issues.tell("model.fit", "range", [...layout.path(fit), "depth"], "Expected a depth of at least 0.", fit.depth);
-    else if (parts.length > 1) fits.push({ parts, depth: fit.depth });
+    else if (parts.length > 1) fits.push({ ...fit, parts });
   }
   /** Names of joints and sites already read. Placement has told a second one. */
   const seen: Set<string> = new Set(input.joints.map(({ id }) => id));

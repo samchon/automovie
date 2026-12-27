@@ -77,6 +77,11 @@ test("a fit admits its depth at an end too", (): void => {
   assert.equal(told(slider({ least: 0, most: 2.2 }, { fits: [{ parts, depth: 0.1 }] })).length, 1);
 });
 
+test("a fit without a depth joins its parts at an end, and each is still seen against the others", (): void => {
+  assert.deepEqual(told(slider({ least: 0, most: 2.2 }, { fits: [{ parts: ["car", "post"] }] })), []);
+  assert.equal(told(slider({ least: 0, most: 2.2 }, { fits: [{ parts: ["car", "tail"] }] })).length, 1);
+});
+
 test("a part that follows the joint is seen where its leader ends", (): void => {
   // The car stands at 7 metres, clear of the post, and the tail at 4.
   assert.deepEqual(told(slider({ least: 0, most: 7 }, {}, true)), []);

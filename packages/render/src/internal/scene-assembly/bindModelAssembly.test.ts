@@ -66,6 +66,14 @@ test("a fit admits the depth it states between the parts it names", (): void => 
   assert.deepEqual(told(row, 1, [{ parts, depth: 0.06 }, { parts, depth: 0.01 }]), []);
 });
 
+test("a fit without a depth joins the parts it names and no other", (): void => {
+  const fits: readonly IAutoMovieModelFit[] = [{ parts: ["cube-0", "cube-1"] }];
+  assert.deepEqual(told([0, 0.4], 1, fits), []);
+  const [one, ...none] = told([0, 0.4, 1.3], 1, fits);
+  assert.match(one!, /The parts "cube-1" and "cube-2"/);
+  assert.deepEqual(none, []);
+});
+
 test("another copy takes the contacts and the overlaps of the first without comparing its parts", (): void => {
   const model = { id: "pair", parts: [], materials: [], outputs: [] };
   const copy = (apart: number): { group: THREE.Group; parts: Map<string, THREE.Object3D> } => {
