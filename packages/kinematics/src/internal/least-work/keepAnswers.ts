@@ -2,7 +2,7 @@ import type { IAutoMovieMotionInterval, IAutoMovieResolvedMass, IAutoMovieResolv
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { sameContent } from "../frame-reading/sameContent";
-import { tracksAlike } from "../frame-reading/tracksAlike";
+import { prepareTrackComparison } from "../frame-reading/tracksAlike";
 import type { IBodyChanges } from "./IBodyChanges";
 import type { IFindings } from "./IFindings";
 import type { ILookLikeness } from "./ILookLikeness";
@@ -87,6 +87,7 @@ function keepFrom(
 ) => IStood | null {
   const { staging, pieces, masses } = props;
   const likeness: ILookLikeness = compareLooks(props, last);
+  const alike = prepareTrackComparison(last.tracks ?? [], props.tracks ?? []);
   const changes: readonly IBodyChanges[] = findChanges(
     last.pieces,
     pieces,
@@ -157,7 +158,7 @@ function keepFrom(
     return statement < 0 || (
       likeness.says(statement) && likeness.times(statement) &&
       interval.start === asked.start && interval.end === asked.end && sameContent(anchors, held) &&
-      tracksAlike(staging.statements[statement]!.frames, last.tracks ?? [], props.tracks ?? [])
+      alike(staging.statements[statement]!.frames)
     );
   };
   return (list, name, read) => {
@@ -184,7 +185,10 @@ function keepFrom(
     // among the anchors, while a rolled way and one second alone have other reads.
     const inside: boolean = rule?.type === "relation" && rule.meet === "frames" && interval.start < interval.end &&
       window.start === interval.start && window.end === interval.end;
-    const stands: boolean = wished.length === 0 && window.end <= until &&
+    // A shorter balance can ask for a new end reading, even a single
+    // instant. Keep its matching parts and read the new end in testGroup.
+    const stands: boolean = (list !== "supports" || looked.end === window.end) &&
+      wished.length === 0 && window.end <= until &&
       looked.start === window.start && looked.end >= window.end &&
       !likeness.cuts.some((second): boolean => window.start < second && second < window.end) &&
       (inside ? standsWithin(interval) : !strays(interval));

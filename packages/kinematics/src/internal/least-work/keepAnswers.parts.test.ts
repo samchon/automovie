@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieResolvedFrameDerived, IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -6,6 +6,7 @@ import { AutoMovieKinematicsBaseChecking as Checking } from "../../services/Auto
 import { AutoMovieKinematicsSurfacePreparing as Surfaces } from "../../services/AutoMovieKinematicsSurfacePreparing";
 import { standCurve } from "../curve-writing/standCurve";
 import { acceptStaged } from "../test/acceptStaged";
+import { movingTrack } from "../test/movingTrack";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -19,6 +20,7 @@ import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { bindChecks } from "./bindChecks";
+import { keepAnswers } from "./keepAnswers";
 
 /** Length of the time in which an arm swings aside and back, seconds. */
 const SWING: number = 0.1;
@@ -69,6 +71,36 @@ function recheck(before: Checking.IProps, now: Checking.IProps): IRechecked {
 }
 
 describe("What a look behind another one tests", (): void => {
+  test("compares the second track of a frame once for all its requirements", () => {
+    const input = look(3, 3);
+    const statement = input.staging.statements.findIndex(({ statement }) => statement.type === "relation");
+    const one = input.staging.statements[statement]!;
+    const frame: IAutoMovieResolvedFrameDerived = {
+      type: "derived", rule: { type: "base", frame: onBody("first", "tip"), without: ["holds first"] },
+      of: [one.frames[1]!], moment: -1, bodies: new Int32Array(), statements: new Int32Array(),
+    };
+    const staging = { ...input.staging, statements: input.staging.statements.map((old) =>
+      old === one ? { ...old, frames: [one.frames[0]!, frame] } : old) };
+    const asked = { name: "tracked", interval: input.interval, anchors: [] };
+    const prior = { asked, untested: [], violations: [] };
+    const checked = acceptStaged(Checking.check(input));
+    const early = movingTrack(frame, { x: 1, y: 0, z: 0 }, { start: 0, end: 1 });
+    const late = movingTrack(frame, { x: 2, y: 0, z: 0 }, { start: 1, end: 3 });
+    const last = {
+      ...input, staging, tracks: [early, late],
+      checked: { ...checked, answers: { ...checked.answers, requirements: [prior] } },
+    };
+    for (const speed of [2, 1]) {
+      let visits = 0;
+      const next = movingTrack(frame, { x: speed, y: 0, z: 0 }, late.interval);
+      const tracks = [early, { ...next, get frame() { ++visits; return frame; } }];
+      const keep = keepAnswers({ ...input, staging, tracks, last });
+      for (let i = 0; i < 32; ++i)
+        assert.equal(keep("requirements", asked.name, { ...asked, statement, reads: [] }).whole, speed === 2 ? prior : null);
+      assert.equal(visits, 1);
+    }
+  });
+
   test("is the time that a correction changed, however long the movement is", (): void => {
     const [short, long] = [10, 20].map((end) => {
       const { tested, warm } = recheck(look(end, 3), look(end, 3, 4));
