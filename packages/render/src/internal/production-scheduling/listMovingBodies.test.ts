@@ -40,3 +40,18 @@ test("counts a body whose joints or own root change, and neither a set nor what 
   ];
   assert.deepEqual(listMovingBodies({ bodies, curves }).map(({ id }): string => id), ["horse", "cart", "wheel"]);
 });
+
+test("each shared coordinate is read once for the motion that owns it", () => {
+  for (const count of [8, 16]) {
+    const bodies = Array.from({ length: count }, (_, i) =>
+      body(String(i), [0], { type: "free", place: 0, attitude: 0 }));
+    let reads: number = 0;
+    for (const speed of [0, 1]) {
+      const curves = [curve([0, speed, 0, 0])];
+      const first = curves[0]!;
+      Object.defineProperty(curves, "0", { get() { ++reads; return first; } });
+      assert.deepEqual(listMovingBodies({ bodies, curves }), speed === 0 ? [] : bodies);
+    }
+    assert.equal(reads, 2);
+  }
+});
