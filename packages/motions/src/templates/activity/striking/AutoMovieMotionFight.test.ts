@@ -92,4 +92,22 @@ describe("Blows by their names", (): void => {
     assert.deepEqual(beats.slice(-4), ["winds", "drives", "settles", "end"]);
     for (const beat of beats.slice(-4)) assert.deepEqual(sites(beat), ["leftSole", "rightToePads"]);
   });
+
+  test("fight stance, blow delivery and timing accept tabled AutoMovieMotionWhen values", (): void => {
+    const winds = { type: "table" as const, by: "skill", rows: [{ at: 0, value: 0.45 }, { at: 1, value: 0.25 }] };
+    const drives = { type: "table" as const, by: "skill", rows: [{ at: 0, value: 0.22 }, { at: 1, value: 0.12 }] };
+    const finish = { type: "table" as const, by: "skill", rows: [{ at: 0, value: 0.4 }, { at: 1, value: 0.2 }] };
+    const fistArrives = { type: "table" as const, by: "skill", rows: [{ at: 0, value: 0.45 }, { at: 1, value: 0.25 }] };
+    const shadow = AutoMovieMotionFight.strike({
+      ...START, id: "shadow", lead: "left",
+      stance: { ...STANCE, handArrives: finish, fist: { ...STANCE.fist, arrives: fistArrives } },
+      blow: { ...AutoMovieMotionFight.BLOWS.jab, drives },
+      timing: { ...TIMING, winds, finish },
+      against: null, speed: null,
+    });
+    assert.deepEqual(findStatement(shadow, "goes/winds", "instant").bounds?.[0]?.prefers, winds);
+    assert.deepEqual(findStatement(shadow, "goes/drives", "instant").bounds?.[0]?.prefers, drives);
+    assert.deepEqual(findStatement(shadow, "cleared", "instant").bounds?.[0]?.prefers, finish);
+    assert.deepEqual(findStatement(shadow, "fistBack", "instant").bounds?.[0]?.prefers, fistArrives);
+  });
 });

@@ -14,10 +14,10 @@ A primitive declares goals, contacts, paths, cycles, constraints, freedoms and t
 
 ## Variation
 
-Vary a performance through one of three routes: an authored parameter for an act-specific choice such as turning point, tempo or height, a number typed `AutoMovieMotionWhen` or `IAutoMovieStagingNumber` that accepts a draw or table, or a `manner` over the body naming the act by its id or omitting `of` for all acts of the body.
+Vary a performance through one of three routes: an authored parameter for an act-specific choice such as strike height, stride, turning point or tempo, a number typed `AutoMovieMotionWhen` or `IAutoMovieStagingNumber` that accepts a draw or table, or a `manner` over the body naming the act by its id or omitting `of` for all acts of the body.
 
-- Express variation through a `manner` with its `seed`, the `values` that tables read and its `shift`. Add no `seed`, skill or style parameter that a `manner` already says, and add no named style branch.
-- Treat skill, age, fatigue and haste as sets of authored numbers for one act. Never introduce a general skill scalar.
+- Express characterization and variation through a `manner` with its `seed`, the `values` that tables read and its `shift`. Add no `seed`, skill or style parameter that a `manner` already says, and add no named style branch.
+- Treat skill level, age, fatigue and haste as sets of authored numbers for one act, feeding tabled timings or body-relative shares through `manner.values`. Never introduce a general skill scalar.
 - Draw a habit with `per: "body"` and chance with `per: "occurrence"`. Draw a moment about its planned instant so chance does not accumulate across later moments.
 - State only the law, mean, spread and bound in a declaration, and leave drawing to the engine. Without a `seed`, nothing is drawn and the mean plays.
 - Expect no added wish from a `manner`: required contacts and goals still hold, and the compiler reports each shift against the declared statement with the `manner` as cause.

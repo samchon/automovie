@@ -91,7 +91,7 @@ export namespace AutoMovieMotionAnimal {
     const does: IAutoMovieStagingGroup = act(props, (
       { trunk: rides, ground, feet, what },
     ) => {
-      const { over, beats, stands, rests = [], swings } = rowOf(what);
+      const { over, beats, stands, rests = [], swings, openTrunk = false } = rowOf(what);
       const base: IAutoMovieFrameReference = held(rides, at("begin"));
       const groundAtBegin = held(ground, at("begin"));
       /** The pivot frame between the named sites at the begin, aligned with the trunk. */
@@ -132,12 +132,11 @@ export namespace AutoMovieMotionAnimal {
         ],
       }));
       const marks = beats.flatMap(({ name, trunk: lies }) => (lies === undefined ? [] : [{ name, ...lies }]));
-      const hasOpen: boolean = marks.some(({ x, y, z }) => x === null || y === null || z === null);
       const bent = beats.flatMap(({ name, bends }) => (bends === undefined ? [] : [{ when: at(name), values: valuesOf(bends) }]));
       const last: string = beats[beats.length - 1]!.name;
       const axis = (value: number | null | undefined): IAutoMovieDirection =>
         (value === null ? OPEN : { type: "held", value: sized.times(value ?? 0, size) });
-      const trunkWay: readonly StatementDraft[] = hasOpen
+      const trunkWay: readonly StatementDraft[] = openTrunk
         ? marks.flatMap((
           { name, x, y, z, pitch, yaw, roll },
           index,

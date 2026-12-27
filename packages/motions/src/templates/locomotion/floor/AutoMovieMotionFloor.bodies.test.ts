@@ -37,8 +37,8 @@ describe("Going down to the floor and rising back up", (): void => {
     const played = playActs({
       bodies: [GROUND, body],
       statements: [
-        AutoMovieMotionFloor.down({ id: "down", from: STAGE_START, until: { type: "instant", id: "up/begin" }, body: "a", onto, side, ground: GROUND_TOP }),
-        AutoMovieMotionFloor.up({ id: "up", from: { type: "instant", id: "down/end" }, stood: STAGE_START, body: "a", off: onto, side, ground: GROUND_TOP }),
+        AutoMovieMotionFloor.down({ id: "down", from: STAGE_START, until: { type: "instant", id: "up/begin" }, body: "a", onto, side, ground: GROUND_TOP, still: 0.3 }),
+        AutoMovieMotionFloor.up({ id: "up", from: { type: "instant", id: "down/end" }, stood: STAGE_START, body: "a", off: onto, side, ground: GROUND_TOP, still: 0.3 }),
       ],
     }, (result) => JSON.stringify({ onto, supports: groundHeights(result, onto) }));
     const downEnd: number = played.second("down/end");
@@ -63,8 +63,8 @@ describe("Going down to the floor and rising back up", (): void => {
     const played = playActs({
       bodies: [GROUND, body],
       statements: [
-        AutoMovieMotionFloor.down({ id: "down", from: STAGE_START, until: { type: "instant", id: "up/begin" }, body: "a", onto: "seat", ground: GROUND_TOP, seconds: { seated: 0.9 } }),
-        AutoMovieMotionFloor.up({ id: "up", from: { type: "instant", id: "down/end" }, stood: STAGE_START, body: "a", off: "seat", ground: GROUND_TOP, seconds: { stands: 0.9 } }),
+        AutoMovieMotionFloor.down({ id: "down", from: STAGE_START, until: { type: "instant", id: "up/begin" }, body: "a", onto: "seat", ground: GROUND_TOP, still: 0.3, seconds: { seated: 0.9 } }),
+        AutoMovieMotionFloor.up({ id: "up", from: { type: "instant", id: "down/end" }, stood: STAGE_START, body: "a", off: "seat", ground: GROUND_TOP, still: 0.3, seconds: { stands: 0.9 } }),
       ],
     });
     assert.ok(played.second("down/seated") > played.second("down/still") + 0.8, "down custom seconds applied");

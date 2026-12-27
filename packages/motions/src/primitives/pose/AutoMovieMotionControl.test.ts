@@ -20,6 +20,8 @@ import { compileActs } from "../../internal/test/staging/compileActs";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { playActs } from "../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+import { statesOutcome } from "../../internal/test/staging/statesOutcome";
+import { controlCases } from "../../executable/cases/staged/controlCases";
 import { AutoMovieMotionControl } from "./AutoMovieMotionControl";
 
 useStageCompiler();
@@ -323,5 +325,15 @@ describe("AutoMovieMotionControl", (): void => {
     assertNear(played.value("panel", "lhs", 0.6), 30, "lhs reaches 30 degrees", 0.5);
     assertNear(played.value("panel", "rhs", 0.8), -30, "rhs reaches -30 degrees at midpoint", 0.5);
     assertNear(played.value("panel", "rhs", 1.0), -60, "rhs reaches -60 degrees at end", 0.5);
+  });
+
+  test("staged control cases state outcomes and play cleanly", (): void => {
+    const cases = controlCases();
+    assert.ok(cases.length >= 2);
+    for (const one of cases) {
+      const stage = one.stage("f-average");
+      assert.ok(statesOutcome(stage.statements), `${one.name} states an outcome`);
+      playActs({ ...stage, gravity: 0 });
+    }
   });
 });

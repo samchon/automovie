@@ -55,7 +55,7 @@ describe("Declared supports during changes of stance", (): void => {
       for (const [onto, last] of [
         ["seat", "seated"], ["back", "supine"], ["front", "prone"], ["hands", "plank"], ["fours", "fours"],
       ] as const) {
-        const standing = { ...START, ground: GROUND, side };
+        const standing = { ...START, ground: GROUND, side, still: 0.3 };
         for (const custom of [false, true]) {
           const down = supports(AutoMovieMotionFloor.down({
             ...standing, id: "down", onto, until: at("up/begin"),
@@ -95,15 +95,26 @@ describe("Declared supports during changes of stance", (): void => {
             assert.equal(down.delay(last), 1.1);
             assert.equal(up.delay("stands"), 0.9);
           }
+          assert.equal(down.delay("still"), 0.3);
+          assert.equal(up.delay(last), 0.3);
         }
       }
+      const tabled = { type: "table" as const, by: "skill", rows: [{ at: 0, value: 0.5 }, { at: 1, value: 0.2 }] };
+      const downCustomStill = supports(AutoMovieMotionFloor.down({
+        ...START, id: "downStill", onto: "seat", ground: GROUND, side, still: tabled,
+      }));
+      const upCustomStill = supports(AutoMovieMotionFloor.up({
+        ...START, id: "upStill", off: "seat", ground: GROUND, side, from: at("downStill/end"), stood: START.from, still: tabled,
+      }));
+      assert.deepEqual(downCustomStill.delay("still"), tabled);
+      assert.deepEqual(upCustomStill.delay("seated"), tabled);
     });
   }
 
   test("the prone handover admits a straight knee with both toe pads flat at their declared places", () => {
-    const down = supports(AutoMovieMotionFloor.down({ ...START, id: "down", onto: "front", ground: GROUND }));
+    const down = supports(AutoMovieMotionFloor.down({ ...START, id: "down", onto: "front", ground: GROUND, still: 0.3 }));
     const up = supports(AutoMovieMotionFloor.up({
-      ...START, id: "up", off: "front", ground: GROUND, from: at("down/end"), stood: START.from,
+      ...START, id: "up", off: "front", ground: GROUND, from: at("down/end"), stood: START.from, still: 0.3,
     }));
     const sites = ["abdomen", "leftToePads", "rightToePads", "sternum"];
     for (const [act, beat] of [[down, "prone"], [up, "begin"]] as const) {

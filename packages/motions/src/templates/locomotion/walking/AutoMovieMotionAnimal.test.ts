@@ -187,7 +187,11 @@ test("the seat leaves height to its support", () => {
     assert.equal(goal.aim.type, "frame");
     assert.equal(goal.aim.hold?.y?.type, "open");
   }
-
+  const declared = flatten(AutoMovieMotionAnimal.does({
+    id: "customOpen", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET,
+    what: { openTrunk: true, beats: [{ name: "low", arrives: 0.5, trunk: { y: -0.1 } }] },
+  }).statements);
+  assert.ok(declared.some((statement) => statement.type === "goal" && statement.id === "trunkPlace0"), "declared openTrunk emits open-axis goals without scanning marks");
 });
 
 test("a leap tucks all four hooves under the moving trunk", () => {

@@ -139,9 +139,6 @@ export namespace AutoMovieMotionReach {
   export function through(props: IThrough): IAutoMovieStagingGroup {
     return act(props, ({ targets }) => {
       const before = (index: number): IAutoMovieInstantReference => at(index === 0 ? "begin" : `arrival${index - 1}`);
-      const placed: number = targets.findIndex((
-        { stance: { root, named } }: IThrough.IPlace,
-      ): boolean => root !== null || named.length > 0);
       return {
         moments: [
           ...targets.map((
@@ -157,7 +154,7 @@ export namespace AutoMovieMotionReach {
           // A stated begin would end the overlap with the target before, so only the first ones have it.
           wished(`arrives${index}`, at(`arrival${index}`), { ...target, approach: approach ?? {} }, index === 0 ? at("begin") : undefined),
           ...based(during(before(index), at(`arrival${index}`)), at(`arrival${index}`), stance.joints, `at${index}`),
-          ...posed(at(`arrival${index}`), stance, `at${index}`, index === placed ? at("begin") : undefined),
+          ...posed(at(`arrival${index}`), stance, `at${index}`, index === 0 ? at("begin") : approach?.from),
         ]),
       };
     });

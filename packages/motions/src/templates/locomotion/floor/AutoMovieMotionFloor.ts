@@ -11,6 +11,7 @@ import { beatsOf } from "../../../internal/whole-body/beatsOf";
 import { floorWays } from "../../../internal/whole-body/floorWays";
 import { timed } from "../../../internal/whole-body/timed";
 import { underFeet } from "../../../internal/whole-body/underFeet";
+import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
@@ -42,6 +43,9 @@ export namespace AutoMovieMotionFloor {
     /** The foot that steps back first, onto the front, the hands or all fours. The right one when absent. */
     readonly side?: AutoMovieBodySide;
 
+    /** Opening hold duration before the first beat sets out. */
+    readonly still: AutoMovieMotionWhen;
+
     /** Seconds from the moment before to single ones, by their names, such as `folds`, `steps` and `plank`, or `crouches`, `props` and `seated`. Those of the usual way when absent. */
     readonly seconds?: timed.ISeconds;
   }
@@ -51,7 +55,7 @@ export namespace AutoMovieMotionFloor {
    * `fours`.
    */
   export function down(
-    { body, onto, ground, side: first, seconds, ...start }: IDown,
+    { body, onto, ground, side: first, still, seconds, ...start }: IDown,
   ): IAutoMovieStagingGroup {
     const { id, from: stood } = start;
     const way: floorWays.IWay = floorWays({ body, stood, act: id, ground: ground ?? underFeet(body, stood), first })[WAYS[onto]]();
@@ -63,7 +67,7 @@ export namespace AutoMovieMotionFloor {
         ...ENDS[onto].map((part) => way.on(part, null)),
       ],
       beats: [
-        beat("still", 0.3),
+        beat("still", still),
         ...beatsOf({ body, stood }, timed(way.positions, seconds)),
       ],
     });
@@ -73,7 +77,7 @@ export namespace AutoMovieMotionFloor {
   export interface IUp
     extends
       IAutoMovieMotionStart,
-      Pick<IDown, "body" | "ground" | "side" | "seconds"> {
+      Pick<IDown, "body" | "ground" | "side" | "still" | "seconds"> {
     /** What the body lies, sits or is propped on at the begin. */
     readonly off: Onto;
 
@@ -82,45 +86,22 @@ export namespace AutoMovieMotionFloor {
   }
 
   /**
-   * Get up and stand on the places that both feet had. It is the way down the other way round, so what
-   * has gone down by `down` with the same side, or fallen onto the back, gets up.
+   * Get up and stand on the places that both feet had, through the declared ascending way.
    *
-   * @returns The act with the moments `begin`, the names of the way down in reverse, `stands` and `end`.
+   * @returns The act with the moments `begin`, the opening floor beat, the ascending beats, `stands` and `end`.
    */
   export function up(
-    { body, off, ground, stood, side: first, seconds, ...start }: IUp,
+    { body, off, ground, stood, side: first, still, seconds, ...start }: IUp,
   ): IAutoMovieStagingGroup {
-    const way: floorWays.IWay = floorWays({ body, stood, act: start.id, ground: ground ?? underFeet(body, stood), lay: start.from, first })[WAYS[off]]();
-    const { positions } = way;
-    const lies: string = positions.at(-1)!.name;
-    const named = (beatOfDown: string): string => (beatOfDown === "still"
-      ? "stands"
-      : beatOfDown);
-    /** The poses before each one of the way down. What led a part there does not count on the way back. */
-    const poses: readonly Omit<beatsOf.IPosition, "arrives">[] = [
-      { name: "stands", hips: {} },
-      ...positions.slice(0, -1).map(({ sets: _, ...pose }) => pose),
-    ];
-    const order: readonly string[] = [
-      lies,
-      ...poses.map(({ name }) => name).reverse(),
-    ];
+    const way: floorWays.IUpWay = floorWays({ body, stood, act: start.id, ground: ground ?? underFeet(body, stood), lay: start.from, first })[UP_WAYS[off]]();
     return AutoMovieMotionPassage.course({
       ...start,
-      beats: [beat(lies, 0.3), ...beatsOf({ body, stood }, timed(poses.map((
-        pose,
-        index,
-      ) => ({ ...pose, arrives: positions[index]!.arrives })).reverse(), seconds), lies)],
-      contacts: [...way.contacts, ...ENDS[off].map((part) => way.on(part, null))].map((
-        { from, to, sets: _, ...touch },
-      ) => {
-        const lands: string = to === null ? "begin" : named(to);
-        const leaves: string | null = from === "begin" ? null : named(from);
-        // A foot that steps is led there by the beat before. Anything else that comes down sets out from that beat.
-        const steps: boolean = from === "begin" && to !== "still";
-        return { ...touch, from: lands, to: leaves, sets: to === null || steps ? null : (order[order.indexOf(lands) - 1] ?? "begin") };
-      }),
-      balanced: way.balanced.map(({ to, ...weight }) => ({ ...weight, from: named(to ?? lies), to: null })),
+      beats: [
+        beat(way.start, still),
+        ...beatsOf({ body, stood }, timed(way.positions, seconds), way.start),
+      ],
+      contacts: way.contacts,
+      balanced: way.balanced,
     });
   }
 }
@@ -131,6 +112,13 @@ const WAYS = {
   front: "prone",
   hands: "plank",
   fours: "fours",
+} as const;
+const UP_WAYS = {
+  seat: "seatedUp",
+  back: "supineUp",
+  front: "proneUp",
+  hands: "plankUp",
+  fours: "foursUp",
 } as const;
 const TOES = ["leftToePads", "rightToePads"] as const;
 const ENDS = {
