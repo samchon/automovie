@@ -11,7 +11,7 @@ export interface ILoftCarryTrace {
    * The last two points are the start and end of projection. Do not mutate them.
    */
   readonly land?: (
-    id: number, foot: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple,
+    id: number, foot: Readonly<AutoMovieVector3Tuple>, normal: AutoMovieVector3Tuple,
     along: number, round: number, height: number,
     from: AutoMovieVector3Tuple, point: AutoMovieVector3Tuple, landedNormal: AutoMovieVector3Tuple,
   ) => void;

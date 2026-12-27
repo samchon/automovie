@@ -45,18 +45,33 @@ export function findWidestLoftStep({ positions, normals, vertex, sides, form }: 
     // With the normals frozen, the signed area at p is
     // (p - from) dot (outward cross (to - from)). The vertex's own
     // normal still defines the tangent plane in which p can move.
-    const outward = form !== undefined
-      ? normal.map((n, i) => n + normals[3 * side[0] + i]! + normals[3 * side[1] + i]!)
-      : normal;
+    // For a sound face rateLoftFace uses the full area. Project onto
+    // its current unit face normal: this lower bound agrees at p = 0.
+    // A shading normal would already discount a tilted face at rest.
+    const outward = q > 0
+      ? [
+          from[1]! * to[2]! - from[2]! * to[1]!,
+          from[2]! * to[0]! - from[0]! * to[2]!,
+          from[0]! * to[1]! - from[1]! * to[0]!,
+        ]
+      : form !== undefined
+        ? normal.map((n, i) => n + normals[3 * side[0] + i]! + normals[3 * side[1] + i]!)
+        : normal;
+    // Normalize before multiplying by an edge. A cubic intermediate
+    // could overflow even when every area and squared length fits.
+    const area = q > 0 ? hypotBinary64(outward[0]!, outward[1]!, outward[2]!) : 0;
+    if (q > 0) {
+      if (area === 0) continue;
+      for (let a = 0; a < 3; ++a) outward[a]! /= area;
+    }
     const inward: number[] = [0, 1, 2].map((a) => {
       const [b, c]: [number, number] = [(a + 1) % 3, (a + 2) % 3];
       return outward[b]! * (to[c]! - from[c]!) - outward[c]! * (to[b]! - from[b]!);
     });
-    const axis = q > 0 ? outward : inward;
-    const size = hypotBinary64(axis[0]!, axis[1]!, axis[2]!);
+    const size = q > 0 ? 1 : hypotBinary64(inward[0]!, inward[1]!, inward[2]!);
     if (size === 0) continue;
-    const weights = inward.map((v) => v / size);
-    let lower = inward.reduce((sum, v, a) => sum + v * from[a]!, 0) / size;
+    const weights = q > 0 ? inward : inward.map((v) => v / size);
+    let lower = q > 0 ? -area : inward.reduce((sum, v, a) => sum + v * from[a]!, 0) / size;
     if (q > 0) for (let a = 0; a < 3; ++a) {
       const u = from[a]!, v = to[a]!, edge = v - u;
       weights[a]! += 2 * q * (u + v);

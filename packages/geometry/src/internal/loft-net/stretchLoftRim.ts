@@ -19,6 +19,7 @@ interface IMeeting {
 
 /** A line along the part, with its turn counted on from the line before, and the way along the rim to it. */
 interface ILine {
+  readonly holds?: readonly [number, number] | undefined;
   readonly along: number;
   readonly turn: number;
   readonly met: IMeeting;
@@ -40,8 +41,8 @@ interface ILine {
  */
 export function stretchLoftRim({ rim: { ways, closed }, lines, leave, far, same }: {
   readonly rim: Pick<ILoftSkinNet.IRim, "ways" | "closed">;
-  readonly lines: readonly { readonly along: number; readonly turn: number; readonly cell: number; readonly met: IMeeting | null }[];
-  readonly leave: (along: number, turn: number, cell: number) => IMeeting | null;
+  readonly lines: readonly (Omit<ILine, "met"> & { readonly cell: number; readonly met: IMeeting | null })[];
+  readonly leave: (along: number, turn: number, cell: number, holds?: readonly [number, number]) => IMeeting | null;
   readonly far: number;
   readonly same?: (met: IMeeting, i: number) => boolean;
 }): {
@@ -53,11 +54,11 @@ export function stretchLoftRim({ rim: { ways, closed }, lines, leave, far, same 
   readonly stretch: number;
 } | null {
   const known: ILine[] = [];
-  for (const { along, turn, cell, met: given } of lines) {
+  for (const { along, turn, cell, holds, met: given } of lines) {
     const last: ILine | undefined = known.at(-1);
-    const met: IMeeting | null = given ?? leave(along, turn, cell);
+    const met: IMeeting | null = given ?? leave(along, turn, cell, holds);
     if (!met) return null;
-    known.push({ along, met, turn: last ? last.turn + (turn - last.turn) - Math.round(turn - last.turn) : turn });
+    known.push({ along, met, holds, turn: last ? last.turn + (turn - last.turn) - Math.round(turn - last.turn) : turn });
   }
   // Resampling a bend adds length to its chord even when neither skin moved.
   // In that case keep the original lines and the offsets of their neighbours.
@@ -75,9 +76,10 @@ export function stretchLoftRim({ rim: { ways, closed }, lines, leave, far, same 
     const way: number = apart(from.met, to.met);
     if (way > far && depth < DEPTH) {
       const turn: number = (from.turn + to.turn) / 2;
-      const met: IMeeting | null = leave(to.along, turn, to.met.places[1].cell);
+      const holds = sharesBetween(from, to, 0.5);
+      const met: IMeeting | null = leave(to.along, turn, to.met.places[1].cell, holds);
       if (met) {
-        visit({ along: to.along, turn, met }, depth + 1);
+        visit({ along: to.along, turn, met, holds }, depth + 1);
         visit(to, depth + 1);
         return;
       }
@@ -137,9 +139,17 @@ export function stretchLoftRim({ rim: { ways, closed }, lines, leave, far, same 
     places: still ? lines.map((_, i) => known[i]!.met) : ways.slice(0, lines.length).map((way) => {
       const { low, high, share, turn } = beside(way);
       const closer: ILine = share < 0.5 ? low : high;
-      return share < SAME || share > 1 - SAME ? closer.met : leave(closer.along, turn, closer.met.places[1].cell) ?? closer.met;
+      return share < SAME || share > 1 - SAME ? closer.met
+        : leave(closer.along, turn, closer.met.places[1].cell, sharesBetween(low, high, share)) ?? closer.met;
     }),
   };
+}
+
+/** Sample both material shares at the same fraction as the turn, also across the closing line. */
+function sharesBetween({ holds: a }: ILine, { holds: b }: ILine, t: number): ILine["holds"] {
+  if (!a && !b) return undefined;
+  const mix = (i: number) => (a?.[i] ?? 1) * (1 - t) + (b?.[i] ?? 1) * t;
+  return [mix(0), mix(1)];
 }
 
 const apart = ({ at: [a, b, c] }: IMeeting, { at: [x, y, z] }: IMeeting): number => hypotBinary64(a - x, b - y, c - z);

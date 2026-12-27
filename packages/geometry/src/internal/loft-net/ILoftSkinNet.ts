@@ -48,6 +48,8 @@ export namespace ILoftSkinNet {
     readonly vertices: readonly number[];
     /** Place on every owner, that on the smallest part first. */
     readonly on: readonly IPlaceOn[];
+    /** Material shares at the feet in the order of on, when the cut used a share field. */
+    readonly holds?: readonly number[];
     /** Height over the skins at which they meet, above zero where the gap between them is filled. */
     readonly lift: number;
     /** The skins meet there. Otherwise the first part lies on the others. */

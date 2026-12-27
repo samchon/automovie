@@ -10,6 +10,7 @@ import { chainLoftRims } from "./chainLoftRims";
 import { compileLoftWalks } from "./compileLoftWalks";
 import { leaveLoftStand } from "./leaveLoftStand";
 import { listLoftStands } from "./listLoftStands";
+import { loftHoldAt } from "./loftHoldAt";
 import { loftNeighbourReach } from "./loftNeighbourReach";
 import { measureLoftJoins } from "./measureLoftJoins";
 import { meetLoftStands } from "./meetLoftStands";
@@ -111,6 +112,8 @@ export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symm
     stood.push(meets ? met!.at : from);
     crossings.push({
       vertices, meets, comes, lift: meets ? tellLoftLift(found, comes) : 0,
+      ...(meets && on.some((part) => stands[part]!.part.holds)
+        ? { holds: found.map((place, i) => loftHoldAt(stands[on[i]!]!, place)) } : {}),
       on: found.map(({ station, turn }, i) => ({ part: on[i]!, station: along(on[i]!, station), turn })),
     });
   };

@@ -99,6 +99,64 @@ test("a fold closer than a quarter of the tangent step leaves room to open a fac
     assert.ok(rateLoftFace(indices, positions, normals, face) > 0);
 });
 
+test("a tilted shading normal cannot steal clearance from the narrower outward face", () => {
+  // With a fixed rim the right side is 0.2 away, the left 0.3.
+  // Projecting on the summed normals discounts the left by sqrt(5).
+  const fixed = Float64Array.of(0.05, 0, 0, -0.25, -1, 0, 0.25, -1, 0, 0.25, 1, 0, -0.25, 1, 0);
+  const positions = fixed.slice();
+  const normals = Float64Array.of(0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0);
+  const indices = Uint32Array.of(0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1);
+  const worst = () => Math.min(...[0, 3, 6, 9].map((f) => rateLoftFace(indices, positions, normals, f)));
+  const before = worst();
+  let trials = 0;
+  openLoftFaces({
+    graph: prepareLoftGraph(indices, new Int32Array(5), 5),
+    indices, positions, normals, count: 5, thin: NONE,
+    land(id, [x, y]) {
+      ++trials;
+      const k = id * 3;
+      return {
+        point: id ? [fixed[k]!, fixed[k + 1]!, 0] : [x, y, 0],
+        normal: [normals[k]!, normals[k + 1]!, normals[k + 2]!],
+      };
+    },
+  });
+  assert.ok(worst() > before && Math.abs(positions[0]!) < 0.05);
+  assert.deepEqual(positions.subarray(3), fixed.subarray(3));
+  assert.ok(trials <= 5 * 8 * 3);
+});
+
+test("intersecting tangents on a smooth sphere leave a sound midpoint to sample", () => {
+  // The first step goes to y = 1 in the tangent plane. On the unit
+  // sphere the tangent intersection is at 1/(1+sqrt(2)). Halving
+  // there skips y = 0.5 and stays below the lower edge at y = 0.32.
+  const fixed = [0, 0, 0, -0.68, 0.32, 0, 0.68, 0.32, 0, 0.68, 1.68, 5, -0.68, 1.68, 5];
+  const positions = Float64Array.from(fixed);
+  const normals = Float64Array.from(fixed, (_, i) => Number(i % 3 === 2));
+  const indices = Uint32Array.of(0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1);
+  const steps: number[] = [];
+  let first = -1;
+  openLoftFaces({
+    graph: prepareLoftGraph(indices, new Int32Array(5), 5),
+    indices, positions, normals, count: 5, thin: NONE,
+    land(id, [x, y, z]) {
+      const k = 3 * id;
+      if (id) return { point: [fixed[k]!, fixed[k + 1]!, fixed[k + 2]!], normal: [0, 0, 1] };
+      const length = Math.sqrt(x * x + y * y + (z + 1) * (z + 1));
+      const i = steps.push(y) - 1;
+      return {
+        point: [x / length, y / length, (z + 1) / length - 1],
+        normal: [x / length, y / length, (z + 1) / length],
+        accept: () => { if (first < 0) first = i; },
+      };
+    },
+  });
+  assert.equal(steps[1], steps[0]! / 2);
+  assert.equal(first, 1);
+  assert.ok(steps.length <= 8 * 3);
+  for (let f = 0; f < 12; f += 3) assert.ok(rateLoftFace(indices, positions, normals, f) > 0);
+});
+
 test("a vertex close to its neighbour goes to the middle, and one that has turned faces over as well", (): void => {
   for (const share of [0.9, 1.5]) {
     const { moved, forms } = open(share, NONE);

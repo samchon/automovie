@@ -58,7 +58,15 @@ const inner = ([a, b, c]: Readonly<Vector>, [x, y, z]: Readonly<Vector>): number
  *
  * @returns The vertices, and the crossings at which the skins no longer meet.
  */
-export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition, trace?: ILoftCarryTrace): {
+export function carryLoftSkinNet(
+  net: ILoftSkinNet, tree: ILoftComposition,
+  trace?: ILoftCarryTrace & {
+    readonly open?: Parameters<typeof openLoftFaces>[0]["observe"];
+    readonly meeting?: (
+      crossing: ILoftSkinNet.ICrossing, seed: Readonly<Vector> | null, found: ReturnType<typeof meetLoftStands>,
+    ) => void;
+  },
+): {
   readonly positions: Float64Array;
   readonly normals: Float64Array;
   readonly charts: Float64Array;
@@ -139,7 +147,11 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition, trac
     };
     const known = placed.get(crossing);
     if (known || !meets) return { before, found: known ?? null };
-    const found = meetLoftStands({ stands: on.map(({ part }) => stands[part]!), joined, cells: before.map(({ cell }) => cell), from: before[0]!.at });
+    const found = meetLoftStands({
+      stands: on.map(({ part }) => stands[part]!), joined, cells: before.map(({ cell }) => cell),
+      holds: crossing.holds, from: before[0]!.at,
+    });
+    trace?.meeting?.(crossing, before[0]!.at, found);
     if (found) reached.set(crossing, found);
     return { before, found: found ?? reached.get(crossing) ?? null };
   };
@@ -264,12 +276,13 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition, trac
         const { station, turn } = crossing.on[here]!;
         const cell: number = placeOnStand(stands[other]!, crossing.on[there]!.station, crossing.on[there]!.turn).cell;
         const met = crossing.on.length === 3 ? meet(crossing, first).found : null;
-        return met ? { along: station, turn: met.places[here]!.turn, cell, met: { at: met.at, places: [met.places[here]!, met.places[there]!] } }
-          : { along: station, turn, cell, met: null };
+        const holds = crossing.holds && [crossing.holds[here]!, crossing.holds[there]!] as const;
+        return met ? { along: station, turn: met.places[here]!.turn, cell, holds, met: { at: met.at, places: [met.places[here]!, met.places[there]!] } }
+          : { along: station, turn, cell, holds, met: null };
       }),
-      leave: (along, turn, cell) => leaveLoftStand({
+      leave: (along, turn, cell, holds) => leaveLoftStand({
         slide: slides[part]!, own: stands[part]!, other: stands[other]!, from: { along, turn, length: 0, share: 0 },
-        cell, coming: { ahead, side }, near: LANDED * unit,
+        cell, holds, coming: { ahead, side }, near: LANDED * unit,
       }),
     });
     // An end between three parts is found by itself.
@@ -286,6 +299,7 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition, trac
       const crossing: ILoftSkinNet.ICrossing = crossings[rim.order[i]!]!;
       if (crossing.on.length !== 2) return;
       placed.set(crossing, { at, volume: 1, line: null, places: which === 0 ? [here, there] : [there, here] });
+      trace?.meeting?.(crossing, null, placed.get(crossing)!);
       if (found.still) still.add(crossing);
       else turns.set(crossing, which === 0 ? [own![i]!, others![i]!] : [others![i]!, own![i]!]);
     });
@@ -389,7 +403,7 @@ export function carryLoftSkinNet(net: ILoftSkinNet, tree: ILoftComposition, trac
   }
   reflect();
   // Beside a sharp rim, and at a tip of another form, a few vertices of one face come to lie in a line.
-  openLoftFaces({ indices, positions, normals, graph, count, thin, land });
+  openLoftFaces({ indices, positions, normals, graph, count, thin, land, observe: trace?.open });
   let vertex = -1;
   let distance = 0;
   for (let id = 0; id < count; ++id) {

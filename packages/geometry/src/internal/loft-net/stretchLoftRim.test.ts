@@ -69,6 +69,23 @@ test("the ends of an open rim stay on their lines", (): void => {
   assert.ok(found[COUNT / 2]!.places[0].turn > 0.5 + 1 / COUNT);
 });
 
+test("subdivision carries both material shares in line order", () => {
+  const visited: number[] = [];
+  const rim = stretchLoftRim({
+    rim: { closed: false, ways: [0, 1] },
+    lines: [0, 1].map((i) => ({ along: 0, turn: i / 4, cell: 0, met: null, holds: [i, 1 - i] as const })),
+    leave: (_, turn, __, holds) => {
+      visited.push(turn);
+      assert.deepEqual(holds, [turn * 4, 1 - turn * 4]);
+      const place = placeOf(turn, 0);
+      return { at: place.at, places: [place, place] };
+    },
+    far: 1,
+  });
+  assert.ok(rim);
+  assert.deepEqual(visited, [0, 0.25, 0.125]);
+});
+
 test("a rim is unknown where a line does not come out", (): void => {
   assert.equal(stretchLoftRim({
     rim: { closed: true, ways: [0, 1, 2] }, lines: [0, 0.5].map((turn) => ({ along: 0, turn, cell: 0, met: null })), leave: () => null, far: FAR,

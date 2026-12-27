@@ -36,7 +36,8 @@ const FAR: number = 2;
  * @returns The place with the closest place of every part, or null where the skins run along
  *   each other or do not meet nearby.
  */
-export function meetLoftStands({ stands, joined, cells, from }: {
+export function meetLoftStands({ stands, joined, cells, from, holds }: {
+  readonly holds?: readonly number[] | undefined;
   /** Two or three parts. */
   readonly stands: readonly ILoftStand[];
   readonly joined: (one: number, other: number) => boolean;
@@ -58,7 +59,7 @@ export function meetLoftStands({ stands, joined, cells, from }: {
   for (let round: number = 0; round < STEPS; ++round) {
     const known: readonly number[] = last?.cells ?? cells;
     const places: ILoftPlace[] = stands.map((stand, i) => walkOnStand(stand, known[i]!, at[0], at[1], at[2]));
-    const lift: number = liftLoftCrossing(stands, places, joined);
+    const lift: number = liftLoftCrossing(stands, places, joined, holds);
     const left: number = places.reduce((sum, { distance }) => sum + (distance - lift) * (distance - lift), 0);
     if (last && left >= last.left) {
       share /= 2;

@@ -14,6 +14,7 @@ import type { ILoftSkinNet } from "./ILoftSkinNet";
 import { carryLoftSkinNet } from "./carryLoftSkinNet";
 import { findAddedLoftJoins } from "./findAddedLoftJoins";
 import { prepareLoftSkinNet } from "./prepareLoftSkinNet";
+import { rateLoftFace } from "./rateLoftFace";
 
 /** The composition with parts that have no hierarchy, so that nothing can be searched in them from the root. */
 const bare = (node: ILoftComposition): ILoftComposition => (node.type === "part"
@@ -36,7 +37,8 @@ const part = (name: string, solid: ILoftSolid, frame: ILoftComposition.IPart["fr
   ({ type: "part", name, solid, frame, root: 0 });
 
 /** Smallest angle of a triangle in degrees, and faces that lie against their normals. */
-function judge({ positions, normals }: Pick<ILoftMesh, "positions" | "normals">, indices: Uint32Array): { sharpest: number; turned: number; offsets: number[] } {
+function judge({ positions, normals }: Pick<ILoftMesh, "positions" | "normals">, indices: Uint32Array) {
+  let narrowest = -1;
   let greatest: number = -1;
   const offsets: number[] = [];
   const minus = (p: number[], q: number[]): number[] => p.map((v, i) => v - q[i]!);
@@ -46,13 +48,15 @@ function judge({ positions, normals }: Pick<ILoftMesh, "positions" | "normals">,
     const [a, b, c] = [0, 1, 2].map((i) => at(positions, i)) as [number[], number[], number[]];
     for (const [p, q, r] of [[a, b, c], [b, c, a], [c, a, b]] as const) {
       const [u, v] = [minus(q, p), minus(r, p)];
-      greatest = Math.max(greatest, inner(u, v) / Math.sqrt(inner(u, u) * inner(v, v)));
+      const cosine = inner(u, v) / Math.sqrt(inner(u, u) * inner(v, v));
+      if (cosine > greatest) narrowest = f;
+      greatest = Math.max(greatest, cosine);
     }
     const [u, v] = [minus(b, a), minus(c, a)] as [number[], number[]];
     const face: number[] = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
     if (inner(face, [0, 1, 2].map((axis) => [0, 1, 2].reduce((sum, i) => sum + at(normals, i)[axis]!, 0))) <= 0) offsets.push(f);
   }
-  return { sharpest: acos(greatest) * 180 / Math.PI, turned: offsets.length, offsets };
+  return { sharpest: acos(greatest) * 180 / Math.PI, turned: offsets.length, offsets, narrowest };
 }
 
 /** Keep one set of positions fixed while changing the normals, and conversely. */
@@ -85,21 +89,70 @@ const miss = (tree: ILoftComposition, { positions }: Pick<ILoftMesh, "positions"
 };
 
 /** Carry the net of one composition to another, and judge it against the net it came from and the mesh of the other. */
-function carry(from: ILoftComposition, to: ILoftComposition, symmetric: boolean = false) {
+function carry(from: ILoftComposition, to: ILoftComposition, symmetric: boolean = false, observe = false) {
   const mesh: ILoftMesh = contourLoftComposition(from, symmetric);
   const net: ILoftSkinNet = prepareLoftSkinNet(mesh, from, symmetric);
-  const carried = carryLoftSkinNet(net, bare(to));
+  const order = mesh.indices.slice();
+  const landed = { positions: new Float64Array(observe ? net.count * 3 : 0), normals: new Float64Array(observe ? net.count * 3 : 0) };
+  const steps = new Map<number, unknown>();
+  const roots = new Map<number, unknown>();
+  const trials = new Map<number, unknown[]>();
+  const work = { meetings: 0, placements: 0, projections: 0, infeasible: 0, directions: 0 };
+  const carried = carryLoftSkinNet(net, bare(to), observe ? {
+    land(id, foot, normal, along, round, height, start, point, direction) {
+      landed.positions.set(point, 3 * id);
+      landed.normals.set(direction, 3 * id);
+      steps.set(id, { foot, normal, along, round, height, start, point, direction });
+    },
+    meeting(crossing, seed, found) {
+      if (seed) ++work.meetings;
+      else ++work.placements;
+      for (const id of crossing.vertices) if (!roots.has(id))
+        roots.set(id, { seed, root: found?.at, on: crossing.on, holds: crossing.holds, lift: crossing.lift });
+    },
+    open(round, id, trial, way, share, worst, now, landing) {
+      if (way) ++work.projections;
+      else ++work.infeasible;
+      if (trial === 0) ++work.directions;
+      const list = trials.get(id) ?? [];
+      if (list.length < 3) list.push({ round, trial, way, share, worst, now, point: landing?.point, normal: landing?.normal });
+      trials.set(id, list);
+    },
+  } : undefined);
+  assert.deepEqual(net.indices, order);
   const reference = judge(mesh, mesh.indices);
   const now = judge(carried, net.indices);
   const left: number = miss(to, carried);
   const allowed: number = miss(to, contourLoftComposition(to, symmetric));
+  const details = (): string => {
+    if (!observe) return "";
+    const initial = judge(landed, net.indices);
+    const faces = [...new Set([now.narrowest, ...now.offsets])].filter((f) => f >= 0);
+    return JSON.stringify({
+      work, residual: carried.residual, beforeOpening: initial, narrowest: now.narrowest,
+      faces: faces.map((f) => ({
+        offset: f, beforeOpening: rateLoftFace(net.indices, landed.positions, landed.normals, f),
+        afterOpening: rateLoftFace(net.indices, carried.positions, carried.normals, f),
+      })),
+      vertices: [...new Set(faces.flatMap((f) => Array.from(net.indices.subarray(f, f + 3))))].map((id) => ({
+        id, owner: net.parts[net.owners[id]!], phase: Array.from(net.places.subarray(4 * net.starts[id]!, 4 * net.starts[id]! + 2)),
+        root: roots.get(id), landing: steps.get(id), trials: trials.get(id),
+      })),
+    });
+  };
+  if (observe) {
+    assert.equal(steps.size, net.count);
+    assert.equal(work.projections, 3 * work.directions);
+    assert.ok(work.projections <= 8 * 3 * net.count);
+  }
   assert.deepEqual(carried.lost, []);
   assert.equal(reference.turned, 0, "the contour turns faces over that the net then keeps");
   assert.equal(now.turned, 0, now.turned === 0 ? undefined : [
     `${now.turned} turned, angle ${now.sharpest} vs ${reference.sharpest / 2}, miss ${left} vs ${Math.max(allowed, 0.02 * DETAIL)}`,
-    ...now.offsets.map((offset) => describeTurn(offset, net, mesh, carried)),
+    ...now.offsets.map((offset) => describeTurn(offset, net, mesh, carried)), details(),
   ].join("\n"));
-  assert.ok(now.sharpest >= reference.sharpest / 2, `${now.sharpest} instead of ${reference.sharpest} degrees`);
+  assert.ok(now.sharpest >= reference.sharpest / 2, now.sharpest >= reference.sharpest / 2 ? undefined :
+    `${now.sharpest} instead of ${reference.sharpest} degrees at offset ${now.narrowest} ${details()}`);
   assert.ok(left <= Math.max(allowed, 0.02 * DETAIL), `${left} instead of ${allowed}`);
   return { mesh, net, carried };
 }
@@ -176,13 +229,22 @@ const bent = (apart: number, long: number): ILoftComposition.IPart => {
 
 test("a bent limb is followed round its bend where the trunk that it comes out of is thicker", () => {
   const tree = (radius: number): ILoftComposition => union(1, rod("trunk", radius, [0, -36, 0], [0, 14, 0]), bent(15, 30));
-  carry(tree(5), tree(8));
+  carry(tree(5), tree(8), false, true);
 });
 
 test("a bent limb that almost lies on its trunk is followed along most of it", () => {
   const tree = (radius: number): ILoftComposition => union(1, rod("trunk", radius, [0, -60, 0], [0, 14, 0]), bent(8, 54));
-  carry(tree(5), tree(8));
+  carry(tree(5), tree(8), false, true);
 });
+
+// From 15/30 on the short trunk to 8/54 on the long one, change
+// the trunk alone, then the length alone, then only the angle.
+for (const length of [30, 54])
+  test(`a limb at fifteen degrees of length ${length} follows the long trunk`, () => {
+    const tree = (radius: number): ILoftComposition =>
+      union(1, rod("trunk", radius, [0, -60, 0], [0, 14, 0]), bent(15, length));
+    carry(tree(5), tree(8), false, true);
+  });
 
 test("the web between two rods that stand closer than the cells follows them to another gap", () => {
   const tree = (gap: number): ILoftComposition => union(1, rod("root", 5, [-8, -14, 0], [-8, 14, 0]),
@@ -231,6 +293,26 @@ test("half of a body is carried, and its reflection stays exact", () => {
   const { net, carried: { positions } } = carry(tree(4, 7), tree(5, 8), true);
   for (let i: number = 0; i < 3 * net.count; ++i)
     assert.equal(positions[3 * net.count + i], i % 3 === 0 ? -positions[i]! : positions[i]);
+});
+
+test("a bare target keeps a buried share at the same crossing as an explicit target", () => {
+  const first = ball(6, [-5, 0, 0]);
+  const holds = new Float64Array(first.positions.length / 3);
+  const left = part("left", first);
+  const right = part("right", ball(6, [5, 0, 0]));
+  const prepared = union(0, { ...left, holds }, right);
+  const mesh = contourLoftComposition(prepared);
+  const net = prepareLoftSkinNet(mesh, prepared);
+  const crossing = net.crossings.find((c) => c.meets);
+  assert.ok(crossing);
+  assert.equal(crossing.holds![crossing.on.findIndex((p) => p.part === 0)], 0);
+  assert.equal(crossing.holds![crossing.on.findIndex((p) => p.part === 1)], 1);
+  for (const other of [right, part("right", ball(6, [5, 0.5, 0]))]) {
+    const explicit = carryLoftSkinNet(net, bare(union(0, { ...left, holds }, other)));
+    const saved = carryLoftSkinNet(net, bare(union(0, left, other)));
+    assert.deepEqual(saved, explicit);
+    assert.deepEqual(saved.lost, []);
+  }
 });
 
 test("a vertex keeps its bits while only a part far from it changes", () => {

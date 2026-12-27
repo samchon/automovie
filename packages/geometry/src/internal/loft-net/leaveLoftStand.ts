@@ -38,7 +38,8 @@ interface ILook {
  * @param near Distance at which the skins meet.
  * @returns The place with the closest place on both parts, or null where the line does not come out.
  */
-export function leaveLoftStand({ slide, own, other, from: { along, turn, length, share }, cell, coming: { ahead, side }, near }: {
+export function leaveLoftStand({ slide, own, other, from: { along, turn, length, share }, cell, coming: { ahead, side }, near, holds }: {
+  readonly holds?: readonly [number, number] | undefined;
   readonly slide: ReturnType<typeof prepareLoftSlide>;
   readonly own: ILoftStand;
   readonly other: ILoftStand;
@@ -71,7 +72,7 @@ export function leaveLoftStand({ slide, own, other, from: { along, turn, length,
       at = [foot.at[0] + height * foot.normal[0], foot.at[1] + height * foot.normal[1], foot.at[2] + height * foot.normal[2]];
       place = walk(at);
     }
-    return { at, length: way, out: height - liftLoftCrossing([own, other], [foot, place], () => true), places: [foot, place] };
+    return { at, length: way, out: height - liftLoftCrossing([own, other], [foot, place], () => true, holds), places: [foot, place] };
   };
   let now: ILook = look(Math.min(forth, Math.max(back, length)));
   const within: boolean = now.out < 0;

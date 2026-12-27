@@ -27,7 +27,12 @@ const KEPT: number = 2 / 3;
  * @param thin Faces that are thin in the net already, and how much. They stay while they keep most of their form.
  * @param land Bring a vertex from a place onto the skin, and tell the place and the normal there.
  */
-export function openLoftFaces({ indices, positions, normals, count, thin, land, graph }: {
+export function openLoftFaces({ indices, positions, normals, count, thin, land, graph, observe }: {
+  /** Observe the existing solves and projections without another landing. A null direction means no solution. */
+  readonly observe?: ((
+    round: number, id: number, trial: number, way: Vector | null, share: number,
+    worst: number, now: number, landed?: Landing,
+  ) => void) | undefined;
   readonly indices: Uint32Array;
   readonly positions: Float64Array;
   readonly normals: Float64Array;
@@ -88,7 +93,10 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
         sides.push([indices[face + (corner + 1) % 3]!, indices[face + (corner + 2) % 3]!]);
       }
       const way = findWidestLoftStep({ positions, normals, vertex: id, sides, form: worst });
-      if (!way) continue;
+      if (!way) {
+        observe?.(round, id, -1, null, 0, worst, worst);
+        continue;
+      }
       const turned = worst <= 0 ? new Set<number>() : undefined;
       if (turned)
         for (let v = id; v < total; v += count) for (const face of around(v))
@@ -100,12 +108,12 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
         const landed = land(id, [point[0] + share * way[0], point[1] + share * way[1], point[2] + share * way[2]]);
         put(id, landed.point, landed.normal);
         const now: number = worstOf(id, turned);
+        observe?.(round, id, trial, way, share, worst, now, landed);
         if (now > worst) [worst, best, opened] = [now, landed, true];
-        // Beyond a fold the step can come down on the opposite slope.
-        // The two tangent planes meet where (point + t way - landed)·n
-        // vanishes. Bisect the part on this side of that intersection
-        // while the face is still turned, not the whole overlong step.
-        if (worst <= 0 && now <= 0 && trial + 1 < TRIES) {
+        // Tangents to a smooth surface also intersect. Keep the midpoint
+        // trial before restricting the last probe to the near side of a
+        // possible fold where (point + t way - landed)·n vanishes.
+        if (worst <= 0 && now <= 0 && trial === TRIES - 2) {
           const [x, y, z]: Vector = landed.normal;
           const along: number = x * way[0] + y * way[1] + z * way[2];
           if (along !== 0) {

@@ -1,6 +1,7 @@
 import { LOFT_ROOM } from "../loft-solid/LOFT_ROOM";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftStand } from "./ILoftStand";
+import { loftHoldAt } from "./loftHoldAt";
 
 /**
  * Height over the skins of two or three parts at which their joined skin passes the place as far from each.
@@ -11,7 +12,10 @@ import type { ILoftStand } from "./ILoftStand";
  *
  * @param joined Whether two of the parts are joined, by their numbers. A part that is taken from another fills no gap.
  */
-export function liftLoftCrossing(stands: readonly ILoftStand[], places: readonly ILoftPlace[], joined: (one: number, other: number) => boolean): number {
+export function liftLoftCrossing(
+  stands: readonly ILoftStand[], places: readonly ILoftPlace[],
+  joined: (one: number, other: number) => boolean, holds?: readonly number[],
+): number {
   let lift: number = 0;
   for (let i: number = 1; i < places.length; ++i)
     for (let j: number = 0; j < i; ++j) {
@@ -21,12 +25,9 @@ export function liftLoftCrossing(stands: readonly ILoftStand[], places: readonly
       const ball: number = cosine * cosine * LOFT_ROOM * Math.min(stands[i]!.part.solid.detail, stands[j]!.part.solid.detail);
       // As far below the middle of the ball as from it to the skins, by the sine of half of the gap.
       const half: number = Math.sqrt((1 + cosine) / 2);
-      const share: number = holdOf(stands[i]!, places[i]!) * holdOf(stands[j]!, places[j]!) * (1 - half);
+      const share: number = loftHoldAt(stands[i]!, places[i]!, holds?.[i])
+        * loftHoldAt(stands[j]!, places[j]!, holds?.[j]) * (1 - half);
       lift = Math.max(lift, ball * share / (half + share || 1));
     }
   return lift;
 }
-
-/** Share that the skin of a part keeps in a join at a place. */
-const holdOf = ({ part: { holds } }: ILoftStand, { shares, vertices }: ILoftPlace): number =>
-  (holds ? shares.reduce((sum, share, i) => sum + share * holds[vertices[i]!]!, 0) : 1);
