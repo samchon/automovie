@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -14,19 +15,21 @@ test.each([-0.02, 0, 0.02, 0.05, 0.1])("the width between breasts is the same on
   for (const direction of [40, 46, 52]) {
     const radius = (degrees: number): number => {
       const turn: number = degrees * Math.PI / 180;
-      return raiseHumanBust(round(Math.cos(turn) / ACROSS, Math.sin(turn) / AHEAD),
+      return raiseHumanBust(round(AutoMovieGeometryMath.cos(turn) / ACROSS, AutoMovieGeometryMath.sin(turn) / AHEAD),
         { place: 2, half: 34.5, fold: 0.24, upper: 0.48, height: OUT, direction }, degrees, 0);
     };
     const points: IAutoMovieVector3[] = Array.from({ length: 180 }, (_, i) => {
       const turn: number = 2 * i * Math.PI / 180;
-      return { x: radius(2 * i) * Math.cos(turn), y: 0, z: radius(2 * i) * Math.sin(turn) };
+      const reach: number = radius(2 * i);
+      return { x: reach * AutoMovieGeometryMath.cos(turn), y: 0, z: reach * AutoMovieGeometryMath.sin(turn) };
     });
     const chords: [number, number][] = points.map((_, i) => [i, (i + 1) % points.length]);
     const width: number | string = readHumanBustPointWidth({ points, chords }, "female", "none");
     // The foremost skin of one side, found a hundredth of a degree apart.
     const [drawn]: readonly [number, number] = Array.from({ length: 9_000 }, (_, i): [number, number] => {
       const turn: number = i / 100 * Math.PI / 180;
-      return [2 * radius(i / 100) * Math.cos(turn), radius(i / 100) * Math.sin(turn)];
+      const reach: number = radius(i / 100);
+      return [2 * reach * AutoMovieGeometryMath.cos(turn), reach * AutoMovieGeometryMath.sin(turn)];
     }).reduce((far, one) => (one[1] > far[1] ? one : far));
     assert.ok(typeof width === "number" && Math.abs(width - drawn) < 1, `${width} for ${drawn} at ${direction} degrees and ${square}`);
   }
@@ -35,7 +38,7 @@ test.each([-0.02, 0, 0.02, 0.05, 0.1])("the width between breasts is the same on
 test("a chest whose skin stands nowhere before the median has no bust points", (): void => {
   const points: IAutoMovieVector3[] = Array.from({ length: 180 }, (_, i) => {
     const turn: number = 2 * i * Math.PI / 180;
-    return { x: ACROSS * Math.cos(turn), y: 0, z: AHEAD * Math.sin(turn) };
+    return { x: ACROSS * AutoMovieGeometryMath.cos(turn), y: 0, z: AHEAD * AutoMovieGeometryMath.sin(turn) };
   });
   const chords: [number, number][] = points.map((_, i) => [i, (i + 1) % points.length]);
   assert.equal(readHumanBustPointWidth({ points, chords }, "female", "none"), "none");

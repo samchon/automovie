@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -7,7 +8,7 @@ import { readHumanHip } from "./readHumanHip";
 
 test("the tape runs round both sides at its level", (): void => {
   const tube = (x: number, radius: number): AutoMovieVector3Tuple[][] => [0, 10, 20].map((y) =>
-    Array.from({ length: 180 }, (_, i) => [x + radius * Math.cos(Math.PI * i / 90), y, radius * Math.sin(Math.PI * i / 90)]));
+    Array.from({ length: 180 }, (_, i) => [x + radius * AutoMovieGeometryMath.cos(Math.PI * i / 90), y, radius * AutoMovieGeometryMath.sin(Math.PI * i / 90)]));
   // A band round two circles is one circumference and twice their distance.
   const [both, breadth, depth]: HumanHipSizes = readHumanHip(13, [tube(90, 80)]);
   assert.ok(Math.abs(breadth - 340) < 0.1 && Math.abs(depth - 160) < 0.1);
