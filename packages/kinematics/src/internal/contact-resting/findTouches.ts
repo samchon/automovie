@@ -52,6 +52,7 @@ import { isTouchPair } from "./isTouchPair";
 import { meetingsOf } from "./meetingsOf";
 import { partTouches } from "./partTouches";
 import { prepareGapReader } from "./prepareGapReader";
+import { relativeTurns } from "./relativeTurns";
 import { stayOutside } from "./stayOutside";
 import { touchKey } from "./touchKey";
 
@@ -310,11 +311,15 @@ export function findTouches(timed: ITimed, props: {
       const entry: AutoMoviePhysicsClearanceReading.IReading | null = sample(interval.start);
       if (entry === null || (resting && entry.distance > 0)) return [];
       const from: number | null = resting || entry.distance < 0 ? interval.start : worst;
-      if (from === null || isJoined(a, b, from)) return [];
+      // A goal can close the gap after the crossing but before the measured overlap.
+      if (from === null) return [];
       // A touch that lasts already keeps one point of both outside. Only another one can come in there.
       const lasting: readonly IFoundTouch[] = known.filter((touch) => touch.outside !== undefined && isTouchPair(touch, a, b) &&
         touch.second <= from && (touch.until === null || from <= touch.until));
-      if (lasting.length > 0) return listCorner(a, b, statement, lasting, worst ?? from);
+      if (lasting.length > 0) {
+        const at = worst ?? from;
+        return isJoined(a, b, at) ? [] : listCorner(a, b, statement, lasting, at);
+      }
       const closed: AutoMoviePhysicsClearanceReading.IReading | null = from === interval.start ? entry : sample(from);
       if (closed === null || (!resting && closed.distance >= 0)) return [];
       let low: number = Math.max(opens, begin);
@@ -379,15 +384,22 @@ export function findTouches(timed: ITimed, props: {
           if (cuts[middle]! < openAt) left = middle + 1;
           else right = middle;
         }
-        while (left > 0 && cuts[left - 1]! > prior.second) {
-          const cut: number = cuts[--left]!;
-          const before: number | undefined = (cut === interval.start ? entry : sample(cut))?.distance;
-          if (before === undefined) return [];
-          if (before < later) {
-            parted = true;
-            break;
+        let end = openAt;
+        while (end > prior.second) {
+          const cut = left > 0 ? Math.max(prior.second, cuts[--left]!) : prior.second;
+          const probes = relativeTurns(pieces, a.body, b.body, cut, end, open.normal);
+          for (const at of [...probes, cut]) {
+            if (at === prior.second) break;
+            const before = (at === interval.start ? entry : sample(at))?.distance;
+            if (before === undefined) return [];
+            if (before < later) {
+              parted = true;
+              break;
+            }
+            later = before;
           }
-          later = before;
+          if (parted) break;
+          end = cut;
         }
         if (!parted) {
           const at: AutoMoviePhysicsClearanceReading.IReading | null = read(a, b, prior.second, "right", statement);

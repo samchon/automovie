@@ -2,7 +2,7 @@ import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces, IAutoMovieReso
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { standCurve } from "../curve-writing/standCurve";
 import type { ITimed } from "../leg-solving/ITimed";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -34,6 +34,7 @@ const striking = (at: string, above: number): IAutoMovieStagingStatement => ({
 test.each<readonly [string, IAutoMovieStagingStatement, number, number | null]>([
   ["a relation is read once for all pairs that meet, and a pair that it holds is left out", holding, 2, null],
   ["a pair that a goal already keeps without a gap is no strike", closing("early"), 2, null],
+  ["a gap closes after contact but before the penetration exceeds its allowance", closing("near"), 3, 0.51],
   ["a pair that strikes before a goal closes it is found", closing("late"), 3, null],
   ["a pair that crosses just after its goal still needs a contact", striking("near", 0.2000117), 3, 0.499883],
   ["a pair that crosses just before its goal strikes once", striking("near", 0.1999883), 2, 0.500117],
@@ -79,4 +80,26 @@ test.each<readonly [string, IAutoMovieStagingStatement, number, number | null]>(
   });
   assert.deepEqual(fresh.map(({ touch: { a, b } }) => [a.body, b.body]), [[0, 1], [2, 3], [4, 5]].slice(0, strikes));
   if (joining.type === "relation") assert.equal(reads, 1);
+  if (near === 0.51) {
+    const { staging, schedule } = timed;
+    const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) });
+    assert.ok(prepared.success);
+    const actual = AutoMovieKinematicsClearanceMeasuring.measure({
+      staging, schedule, pieces, moving: [{ body: 4, interval: life }], later: [], last: null, prepared: prepared.value,
+    });
+    assert.ok(actual.success);
+    const last = measured[2]!.clearance;
+    const below = actual.value.filter(({ clearance }) => clearance.statement === last.statement && clearance.answer === "below");
+    assert.ok(below.some(({ clearance }) => clearance.interval.start > near));
+    for (const inputs of [below, [measured[2]!], [{ ...measured[2]!, clearance: { ...last, a: last.b, b: last.a } }]]) {
+      const found = findTouches(timed, {
+        pieces, measured: inputs, begin: 0, counts: new Map(), touches: [], write: () => null, ends: () => new Float64Array(6).fill(1),
+      });
+      assert.equal(found.fresh.length, 1);
+      assert.equal(found.next?.touches.length, 1);
+      const { touch, remains } = found.fresh[0]!;
+      assert.deepEqual([touch.a.body, touch.b.body, remains.value], [4, 5, 0.1]);
+      assert.ok(Math.abs(touch.second - 0.5) <= TRIAL_SETTING.tolerance.time);
+    }
+  }
 });

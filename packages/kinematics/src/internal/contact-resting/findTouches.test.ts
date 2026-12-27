@@ -476,6 +476,41 @@ describe("findTouches stick-impact guards", (): void => {
       const prior: number = hit - time / 4;
       const previous: IFoundTouch = { ...first.next.touches[0]!, second: prior, through: hit + time / 4 };
       const residual: number = speed * (hit - prior);
+      // Relative gap r(1 - 4u)^2(1 - 1.25u) vanishes at 1/4,
+      // opens to less than r and crosses at 4/5. Adding the same speed
+      // makes both individual ways monotone without changing that gap.
+      const span = 0.24;
+      const end = prior + span;
+      for (const common of [0, 0.5, -0.5]) {
+        const lower: IAutoMovieResolvedPieces = {
+          ...base[0]!, place: {
+            kind: "place" as const, width: 3, times: Float64Array.of(0, prior, end, seconds),
+            coefficients: Float64Array.of(
+              0, 0, 0, 0, start, speed + common, 0, 0, 0, 0, 0, 0,
+              0, 0, 0, 0, common * prior - 0.2 - residual, common + 9.25 * residual / span,
+              -26 * residual / (span * span), 20 * residual / (span * span * span), 0, 0, 0, 0,
+              0, 0, 0, 0, common * end - 0.2 + 2.25 * residual, common + 0.25, 0, 0, 0, 0, 0, 0,
+            ),
+          },
+        };
+        const upper: IAutoMovieResolvedPieces = {
+          ...base[1]!, place: {
+            kind: "place" as const, width: 3, times: Float64Array.of(0, seconds),
+            coefficients: Float64Array.of(0, 0, 0, 0, 0, common, 0, 0, 0, 0, 0, 0),
+          },
+        };
+        const crossing = replay([lower, upper], [previous], first.next.counts);
+        assert.deepEqual(crossing.open, []);
+        assert.equal(crossing.fresh.length, 1);
+        const { touch, remains } = crossing.fresh[0]!;
+        assert.ok(Math.abs(touch.second - prior - 0.8 * span) <= time);
+        const u = (touch.second - prior) / span;
+        const closing = residual * (9.25 - 52 * u + 60 * u * u) / span;
+        assert.ok(Math.abs(remains.value - closing) < 1e-12);
+        assert.ok(crossing.next);
+        assert.equal(crossing.next.touches.length, 2);
+        assert.equal(replay([lower, upper], crossing.next.touches, crossing.next.counts).next, null);
+      }
       const middle: number = prior + (hit - prior) / 2;
       for (const separation of [0, residual / 2, 0.001]) {
         const turns: boolean = separation === residual / 2;
