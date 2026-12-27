@@ -9,8 +9,8 @@ import { HOBBLE_BUILD } from "../../../internal/tack/HOBBLE_BUILD";
 import { HOBBLE_COLORS } from "../../../internal/tack/HOBBLE_COLORS";
 import { declareHobble } from "../../../internal/tack/declareHobble";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareHobblePart } from "../internal/declareHobblePart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareHobblePart } from "../../../internal/animal-parts/declareHobblePart";
 
 /** A fore hobble fitted to one equid's cannons. */
 export namespace AutoMovieArchetypeHobble {

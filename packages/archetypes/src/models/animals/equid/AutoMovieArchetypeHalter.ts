@@ -10,8 +10,8 @@ import { HALTER_BUILD } from "../../../internal/tack/HALTER_BUILD";
 import { HALTER_COLORS } from "../../../internal/tack/HALTER_COLORS";
 import { declareHalter } from "../../../internal/tack/declareHalter";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareHalterPart } from "../internal/declareHalterPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareHalterPart } from "../../../internal/animal-parts/declareHalterPart";
 
 /** A halter fitted to one equid's head. */
 export namespace AutoMovieArchetypeHalter {

@@ -10,8 +10,8 @@ import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import { MULE_RECIPE_ARCHETYPE } from "../../../internal/quadruped-anatomy/MULE_RECIPE_ARCHETYPE";
 import { MULE_RECIPE_MEASURES } from "../../../internal/quadruped-anatomy/MULE_RECIPE_MEASURES";
 import { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareEquidPart } from "../internal/declareEquidPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareEquidPart } from "../../../internal/animal-parts/declareEquidPart";
 
 /** A mule of its author's measures, bare or under tack. */
 export namespace AutoMovieArchetypeMule {

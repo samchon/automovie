@@ -12,8 +12,8 @@ import { SQUID_REFERENCE } from "../../../internal/squid-geometry/SQUID_REFERENC
 import { SQUID_UNITS } from "../../../internal/squid-geometry/SQUID_UNITS";
 import { createSquidArchetype } from "../../../internal/squid-geometry/createSquidArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareSquidPart } from "../internal/declareSquidPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareSquidPart } from "../../../internal/animal-parts/declareSquidPart";
 
 /** Declares a squid swimming tail first. */
 export namespace AutoMovieArchetypeSquid {

@@ -15,8 +15,8 @@ import { AutoMovieArchetypeDog } from "./AutoMovieArchetypeDog";
 import { AutoMovieArchetypeDonkey } from "./AutoMovieArchetypeDonkey";
 import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
 import { AutoMovieArchetypeOx } from "./AutoMovieArchetypeOx";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareQuadrupedDispatchPart } from "../internal/declareQuadrupedDispatchPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareQuadrupedDispatchPart } from "../../../internal/animal-parts/declareQuadrupedDispatchPart";
 
 /** Four-legged animals of every kind, over one shared body. */
 export namespace AutoMovieArchetypeQuadruped {

@@ -13,8 +13,8 @@ import { SNAKE_COLORS } from "../../../internal/snake-geometry/SNAKE_COLORS";
 import { SNAKE_UNITS } from "../../../internal/snake-geometry/SNAKE_UNITS";
 import { declareSnake } from "../../../internal/snake-geometry/declareSnake";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareSnakePart } from "../internal/declareSnakePart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareSnakePart } from "../../../internal/animal-parts/declareSnakePart";
 
 /** Constructs a corn-snake-sized snake whose body the serpentine law bends. */
 export namespace AutoMovieArchetypeSnake {

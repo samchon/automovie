@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { QUADRUPED_LEAD_COLORS } from "../../../internal/quadruped-anatomy/QUADRUPED_LEAD_COLORS";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareQuadrupedLeadPart } from "../internal/declareQuadrupedLeadPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareQuadrupedLeadPart } from "../../../internal/animal-parts/declareQuadrupedLeadPart";
 
 /** A collar round a four-legged animal's neck and the lead from it. */
 export namespace AutoMovieArchetypeQuadrupedLead {

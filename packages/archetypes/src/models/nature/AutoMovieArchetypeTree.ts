@@ -15,9 +15,9 @@ import { TREE_JENKINS } from "../../internal/vegetation-geometry/TREE_JENKINS";
 import { TREE_KINDS } from "../../internal/vegetation-geometry/TREE_KINDS";
 import { TREE_UNITS } from "../../internal/vegetation-geometry/TREE_UNITS";
 import { createTreeArchetype } from "../../internal/vegetation-geometry/createTreeArchetype";
-import type { PartMeasure } from "../animals/internal/PartMeasure";
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
-import { declareTreePart } from "./internal/declareTreePart";
+import { declareTreePart } from "../../internal/nature-parts/declareTreePart";
 
 /** A standing tree with a crown of drawn leaves, on request with branches to climb. */
 export namespace AutoMovieArchetypeTree {

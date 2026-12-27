@@ -8,8 +8,8 @@ import type {
 import { preparePackLoadArchetype } from "../../../internal/equid-body/preparePackLoadArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declarePackLoadPart } from "../internal/declarePackLoadPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declarePackLoadPart } from "../../../internal/animal-parts/declarePackLoadPart";
 
 /** Identical boxes mounted on opposite faces of the same pack saddle. */
 export namespace AutoMovieArchetypePackLoad {

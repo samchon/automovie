@@ -6,7 +6,7 @@ import type {
 import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import { createEquidArchetype } from "../../../internal/tack/createEquidArchetype";
 import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
-import { declareEquidPart } from "../internal/declareEquidPart";
+import { declareEquidPart } from "../../../internal/animal-parts/declareEquidPart";
 
 /** A horse of its author's measures, bare or under tack. */
 export namespace AutoMovieArchetypeHorse {

@@ -13,8 +13,8 @@ import { CRAB_UNITS } from "../../../internal/crab-geometry/CRAB_UNITS";
 import { createCrabArchetype } from "../../../internal/crab-geometry/createCrabArchetype";
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareCrabPart } from "../internal/declareCrabPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareCrabPart } from "../../../internal/animal-parts/declareCrabPart";
 
 /** Declares a shore crab standing on its eight walking legs. */
 export namespace AutoMovieArchetypeCrab {

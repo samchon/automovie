@@ -12,8 +12,8 @@ import { JELLYFISH_REFERENCE } from "../../../internal/jellyfish-geometry/JELLYF
 import { JELLYFISH_UNITS } from "../../../internal/jellyfish-geometry/JELLYFISH_UNITS";
 import { createJellyfishArchetype } from "../../../internal/jellyfish-geometry/createJellyfishArchetype";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareJellyfishPart } from "../internal/declareJellyfishPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareJellyfishPart } from "../../../internal/animal-parts/declareJellyfishPart";
 
 /** Declares a jellyfish swimming bell first. */
 export namespace AutoMovieArchetypeJellyfish {

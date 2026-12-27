@@ -13,8 +13,8 @@ import { SPIDER_REFERENCE } from "../../../internal/spider-geometry/SPIDER_REFER
 import { SPIDER_UNITS } from "../../../internal/spider-geometry/SPIDER_UNITS";
 import { createSpiderArchetype } from "../../../internal/spider-geometry/createSpiderArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareSpiderPart } from "../internal/declareSpiderPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareSpiderPart } from "../../../internal/animal-parts/declareSpiderPart";
 
 /** Declares a large ground spider standing on its eight legs. */
 export namespace AutoMovieArchetypeSpider {

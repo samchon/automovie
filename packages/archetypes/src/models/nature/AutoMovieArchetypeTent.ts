@@ -13,9 +13,9 @@ import { TENT_BUILD } from "../../internal/outdoor-structures/TENT_BUILD";
 import { TENT_COLORS } from "../../internal/outdoor-structures/TENT_COLORS";
 import { TENT_UNITS } from "../../internal/outdoor-structures/TENT_UNITS";
 import { createTentArchetype } from "../../internal/outdoor-structures/createTentArchetype";
-import type { PartMeasure } from "../animals/internal/PartMeasure";
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
-import { declareTentPart } from "./internal/declareTentPart";
+import { declareTentPart } from "../../internal/nature-parts/declareTentPart";
 
 /** Declares a ridge tent of cloth that a person walks into. */
 export namespace AutoMovieArchetypeTent {

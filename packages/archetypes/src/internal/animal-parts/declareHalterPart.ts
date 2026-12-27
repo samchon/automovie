@@ -1,0 +1,109 @@
+import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { partPort } from "../part-templates/partPort";
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
+import type { PartMeasure } from "./PartMeasure";
+
+/**
+ * Pure declarative equid halter assembly with noseband, cheek straps, hinged unbuckling crown (`open`),
+ * head `seat` site, and carrying `grip` site.
+ */
+export function declareHalterPart(input: {
+  readonly length?: PartMeasure;
+  readonly radius?: PartMeasure;
+  readonly strapWidth?: PartMeasure;
+  readonly strapThickness?: PartMeasure;
+  readonly openAngle?: PartMeasure;
+  readonly massKg?: number;
+  readonly material?: string;
+  readonly drawing?: IAutoMoviePartLeaf["drawing"];
+} = {}): IAutoMoviePartAssembly {
+  const length = input.length ?? 0.55;
+  const radius = input.radius ?? 0.11;
+  const strapWidth = input.strapWidth ?? 0.025;
+  const strapThickness = input.strapThickness ?? 0.004;
+  const openAngle = input.openAngle ?? 120;
+  const massKg: number = input.massKg ?? 0.65;
+  const material: string = input.material ?? "leather";
+
+  const outerR = sum(radius, strapThickness);
+  const crownSpan = scaled(2, outerR);
+
+  const frame = A.frame(
+    {
+      base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
+      nosebandMount: partPort([0, scaled(0.65, length), 0], "support", PART_FRAMES.IDENTITY),
+      crownHinge: partPort([scaled(-1, outerR), 0, 0], "support", PART_FRAMES.Y_TO_POS_Z),
+    },
+    {
+      seat: {
+        frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY },
+        surface: { type: "round", radius },
+      },
+    },
+  );
+
+  const noseband = A.leaf({
+    element: {
+      shape: {
+        type: "tube",
+        stations: [
+          { y: scaled(-0.5, strapWidth), outer: outerR, inner: radius },
+          { y: scaled(0.5, strapWidth), outer: outerR, inner: radius },
+        ],
+      },
+      material,
+      weight: { type: "allocated", share: 0.65 },
+    },
+    ports: {
+      base: partPort([0, 0, 0], "base", PART_FRAMES.IDENTITY),
+      leadRing: partPort([0, 0, scaled(-1, outerR)], "support", PART_FRAMES.Y_TO_NEG_Z),
+    },
+    ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
+  });
+
+  const crown = A.leaf({
+    element: {
+      shape: { type: "box", width: crownSpan, height: strapThickness, depth: strapWidth },
+      material,
+      weight: { type: "allocated", share: 0.35 },
+    },
+    ports: {
+      hinge: partPort([scaled(-0.5, crownSpan), 0, 0], "base", PART_FRAMES.IDENTITY),
+    },
+    sites: {
+      grip: {
+        frame: { xyz: [0, scaled(0.5, strapThickness), 0], xyzw: PART_FRAMES.IDENTITY },
+        surface: { type: "rectangle", width: crownSpan, depth: strapWidth },
+      },
+    },
+  });
+
+  return A.assemble({
+    base: "frame",
+    uses: {
+      frame: A.use(frame),
+      noseband: A.use(noseband),
+      crown: A.use(crown),
+    },
+    joins: {
+      nosebandMount: A.fixed(A.ref("frame", "nosebandMount"), A.ref("noseband", "base")),
+      open: A.hinge(A.ref("frame", "crownHinge"), A.ref("crown", "hinge"), [0, openAngle]),
+    },
+    ports: {
+      base: A.ref("frame", "base"),
+      leadRing: A.ref("noseband", "leadRing"),
+    },
+    controls: {
+      open: { joint: "open" },
+    },
+    sites: {
+      seat: A.ref("frame", "seat"),
+      grip: A.ref("crown", "grip"),
+    },
+    totalKg: massKg,
+  });
+}

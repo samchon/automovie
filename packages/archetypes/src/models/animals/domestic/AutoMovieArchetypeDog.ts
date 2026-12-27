@@ -19,8 +19,8 @@ import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDeta
 import type { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "./AutoMovieArchetypeQuadrupedLead";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareDogPart } from "../internal/declareDogPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareDogPart } from "../../../internal/animal-parts/declareDogPart";
 
 /** Creates Husky stock bodies from Pet, Show and Sled cohort measurements. */
 export namespace AutoMovieArchetypeDog {

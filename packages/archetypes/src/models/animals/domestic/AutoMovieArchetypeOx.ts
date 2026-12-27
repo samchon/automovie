@@ -17,8 +17,8 @@ import { createOxArchetype } from "../../../internal/quadruped-anatomy/createOxA
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareOxPart } from "../internal/declareOxPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareOxPart } from "../../../internal/animal-parts/declareOxPart";
 
 /** A working ox with horns and optional yoke, pack and lead. */
 export namespace AutoMovieArchetypeOx {

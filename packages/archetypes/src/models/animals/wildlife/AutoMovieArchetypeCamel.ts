@@ -17,8 +17,8 @@ import { createCamel } from "../../../internal/quadruped-anatomy/createCamel";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
 import { AutoMovieArchetypeQuadrupedEquipment } from "../domestic/AutoMovieArchetypeQuadrupedEquipment";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareCamelPart } from "../internal/declareCamelPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareCamelPart } from "../../../internal/animal-parts/declareCamelPart";
 
 /** A camel, by default a dromedary, with an optional pack and lead. */
 export namespace AutoMovieArchetypeCamel {

@@ -15,8 +15,8 @@ import type { DeerCohortsName } from "../../../internal/quadruped-anatomy/DeerCo
 import { createDeerArchetype } from "../../../internal/quadruped-anatomy/createDeerArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareDeerPart } from "../internal/declareDeerPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareDeerPart } from "../../../internal/animal-parts/declareDeerPart";
 
 /** An adult Boso sika deer, the stag with antlers. */
 export namespace AutoMovieArchetypeDeer {

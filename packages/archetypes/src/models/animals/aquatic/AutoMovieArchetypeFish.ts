@@ -13,8 +13,8 @@ import { FISH_COLORS } from "../../../internal/fish-geometry/FISH_COLORS";
 import { FISH_UNITS } from "../../../internal/fish-geometry/FISH_UNITS";
 import { declareFish } from "../../../internal/fish-geometry/declareFish";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareFishPart } from "../internal/declareFishPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareFishPart } from "../../../internal/animal-parts/declareFishPart";
 
 /** Constructs a trout-sized fish whose body the body-and-tail law bends. */
 export namespace AutoMovieArchetypeFish {

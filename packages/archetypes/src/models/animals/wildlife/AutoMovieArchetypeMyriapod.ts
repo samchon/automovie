@@ -13,8 +13,8 @@ import { MYRIAPOD_REFERENCE } from "../../../internal/myriapod-geometry/MYRIAPOD
 import { MYRIAPOD_UNITS } from "../../../internal/myriapod-geometry/MYRIAPOD_UNITS";
 import { createMyriapodArchetype } from "../../../internal/myriapod-geometry/createMyriapodArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareMyriapodPart } from "../internal/declareMyriapodPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareMyriapodPart } from "../../../internal/animal-parts/declareMyriapodPart";
 
 /** Declares a large centipede of any number of segments. */
 export namespace AutoMovieArchetypeMyriapod {

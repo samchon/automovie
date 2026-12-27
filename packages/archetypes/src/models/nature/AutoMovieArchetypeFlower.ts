@@ -12,9 +12,9 @@ import { FLOWER_COLORS } from "../../internal/plant-geometry/FLOWER_COLORS";
 import { FLOWER_PROPORTIONS } from "../../internal/plant-geometry/FLOWER_PROPORTIONS";
 import { FLOWER_UNITS } from "../../internal/plant-geometry/FLOWER_UNITS";
 import { createFlower } from "../../internal/plant-geometry/createFlower";
-import type { PartMeasure } from "../animals/internal/PartMeasure";
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
-import { declareFlowerPart } from "./internal/declareFlowerPart";
+import { declareFlowerPart } from "../../internal/nature-parts/declareFlowerPart";
 
 /** An oxeye daisy whose stem bends in the wind. */
 export namespace AutoMovieArchetypeFlower {

@@ -10,8 +10,8 @@ import { LUNGE_WHIP_BUILD } from "../../../internal/tack/LUNGE_WHIP_BUILD";
 import { LUNGE_WHIP_COLORS } from "../../../internal/tack/LUNGE_WHIP_COLORS";
 import { declareLungeWhip } from "../../../internal/tack/declareLungeWhip";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareLungeWhipPart } from "../internal/declareLungeWhipPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareLungeWhipPart } from "../../../internal/animal-parts/declareLungeWhipPart";
 
 /** The whip a handler points at a lunged equid's quarters. */
 export namespace AutoMovieArchetypeLungeWhip {

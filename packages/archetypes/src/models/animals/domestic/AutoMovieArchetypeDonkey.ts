@@ -9,8 +9,8 @@ import type {
 import { DONKEY_ARCHETYPE } from "../../../internal/quadruped-anatomy/DONKEY_ARCHETYPE";
 import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareEquidPart } from "../internal/declareEquidPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareEquidPart } from "../../../internal/animal-parts/declareEquidPart";
 
 /** A donkey of its author's measures, bare or under tack. */
 export namespace AutoMovieArchetypeDonkey {

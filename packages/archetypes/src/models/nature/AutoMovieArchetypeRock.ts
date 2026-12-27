@@ -13,9 +13,9 @@ import { ROCK_BANDS } from "../../internal/rock-geometry/ROCK_BANDS";
 import { ROCK_COLOR } from "../../internal/rock-geometry/ROCK_COLOR";
 import { ROCK_UNITS } from "../../internal/rock-geometry/ROCK_UNITS";
 import { createRockArchetype } from "../../internal/rock-geometry/createRockArchetype";
-import type { PartMeasure } from "../animals/internal/PartMeasure";
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
-import { declareRockPart } from "./internal/declareRockPart";
+import { declareRockPart } from "../../internal/nature-parts/declareRockPart";
 
 /** A cobble that one hand holds, or a boulder to sit on and hide behind. */
 export namespace AutoMovieArchetypeRock {

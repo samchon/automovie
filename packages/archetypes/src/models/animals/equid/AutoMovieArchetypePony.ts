@@ -7,7 +7,7 @@ import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import { PONY_RECIPE_MEASURES } from "../../../internal/quadruped-anatomy/PONY_RECIPE_MEASURES";
 import { createEquidArchetype } from "../../../internal/tack/createEquidArchetype";
 import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
-import { declareEquidPart } from "../internal/declareEquidPart";
+import { declareEquidPart } from "../../../internal/animal-parts/declareEquidPart";
 
 /** A pony of its author's measures, bare or under tack. */
 export namespace AutoMovieArchetypePony {

@@ -13,8 +13,8 @@ import { BIRD_COLORS } from "../../../internal/bird-geometry/BIRD_COLORS";
 import { BIRD_UNITS } from "../../../internal/bird-geometry/BIRD_UNITS";
 import { createBird } from "../../../internal/bird-geometry/createBird";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareBirdPart } from "../internal/declareBirdPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareBirdPart } from "../../../internal/animal-parts/declareBirdPart";
 
 /** Constructs a pigeon for the bird flight and walk laws. */
 export namespace AutoMovieArchetypeBird {

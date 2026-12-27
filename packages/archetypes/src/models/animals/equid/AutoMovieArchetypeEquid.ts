@@ -16,8 +16,8 @@ import { createEquidArchetype } from "../../../internal/tack/createEquidArchetyp
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "../domestic/AutoMovieArchetypeQuadrupedLead";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareEquidPart } from "../internal/declareEquidPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareEquidPart } from "../../../internal/animal-parts/declareEquidPart";
 
 /** Equids face +Z with their left on +X. Lengths are metres and masses kilograms. */
 export namespace AutoMovieArchetypeEquid {

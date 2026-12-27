@@ -13,8 +13,8 @@ import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadrupe
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareCatPart } from "../internal/declareCatPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareCatPart } from "../../../internal/animal-parts/declareCatPart";
 
 /** A bare adult domestic cat. */
 export namespace AutoMovieArchetypeCat {

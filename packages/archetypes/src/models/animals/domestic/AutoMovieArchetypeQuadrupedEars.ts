@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareQuadrupedEarsPart } from "../internal/declareQuadrupedEarsPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareQuadrupedEarsPart } from "../../../internal/animal-parts/declareQuadrupedEarsPart";
 
 /**
  * Two flat ears rooted in a four-legged animal's head.

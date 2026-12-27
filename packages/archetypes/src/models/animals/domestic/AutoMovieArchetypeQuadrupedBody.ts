@@ -22,8 +22,8 @@ import type { IQuadrupedProportionsTail } from "../../../internal/quadruped-anat
 import type { QuadrupedProportion } from "../../../internal/quadruped-anatomy/QuadrupedProportion";
 import type { QuadrupedScapulaBone } from "../../../internal/quadruped-anatomy/QuadrupedScapulaBone";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareQuadrupedPart } from "../internal/declareQuadrupedPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareQuadrupedPart } from "../../../internal/animal-parts/declareQuadrupedPart";
 
 /**
  * A four-legged animal's body as one bar per bone: the bone vocabulary every

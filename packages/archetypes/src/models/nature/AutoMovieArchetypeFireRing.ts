@@ -12,9 +12,9 @@ import { FIRE_RING_BANDS } from "../../internal/outdoor-structures/FIRE_RING_BAN
 import { FIRE_RING_COLORS } from "../../internal/outdoor-structures/FIRE_RING_COLORS";
 import { FIRE_RING_UNITS } from "../../internal/outdoor-structures/FIRE_RING_UNITS";
 import { createFireRingArchetype } from "../../internal/outdoor-structures/createFireRingArchetype";
-import type { PartMeasure } from "../animals/internal/PartMeasure";
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
-import { declareFireRingPart } from "./internal/declareFireRingPart";
+import { declareFireRingPart } from "../../internal/nature-parts/declareFireRingPart";
 
 /** A steel band that stands on the ground round a campfire. */
 export namespace AutoMovieArchetypeFireRing {

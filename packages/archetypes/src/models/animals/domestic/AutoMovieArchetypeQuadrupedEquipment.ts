@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { QUADRUPED_EQUIPMENT_COLORS } from "../../../internal/quadruped-equipment/QUADRUPED_EQUIPMENT_COLORS";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareQuadrupedEquipmentPart } from "../internal/declareQuadrupedEquipmentPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareQuadrupedEquipmentPart } from "../../../internal/animal-parts/declareQuadrupedEquipmentPart";
 
 /**
  * A yoke and a pack frame on a quadruped, every dimension authored in metres.

@@ -12,9 +12,9 @@ import { GRASS_COLORS } from "../../internal/plant-geometry/GRASS_COLORS";
 import { GRASS_PROPORTIONS } from "../../internal/plant-geometry/GRASS_PROPORTIONS";
 import { GRASS_UNITS } from "../../internal/plant-geometry/GRASS_UNITS";
 import { createGrass } from "../../internal/plant-geometry/createGrass";
-import type { PartMeasure } from "../animals/internal/PartMeasure";
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
-import { declareGrassPart } from "./internal/declareGrassPart";
+import { declareGrassPart } from "../../internal/nature-parts/declareGrassPart";
 
 /** Constructs a bunchgrass clump whose blades and culms lean in the wind. */
 export namespace AutoMovieArchetypeGrass {

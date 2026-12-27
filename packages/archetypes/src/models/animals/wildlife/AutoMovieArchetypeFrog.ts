@@ -13,8 +13,8 @@ import { FROG_UNITS } from "../../../internal/frog-geometry/FROG_UNITS";
 import { createFrogArchetype } from "../../../internal/frog-geometry/createFrogArchetype";
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareFrogPart } from "../internal/declareFrogPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareFrogPart } from "../../../internal/animal-parts/declareFrogPart";
 
 /** Declares a sitting frog with folded hind legs. */
 export namespace AutoMovieArchetypeFrog {

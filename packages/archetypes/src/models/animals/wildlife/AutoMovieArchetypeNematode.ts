@@ -12,8 +12,8 @@ import { NEMATODE_REFERENCE } from "../../../internal/nematode-geometry/NEMATODE
 import { NEMATODE_UNITS } from "../../../internal/nematode-geometry/NEMATODE_UNITS";
 import { createNematodeArchetype } from "../../../internal/nematode-geometry/createNematodeArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareNematodePart } from "../internal/declareNematodePart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareNematodePart } from "../../../internal/animal-parts/declareNematodePart";
 
 /** Declares a large roundworm as a chain of links. */
 export namespace AutoMovieArchetypeNematode {

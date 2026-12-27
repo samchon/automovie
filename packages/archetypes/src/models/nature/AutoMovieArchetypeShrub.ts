@@ -12,9 +12,9 @@ import { SHRUB_COLORS } from "../../internal/plant-geometry/SHRUB_COLORS";
 import { SHRUB_PROPORTIONS } from "../../internal/plant-geometry/SHRUB_PROPORTIONS";
 import { SHRUB_UNITS } from "../../internal/plant-geometry/SHRUB_UNITS";
 import { createShrub } from "../../internal/plant-geometry/createShrub";
-import type { PartMeasure } from "../animals/internal/PartMeasure";
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
-import { declareShrubPart } from "./internal/declareShrubPart";
+import { declareShrubPart } from "../../internal/nature-parts/declareShrubPart";
 
 /** Constructs a rounded shrub whose main stems bend in the wind. */
 export namespace AutoMovieArchetypeShrub {

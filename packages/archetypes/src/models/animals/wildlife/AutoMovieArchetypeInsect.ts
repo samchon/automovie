@@ -14,8 +14,8 @@ import { INSECT_UNITS } from "../../../internal/insect-geometry/INSECT_UNITS";
 import { declareInsect } from "../../../internal/insect-geometry/declareInsect";
 import type { IJointedBuild } from "../../../internal/jointed-legs/IJointedBuild";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import type { PartMeasure } from "../internal/PartMeasure";
-import { declareInsectPart } from "../internal/declareInsectPart";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { declareInsectPart } from "../../../internal/animal-parts/declareInsectPart";
 
 /** Constructs an insect, a honey bee when nothing else is stated. */
 export namespace AutoMovieArchetypeInsect {
