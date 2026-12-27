@@ -28,8 +28,11 @@ export function setLinks(
       const [number, { solid, link }] of
       listSolids(context.staging.bodies[body]!.rig).entries()
     )
-      if (counts(link, number))
-        groups.set(link, [...(groups.get(link) ?? []), solid]);
+      if (counts(link, number)) {
+        const group = groups.get(link);
+        if (group) group.push(solid);
+        else groups.set(link, [solid]);
+      }
     for (const [link, solids] of groups) found.push({ body, link, solids });
   };
   for (const { body, links, solids } of set.parts)

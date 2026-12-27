@@ -1,9 +1,11 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
+import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import { statementInterval } from "../least-work/statementInterval";
 import type { IMeasureContext } from "./IMeasureContext";
 import { frameParts } from "./frameParts";
 import { nameStatement } from "./nameStatement";
+import { prepareRelationAt } from "./prepareRelationAt";
 import { prepareStatementNumbers } from "./prepareStatementNumbers";
 import { viewPieces } from "./viewPieces";
 
@@ -33,14 +35,21 @@ export function createContext(
       bodies,
     });
   }
+  let prepare: typeof AutoMoviePhysicsClearancePreparing.prepare | undefined;
+  const statementAt = prepareStatementNumbers(staging);
   return {
     staging,
+    prepareSolids: (props) => {
+      prepare ??= AutoMoviePhysicsClearancePreparing.prepareSelections();
+      return prepare(props);
+    },
     schedule,
     motion,
-    pieces: viewPieces(staging, motion),
+    pieces: viewPieces(staging, motion, statementAt),
     tracks,
     laid,
-    statementAt: prepareStatementNumbers(staging),
+    statementAt,
+    relationAt: prepareRelationAt(motion, statementAt),
     influences,
   };
 }

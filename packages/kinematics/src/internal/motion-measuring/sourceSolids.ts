@@ -174,7 +174,7 @@ function pairLinks(
     return { type: "open", missing: "solids of a group", halve: false };
   const all: readonly ISetLink[] = [...a, ...b];
   // Each link stands for itself, because a pair names two of them.
-  const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+  const prepared = (context.prepareSolids ?? AutoMoviePhysicsClearancePreparing.prepare)({
     links: all.map(({ solids }) => ({ parent: -1, line: null, solids })),
   });
   if (!prepared.success) return openMeasure(prepared);
