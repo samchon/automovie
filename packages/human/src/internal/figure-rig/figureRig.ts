@@ -24,10 +24,12 @@ import { figureJoints } from "./figureJoints";
 import { figureLandmarks } from "./figureLandmarks";
 import { figureLinks } from "./figureLinks";
 import { figureMirror } from "./figureMirror";
+import { figurePart } from "./figurePart";
 import { figureRelations } from "./figureRelations";
 import { figureShares } from "./figureShares";
 import { footSites } from "./footSites";
 import { handSites } from "./handSites";
+import { hullPoints } from "./hullPoints";
 import { regionSites } from "./regionSites";
 
 /**
@@ -70,7 +72,7 @@ export function figureRig(
   const ends = figureEnds(joints, sites);
   const channels: readonly IAutoMovieRigChannel[] = [
     ...figureChannels(eyes.joints.length > 0),
-    chestChannel(figure.solids),
+    chestChannel(hullPoints(figurePart(figure.solids, "chest")).map(({ z }) => z)),
   ];
   return {
     type: "rig",

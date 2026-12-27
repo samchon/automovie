@@ -15,14 +15,15 @@ import type {
   IAutoMovieGarmentSolver,
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanBranch,
   IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanEyeTurn,
   IAutoMovieHumanInput,
   IAutoMovieHumanJointRange,
+  IAutoMovieHumanPolygonLook,
   IAutoMovieHumanProducts,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieHumanSurveyPrior,
-  IAutoMovieModelPart,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
@@ -50,6 +51,7 @@ import type { HumanMeasureOf } from "./HumanMeasureOf";
 import type { IHumanFaceMarks } from "./IHumanFaceMarks";
 import type { IHumanHumanoid } from "./IHumanHumanoid";
 import type { IHumanJawJoint } from "./IHumanJawJoint";
+import type { IHumanPolygonContacts } from "./IHumanPolygonContacts";
 import type { IHumanRings } from "./IHumanRings";
 import type { IHumanSegments } from "./IHumanSegments";
 import { askDressingWearer } from "./askDressingWearer";
@@ -73,7 +75,10 @@ import { humanObservedSkeleton } from "./humanObservedSkeleton";
 import { humanPolygon } from "./humanPolygon";
 import { humanPolygonAttachments } from "./humanPolygonAttachments";
 import { humanPolygonBind } from "./humanPolygonBind";
+import { humanPolygonContacts } from "./humanPolygonContacts";
+import { humanPolygonModel } from "./humanPolygonModel";
 import { humanPolygonModules } from "./humanPolygonModules";
+import { humanPolygonProfile } from "./humanPolygonProfile";
 import { humanResult } from "./humanResult";
 import { humanRigObservations } from "./humanRigObservations";
 import { humanRings } from "./humanRings";
@@ -351,6 +356,83 @@ export function installHumanModel(
       const mesh = polygon(context, key);
       if (!mesh.success) return mesh;
       return humanPolygonModules(rig.value, mesh.value);
+    },
+  });
+  const contacts = registry.register<
+    IPolygonProfile, IHumanPolygonContacts, IAutoMovieModelReader.Finding
+  >({
+    name: "human.polygonContacts",
+    execute: (context, key) => {
+      const { jointRanges, branches } = key.input;
+      const drawn = polygonParts(context, key.input);
+      if (!drawn.success) return drawn;
+      const { person, bones, parts } = drawn.value;
+      const geometry = solids(context, { input: {
+        layout: humanSegmentLayout(person), joints: person.joints, bones,
+      } });
+      if (!geometry.success) return geometry;
+      const profile = humanPolygonProfile({
+        solids: geometry.value,
+        axes: new Map(person.bones.flatMap(({ bone, axes }): [string, IHumanJointAxes][] => axes ? [[bone, axes]] : [])),
+        jointRanges, branches,
+      });
+      return humanPolygonContacts(humanPolygonContacts.input(profile, parts.map(({ bone }) => bone)));
+    },
+  });
+  /** The parts of the person with those attached to it. A body without any asks for no attachment. */
+  function polygonParts(
+    context: IAutoMovieCompilerQueryContext,
+    { rig, observations, branches }: IPolygonProfile,
+  ): IAutoMovieResult<IPolygonParts, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
+    const input: IPolygon = { rig, observations };
+    const person = humanoid(context, { input: rig });
+    if (!person.success) return person;
+    const parts = modules(context, { input });
+    if (!parts.success) return parts;
+    const bones = bind(context, { input });
+    if (!bones.success) return bones;
+    const known = { person: person.value, bones: bones.value };
+    if (!branches?.length)
+      return { success: true, value: { ...known, parts: parts.value, extra: { bones: [], attachments: [] } } };
+    const extra = attachments(context, { input: { branches, joints: person.value.joints } });
+    if (!extra.success) return extra;
+    const added = attachedModules(context, { input: extra.value.attachments });
+    if (!added.success) return added;
+    return {
+      success: true,
+      value: { ...known, parts: [...parts.value, ...added.value], extra: extra.value },
+      ...(extra.warnings && { warnings: extra.warnings }),
+    };
+  }
+  const polygonModel = registry.register<
+    IPolygonModel, IAutoMovieModelProducts["polygon"], IAutoMovieModelReader.Finding
+  >({
+    name: "human.polygonModel",
+    execute: (context, key) => {
+      const { look, ...profile } = key.input;
+      const drawn = polygonParts(context, profile);
+      if (!drawn.success) return drawn;
+      const { person, bones, parts, extra } = drawn.value;
+      const surface = rings(context, { input: bones });
+      if (!surface.success) return surface;
+      // A body without solids is drawn all the same, and then nothing tells what may meet.
+      const met = contacts(context, { input: profile });
+      const { modules: sections, parts: figureParts } = surface.value;
+      const { value, warnings } = humanPolygonModel({
+        bones: [...person.bones, ...extra.bones],
+        modules: parts,
+        attachments: extra.attachments,
+        figure: figureParts,
+        // A ring states half of its depth.
+        depth: 2 * sections.find(({ bone }) => bone === figureParts.pressed)!.rings[0]!.depth,
+        contacts: met.success ? met.value : null,
+        look,
+      });
+      return { success: true, value, warnings: [
+        ...drawn.warnings ?? [],
+        ...met.success ? [] : met.errors.map((error) => ({ ...error, severity: "warning" as const })),
+        ...warnings,
+      ] };
     },
   });
   type IMeasureInput = ReturnType<typeof humanMeasureInput>;
@@ -936,23 +1018,19 @@ export function installHumanModel(
               const rig: IProjection<"skeleton"> = results.skeleton!();
               if (!rig.success) return rig;
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> = find(context, source)!;
-              const draw = polygon(context, { input: drawing(member, rig.value) });
-              if (!draw.success) return draw;
-              const value = { ...draw.value, id: member.id, name: member.id };
-              const pieces = extraModules(member, rig.value);
-              if (!pieces.success) return pieces;
-              if (!pieces.value.length) return { success: true, value };
-              return {
-                success: true,
-                value: { ...value, parts: [...value.parts, ...pieces.value.map((
-                  { bone, positions, indices },
-                ): IAutoMovieModelPart => ({
-                  id: bone, name: bone, attachedBone: null, material: null, transform: null,
-                  geometry: { type: "mesh", mesh: {
-                    positions: Array.from(positions), indices: Array.from(indices), normals: null, uvs: null, skin: null,
-                  } },
-                }))] },
-              };
+              const branches = member.field("branches")?.value;
+              const look = demand.type === "polygon" ? demand : null;
+              const draw = polygonModel(context, { input: {
+                ...drawing(member, rig.value),
+                branches: branches?.length ? branches : undefined,
+                jointRanges: member.child("parameters")?.child("body")?.child("jointRanges")?.value,
+                look: look?.colors || look?.hair ? {
+                  ...(look.colors && { colors: look.colors }), ...(look.hair && { hair: look.hair }),
+                } : undefined,
+              } });
+              return draw.success
+                ? { ...draw, value: { ...draw.value, id: member.id, name: member.id } }
+                : draw;
             },
             dressed: (): IProjection<"dressed"> => {
               const placed: IProjection<"layers"> = results.layers!();
@@ -1175,6 +1253,23 @@ interface IPlacement {
 interface IPolygon {
   readonly rig: IAutoMovieHumanSharedSkeleton;
   readonly observations: readonly IAutoMovieHumanInput.IObservation[];
+}
+
+/** What decides which parts of the polygon man may meet. */
+interface IPolygonProfile extends IPolygon {
+  readonly branches: readonly IAutoMovieHumanBranch[] | undefined;
+  readonly jointRanges: readonly IAutoMovieHumanJointRange[] | undefined;
+}
+
+interface IPolygonParts {
+  readonly person: IHumanHumanoid;
+  readonly bones: IAutoMovieModelProducts["polygonBind"];
+  readonly parts: IAutoMovieModelProducts["polygonModules"];
+  readonly extra: ReturnType<typeof humanPolygonAttachments>["value"];
+}
+
+interface IPolygonModel extends IPolygonProfile {
+  readonly look: IAutoMovieHumanPolygonLook | undefined;
 }
 
 interface ISolids {

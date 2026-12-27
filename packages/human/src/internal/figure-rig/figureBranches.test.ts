@@ -21,6 +21,7 @@ import { AutoMovieHumanModel } from "../../model/AutoMovieHumanModel";
 import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { garmentWearer } from "../garment-wearer/garmentWearer";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
+import { placePolygonPart } from "../test/polygon/placePolygonPart";
 import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import { admitFigureBranches } from "./admitFigureBranches";
 
@@ -111,12 +112,17 @@ test("polygon carriers and modules retain their parent frames and every surface 
     assert.deepEqual(compiler.model.product(base, { type: "humanoid" }), prior);
     const pieces = drawing.value.parts.filter(({ id }) => id.startsWith("branch/"));
     assert.equal(pieces.length, 7);
-    for (const { id, geometry } of pieces) {
+    for (const { id, attachedBone } of pieces) {
       const part: IAutoMovieHumanProducts.IPolygonModule | undefined = modules.value.find(({ bone }) => bone === id);
-      assert.ok(part && geometry.type === "mesh", id);
+      assert.ok(part, id);
       assert.equal(part.carrier, id.split("/sheet")[0]);
-      assert.deepEqual(part.positions, Array.from(geometry.mesh.positions));
-      assert.deepEqual(part.indices, Array.from(geometry.mesh.indices!));
+      assert.equal(attachedBone, part.carrier);
+      const { corners } = placePolygonPart(drawing.value, id);
+      assert.equal(corners.length, part.indices.length);
+      for (const [i, index] of part.indices.entries())
+        assert.ok(V.distance(corners[i]!, {
+          x: part.positions[3 * index]!, y: part.positions[3 * index + 1]!, z: part.positions[3 * index + 2]!,
+        }) < 1e-12, id);
     }
   } finally {
     compiler.close();
@@ -539,12 +545,13 @@ test("paired branches place each polygon root on the matching anatomical pivot",
     const polygon = compiler.model.product(person, { type: "polygon" });
     assert.ok(figure.success && polygon.success);
     for (const [id, parent] of [["finL", "leftUpperArm"], ["finR", "rightUpperArm"]]) {
-      const part = polygon.value.parts.find((one) => one.id === "branch/" + id)!;
+      const { corners } = placePolygonPart(polygon.value, "branch/" + id);
       const joint = figure.value.joints.find(({ carrier }) => carrier === parent)!;
-      assert.ok(part.geometry.type === "mesh");
-      const points = part.geometry.mesh.positions;
-      // The root is a diamond about the declared frame, which has zero lateral shift.
-      assert.ok(Math.abs((points[0]! + points[6]!) / 2 - joint.position[0]) < 1e-12, id);
+      // The root is a diamond about the declared frame, which has zero lateral shift. It is the
+      // foremost section, because the fin points back.
+      const front = Math.max(...corners.map(({ z }) => z));
+      const across = corners.filter(({ z }) => Math.abs(z - front) < 1e-9).map(({ x }) => x);
+      assert.ok(Math.abs((Math.min(...across) + Math.max(...across)) / 2 - joint.position[0]) < 1e-12, id);
     }
   } finally {
     compiler.close();

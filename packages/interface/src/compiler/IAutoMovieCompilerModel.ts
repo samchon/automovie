@@ -6,6 +6,7 @@ import type {
   IAutoMovieDeclaration,
   IAutoMovieFormCheck,
   IAutoMovieFormExpectation,
+  IAutoMovieHumanPolygonLook,
   IAutoMovieModelArchives,
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
@@ -115,6 +116,7 @@ export declare namespace IAutoMovieCompilerModel {
     readonly bodyMeasure: IAutoMovieCompilerModel.IBodyMeasure;
     readonly site: IAutoMovieCompilerModel.ISite;
     readonly appearance: IAutoMovieCompilerModel.IAppearance;
+    readonly polygon: IAutoMovieHumanPolygonLook;
     readonly section: IAutoMovieCompilerModel.ISection;
     readonly cut: IAutoMovieCompilerModel.ICut;
     readonly surface: IAutoMovieCompilerModel.ISurface;

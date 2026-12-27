@@ -1,20 +1,14 @@
 import type { IAutoMovieRigChannel } from "@automovie/interface";
 
-import type { IHumanFigure } from "./IHumanFigure";
-import { figurePart } from "./figurePart";
-import { hullPoints } from "./hullPoints";
-
 /**
  * How far the breastbone is pressed toward the spine, metres, from 0 at rest.
  *
  * No link moves by it. The drawing of the chest gives way, as under the hands of someone
  * who resuscitates.
+ *
+ * @param ahead How far each corner of the chest lies ahead, metres.
  */
-export function chestChannel(
-  solids: IHumanFigure["solids"],
-): IAutoMovieRigChannel {
-  const ahead: readonly number[] = hullPoints(figurePart(solids, "chest"))
-    .map(({ z }) => z);
+export function chestChannel(ahead: readonly number[]): IAutoMovieRigChannel {
   return {
     id: "compression",
     unit: "m",
