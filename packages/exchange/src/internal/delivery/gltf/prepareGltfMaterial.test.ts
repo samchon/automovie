@@ -420,7 +420,8 @@ test("writes a person's skin and names what glTF cannot hold", async (): Promise
 });
 
 test("names the ink and the bands of a cartoon look as lost, and writes the physical material", (): void => {
-  const plain: ISurface = surface([createExportModel()]);
+  const physical: IAutoMovieModel = createExportModel();
+  const plain: ISurface = surface([physical]);
   const model: IAutoMovieModel = createExportModel();
   Object.assign(model.materials[0]!, {
     ink: { depth: false, widthScale: 0.75 }, bands: { specular: 0.5, rim: null },
@@ -430,7 +431,8 @@ test("names the ink and the bands of a cartoon look as lost, and writes the phys
   assert.deepEqual(changes(written).sort(([a], [b]) => a!.localeCompare(b!)), [
     ["bands", "unsupported"], ["ink", "unsupported"],
   ]);
-  plain.bind(createExportModel(), "mat-1", NONE);
+  plain.bind(physical, "mat-1", NONE);
+  assert.deepEqual(plain.errors, []);
   assert.deepEqual([drawn.errors, drawn.asset.materials], [[], plain.asset.materials]);
 });
 
