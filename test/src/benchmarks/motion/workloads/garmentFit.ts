@@ -5,6 +5,7 @@ import type { IAutoMovieDressing } from "@automovie/interface";
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import type { ITiming } from "../internal/ITiming.ts";
 import { digest } from "../internal/digest.ts";
+import { traceGarment } from "../internal/markGarment.ts";
 import { measure } from "../internal/measure.ts";
 import { withCompiler } from "../internal/withCompiler.ts";
 
@@ -40,6 +41,7 @@ const LEAN = 0.8;
 /** One or two uses of a sewn vest, put on a narrow stand, brought to rest there and carried through some poses. */
 export const garmentFit: IMotionWorkload<ISource> = {
   name: "garment-fit",
+  exact: true,
   // The spacing is that of the vest in the cases of the shirt. The cut with a spacing of "none" keeps only the
   // vertices that its outlines need, and such a vest is too coarse to fit. A cloth in balance stretches with its
   // weight, which multiplies that of the knit. A block bears it beside the neck alone, where shoulders bear all of it.
@@ -47,7 +49,7 @@ export const garmentFit: IMotionWorkload<ISource> = {
   // a small one tells the greatest stretch.
   inputs: [{
     width: ["0.17", "0.18"], vests: ["2"], spacing: ["0.044"], weight: ["1"], stand: ["shoulders"], shoulder: ["0.055"],
-    limit: ["0.05"], poses: ["0"],
+    limit: ["0.05"], poses: ["0"], duration: ["rest"],
   }],
   load: (read: IMotionWorkload.IRead): ISource => ({
     archetypes: read<typeof Archetypes>("@automovie/archetypes"),
@@ -69,31 +71,41 @@ export const garmentFit: IMotionWorkload<ISource> = {
       id: "vest", density: fabric.density, parts: [Shirt.block(vest(fabric.density), { id: "shell" })],
       ...(input.spacing !== "none" && { spacing: Number(input.spacing) }),
     });
+    // Each unit gives a quarter second for stitches and half a second under weight.
+    if (input.duration !== undefined && !["rest", "1", "2"].includes(input.duration))
+      throw new Error("Garment duration must be rest, 1 or 2");
+    const duration = input.duration === "rest" || input.duration === undefined ? undefined : Number(input.duration);
     const dressing = Dressing.draft(undefined, {
       id: "stand",
       wearer: stand(input.stand === "block", Number(input.width), DEPTHS[input.stand!]![input.width!]!, Number(input.shoulder)),
       layers: CLEARANCES.slice(0, Number(input.vests)).map((clearance: number, index: number) => Dressing.layer({
         id: `vest${index}`, garment, fabric, clearance,
         stretch: Number(input.limit), at: { x: 0, y: 0.8, z: 0 }, color: "#aabbcc",
+        ...(duration !== undefined && { moves: { stitches: duration / 4, weight: duration / 2 } }),
         fastened: index === 0 ? ["shell.placket.0"] : [],
       })),
     });
     withCompiler(source, (compiler: Compiler.AutoMovieCompiler): void => {
-      const fit = measure(() => compiler.model.product(dressing, { type: "layers" }));
-      const { value } = fit;
-      report({
-        outcome: "measured",
-        inputHash: digest(dressing),
-        outputHash: digest((value.value ?? []).map(({ surface }) => [...surface.mesh.positions])),
-        layersHash: digest(value),
-        particles: (value.value ?? []).map(({ cut }) => cut.topology!.masses.length),
-        findings: [
-          ...(value.success ? [] : value.errors),
-          ...(value.warnings ?? []),
-        ].map(({ path, reason }) => `${path}: ${reason}`),
-        fit: fit.timing,
-        ...(input.poses !== "0" && carry(compiler, dressing, Number(input.poses))),
-      });
+      const trial = () => {
+        const fit = measure(() => compiler.model.product(dressing, { type: "layers" }));
+        const { value } = fit;
+        return {
+          outcome: "measured" as const,
+          inputHash: digest(dressing),
+          outputHash: digest((value.value ?? []).map(({ surface }) => [...surface.mesh.positions])),
+          layersHash: digest(value),
+          particles: (value.value ?? []).map(({ cut }) => cut.topology!.masses.length),
+          findings: [
+            ...(value.success ? [] : value.errors),
+            ...(value.warnings ?? []),
+          ].map(({ path, reason }) => `${path}: ${reason}`),
+          fit: fit.timing,
+          ...(input.poses !== "0" && carry(compiler, dressing, Number(input.poses))),
+        };
+      };
+      if (!observe) return report(trial());
+      const { value, stages } = traceGarment(trial);
+      report({ ...value, stages });
     }, observe);
   },
   required: ({ input }) => [
