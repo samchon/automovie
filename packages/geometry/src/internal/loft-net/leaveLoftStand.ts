@@ -87,10 +87,13 @@ export function leaveLoftStand({ slide, own, other, from: { along, turn, length,
   }
   for (let halving: number = 0; halving < HALVINGS && Math.abs(now.out) > near; ++halving) {
     const middle: ILook = look((last.length + now.length) / 2);
-    if (middle.out < 0 === now.out < 0) now = middle;
+    if (Math.abs(middle.out) <= near) return middle;
+    if ((middle.out < 0) === (now.out < 0)) now = middle;
     else last = middle;
   }
-  return now;
+  // A change of the nearest sheet can jump over zero. Keep only a
+  // point on this bracket that actually meets the requested precision.
+  return Math.abs(now.out) <= near ? now : null;
 }
 
 const inner = ([a, b, c]: Vector, [x, y, z]: Vector): number => a * x + b * y + c * z;

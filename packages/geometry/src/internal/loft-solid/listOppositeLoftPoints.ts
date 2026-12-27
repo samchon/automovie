@@ -18,7 +18,7 @@ export function listOppositeLoftPoints(
   const across: [number, number][] = row.map((_, j) => crossLoftOutline(lengths, [j, 0]));
   const between: boolean = across.some(([, share]) => share > 0);
   const weights: ICubicKnotWeights | null = between
-    ? prepareCubicKnots(lengths.slice(0, m), lengths[m]!, corners).weigh(across)
+    ? prepareCubicKnots(lengths.slice(0, m), lengths[m]!, corners).weigh(across, false)
     : null;
   return across.map(([i, share], j) => ({
     nearest: share < 0.5 ? i : (i + 1) % m,

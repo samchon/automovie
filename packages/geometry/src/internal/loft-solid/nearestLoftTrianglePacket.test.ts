@@ -6,7 +6,7 @@ import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { finiteBinary64Grid } from "../binary64/finiteBinary64Grid";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolid } from "./ILoftSolid";
-import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
+import { sortTriangleHierarchy } from "../test/sortTriangleHierarchy";
 import { finishLoftSolidReading } from "./finishLoftSolidReading";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { nearestLoftTrianglePacket } from "./nearestLoftTrianglePacket";
@@ -219,8 +219,8 @@ function buildClusterSolid(remoteMultiplier: number): {
   // keeps the exact same near BVH topology beneath a single root node.
   const nearRaw = makeTriangles(nearCount, (i) => [i * 0.15, 0, 0]);
   const remoteRaw = makeTriangles(remoteCount, (i) => [500 + i * 0.5, 500, 500]);
-  const nearTree = buildTriangleHierarchy(nearRaw.positions, nearRaw.triangles);
-  const remoteTree = buildTriangleHierarchy(remoteRaw.positions, remoteRaw.triangles);
+  const nearTree = sortTriangleHierarchy(nearRaw.positions, nearRaw.triangles);
+  const remoteTree = sortTriangleHierarchy(remoteRaw.positions, remoteRaw.triangles);
 
   const nearNodeCount: number = nearTree.nodes.length / 2;
   const remoteNodeCount: number = remoteTree.nodes.length / 2;
@@ -324,7 +324,7 @@ function planarFaces(
   bx: number, by: number, cx: number, cy: number, ax: number = 0, ay: number = 0,
 ): ILoftComposition.IPart[] {
   const positions: Float64Array = Float64Array.of(ax, ay, 0, bx, by, 0, cx, cy, 0);
-  const hierarchy: ReturnType<typeof buildTriangleHierarchy> = buildTriangleHierarchy(positions, [0, 1, 2]);
+  const hierarchy: ReturnType<typeof sortTriangleHierarchy> = sortTriangleHierarchy(positions, [0, 1, 2]);
   const prepared: Float64Array = prepareLoftTriangleCoeffs(positions, hierarchy.triangles);
   return [prepared, undefined].map((triangleCoeffs): ILoftComposition.IPart => ({
     type: "part", name: "face", root: 0, frame: null,
@@ -388,7 +388,7 @@ describe("nearestLoftTrianglePacket", (): void => {
     const h: number = powerOfTwo(-541);
     for (const height of [-h, 0, h]) {
       const positions = Float64Array.of(0, 0, 0, -1, 0, 0, 0, -1, 0, 1, 0, height, 0, 1, 0);
-      const hierarchy = buildTriangleHierarchy(positions, [0, 1, 2, 0, 3, 4]);
+      const hierarchy = sortTriangleHierarchy(positions, [0, 1, 2, 0, 3, 4]);
       const prepared = prepareLoftTriangleCoeffs(positions, hierarchy.triangles);
       for (const z of [h, -h]) {
         // The second triangle contains the edge (t,0,height*t). Its
@@ -422,7 +422,7 @@ describe("nearestLoftTrianglePacket", (): void => {
           return [[1, d, 0], [-d, 1, 0], [-1, -d, 0], [d, -1, 0]][Math.floor(4 * i / count)]!;
         });
         const vertices = Float64Array.from([...ring.flat(), ...new Float64Array(3 * (shared ? 1 : count))]);
-        const hierarchy = buildTriangleHierarchy(vertices, ring.flatMap((_, i) => [
+        const hierarchy = sortTriangleHierarchy(vertices, ring.flatMap((_, i) => [
           shared ? count : count + i, i, (i + 1) % count,
         ]));
         let reads: number = 0;
@@ -507,7 +507,7 @@ describe("nearestLoftTrianglePacket", (): void => {
   test("orders close faces despite cancellation in projected residuals", (): void => {
     const h: number = powerOfTwo(-53);
     const face: Float64Array = Float64Array.of(0, 0, 0, 1, 1, 0, 0, 0, 1);
-    const single: ReturnType<typeof buildTriangleHierarchy> = buildTriangleHierarchy(face, [0, 1, 2]);
+    const single: ReturnType<typeof sortTriangleHierarchy> = sortTriangleHierarchy(face, [0, 1, 2]);
     for (const triangleCoeffs of [prepareLoftTriangleCoeffs(face, single.triangles), undefined]) {
       const solid: ILoftSolid = {
         ...single, positions: face, triangleCoeffs, rise: 0, period: 0, detail: 1,
@@ -524,8 +524,8 @@ describe("nearestLoftTrianglePacket", (): void => {
       const positions: Float64Array = Float64Array.of(
         0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, c, 2, 0, c, 0, 2, c,
       );
-      const hierarchy: ReturnType<typeof buildTriangleHierarchy> =
-        buildTriangleHierarchy(positions, [0, 1, 2, 3, 4, 5]);
+      const hierarchy: ReturnType<typeof sortTriangleHierarchy> =
+        sortTriangleHierarchy(positions, [0, 1, 2, 3, 4, 5]);
       const split: typeof hierarchy = {
         triangles: hierarchy.triangles,
         nodes: Int32Array.of(1, 2, 0, -1, 1, -1),
@@ -584,8 +584,8 @@ describe("nearestLoftTrianglePacket", (): void => {
     const positions: Float64Array = Float64Array.of(
       0, 0, 0, -1, 0, 0, 0, -1, 0, -gap, gap, 0, -1, gap, 0, -gap, -1, 0,
     );
-    const hierarchy: ReturnType<typeof buildTriangleHierarchy> =
-      buildTriangleHierarchy(positions, [0, 1, 2, 3, 4, 5]);
+    const hierarchy: ReturnType<typeof sortTriangleHierarchy> =
+      sortTriangleHierarchy(positions, [0, 1, 2, 3, 4, 5]);
     for (const triangleCoeffs of [prepareLoftTriangleCoeffs(positions, hierarchy.triangles), undefined]) {
       const solid: ILoftSolid = {
         ...hierarchy, positions, triangleCoeffs, rise: 0, period: 0, detail: 1,
@@ -607,8 +607,8 @@ describe("nearestLoftTrianglePacket", (): void => {
         x, 5 * h, 1, x + 1, 5 * h, 1, x, 5 * h + 1, 1,
         1, 5 * h, 5 * h, 1, 5 * h + 1, 5 * h, 1, 5 * h, 5 * h + 1,
       );
-      const hierarchy: ReturnType<typeof buildTriangleHierarchy> =
-        buildTriangleHierarchy(positions, [0, 1, 2, 3, 4, 5]);
+      const hierarchy: ReturnType<typeof sortTriangleHierarchy> =
+        sortTriangleHierarchy(positions, [0, 1, 2, 3, 4, 5]);
       for (const triangleCoeffs of [prepareLoftTriangleCoeffs(positions, hierarchy.triangles), undefined]) {
         const solid: ILoftSolid = {
           ...hierarchy, positions, triangleCoeffs, rise: 0, period: 0, detail: 1,
@@ -622,7 +622,7 @@ describe("nearestLoftTrianglePacket", (): void => {
 
   test("reads each endpoint once to certify a common edge on two prepared faces", (): void => {
     const vertices: Float64Array = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -1, -1);
-    const hierarchy: ReturnType<typeof buildTriangleHierarchy> = buildTriangleHierarchy(vertices, [0, 1, 2, 1, 0, 3]);
+    const hierarchy: ReturnType<typeof sortTriangleHierarchy> = sortTriangleHierarchy(vertices, [0, 1, 2, 1, 0, 3]);
     let reads: number = 0;
     const positions: Float64Array = new Proxy(vertices, {
       get(target, key): unknown {
@@ -816,7 +816,7 @@ describe("nearestLoftTrianglePacket", (): void => {
 
   test("preserves strict reach and signed distances across unnormalized squares", () => {
     const positions: Float64Array = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
-    const hierarchy = buildTriangleHierarchy(positions, [0, 1, 2]);
+    const hierarchy = sortTriangleHierarchy(positions, [0, 1, 2]);
     const prepared: Float64Array = prepareLoftTriangleCoeffs(positions, hierarchy.triangles);
     for (const triangleCoeffs of [prepared, undefined]) {
       const solid: ILoftSolid = {
@@ -896,7 +896,7 @@ describe("nearestLoftTrianglePacket", (): void => {
     const u: number = powerOfTwo(-290);
     const v: number = powerOfTwo(-248);
     const positions: Float64Array = Float64Array.of(0, 0, 0, u, 0, 0, 0, v, 0);
-    const hierarchy = buildTriangleHierarchy(positions, [0, 1, 2]);
+    const hierarchy = sortTriangleHierarchy(positions, [0, 1, 2]);
     const prepared: Float64Array = prepareLoftTriangleCoeffs(positions, hierarchy.triangles);
     for (const triangleCoeffs of [prepared, undefined]) {
       const solid: ILoftSolid = {
@@ -923,7 +923,7 @@ describe("nearestLoftTrianglePacket", (): void => {
       0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1,
       1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1,
     );
-    const hierarchy = buildTriangleHierarchy(positions, [
+    const hierarchy = sortTriangleHierarchy(positions, [
       0, 2, 1, 1, 2, 4, 3, 5, 6, 5, 7, 6, 0, 1, 3, 1, 5, 3,
       2, 6, 4, 6, 7, 4, 0, 3, 2, 3, 6, 2, 1, 4, 5, 4, 7, 5,
     ]);
@@ -986,7 +986,7 @@ describe("nearestLoftTrianglePacket", (): void => {
   test("preserves representable projections when fourth powers leave the binary64 range", () => {
     for (const scale of [1e-90, 1e80]) {
       const positions: Float64Array = Float64Array.of(0, 0, 0, scale, 0, 0, 0, scale, 0);
-      const hierarchy = buildTriangleHierarchy(positions, [0, 1, 2]);
+      const hierarchy = sortTriangleHierarchy(positions, [0, 1, 2]);
       const prepared: Float64Array = prepareLoftTriangleCoeffs(positions, hierarchy.triangles);
       for (const triangleCoeffs of [prepared, undefined]) {
         const solid: ILoftSolid = {

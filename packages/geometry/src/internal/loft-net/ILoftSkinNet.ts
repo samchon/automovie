@@ -1,8 +1,15 @@
+import type { compileLoftWalks } from "./compileLoftWalks";
+import type { prepareLoftGraph } from "./prepareLoftGraph";
+
 /**
  * The mesh of a composition, written as places on its parts, so that the same triangles
  * fit other sizes of them. Stations stand on the scale of `ILoftSolidSketch.places`.
  */
 export interface ILoftSkinNet {
+  readonly graph: ReturnType<typeof prepareLoftGraph>;
+  readonly walks: ReturnType<typeof compileLoftWalks>;
+  /** Places of reflected vertices on a part that is its own reflection. */
+  readonly opposite: Float64Array;
   readonly indices: Uint32Array;
   /** Names of the parts, in the order of the composition. */
   readonly parts: readonly string[];
@@ -23,13 +30,24 @@ export interface ILoftSkinNet {
   /** Faces that are thin in the mesh itself, by their numbers, and the mean ratio of each there. */
   readonly thin: { readonly faces: Uint32Array; readonly forms: Float64Array };
   readonly crossings: readonly ILoftSkinNet.ICrossing[];
+  /** The crossings at which one part comes out of another, along each rim. */
+  readonly rims: readonly ILoftSkinNet.IRim[];
 }
 export namespace ILoftSkinNet {
+  /** A neighbour slot or an ordered blend with a radius read from the current tree. */
+  export type IWalk = number | {
+    readonly type: "union" | "difference";
+    readonly radius: number;
+    readonly cut: boolean;
+    readonly children: readonly IWalk[];
+  };
   /** A place between vertices of two or three owners. */
   export interface ICrossing {
     readonly vertices: readonly number[];
     /** Place on every owner, that on the smallest part first. */
     readonly on: readonly IPlaceOn[];
+    /** Height over the skins at which they meet, above zero where the gap between them is filled. */
+    readonly lift: number;
     /** The skins meet there. Otherwise the first part lies on the others. */
     readonly meets: boolean;
     /** The one of two parts that comes out of the other all the way round, or null for none. */
@@ -42,6 +60,13 @@ export namespace ILoftSkinNet {
     readonly ahead: 1 | -1;
     /** 1 where it shows outside of the other part, and -1 within it. */
     readonly side: 1 | -1;
+  }
+  export interface IRim {
+    /** Numbers of the crossings in their order. An open one can start and end with those of three parts. */
+    readonly order: readonly number[];
+    readonly closed: boolean;
+    /** Way along the rim to each crossing, and to the first one again where it is closed. */
+    readonly ways: readonly number[];
   }
   export interface IPlaceOn {
     readonly part: number;

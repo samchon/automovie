@@ -6,14 +6,16 @@ export function measureLoftJoins(tree: ILoftComposition): readonly (readonly num
   (function visit(node: ILoftComposition): number[] {
     if (node.type === "part") return [widths.push([]) - 1];
     const groups: number[][] = node.children.map(visit);
-    groups.forEach((group, i) => {
+    const before: number[] = [];
+    for (const group of groups) {
       for (const one of group)
-        for (const other of groups.slice(0, i).flat()) {
+        for (const other of before) {
           widths[one]![other] = node.radius;
           widths[other]![one] = node.radius;
         }
-    });
-    return groups.flat();
+      for (const one of group) before.push(one);
+    }
+    return before;
   })(tree);
   return widths;
 }

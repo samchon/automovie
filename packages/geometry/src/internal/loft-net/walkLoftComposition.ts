@@ -3,6 +3,7 @@ import { blendLoftReadings } from "../loft-solid/blendLoftReadings";
 import { cutLoftReading } from "../loft-solid/cutLoftReading";
 import { measureLoftGap } from "../loft-solid/measureLoftGap";
 import type { ILoftPlace } from "./ILoftPlace";
+import type { ILoftSkinNet } from "./ILoftSkinNet";
 import type { ILoftStand } from "./ILoftStand";
 import { walkOnStand } from "./walkOnStand";
 
@@ -13,7 +14,7 @@ interface INear {
   readonly hold: number;
   readonly fold: number;
   /** Cell from which the closest place is walked to. It moves on with each reading. */
-  cell: number;
+  place: ILoftPlace;
 }
 
 /**
@@ -22,36 +23,33 @@ interface INear {
  * The parts join as in `readLoftComposition`. Only the closest place of a part is
  * walked to from a known cell instead of searched, and a part that is not named is far.
  *
- * @returns Null where no part is near.
+ * @param program Neighbour slots in the order of the composition, including each cut's first operand.
  */
 export function walkLoftComposition(
-  tree: ILoftComposition, parts: ReadonlyMap<ILoftComposition.IPart, INear>, x: number, y: number, z: number,
-): ILoftComposition.IReading | null {
-  if (tree.type === "part") {
-    const near: INear | undefined = parts.get(tree);
-    if (!near) return null;
-    const place: ILoftPlace = walkOnStand(near.stand, near.cell, x, y, z);
-    near.cell = place.cell;
+  program: ILoftSkinNet.IWalk, parts: readonly INear[], radii: readonly number[], x: number, y: number, z: number,
+): ILoftComposition.IReading {
+  if (typeof program === "number") {
+    const near = parts[program]!;
+    const place = walkOnStand(near.stand, near.place.cell, x, y, z);
+    near.place = place;
     return {
       distance: place.distance, hold: near.hold, fold: near.fold,
-      parts: [{ part: tree, weight: 1, reading: place }],
+      parts: [{ part: near.stand.part, weight: 1, reading: place }],
     };
   }
-  const { type, radius, children } = tree;
-  let result: ILoftComposition.IReading | null = walkLoftComposition(children[0]!, parts, x, y, z);
+  const { type, children, cut } = program;
+  const radius = radii[program.radius]!;
+  const read = (i: number): ILoftComposition.IReading => walkLoftComposition(children[i]!, parts, radii, x, y, z);
+  // Without its first operand a cut lies deep inside that operand.
+  let result: ILoftComposition.IReading = cut ? { distance: -Infinity, hold: 1, fold: 0, parts: [] } : read(0);
   if (type === "difference") {
-    for (let i: number = 1; i < children.length; ++i) {
-      const cut: ILoftComposition.IReading | null = walkLoftComposition(children[i]!, parts, x, y, z);
-      // Beside a cut whose body is not near, the point lies deep in that body, and the cut alone shapes the skin.
-      if (cut) result = cutLoftReading(result ?? { distance: -Infinity, hold: 1, fold: 0, parts: [] }, cut, radius);
-    }
+    for (let i = cut ? 0 : 1; i < children.length; ++i) result = cutLoftReading(result, read(i), radius);
     return result;
   }
-  const joined: ILoftComposition.IReading[] = result ? [result] : [];
-  for (let i: number = 1; i < children.length; ++i) {
-    const other: ILoftComposition.IReading | null = walkLoftComposition(children[i]!, parts, x, y, z);
-    if (!other) continue;
-    result = result ? blendLoftReadings(result, other, radius, true, measureLoftGap(joined, other)) : other;
+  const joined: ILoftComposition.IReading[] = [result];
+  for (let i = 1; i < children.length; ++i) {
+    const other = read(i);
+    result = blendLoftReadings(result, other, radius, true, measureLoftGap(joined, other));
     joined.push(other);
   }
   return result;

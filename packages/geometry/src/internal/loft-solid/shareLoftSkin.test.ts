@@ -9,7 +9,7 @@ import {
 } from "../binary64/binary64Operations";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolid } from "./ILoftSolid";
-import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
+import { sortTriangleHierarchy } from "../test/sortTriangleHierarchy";
 import { contourLoftComposition } from "./contourLoftComposition";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { readLoftComposition } from "./readLoftComposition";
@@ -447,7 +447,7 @@ test("bounds hash collisions, avoids quadratic high-valence pole scans, and prop
   for (let i: number = 0; i + 1 < extraCount; ++i) {
     triList.push(2 + ringCount + i, 2 + ringCount + i + 1, 2);
   }
-  const { nodes, bounds, triangles } = buildTriangleHierarchy(positions, triList);
+  const { nodes, bounds, triangles } = sortTriangleHierarchy(positions, triList);
   const fanSolid: ILoftSolid = {
     positions,
     normals,

@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import type { ILoftPlace } from "./ILoftPlace";
+import { stretchLoftRim } from "./stretchLoftRim";
+
+const { cos, sin } = AutoMovieGeometryMath;
+
+/** Crossings on the rim, and the longest way between two lines that are looked at. */
+const COUNT: number = 24;
+const FAR: number = 0.25;
+
+/** A place on a line along a tube with a radius of one. */
+const placeOf = (turn: number, station: number): ILoftPlace => {
+  const angle: number = 2 * Math.PI * turn;
+  const [x, z]: [number, number] = [cos(angle), sin(angle)];
+  return { at: [x, station, z], normal: [x, 0, z], distance: 0, rise: 0, cell: 0, station, turn, vertices: [0, 0, 0], shares: [1, 0, 0] };
+};
+
+/** Carry the crossings of a level rim to one that comes out at a height over each turn. */
+function stretch(heightOf: (turn: number) => number, closed: boolean = true) {
+  const step: number = 2 * sin(Math.PI / COUNT);
+  return stretchLoftRim({
+    rim: { closed, ways: Array.from({ length: COUNT + (closed ? 1 : 0) }, (_, i) => i * step) },
+    lines: Array.from({ length: COUNT }, (_, i) => ({ along: 0, turn: i / COUNT, cell: 0, met: null })),
+    leave: (_, turn) => {
+      const place: ILoftPlace = placeOf(turn, heightOf(turn - Math.floor(turn)));
+      return { at: place.at, places: [place, place] };
+    },
+    far: FAR,
+  })!.places;
+}
+
+/** Ways between places that follow each other. */
+const gapsOf = (found: ReturnType<typeof stretch>): readonly number[] => found.slice(1).map(({ at: [x, y, z] }, i) => {
+  const [a, b, c] = found[i]!.at;
+  return Math.sqrt((a - x) * (a - x) + (b - y) * (b - y) + (c - z) * (c - z));
+});
+
+test("a rim that only moves along the part keeps every crossing on its line", (): void => {
+  for (const [i, { places: [{ turn, station }] }] of stretch(() => 3).entries()) {
+    assert.ok(Math.abs(turn - i / COUNT) < 1e-9);
+    assert.equal(station, 3);
+  }
+});
+
+test("a rim that becomes a long narrow loop keeps its crossings evenly apart", (): void => {
+  // It goes down by twelve radii to a point opposite its start.
+  const found = stretch((turn) => {
+    const part = 1 - 2 * Math.abs(turn - 0.5);
+    return -12 * (part * part * part);
+  });
+  const gaps: readonly number[] = gapsOf(found);
+  const mean: number = gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length;
+  // The chords cut the bends of the loop.
+  for (const gap of gaps) assert.ok(gap > 0.7 * mean && gap < 1.3 * mean, `${gap} beside a mean of ${mean}`);
+  const turns: readonly number[] = found.map(({ places: [{ turn }] }) => turn);
+  assert.ok(turns.slice(1).every((turn, i) => turn > turns[i]!));
+  // Neither way round on average.
+  assert.ok(Math.abs(turns.reduce((sum, turn, i) => sum + turn - i / COUNT, 0)) < 1e-6 * COUNT);
+});
+
+test("the ends of an open rim stay on their lines", (): void => {
+  const found = stretch((turn) => 8 * turn * turn, false);
+  assert.equal(found[0]!.places[0].turn, 0);
+  assert.equal(found.at(-1)!.places[0].turn, (COUNT - 1) / COUNT);
+  // The rim is steeper towards its end, so the crossings go there.
+  assert.ok(found[COUNT / 2]!.places[0].turn > 0.5 + 1 / COUNT);
+});
+
+test("a rim is unknown where a line does not come out", (): void => {
+  assert.equal(stretchLoftRim({
+    rim: { closed: true, ways: [0, 1, 2] }, lines: [0, 0.5].map((turn) => ({ along: 0, turn, cell: 0, met: null })), leave: () => null, far: FAR,
+  }), null);
+});

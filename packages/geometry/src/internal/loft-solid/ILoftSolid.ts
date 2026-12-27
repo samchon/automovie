@@ -12,6 +12,8 @@ export interface ILoftSolid {
   readonly period: number;
   /** Farthest that the curved surface stands off its flat triangles. */
   readonly rise: number;
+  /** True where the chart's order had to be reversed for outward triangles. */
+  readonly reversed?: boolean;
   readonly triangles: Int32Array;
   /** Bounds of the hierarchy's nodes, six numbers each, the root first. */
   readonly bounds: Float64Array;

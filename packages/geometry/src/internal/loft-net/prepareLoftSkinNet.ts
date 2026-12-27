@@ -5,15 +5,19 @@ import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import type { ILoftStand } from "./ILoftStand";
 import { THIN_FACE } from "./THIN_FACE";
+import { chainLoftRims } from "./chainLoftRims";
+import { compileLoftWalks } from "./compileLoftWalks";
 import { leaveLoftStand } from "./leaveLoftStand";
 import { listLoftStands } from "./listLoftStands";
 import { measureLoftJoins } from "./measureLoftJoins";
 import { meetLoftStands } from "./meetLoftStands";
 import { placeOnStand } from "./placeOnStand";
+import { prepareLoftGraph } from "./prepareLoftGraph";
 import { prepareLoftSlide } from "./prepareLoftSlide";
 import { prepareStandSearch } from "./prepareStandSearch";
 import { rateLoftFace } from "./rateLoftFace";
 import { rescaleLoftStation } from "./rescaleLoftStation";
+import { tellLoftLift } from "./tellLoftLift";
 import { tellLoftSides } from "./tellLoftSides";
 import { walkOnStand } from "./walkOnStand";
 import { windLoftOwners } from "./windLoftOwners";
@@ -36,6 +40,7 @@ export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symm
   const { positions, normals, indices, owners, charts, parts } = mesh;
   const count: number = owners.length / (symmetric ? 2 : 1);
   const stands: readonly ILoftStand[] = listLoftStands(tree);
+  const unit: number = stands.reduce((least, { part }) => Math.min(least, part.solid.detail), Infinity);
   const widths: readonly (readonly number[])[] = measureLoftJoins(tree);
   /** A station on the scale that the part has at all of its sizes. */
   const along = (part: number, station: number): number => rescaleLoftStation(stands[part]!.part.solid, station, false);
@@ -70,6 +75,8 @@ export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symm
   }
 
   const crossings: ILoftSkinNet.ICrossing[] = [];
+  /** Where each crossing stands. */
+  const stood: (readonly [number, number, number])[] = [];
   const winds: Int32Array = windLoftOwners(indices, owners, charts);
   const sides: readonly (readonly (1 | -1)[])[] = tellLoftSides(tree);
   const slides = stands.map(prepareLoftSlide);
@@ -92,7 +99,7 @@ export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symm
       const { station, turn } = closest[which]!;
       const out = leaveLoftStand({
         slide: slides[part]!, own: stands[part]!, other: stands[other]!, from: { along: along(part, station), turn, length: 0, share: 0 },
-        cell: closest[1 - which]!.cell, coming, near: LANDED * Math.min(stands[part]!.part.solid.detail, stands[other]!.part.solid.detail),
+        cell: closest[1 - which]!.cell, coming, near: LANDED * unit,
       });
       if (isNear(out)) [comes, met] = [coming, { at: out!.at, places: which === 0 ? out!.places : [out!.places[1], out!.places[0]] }];
     }
@@ -101,8 +108,9 @@ export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symm
     const meets: boolean = isNear(met);
     const found: readonly ILoftPlace[] = meets ? met!.places
       : closest.map((place, i) => (i === 0 ? place : walkOnStand(stands[on[i]!]!, place.cell, ...closest[0]!.at)));
+    stood.push(meets ? met!.at : from);
     crossings.push({
-      vertices, meets, comes,
+      vertices, meets, comes, lift: meets ? tellLoftLift(found, comes) : 0,
       on: found.map(({ station, turn }, i) => ({ part: on[i]!, station: along(on[i]!, station), turn })),
     });
   };
@@ -116,11 +124,24 @@ export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symm
       if (one < other && one < count && owners[one] !== owners[other]) cross([one, other]);
     });
   }
+  const rims: readonly ILoftSkinNet.IRim[] = chainLoftRims(indices, owners, crossings).map(({ order, closed }) => {
+    const ways: number[] = [0];
+    for (const [i, one] of (closed ? order : order.slice(0, -1)).entries()) {
+      const [[a, b, c], [x, y, z]] = [stood[one]!, stood[order[(i + 1) % order.length]!]!];
+      ways.push(ways[i]! + hypotBinary64(a - x, b - y, c - z));
+    }
+    return { order, closed, ways };
+  });
   const forms: readonly number[] = Array.from({ length: indices.length / 3 }, (_, face) => rateLoftFace(indices, positions, normals, 3 * face));
   const thin: readonly number[] = Array.from(forms.keys()).filter((face) => forms[face]! < THIN_FACE);
+  const neighbors = Int32Array.from(near);
+  const opposite = charts.slice(2 * count);
+  for (let v = count; v < owners.length; ++v)
+    opposite[2 * (v - count)] = along(owners[v]!, charts[2 * v]!);
   return {
-    indices, parts, count, owners, heights, starts, crossings,
-    near: Int32Array.from(near), places: Float64Array.from(places),
+    graph: prepareLoftGraph(indices, owners, count), walks: compileLoftWalks(tree, starts, neighbors), opposite,
+    indices, parts, count, owners, heights, starts, crossings, rims,
+    near: neighbors, places: Float64Array.from(places),
     thin: { faces: Uint32Array.from(thin), forms: Float64Array.from(thin, (face) => forms[face]!) },
   };
 }

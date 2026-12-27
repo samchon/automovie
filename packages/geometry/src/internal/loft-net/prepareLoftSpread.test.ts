@@ -10,7 +10,7 @@ const at = (x: number, z: number): number => x * SIDE + z;
 const MIDDLE: number = (SIDE - 1) / 2;
 
 /** Both faces of the square, as a closed mesh has them. */
-const INDICES: Uint32Array = Uint32Array.from(Array.from({ length: (SIDE - 1) ** 2 }, (_, i) => {
+const INDICES: Uint32Array = Uint32Array.from(Array.from({ length: (SIDE - 1) * (SIDE - 1) }, (_, i) => {
   const [x, z]: [number, number] = [Math.floor(i / (SIDE - 1)), i % (SIDE - 1)];
   const [a, b, c, d] = [at(x, z), at(x + 1, z), at(x + 1, z + 1), at(x, z + 1)];
   return [a, b, c, a, c, d, c, b, a, d, c, a];
@@ -84,10 +84,75 @@ test("a single vertex gets a shift of many lengths, and the net round it goes al
   assert.ok(shifts[at(MIDDLE, MIDDLE)]! > 3, `${shifts[at(MIDDLE, MIDDLE)]}`);
 });
 
+test("a row that grows to four times its length gets there, for its faces only become longer", (): void => {
+  const row: readonly number[] = [-2, -1, 0, 1, 2];
+  const shifts: number[] = spread(Object.fromEntries(row.map((step) => [at(MIDDLE + step, MIDDLE), [3 * step, Infinity]])));
+  for (const step of row) assert.equal(shifts[at(MIDDLE + step, MIDDLE)], 3 * step);
+  assert.ok(smallest(shifts) >= 0.5 - 1e-3, `${smallest(shifts)}`);
+});
+
 test("a weak wish gives way to the firm ones beside it, and a part without a wish stays", (): void => {
   const owners: Int32Array = Int32Array.from({ length: COUNT }, (_, id) => (id < SIDE ? 1 : 0));
   const wished = Object.fromEntries(Array.from({ length: SIDE }, (_, z) => [at(MIDDLE, z), z === MIDDLE ? [3, 1e-3] : [1, 1]])) as Record<number, [number, number]>;
   const shifts: number[] = spread(wished, owners);
   assert.ok(shifts[at(MIDDLE, MIDDLE)]! > 0.5 && shifts[at(MIDDLE, MIDDLE)]! < 1, `${shifts[at(MIDDLE, MIDDLE)]}`);
   for (let z: number = 0; z < SIDE; ++z) assert.equal(shifts[z], 0);
+});
+
+test("an unmatched diagonal across the mirror pulls both ends with equal energy", () => {
+  // The triangle (1,0), (1,2), (-1,0) has area 2. Its first vertex also
+  // stands at the reflected end, so it gets 2/6 of the area twice.
+  const solve = prepareLoftSpread({
+    count: 2, indices: new Uint32Array([0, 1, 2]), owners: new Int32Array(4),
+    girths: new Float64Array([1, 2]),
+    positions: new Float64Array([1, 0, 0, 1, 2, 0, -1, 0, 0, -1, 2, 0]),
+    ways: () => [[0, 1, 0], [1, 0, 0]],
+  });
+  const edge = 1 / (2 * Math.sqrt(3));
+  for (const way of [0, 1]) for (const source of [0, 1]) {
+    const wishes = new Float64Array(4);
+    wishes[2 * source + way] = 0.25;
+    const answer = solve({
+      wishes, holds: new Float64Array([1, 0, 1, 1, 0, 1]),
+      weights: new Float64Array([0.01, 0.01]), least: 0, start: null,
+    });
+    const a = answer[way]!;
+    const b = answer[2 + way]!;
+    // Unit springs and a reach of 1/4. Along, two half edges pull as
+    // one. Round, the two signs cancel, and the edge to the twin
+    // contributes (2a)^2 / 2 in addition to the two girth ratios.
+    const left = (1 + 32 / 3) * a + edge * (way ? 4 * a : a - b);
+    const right = (1 + 16 / 3) * b + edge * (way ? b / 2 : b - a);
+    assert.ok(Math.abs(left - wishes[way]!) < 1e-12);
+    assert.ok(Math.abs(right - wishes[2 + way]!) < 1e-12);
+    assert.equal(answer[1 - way], 0);
+    assert.equal(answer[3 - way], 0);
+  }
+});
+
+test("only a component with a moving wish reads directions, once over successive solves", () => {
+  const read: number[] = [];
+  const solve = prepareLoftSpread({
+    count: 6, indices: new Uint32Array([0, 1, 2, 3, 4, 5]), owners: new Int32Array(6),
+    girths: new Float64Array(6).fill(1),
+    positions: new Float64Array([0, 0, 0, 0, 1, 0, 1, 0, 0, 4, 0, 0, 4, 1, 0, 5, 0, 0]),
+    ways: (id) => {
+      read.push(id);
+      return [[0, 1, 0], [1, 0, 0]];
+    },
+  });
+  const request = {
+    wishes: new Float64Array(12), holds: new Float64Array(18),
+    weights: new Float64Array([1, 0, 0, 1, 0, 0]), least: 0, start: null,
+  };
+  request.holds[0] = 1;
+  request.holds[9] = 1;
+  assert.deepEqual(solve(request), new Float64Array(12));
+  assert.deepEqual(read, []);
+  request.wishes[0] = 0.125;
+  const first = solve(request);
+  assert.ok(first[0]! > first[2]! && first[2]! > 0);
+  assert.deepEqual(first.slice(6), new Float64Array(6));
+  assert.deepEqual(solve(request), first);
+  assert.deepEqual(read.sort(), [0, 1, 2]);
 });

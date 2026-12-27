@@ -1,7 +1,6 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftStand } from "./ILoftStand";
-import { measureLoftRows } from "./measureLoftRows";
 import { placeOnStand } from "./placeOnStand";
 import { readLoftTable } from "./readLoftTable";
 import { rescaleLoftStation } from "./rescaleLoftStation";
@@ -35,7 +34,7 @@ export function prepareLoftSlide(stand: ILoftStand): {
 } {
   const { chart, part: { solid } } = stand;
   const { stations } = chart;
-  const { lengths, girths } = measureLoftRows(chart);
+  const { lengths, girths } = stand.rows;
   const whole: number = lengths[lengths.length - 1]!;
   const wrap = (value: number, period: number): number => (solid.period ? value - period * Math.floor(value / period) : value);
   const stationOf = (along: number): number => wrap(rescaleLoftStation(solid, along, true), solid.period);

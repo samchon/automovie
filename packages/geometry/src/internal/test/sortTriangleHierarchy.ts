@@ -1,5 +1,5 @@
 /** Sort triangles into a hierarchy of boxes, split at the median. */
-export function buildTriangleHierarchy(
+export function sortTriangleHierarchy(
   positions: Float64Array,
   source: readonly number[],
 ): { triangles: Int32Array; bounds: Float64Array; nodes: Int32Array } {

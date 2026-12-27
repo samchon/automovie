@@ -128,15 +128,15 @@ test("the pit under a limb that hangs beside a trunk moves down along both where
   carry(tree(5), tree(8));
 });
 
-/** A round limb that comes out of a trunk across it, bends down with a radius of 5 and hangs beside it, 15 degrees from it. */
-const bent = (): ILoftComposition.IPart => {
-  const turn: number = 75 * Math.PI / 180;
+/** A round limb that comes out of a trunk across it, bends down with a radius of 5 and hangs beside it, some degrees from it. */
+const bent = (apart: number, long: number): ILoftComposition.IPart => {
+  const turn: number = (90 - apart) * Math.PI / 180;
   const middles = [
     ...[1, 2.5].map((x): [number, number, number] => [x, 8, 0]),
     ...[0, 1, 2, 3, 4].map((i): [number, number, number] => [4 + 5 * sin(turn * i / 4), 3 + 5 * cos(turn * i / 4), turn * i / 4]),
-    // As long as twelve of its radii, so that the pit leaves more than half of it below.
-    ...[6, 12, 18, 24, 30].map((way): [number, number, number] =>
-      [4 + 5 * sin(turn) + way * cos(turn), 3 + 5 * cos(turn) - way * sin(turn), turn]),
+    // So long that the pit leaves more than half of it below.
+    ...Array.from({ length: long / 6 }, (_, i): [number, number, number] =>
+      [4 + 5 * sin(turn) + 6 * (i + 1) * cos(turn), 3 + 5 * cos(turn) - 6 * (i + 1) * sin(turn), turn]),
   ];
   const [x, y] = middles.at(-1)!;
   return part("limb", prepareLoftSolid({
@@ -149,7 +149,12 @@ const bent = (): ILoftComposition.IPart => {
 };
 
 test("a bent limb is followed round its bend where the trunk that it comes out of is thicker", () => {
-  const tree = (radius: number): ILoftComposition => union(1, rod("trunk", radius, [0, -36, 0], [0, 14, 0]), bent());
+  const tree = (radius: number): ILoftComposition => union(1, rod("trunk", radius, [0, -36, 0], [0, 14, 0]), bent(15, 30));
+  carry(tree(5), tree(8));
+});
+
+test("a bent limb that almost lies on its trunk is followed along most of it", () => {
+  const tree = (radius: number): ILoftComposition => union(1, rod("trunk", radius, [0, -60, 0], [0, 14, 0]), bent(8, 54));
   carry(tree(5), tree(8));
 });
 

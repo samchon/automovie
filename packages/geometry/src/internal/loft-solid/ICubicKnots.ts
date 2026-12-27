@@ -13,6 +13,7 @@ export interface ICubicKnots {
    * Weigh the values for places on the cubic.
    *
    * @param places Interval after a knot and the share of it.
+   * @param derivatives When false, leave the slope rows empty.
    */
-  weigh(places: readonly (readonly [interval: number, share: number])[]): ICubicKnotWeights;
+  weigh(places: readonly (readonly [interval: number, share: number])[], derivatives?: boolean): ICubicKnotWeights;
 }

@@ -22,6 +22,7 @@ import { readLoftComposition } from "./readLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
 import { reflectLoftFrame } from "./reflectLoftFrame";
 import { splitLoftFaces } from "./splitLoftFaces";
+import { tellTurnedLoftTriangles } from "./tellTurnedLoftTriangles";
 import { thinLoftCreases } from "./thinLoftCreases";
 import { unfoldLoftFaces } from "./unfoldLoftFaces";
 
@@ -296,8 +297,12 @@ export function contourLoftComposition(
       const baseCoord: number = axis === 0 ? x : axis === 1 ? y : z;
       let [low, high, below, above] = [0, 1, start, end];
       let reading: ILoftComposition.IReading | null = null;
-      for (let step = 0; step < 2; ++step) {
-        const share: number = Number.isFinite(above - below)
+      // A chord may have a second, opposing sheet closer to one end.
+      // Keep the signed bracket and bisect only if the secant touched
+      // that sheet. Halving to CROSSED of a cell suffices for a distance.
+      const inward = start >= 0;
+      for (let step = 0;; ++step) {
+        const share: number = step < 2 && Math.abs(above - below) < Infinity
           ? Math.min(1 - RIM, Math.max(RIM, below / (below - above)))
           : 0.5;
         const at: number = low + share * (high - low);
@@ -310,10 +315,13 @@ export function contourLoftComposition(
         if (reading.distance < 0 === start < 0)
           [low, below] = [at, reading.distance];
         else [high, above] = [at, reading.distance];
-        if (Math.abs(reading.distance) < CROSSED * size * unit) break;
+        const close = Math.abs(reading.distance) < CROSSED * size * unit;
+        if (step === 0 && !close) continue;
+        slopeInto(reading, slopeScratch);
+        if (inward ? slopeScratch[axis]! < 0 : slopeScratch[axis]! > 0) break;
+        if (high - low <= CROSSED) break;
       }
       if (reading) {
-        slopeInto(reading, slopeScratch);
         const nx: number = slopeScratch[0]!;
         const ny: number = slopeScratch[1]!;
         const nz: number = slopeScratch[2]!;
@@ -524,8 +532,27 @@ export function contourLoftComposition(
     // Cells reach two sizes far.
     const landed: number = (LANDED * reaches[id]!) / 2;
     for (let step = 1;; ++step) {
-      const reading: ILoftComposition.IReading = look(id);
+      let reading: ILoftComposition.IReading = look(id);
       slopeInto(reading, slopeScratch);
+      // On a fold the closest sheet can switch between two rounds.
+      // Return towards the crossing of this cell that has the strongest
+      // support from the old normal, and project from the same side.
+      if (step === 1 && !creased[id] &&
+        slopeScratch[0]! * normals[o]! + slopeScratch[1]! * normals[o + 1]! + slopeScratch[2]! * normals[o + 2]! < 0) {
+        const start = positions.slice(o, o + 3);
+        for (let shift = 0.5; shift <= 1; shift *= 2) {
+          for (let a = 0; a < 3; ++a)
+            positions[o + a] = start[a]! + shift * (seeds[o + a]! - start[a]!);
+          const trial = look(id);
+          slopeInto(trial, slopeScratch);
+          if (slopeScratch[0]! * normals[o]! + slopeScratch[1]! * normals[o + 1]! + slopeScratch[2]! * normals[o + 2]! > 0) {
+            reading = trial;
+            break;
+          }
+          for (let a = 0; a < 3; ++a) positions[o + a] = start[a]!;
+          slopeInto(reading, slopeScratch);
+        }
+      }
       const nx: number = slopeScratch[0]!;
       const ny: number = slopeScratch[1]!;
       const nz: number = slopeScratch[2]!;
@@ -698,6 +725,7 @@ export function contourLoftComposition(
     z,
   ) =>
     (read(near, x, y, z, 2 * size * unit)?.distance ?? Infinity) < 0);
+  const seeds = new Float64Array(3 * count);
   const marks: number[][][] = Array.from({ length: count }, () => []);
   const owns: ILoftCell[] = [];
   edges.forEach(({ cells: around, from, axis, size, inside }, i) => {
@@ -744,7 +772,16 @@ export function contourLoftComposition(
         ),
       ),
     );
-    if (!creased[id]) continue;
+    if (!creased[id]) {
+      let best = -Infinity;
+      for (const mark of met) {
+        const support = mark[3]! * nx + mark[4]! * ny + mark[5]! * nz;
+        if (support <= best) continue;
+        best = support;
+        for (let a = 0; a < 3; ++a) seeds[3 * id + a] = origin[a]! + unit * mark[a]!;
+      }
+      continue;
+    }
     const { skins, round } = partSkins(near, size * unit);
     skinsOf.set(id, {
       round,
@@ -1083,7 +1120,7 @@ export function contourLoftComposition(
     });
   }
 
-  const { indices: split, turned } = splitLoftFaces({ positions, normals, faces });
+  const { indices: split } = splitLoftFaces({ positions, normals, faces });
   const indices: number[] = [];
   let next: number = 0;
   for (const face of faces) {
@@ -1094,26 +1131,20 @@ export function contourLoftComposition(
     if (symmetric && Math.max(...face) < count)
       for (let i: number = indices.length - 1; i >= made; --i) indices.push(indices[i]! + count);
   }
-  return {
+  const mesh = {
     positions: Float64Array.from(positions),
     normals: Float64Array.from(normals),
     indices: Uint32Array.from(indices),
+  };
+  return {
+    ...mesh,
     owners: Int32Array.from(owners),
     charts: Float64Array.from(charts),
     partners: symmetric
       ? Uint32Array.from({ length: total }, (_, id) => (id < count ? id + count : id - count))
       : null,
     parts: names,
-    turned: {
-      count: turned.length,
-      at: turned.length
-        ? [
-            positions[3 * turned[0]![0]!]!,
-            positions[3 * turned[0]![0]! + 1]!,
-            positions[3 * turned[0]![0]! + 2]!,
-          ]
-        : null,
-    },
+    turned: tellTurnedLoftTriangles(mesh.indices, mesh.positions, mesh.normals),
   };
 }
 

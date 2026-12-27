@@ -33,7 +33,9 @@ const twins = (depth: number, radius: number, count: number): Assembly.INode => 
 test("a net is carried to parts of another size with another number of sketches, across a plane anywhere", () => {
   const { net } = Assembly.prepareNet(twins(6, 10, 7), LEVEL);
   const [depth, radius] = [7, 12];
-  const { positions: p, normals: n, lost } = Assembly.carry(net, twins(depth, radius, 11), LEVEL);
+  const carried = Assembly.carry(net, twins(depth, radius, 11), LEVEL);
+  assert.equal(carried.incompatible, null);
+  const { positions: p, normals: n, lost } = carried;
   assert.deepEqual(lost, []);
   const half: number = p.length / 2;
   let seen: number = 0;
@@ -58,7 +60,69 @@ test("a net is carried to parts of another size with another number of sketches,
 
 test("the parts that no longer meet are named", () => {
   const { net } = Assembly.prepareNet(twins(6, 10, 7));
-  const { lost } = Assembly.carry(net, twins(13, 10, 7));
+  const carried = Assembly.carry(net, twins(13, 10, 7));
+  assert.equal(carried.incompatible, null);
+  const { lost } = carried;
   assert.ok(lost.length > 0);
   for (const names of lost) assert.deepEqual([...names].sort(), ["back", "front"]);
+});
+
+test("a new join is reported even when both parts already lay within the search band", () => {
+  const { net } = Assembly.prepareNet(twins(12, 10, 7));
+  const apart = Assembly.carry(net, twins(22, 10, 7));
+  const met = Assembly.carry(net, twins(6, 10, 7));
+  assert.equal(apart.incompatible, null);
+  assert.equal(met.incompatible, null);
+  assert.deepEqual(apart.added, []);
+  assert.deepEqual(met.added, [["front", "back"]]);
+  assert.deepEqual(met.lost, []);
+});
+
+test("a changed tree, frame or winding is refused before reading saved vertices", () => {
+  const sketch = ball([0, 0, 0], 6, 6);
+  const part: Assembly.IPart = { type: "part", name: "one", sketch };
+  const { net } = Assembly.prepareNet(part);
+  const unread: Assembly.INet = {
+    ...net,
+    get near(): Int32Array { throw new Error("read a stale neighbourhood"); },
+    get indices(): Uint32Array { throw new Error("read stale faces"); },
+  };
+  for (const changed of [
+    Assembly.carry(unread, twins(3, 6, 6)),
+    Assembly.carry(unread, { ...part, name: "two" }),
+    Assembly.carry(unread, part, LEVEL),
+    Assembly.carry(unread, { ...part, places: [Assembly.reflection(LEVEL)] }),
+    Assembly.carry(unread, { ...part, sketch: { ...sketch, rows: sketch.rows.map((row) => [...row].reverse()) } }),
+  ]) {
+    assert.ok(changed.incompatible?.length);
+    assert.equal("positions" in changed, false);
+  }
+});
+
+test("a resized ball keeps outward faces and publishes the landed chart", () => {
+  const original: Assembly.IPart = { type: "part", name: "one", sketch: ball([0, 0, 0], 7, 7) };
+  const { net } = Assembly.prepareNet(original);
+  const sketch = ball([0, 0, 0], 8, 9);
+  const changed = Assembly.carry(net, { ...original, sketch });
+  assert.equal(changed.incompatible, null);
+  const { positions, charts, residual, turned } = changed;
+  assert.equal(turned.count, 0);
+  assert.ok(residual.distance >= 0 && residual.distance <= 0.01 * sketch.detail);
+  assert.equal(charts.length, 2 * net.owners.length);
+  const samples = Assembly.sample(sketch, charts);
+  for (let i = 0; i < samples.length; ++i)
+    assert.ok(Math.abs(samples[i]! - positions[i]!) <= sketch.detail, `coordinate ${i}`);
+  const ix = net.indices;
+  for (let k = 0; k < ix.length; k += 3) {
+    const [a, b, c] = [3 * ix[k]!, 3 * ix[k + 1]!, 3 * ix[k + 2]!];
+    // A sphere centred at the origin has positive signed tetrahedral
+    // volume at every outward face, independently of its shading normals.
+    let volume = 0;
+    for (let i = 0; i < 3; ++i) {
+      const j = (i + 1) % 3;
+      const l = (i + 2) % 3;
+      volume += positions[a + i]! * (positions[b + j]! * positions[c + l]! - positions[b + l]! * positions[c + j]!);
+    }
+    assert.ok(volume > 0);
+  }
 });

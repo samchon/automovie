@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { openLoftFaces } from "./openLoftFaces";
+import { prepareLoftGraph } from "./prepareLoftGraph";
+import { rateLoftFace } from "./rateLoftFace";
+
+const { cos, sin } = AutoMovieGeometryMath;
+
+/** Six even faces round a vertex. */
+const INDICES: Uint32Array = Uint32Array.from(Array.from({ length: 6 }, (_, i) => [0, 1 + i, 1 + (i + 1) % 6]).flat());
+
+/** Forms of the six faces after opening them, with their middle vertex at a height over the way to one of the others. */
+function open(share: number, thin: { faces: Uint32Array; forms: Float64Array }): { moved: boolean; forms: number[] } {
+  const positions: Float64Array = Float64Array.from([
+    share, 0, 0, ...Array.from({ length: 6 }, (_, i) => [cos(Math.PI * i / 3), sin(Math.PI * i / 3), 0]).flat(),
+  ]);
+  const normals: Float64Array = Float64Array.from({ length: 21 }, (_, i) => (i % 3 === 2 ? 1 : 0));
+  const rim: Float64Array = positions.slice();
+  // The skin is the plane, and the vertices round it stay where they are.
+  openLoftFaces({
+    graph: prepareLoftGraph(INDICES, new Int32Array(7), 7),
+    indices: INDICES, positions, normals, count: 7, thin,
+    land: (id, [x, y]) => ({ point: id === 0 ? [x, y, 0] : [rim[3 * id]!, rim[3 * id + 1]!, 0], normal: [0, 0, 1] }),
+  });
+  return { moved: positions[0] !== share, forms: Array.from({ length: 6 }, (_, f) => rateLoftFace(INDICES, positions, normals, 3 * f)) };
+}
+
+const NONE = { faces: new Uint32Array(), forms: new Float64Array() };
+
+test("a vertex close to its neighbour goes to the middle, and one that has turned faces over as well", (): void => {
+  for (const share of [0.9, 1.5]) {
+    const { moved, forms } = open(share, NONE);
+    assert.ok(moved);
+    for (const form of forms) assert.ok(form > 0.8, `${form} from ${share}`);
+  }
+});
+
+test("faces that are open stay as they are", (): void => {
+  assert.equal(open(0.2, NONE).moved, false);
+});
+
+test("a face that is thin in the net stays while it keeps most of its form", (): void => {
+  const all: Uint32Array = Uint32Array.from({ length: 6 }, (_, f) => f);
+  const { forms } = open(0.9, { faces: all, forms: new Float64Array(6) });
+  const own: Float64Array = Float64Array.from(forms);
+  assert.equal(open(0.9, { faces: all, forms: own }).moved, false);
+  assert.equal(open(0.9, { faces: all, forms: own.map((form) => 2 * form) }).moved, true);
+});

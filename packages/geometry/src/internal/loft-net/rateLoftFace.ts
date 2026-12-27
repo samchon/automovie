@@ -12,7 +12,9 @@ export function rateLoftFace(indices: Uint32Array, positions: Float64Array, norm
   const [ux, uy, uz] = [positions[b]! - positions[a]!, positions[b + 1]! - positions[a + 1]!, positions[b + 2]! - positions[a + 2]!];
   const [vx, vy, vz] = [positions[c]! - positions[a]!, positions[c + 1]! - positions[a + 1]!, positions[c + 2]! - positions[a + 2]!];
   const [x, y, z] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-  const facing: number = [a, b, c].reduce((sum, i) => sum + x * normals[i]! + y * normals[i + 1]! + z * normals[i + 2]!, 0);
+  const facing: number = x * (normals[a]! + normals[b]! + normals[c]!)
+    + y * (normals[a + 1]! + normals[b + 1]! + normals[c + 1]!)
+    + z * (normals[a + 2]! + normals[b + 2]! + normals[c + 2]!);
   const [wx, wy, wz] = [vx - ux, vy - uy, vz - uz];
   const edges: number = ux * ux + uy * uy + uz * uz + vx * vx + vy * vy + vz * vz + wx * wx + wy * wy + wz * wz;
   return Math.sign(facing) * 2 * Math.sqrt(3) * hypotBinary64(x, y, z) / (edges || 1);
