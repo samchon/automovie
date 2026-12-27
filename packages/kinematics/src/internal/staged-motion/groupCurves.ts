@@ -3,6 +3,8 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import type { ITimeGroup } from "./ITimeGroup";
 import { equalNumbers } from "./equalNumbers";
 import { isStill } from "./isStill";
+import { locatePiece } from "./locatePiece";
+import type { momentWithin } from "./momentWithin";
 
 /**
  * Lay the curves with equal times and as many passes beside each other.
@@ -14,11 +16,13 @@ import { isStill } from "./isStill";
  * @param places Where the first component of each curve lies in the values, -1 for one
  *   that is left out.
  * @param still The values, into which the constants are written.
+ * @param only The only moment that is read, or `null`. Curves that do not come again lay just their piece there.
  */
 export function groupCurves(
   curves: readonly IAutoMovieStagedCurve[],
   places: Int32Array,
   still: Float64Array,
+  only: ReturnType<typeof momentWithin> | null = null,
 ): readonly ITimeGroup[] {
   const buckets: Map<string, number[][]> = new Map();
   for (
@@ -50,7 +54,7 @@ export function groupCurves(
     else bucket.push([number]);
   }
   return [...buckets.values()].flat().map((numbers) =>
-    layGroup(curves, places, numbers),
+    layGroup(curves, places, numbers, only),
   );
 }
 
@@ -58,9 +62,13 @@ function layGroup(
   curves: readonly IAutoMovieStagedCurve[],
   places: Int32Array,
   numbers: readonly number[],
+  only: ReturnType<typeof momentWithin> | null,
 ): ITimeGroup {
   const first: IAutoMovieStagedCurve = curves[numbers[0]!]!;
-  const { times } = first;
+  const from: number = only === null || passesOf(first) > 1
+    ? 0
+    : locatePiece(first.times, first.times.length - 1, only.second, only.side);
+  const times: Float64Array = only === null || passesOf(first) > 1 ? first.times : first.times.subarray(from, from + 2);
   const width: number = numbers.reduce(
     (sum, number) => sum + curves[number]!.width,
     0,
@@ -78,7 +86,7 @@ function layGroup(
       slots[column +
       component] = places[number]! + component;
     for (let piece: number = 0; piece < times.length - 1; ++piece)
-      coefficients.set(own.coefficients.subarray(4 * own.width * piece, 4 * own.width * (piece + 1)), 4 * (width * piece + column));
+      coefficients.set(own.coefficients.subarray(4 * own.width * (from + piece), 4 * own.width * (from + piece + 1)), 4 * (width * piece + column));
     column += own.width;
   }
   const pieceCount: number = times.length - 1;

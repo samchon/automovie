@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import type { IPlayback } from "./IPlayback";
+import { momentWithin } from "./momentWithin";
 import { playMoment } from "./playMoment";
 import { prepareStagedMotion } from "./prepareStagedMotion";
 import { sampleBodies } from "./sampleBodies";
@@ -24,10 +25,8 @@ export function readMotionState(
   { motion, second, side: facing }: AutoMovieKinematicsMotionPlaying.IMoment,
 ): IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState> {
   const { start, end } = motion.interval;
-  const playback: IPlayback = prepareStagedMotion(
-    motion,
-    motion.bodies.map(() => true),
-  );
+  const moment: ReturnType<typeof momentWithin> = momentWithin(motion.interval, second >= start ? second : start, facing);
+  const playback: IPlayback = prepareStagedMotion(motion, motion.bodies.map(() => true), undefined, moment);
 
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   if (!(second >= start && second <= end))
@@ -35,12 +34,7 @@ export function readMotionState(
       kind: "range", segments: ["second"], value: second, expected: `A second from ${start} to ${end}`,
       reason: "The motion has no state there, so that of its nearest end is given.", fix: "Ask for a second inside the motion.",
     }));
-  const played = playMoment(
-    playback,
-    second >= start ? second : start,
-    facing,
-    true,
-  );
+  const played = playMoment(playback, moment.second, moment.side, true);
   const { section } = played;
   const read = (number: number): Float64Array => {
     const curve = motion.curves[number]!;

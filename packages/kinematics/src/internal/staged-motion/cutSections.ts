@@ -7,6 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IPlayback } from "./IPlayback";
+import { locatePiece } from "./locatePiece";
+import type { momentWithin } from "./momentWithin";
 import { partedDuring } from "./partedDuring";
 
 /**
@@ -15,11 +17,13 @@ import { partedDuring } from "./partedDuring";
  *
  * @param computed Bodies that may be needed anywhere in the motion, by number.
  * @param asked Bodies to return, or null when all computed bodies were asked for.
+ * @param only The only moment that is read, or `null`. Its section is then the only one.
  */
 export function cutSections(
   motion: IAutoMovieStagedMotion,
   computed: readonly boolean[],
   asked: readonly boolean[] | null,
+  only: ReturnType<typeof momentWithin> | null = null,
 ): Pick<IPlayback, "begins" | "sections"> {
   const { start, end } = motion.interval;
   const intervals: readonly IAutoMovieMotionInterval[] = [
@@ -38,7 +42,9 @@ export function cutSections(
       (second) => (second >= start && second < end) || second === start,
     ),
   );
-  const begins: Float64Array = Float64Array.from(seconds).sort((a, b) => a - b);
+  const cuts: Float64Array = Float64Array.from(seconds).sort((a, b) => a - b);
+  const section: number = only === null ? -1 : locatePiece(cuts, cuts.length, only.second, only.side);
+  const begins: Float64Array = section < 0 ? cuts : cuts.subarray(section, section + 1);
   return {
     begins,
     sections: Array.from(begins, (second) => {

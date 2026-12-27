@@ -9,6 +9,7 @@ import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IPlayback } from "./IPlayback";
 import { cutSections } from "./cutSections";
 import { groupCurves } from "./groupCurves";
+import type { momentWithin } from "./momentWithin";
 import { spanLoose } from "./spanLoose";
 import { isWhole } from "./isWhole";
 
@@ -22,11 +23,13 @@ import { isWhole } from "./isWhole";
  * @param wants What is read of a body, by its number. Where it names links, only the curves
  *   on the way to them are read, and the links that hold others must be named. Absent, the
  *   whole body is read.
+ * @param only The only moment that is read, or `null` for any. Nothing else is laid then.
  */
 export function prepareStagedMotion(
   motion: IAutoMovieStagedMotion,
   asked: readonly boolean[],
   wants: ReadonlyMap<number, AutoMovieKinematicsTreeSweep.IWant> = new Map(),
+  only: ReturnType<typeof momentWithin> | null = null,
 ): IPlayback {
   const computed: boolean[] = [...asked];
   const open: number[] = asked.flatMap((one, number) => (one ? [number] : []));
@@ -77,7 +80,7 @@ export function prepareStagedMotion(
   );
   const still: Float64Array = new Float64Array(size);
   for (const [slot, value] of numbers) still[slot] = value;
-  const groups: IPlayback["groups"] = groupCurves(motion.curves, curves, still);
+  const groups: IPlayback["groups"] = groupCurves(motion.curves, curves, still, only);
   const weighed: readonly (ReturnType<typeof weighLinks> | null)[] = motion.bodies.map((
     { rig },
     number,
@@ -97,7 +100,7 @@ export function prepareStagedMotion(
     loose: motion.bodies.map((body, number) => (asked[number]
       ? spanLoose(body)
       : [])),
-    ...cutSections(motion, computed, open.length > requested ? asked : null),
+    ...cutSections(motion, computed, open.length > requested ? asked : null, only),
     scratch: { depth: 0, values: [], rates: [] },
   };
 }

@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { carryMotion } from "../test/carryMotion";
 import type { IPlayback } from "./IPlayback";
 import type { IPlayedMoment } from "./IPlayedMoment";
+import { momentWithin } from "./momentWithin";
 import { playMoment } from "./playMoment";
 import { prepareStagedMotion } from "./prepareStagedMotion";
 
@@ -29,4 +30,21 @@ test("a selected body needs only the holders on its side of a cut", (): void => 
     assert.deepEqual(picked.bodies.get(3), all.bodies.get(3));
     assert.deepEqual(both, all);
   }
+});
+
+test("whoever reads one moment alone lays its section and its piece of each curve, with the same bits", (): void => {
+  const motion: IAutoMovieStagedMotion = carryMotion(5);
+  const every: readonly boolean[] = motion.bodies.map(() => true);
+  const full: IPlayback = prepareStagedMotion(motion, every);
+  assert.ok(full.sections.length > 1 && full.groups.some(({ times }) => times.length > 2));
+  const { start, end } = motion.interval;
+  const inner: readonly number[] = Array.from({ length: 8 }, (_, step) => start + ((end - start) * step) / 8);
+  for (const second of new Set([...inner, ...full.begins, ...full.groups.flatMap(({ times }) => [...times]), start - 1, end + 1]))
+    for (const side of ["left", "right"] as const) {
+      const moment = momentWithin(motion.interval, second, side);
+      const alone: IPlayback = prepareStagedMotion(motion, every, undefined, moment);
+      assert.equal(alone.sections.length, 1);
+      for (const { passes, times } of alone.groups) assert.ok(passes > 1 || times.length === 2);
+      assert.deepEqual(playMoment(alone, moment.second, moment.side, true), playMoment(full, second, side, true));
+    }
 });

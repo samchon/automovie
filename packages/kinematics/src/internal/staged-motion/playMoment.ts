@@ -11,13 +11,11 @@ import type { IPlayedMoment } from "./IPlayedMoment";
 import type { ISection } from "./ISection";
 import { evaluateGroups } from "./evaluateGroups";
 import { locatePiece } from "./locatePiece";
+import { momentWithin } from "./momentWithin";
 import { placeRoot } from "./placeRoot";
 
 /**
- * Place every computed body at one second and side, a holder before what it holds.
- *
- * The begin of the motion is read from the right and its end from the left, whatever was
- * asked, because nothing lies on the other side.
+ * Place every computed body at one second and side within the motion, a holder before what it holds.
  *
  * @reference [ozz-animation](https://github.com/guillaumeblanc/ozz-animation): stateless time-indexed pose sampling.
  */
@@ -29,13 +27,7 @@ export function playMoment(
   cursor?: Int32Array,
 ): IPlayedMoment {
   const { motion, still, curves, begins, scratch } = playback;
-  const { start, end } = motion.interval;
-  const second: number = Math.min(Math.max(asked, start), end);
-  const side: AutoMovieCompilerSide = second <= start
-    ? "right"
-    : second >= end
-      ? "left"
-      : facing;
+  const { second, side } = momentWithin(motion.interval, asked, facing);
   const section: ISection = playback.sections[locatePiece(
     begins,
     begins.length,
