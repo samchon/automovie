@@ -7,6 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
+import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
+import type { IHumanMeasureStance } from "../../measure-landmarks/IHumanMeasureStance";
 import type { IHumanSkinForms } from "../IHumanSkinForms";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { matchHumanSides } from "../matchHumanSides";
@@ -23,12 +25,12 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanTrunk } from "./IHumanTrunk";
 import { broadenHumanElbow } from "./broadenHumanElbow";
-import { clearHumanThigh } from "./clearHumanThigh";
 import { layHumanLimbOnTrunk } from "./layHumanLimbOnTrunk";
 import { layHumanShoulder } from "./layHumanShoulder";
 import { layHumanThigh } from "./layHumanThigh";
 import { leadHumanShin } from "./leadHumanShin";
 import { padHumanStation } from "./padHumanStation";
+import { partHumanLegs } from "./partHumanLegs";
 import { placeHumanHeight } from "./placeHumanHeight";
 import { placeHumanSketches } from "./placeHumanSketches";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
@@ -139,14 +141,16 @@ export function sketchHumanBody(
     const root: number = placeHumanHeight(legJoints, level) ?? reach.root;
     const [tape, , free]: IHumanLimbForm["stations"] = form.stations;
     const [seat, bone]: AutoMovieVector3Tuple[] = [root, tape!.place].map((place) => V.add(legJoints[0]!, V.scale(V.sub(legJoints[1]!, legJoints[0]!), place)));
-    const fold: IHumanFold = shapeHumanFold(trunk, seat!, clearHumanThigh(body.thighCircumference), seat![1] - bone![1], body.thighCircumference);
+    const plane: ReturnType<typeof partHumanLegs> = partHumanLegs(body.thighCircumference, bone![1], legJoints[0]!, legJoints[2]!);
+    const fold: IHumanFold = shapeHumanFold(trunk, seat!, plane(bone![1]), seat![1] - bone![1], body.thighCircumference);
     /** The thigh's own section with the sides that the hip and the fold give it. Inside it goes as far past the plane as they lie flat on it. */
     const lay = (
-      place: number, [left, , ahead]: AutoMovieVector3Tuple, { outside, front, back, flat }: IHumanFold["seat"], median?: IHumanLimbForm.IStation["median"],
+      place: number, [left, height, ahead]: AutoMovieVector3Tuple, { outside, front, back, flat }: IHumanFold["seat"], median?: IHumanLimbForm.IStation["median"],
     ): IHumanLimbForm.IStation => {
       const ratio: number = tape!.ratio * (front - back) / outside;
-      const past: number = Math.max(0, 2 * body.thighCircumference / (Math.PI * (1 + ratio)) - (outside - fold.clear));
-      return { ...tape!, place, ratio, beside: left - fold.clear + flat * past, outside: outside - left, median: { ...median, front: front - ahead } };
+      const clear: number = plane(height);
+      const past: number = Math.max(0, 2 * body.thighCircumference / (Math.PI * (1 + ratio)) - (outside - clear));
+      return { ...tape!, place, ratio, beside: left - clear + flat * past, outside: outside - left, median: { ...median, front: front - ahead } };
     };
     // It has the size of the fold, into which it passes there, and that of the hip tells it how the skin runs on.
     const stations: IHumanLimbForm.IStation[] = [
@@ -154,7 +158,7 @@ export function sketchHumanBody(
     ];
     const thigh: IHumanLimbTube = prepareHumanLimbTube({ ...form, stations, reach: { ...reach, root, from: root + reach.from - reach.root } },
       legJoints, AHEAD, body, noteHumanGirths(legNotes[side]!, "leg"), undefined, true);
-    return { tube: layHumanThigh(thigh, trunk, fold, [root, tape!.place, free!.place]), tapes: stations.map(({ place }) => place) };
+    return { tube: layHumanThigh(thigh, trunk, fold, [root, tape!.place, free!.place], plane), tapes: stations.map(({ place }) => place), clear: fold.clear };
   });
   const bodyScale: number = Math.min(1.15, Math.max(0.65, body.stature / BODY_SCALE_REF));
   const detail: number = DETAIL * bodyScale;
@@ -215,7 +219,7 @@ export function sketchHumanBody(
     ...trunkForm.stations.flatMap(({ place, corner, section }) => (corner || section ? [place] : [])), ...(trunkForm.breast ? [trunkForm.breast.place] : []),
   ].sort((a, b) => a - b);
   // The end of the trunk lies in both thighs. An end narrower than the gap between them would hang there as a blade along their sides.
-  const floor: number = clearHumanThigh(body.thighCircumference) + FLOOR * legs[0]!.tube.girdle;
+  const floor: number = legs[0]!.clear + FLOOR * legs[0]!.tube.girdle;
   const drawn: ISketch = drawTrunk(trunk, detail, step, undefined, held, floor);
   const torso: ISketch = { ...drawn, turns: turnHumanMedian(trunkForm.stations, drawn.places!, HALF) };
   const limbs = sides.map((_, side) => {
@@ -249,6 +253,8 @@ export function sketchHumanBody(
 interface IFitted {
   readonly tube: IHumanLimbTube;
   readonly tapes: readonly number[];
+  /** Way from the middle of the body to the thigh at its tape. */
+  readonly clear: number;
 }
 
 /** Clip each edge of the posterior midline to the waist and neck planes, including the closing edges. */
@@ -384,11 +390,13 @@ function adaptLegForm(
   body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape | "stature">
     & Partial<Pick<IAutoMovieHumanBodyMeasures, "sex" | "calfHeight" | "inseam" | "midpatellaHeight" | "glutealFurrowHeight">>,
 ): IHumanLimbForm {
+  const stance: IHumanMeasureStance = { joints: { leftUpperLeg: upperLeg!, leftLowerLeg: knee!, leftFoot: ankle! } };
   const placeOf = (height: number): number | null => placeHumanHeight([upperLeg!, knee!, ankle!], height);
   const kneeStation: IHumanLimbForm.IStation | undefined = form.stations.find(
     ({ girth }) => girth.kneeCircumference === 1 && Object.keys(girth).length === 1,
   );
-  const kneePlace: number | null = body.midpatellaHeight === undefined ? null : placeOf(body.midpatellaHeight);
+  const { inseam, midpatellaHeight, glutealFurrowHeight = Infinity } = body;
+  const kneePlace: number | null = midpatellaHeight === undefined ? null : placeOf(HUMAN_MEASURE_PLANES.kneeCircumference(stance, { midpatellaHeight }).point[1]);
   const kneeShift: number = kneePlace !== null && kneeStation !== undefined
     ? Math.min(1.12, Math.max(0.94, kneePlace)) - kneeStation.place
     : 0;
@@ -402,11 +410,11 @@ function adaptLegForm(
   const [upper, lower]: (IHumanLimbForm.IStation | undefined)[] = [
     form.stations.find(({ girth }) => girth.thighCircumference !== undefined), form.stations.find(({ girth }) => girth.lowerThighCircumference === 1),
   ];
-  const crotch: number | null = body.inseam !== undefined ? ankle![1] + body.inseam : null;
-  // The tape goes round one thigh at the fold of the buttock. Over the crotch there is no single thigh to go round.
-  const tape: number = (crotch === null ? null : placeOf(Math.min(body.glutealFurrowHeight ?? crotch, crotch))) ?? upper!.place;
-  // Each thigh ends at a plane beside the middle.
-  const clear: number = clearHumanThigh(body.thighCircumference);
+  const tape: number = (inseam === undefined ? null
+    : placeOf(HUMAN_MEASURE_PLANES.thighCircumference(stance, { glutealFurrowHeight, inseam }).point[1])) ?? upper!.place;
+  // Each leg ends at a plane beside the middle.
+  const plane: ReturnType<typeof partHumanLegs> =
+    partHumanLegs(body.thighCircumference, upperLeg![1] + tape * (knee![1] - upperLeg![1]), upperLeg!, ankle!);
   const { tibialTuberosity: tuberosity } = form.swellings;
   const laid: IHumanLimbForm.IStation[] = form.stations.map((station) => {
     let next: IHumanLimbForm.IStation = padHumanStation(station, body);
@@ -424,7 +432,7 @@ function adaptLegForm(
     return next;
   });
   const stations: IHumanLimbForm.IStation[] = tuberosity ? leadHumanShin(laid, tuberosity.place + kneeShift, body) : laid;
-  const reach: IHumanLimbForm.IReach = { ...form.reach, wall: [upperLeg!, knee!, ankle!].map(([x]) => Math.abs(x) - clear) };
+  const reach: IHumanLimbForm.IReach = { ...form.reach, wall: [upperLeg!, knee!, ankle!].map(([x, y]) => x - plane(y)) };
   if (calfShift === 0 && kneeShift === 0) return { ...form, stations, reach };
   const swellings: Record<string, IHumanLimbForm.ISwelling> = {};
   for (const [name, swelling] of Object.entries(form.swellings)) {

@@ -13,8 +13,11 @@ import { runHumanFold } from "./runHumanFold";
 const NEAR: number = 1e-3;
 /** Directions round the thigh, in degrees, in which its way past the plane is read. */
 const ROUND: readonly number[] = Array.from({ length: 24 }, (_, i) => 15 * i);
-/** Directions of the points that stand for the outline of the fold. Its chords lie within a tenth of a millimetre of a thigh that is 300 mm deep. */
-const RING: readonly number[] = Array.from({ length: 180 }, (_, i) => 2 * i);
+/** Directions of the points that stand for the outline of the fold. Its chords lie within a tenth of a millimetre of a thigh that is 300 mm deep, also at the corner beside the other one. */
+const RING: readonly number[] = Array.from({ length: 360 }, (_, i) => i);
+
+/** Way past the plane in millimetres from which the thigh is cut off there. Own: less than this is no breadth that a tape reads. */
+const LED: number = 1;
 
 /** Share of the way from the seat to the fold on which the skin turns out of the buttock into the thigh, where nothing holds it. ESTIMATE, as the next two. */
 const EVEN: number = 0.5;
@@ -22,6 +25,8 @@ const EVEN: number = 0.5;
 const CLOSE: number = 0.35;
 /** Radius of that turn in millimetres, as tight as the skin gets without an edge. A fold is tighter, but a short way over a heavy thigh has no room for it. */
 const TIGHT: number = 32;
+/** The ends of both thighs lie side by side inside the trunk, where the plane between them runs together. They keep this share of the way at the tape. ESTIMATE */
+const APART: number = 0.25;
 
 /**
  * Lay the skin of the thigh on the hip, whose sections both share.
@@ -33,19 +38,22 @@ const TIGHT: number = 32;
  * the end of the thigh to dive under.
  *
  * @param places On the leg: the greatest section of the hip, the tape of the thigh, and where on the thigh has its own skin.
+ * @param plane Way from the middle of the body to the plane between the thighs at a height, `fold.clear` at the tape (`partHumanLegs`).
  */
 export function layHumanThigh(
-  thigh: IHumanLimbTube, trunk: IHumanLimbTube, fold: IHumanFold, [seat, tape, free]: readonly [seat: number, tape: number, free: number],
+  thigh: IHumanLimbTube, trunk: IHumanLimbTube, fold: IHumanFold, [seat, tape, free]: readonly [seat: number, tape: number, free: number], plane: (height: number) => number,
 ): IHumanLimbTube {
+  const planeAt = (place: number): number => plane(thigh.frame(place).origin[1]);
+  const clearAt = (place: number): number => Math.max(APART * fold.clear, planeAt(place));
   /** Middle of the thigh's own section, from which its directions go. Those of the hip and the fold go from there too, or a corner of the one would pass into a side of the other. */
   const middle = (place: number): AutoMovieVector3Tuple => {
     const [left, height]: AutoMovieVector3Tuple = thigh.at(place, 90);
     return [left, height, thigh.at(place, 0)[2]];
   };
   const [left, , ahead]: AutoMovieVector3Tuple = middle(seat);
-  const half = (place: number, turn: number): AutoMovieVector3Tuple => {
+  const half = (place: number, turn: number, clear: number = clearAt(place)): AutoMovieVector3Tuple => {
     const origin: AutoMovieVector3Tuple = [left, thigh.frame(place).origin[1], ahead];
-    const { out, skin, wall }: ReturnType<typeof reachHumanHalf> = reachHumanHalf(trunk, origin, fold.clear, turn);
+    const { out, skin, wall }: ReturnType<typeof reachHumanHalf> = reachHumanHalf(trunk, origin, clear, turn);
     return V.add(origin, V.scale(out, roundHumanLess(skin, wall, HUMAN_WALL_CORNER * thigh.girdle)));
   };
   const ring: readonly (readonly [left: number, ahead: number])[] = RING.map((turn) => fold.at(turn));
@@ -62,13 +70,23 @@ export function layHumanThigh(
   const between = (place: number, turn: number): AutoMovieVector3Tuple =>
     V.add(thigh.at(place, turn), V.scale(moreAt(turn), 1 - U.smoothstepBetween(0, 1, (place - tape) / (free - tape))));
   let [level, past]: [number, number] = [Number.NaN, 0];
-  /** The fold is flatter on the plane than the thigh, so on the way between them the skin would pass it. */
+  /** Direction in which the fold lies on the plane. */
+  const inmost: number = RING.reduce((best, turn) => (moreAt(turn)[0] + thigh.at(tape, turn)[0] < moreAt(best)[0] + thigh.at(tape, best)[0] ? turn : best));
+  /**
+   * The fold is flatter on the plane than the thigh, so on the way between them the skin would pass it. It is led in with its whole inner
+   * side first, and cut off at the plane where it would pass it farther.
+   */
   const below = (place: number, turn: number): AutoMovieVector3Tuple => {
     const point: AutoMovieVector3Tuple = between(place, turn);
-    if (place !== level) [level, past] = [place, Math.max(0, ...ROUND.map((one) => fold.clear - between(place, one)[0]))];
-    if (past === 0) return point;
+    const clear: number = clearAt(place);
+    if (place !== level) [level, past] = [place, Math.max(0, ...ROUND.map((one) => clear - between(place, one)[0]), clear - between(place, inmost)[0])];
     const [bone]: AutoMovieVector3Tuple = thigh.frame(place).origin;
-    return [bone - roundHumanLess(bone - point[0], bone - fold.clear, Math.min(past, HUMAN_WALL_CORNER * thigh.girdle)), point[1], point[2]];
+    if (past === 0 || point[0] >= bone) return point;
+    const [own, wall]: [number, number] = [bone - point[0], bone - clear];
+    // Cut off at once, only the innermost line would follow the plane out of the tape, and the skin beside it would turn there.
+    const led: number = own * wall / (wall + past);
+    const cut: number = roundHumanLess(own, wall, Math.min(past, HUMAN_WALL_CORNER * thigh.girdle));
+    return [bone - led - U.smoothstepBetween(0, LED, past) * (cut - led), point[1], point[2]];
   };
   /** The way from the seat down to the fold in one direction. */
   const ways: Map<number, IWay> = new Map();
@@ -80,7 +98,9 @@ export function layHumanThigh(
     const foot: number = tape - rise * (tape - seat);
     const [from, to]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [half(seat, turn), below(foot, turn)];
     const span: number = (foot - seat) / NEAR;
-    const [leave, reach]: AutoMovieVector3Tuple[] = [V.scale(V.sub(from, half(seat - NEAR, turn)), span), V.scale(V.sub(below(foot + NEAR, turn), to), span)];
+    // Inside it leaves along the plane. The ends in the trunk stay apart from each other, and their upright way would open a gap below.
+    const [start, over]: AutoMovieVector3Tuple[] = [seat, seat - NEAR].map((place) => half(place, turn, planeAt(place)));
+    const [leave, reach]: AutoMovieVector3Tuple[] = [V.scale(V.sub(start!, over!), span), V.scale(V.sub(below(foot + NEAR, turn), to), span)];
     // Two parabolas with both places and both slopes, which meet at the bend. Halfway they bend evenly, where a cubic bends
     // most at its ends and shows an edge at the seat of a heavy person.
     const change: AutoMovieVector3Tuple = V.sub(to, from);

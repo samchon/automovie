@@ -10,8 +10,10 @@ import type { AutoMovieVector3Tuple, IAutoMovieHumanParameters } from "@automovi
 
 import { closeHumanLegs } from "../../../executable/capture/closeHumanLegs";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
+import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { HUMAN_LEG_FORM } from "../../profile-loft/limb/HUMAN_LEG_FORM";
 import type { IHumanLimbForm } from "../../profile-loft/limb/IHumanLimbForm";
+import { partHumanLegs } from "../../profile-loft/limb/partHumanLegs";
 import { sliceHumanSkin } from "../../profile-loft/limb/sliceHumanSkin";
 import { tapeHumanPoints } from "../../profile-loft/limb/tapeHumanPoints";
 import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
@@ -19,8 +21,8 @@ import type { IHumanTestBody } from "./IHumanTestBody";
 import { drawHumanTestBody } from "./drawHumanTestBody";
 import { readHumanSkinFlat } from "./readHumanSkinFlat";
 
-/** Places of the leg in bones, from below the fold of the buttock to the ankle. */
-const PLACES: readonly number[] = [0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.88, 0.905, 0.93, 0.95, 0.97, 0.985, 1, 1.015, 1.03, 1.05, 1.07, 1.084, 1.1, 1.12, 1.16, 1.2, 1.24, 1.28, 1.29, 1.3, 1.311, 1.32, 1.33, 1.34, 1.36, 1.38, 1.4, 1.42, 1.44, 1.47, 1.5, 1.6, 1.7, 1.9, 2];
+/** Places of the leg in bones, from the seat over the crotch to the ankle. */
+const PLACES: readonly number[] = [0.1, 0.14, 0.18, 0.22, 0.247, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.88, 0.905, 0.93, 0.95, 0.97, 0.985, 1, 1.015, 1.03, 1.05, 1.07, 1.084, 1.1, 1.12, 1.16, 1.2, 1.24, 1.28, 1.29, 1.3, 1.311, 1.32, 1.33, 1.34, 1.36, 1.38, 1.4, 1.42, 1.44, 1.47, 1.5, 1.6, 1.7, 1.9, 2];
 /** Way on both sides of the wrist whose sections are told. */
 const BESIDE: number = 60;
 
@@ -66,14 +68,42 @@ function tellSides(name: string, params: IAutoMovieHumanParameters): void {
   }
 }
 
-function tellLeg({ body, joints, sketches: { leg } }: IHumanTestBody): string[] {
+/**
+ * The skin of the hip over one thigh at the seat, and of the thigh at its fold. The foremost skin of the hip may lie inside the
+ * bone, where the other thigh covers it below, so it is told for the whole half and for the part outside the bone.
+ */
+function tellFold({ body, joints, sketches: { trunk, leg } }: IHumanTestBody): string {
+  const [hip, knee]: AutoMovieVector3Tuple[] = [joints.leftUpperLeg!, joints.leftLowerLeg!];
+  const endsOf = (rows: typeof leg, level: number, from: number): string => {
+    const points = sliceHumanSkin(level, [rows!.rows], []).filter(([left]) => left > from);
+    const ahead: number[] = points.map((point) => point[1]);
+    return `outside ${Math.max(...points.map(([left]) => left)).toFixed(1)}, front ${Math.max(...ahead).toFixed(1)}, back ${Math.min(...ahead).toFixed(1)}`;
+  };
+  const asideAt = (level: number): number => hip![0] + (knee![0] - hip![0]) * (hip![1] - level) / (hip![1] - knee![1]);
+  const [seat, tape]: number[] = [body.buttockHeight + 1, HUMAN_MEASURE_PLANES.thighCircumference({ joints }, body).point[1]];
+  return `half of the hip at ${seat!.toFixed(0)}: ${endsOf(trunk, seat!, 0)}; outside the bone: ${endsOf(trunk, seat!, asideAt(seat!))}; thigh at ${tape!.toFixed(0)}: ${
+    endsOf(leg, tape!, 0)}, outside the bone: ${endsOf(leg, tape!, asideAt(tape!))}`;
+}
+
+/** How far the rows of the leg lie from the plane between both thighs, from the seat to under the tape, in the directions beside the other leg. */
+function tellWall({ body, joints, sketches: { leg } }: IHumanTestBody): string[] {
+  const [hip, ankle]: AutoMovieVector3Tuple[] = [joints.leftUpperLeg!, joints.leftFoot!];
+  const tape: number = HUMAN_MEASURE_PLANES.thighCircumference({ joints }, body).point[1];
+  const plane: ReturnType<typeof partHumanLegs> = partHumanLegs(body.thighCircumference, tape, hip!, ankle!);
+  return leg!.rows.filter(([first]) => first![1] > tape - 30 && first![1] < body.buttockHeight + 10)
+    .map((row) => `wall at ${row[0]![1].toFixed(1)}, plane ${plane(row[0]![1]).toFixed(2)}: ${[-4, -3, -2, -1, 0, 1, 2, 3, 4]
+      .map((i) => row.at(i)!).map(([left, height]) => (left - plane(height)).toFixed(2)).join(" ")}`);
+}
+
+function tellLeg(drawn: IHumanTestBody): string[] {
+  const { body, joints, sketches: { leg } }: IHumanTestBody = drawn;
   const bones: readonly AutoMovieVector3Tuple[] = [joints.leftUpperLeg!, joints.leftLowerLeg!, joints.leftFoot!];
   const [hip, knee, ankle]: { readonly height: number; readonly aside: number }[] = bones.map(([aside, height]) => ({ height, aside }));
   /** How far the thigh turns inwards from its rest to the pose of the pictures. */
   const turn: number = AutoMovieGeometryMath.atan2(knee!.aside - hip!.aside, hip!.height - knee!.height)
     - closeHumanLegs(body, { hip: hip!, knee: knee!, ankle: ankle! }).UpperLeg! * Math.PI / 180;
   const [cos, sin]: [number, number] = [AutoMovieGeometryMath.cos(turn), AutoMovieGeometryMath.sin(turn)];
-  return [`the thigh turns inwards by ${(turn * 180 / Math.PI).toFixed(2)} degrees`,
+  return [`the thigh turns inwards by ${(turn * 180 / Math.PI).toFixed(2)} degrees`, tellFold(drawn), ...tellWall(drawn),
     `hip, knee and ankle, outwards, up and forwards: ${bones.map((bone) => bone.map((one) => one.toFixed(1)).join(" ")).join(", ")}`,
     "place, level: girth, breadth, depth; outside, inside, front, back; from the middle at rest, in the picture; flat within 1", ...PLACES.map((place) => {
     const bone: number = Math.min(1, Math.floor(place));

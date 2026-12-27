@@ -4,8 +4,9 @@ import { test } from "vitest";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { readHumanFingerGirths } from "../../digit/readHumanFingerGirths";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
+import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { readHumanSkinJoints } from "../../model/readHumanSkinJoints";
-import { clearHumanThigh } from "../../profile-loft/limb/clearHumanThigh";
+import { partHumanLegs } from "../../profile-loft/limb/partHumanLegs";
 import { sliceHumanSkin } from "../../profile-loft/limb/sliceHumanSkin";
 import { tapeHumanPoints } from "../../profile-loft/limb/tapeHumanPoints";
 import { sketchHumanSkin } from "../../profile-loft/sketchHumanSkin";
@@ -49,13 +50,13 @@ function survey(person: "child" | "averageWoman" | "largeMan") {
   });
   const { leftUpperLeg, leftLowerLeg, leftFoot, spine } = joints.value;
   const middle = (leftUpperLeg![1] + leftLowerLeg![1]) / 2;
-  const top = Math.min(stated.glutealFurrowHeight, leftFoot![1] + stated.inseam - 1);
+  const [, top] = HUMAN_MEASURE_PLANES.thighCircumference({ joints: joints.value }, stated).point;
   const thigh = Array.from({ length: 49 }, (_, i) => {
     const y = middle + i * (top - middle) / 48;
     return { y, girth: tapeHumanPoints(sliceHumanSkin(y, [sketches.leg!.rows], [])) };
   }).reduce((a, b) => a.girth > b.girth ? a : b);
   /** How much broader both thighs stand at a level than with the legs together. Closing them turns each about its hip until the two meet at the fold. */
-  const apart = (y: number): number => 2 * clearHumanThigh(stated.thighCircumference) * Math.max(0, leftUpperLeg![1] - y) / (leftUpperLeg![1] - top);
+  const apart = (y: number): number => 2 * partHumanLegs(stated.thighCircumference, top, leftUpperLeg!, leftFoot!)(top) * Math.max(0, leftUpperLeg![1] - y) / (leftUpperLeg![1] - top);
   return {
     apart,
     girth: stated.hipCircumference, breadth: stated.hipBreadth, depth: stated.buttockDepth,

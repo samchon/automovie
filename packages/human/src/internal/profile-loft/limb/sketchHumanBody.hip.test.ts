@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
+import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import type { IHumanTestBody } from "../../test/skin-rig/IHumanTestBody";
 import type { IHumanTestHip } from "../../test/skin-rig/IHumanTestHip";
@@ -30,14 +31,14 @@ const EDGE: number = SPAN / 30;
  */
 function turnOf({ joints, body }: IHumanTestBody): number {
   const drop: number = body.hipBreadth / 2 * (1 - body.thighCircumference / (body.hipCircumference / 2 + body.buttockDepth));
-  const share: number = SPAN / (body.buttockHeight - Math.min(body.glutealFurrowHeight, joints.leftFoot![1] + body.inseam));
+  const share: number = SPAN / (body.buttockHeight - HUMAN_MEASURE_PLANES.thighCircumference({ joints }, body).point[1]);
   // It bends evenly to halfway and back again, and over the seat as much as under it.
   return 4 * drop * share * share / SPAN;
 }
 
 test.each(["averageWoman", "averageMan"] as const)("the thighs of %s are round inside and no flat faces", (name): void => {
   const { body, joints, sketches: { leg } }: IHumanTestBody = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params);
-  const fold: number = Math.min(body.glutealFurrowHeight, joints.leftFoot![1] + body.inseam);
+  const [, fold]: AutoMovieVector3Tuple = HUMAN_MEASURE_PLANES.thighCircumference({ joints }, body).point;
   for (const level of [fold, fold - 20, fold - 40, fold - 60]) {
     const points = sliceHumanSkin(level, [leg!.rows], []);
     const [across, along]: number[] = [0, 1].map((axis) => Math.max(...points.map((point) => point[axis]!)) - Math.min(...points.map((point) => point[axis]!)));

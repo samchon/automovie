@@ -29,6 +29,11 @@ describe("sizeHumanThigh", (): void => {
     assert.ok(changes.every((change) => Math.abs(change) <= 50 * 50 / 160 + 1e-9), changes.join());
   });
 
+  test("draws the outer side of a heavy hip in last", (): void => {
+    const [side, front, back] = sizeHumanThigh(broadenHumanThigh(263, 12, 50, 1159), 63);
+    assert.ok(Math.abs(front - 50 * 50 / 160) < 1e-9 && Math.abs(back - front) < 1e-9 && side < 10, `${side}, ${front}, ${back}`);
+  });
+
   test("takes all three in alike where the way is too short for the tape", (): void => {
     const changes = size(60, 20, 520);
     assert.ok(changes.every((change) => Math.abs(change - changes[0]) < 1e-9) && changes[0] > 20 * 20 / 160, changes.join());

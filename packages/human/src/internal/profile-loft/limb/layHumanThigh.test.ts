@@ -8,7 +8,6 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { layHumanThigh } from "./layHumanThigh";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
-import { reachHumanOval } from "./reachHumanOval";
 import { shapeHumanFold } from "./shapeHumanFold";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 
@@ -32,7 +31,7 @@ const trunk: IHumanLimbTube = tube("hipCircumference", [[0, 700, 0], [0, 800, 0]
 const own: IHumanLimbTube = tube("thighCircumference", [[95, 850, 0], [95, 450, 0], [95, 50, 0]], [-0.1, 2], BODY, 95 - CLEAR);
 const foldOf = (girth: number, way: number = 100): IHumanFold => shapeHumanFold(trunk, [95, 850, 0], CLEAR, way, girth);
 const fold: IHumanFold = foldOf(560);
-const thigh: IHumanLimbTube = layHumanThigh(own, trunk, fold, [SEAT, TAPE, FREE]);
+const thigh: IHumanLimbTube = layHumanThigh(own, trunk, fold, [SEAT, TAPE, FREE], () => CLEAR);
 
 const TURNS: readonly number[] = Array.from({ length: 24 }, (_, i) => 15 * i);
 /** How far apart two points lie. */
@@ -67,12 +66,23 @@ test("the thigh never crosses the plane between the two", (): void => {
     for (const turn of TURNS) assert.ok(thigh.at(place, turn)[0] >= 0, `${place.toFixed(2)} at ${turn}`);
 });
 
+test("a leaning plane has the inner side on it from the seat down, though the ends in the trunk are held farther apart", (): void => {
+  // At the seat the plane lies at 1.6, under the 1.75 at which the ends are held.
+  const plane = (height: number): number => CLEAR - 0.054 * (height - 750);
+  const leaning: IHumanLimbTube = layHumanThigh(own, trunk, fold, [SEAT, TAPE, FREE], plane);
+  for (let place: number = SEAT; place <= TAPE + 1e-9; place += 0.025) {
+    const [inner, height]: AutoMovieVector3Tuple = leaning.at(place, 0);
+    // With an upright way out of the seat it lies 0.8 beside the plane.
+    assert.ok(Math.abs(inner - plane(height)) < 0.2, `${place.toFixed(3)}: ${inner} for ${plane(height)}`);
+  }
+});
+
 test("a thigh that is rounder than its fold does not pass the plane on the way between them", (): void => {
   // Two heavy thighs under a hip that is broader than both, whose fold lies flat on the plane.
   const body = { hipCircumference: 1680, thighCircumference: 1160 } as typeof BODY;
   const hip: IHumanLimbTube = tube("hipCircumference", [[0, 700, 0], [0, 800, 0], [0, 900, 0]], [0, 2], body);
   const round: IHumanLimbTube = tube("thighCircumference", [[95, 850, 0], [115, 450, 0], [140, 50, 0]], [-0.1, 2], body, 83);
-  const heavy: IHumanLimbTube = layHumanThigh(round, hip, shapeHumanFold(hip, [95, 850, 0], 12, 30, 1160), [SEAT, 0.075, 0.9]);
+  const heavy: IHumanLimbTube = layHumanThigh(round, hip, shapeHumanFold(hip, [95, 850, 0], 12, 30, 1160), [SEAT, 0.075, 0.9], () => 12);
   for (let place: number = 0.1; place < 0.9; place += 0.05)
     for (const turn of TURNS) assert.ok(heavy.at(place, turn)[0] >= 12 - 1e-9, `${heavy.at(place, turn)[0].toFixed(1)}, ${place.toFixed(2)} at ${turn}`);
 });
@@ -81,7 +91,7 @@ test("the thigh has the section of the fold at its tape and its own skin farther
   for (const turn of TURNS) {
     const [x, y, z]: AutoMovieVector3Tuple = thigh.at(TAPE, turn);
     const [left, ahead] = foldTowards(turn);
-    // The skin meets the chords between points of the outline 2 degrees apart, which pass it by less than 0.1.
+    // The skin meets the chords between points of the outline 1 degree apart, which pass it by less than 0.1.
     assert.ok(apart([x, y, z], [left, 750, ahead]) < 0.1, `${turn}: ${x}, ${y}, ${z} for ${left}, ${ahead}`);
     for (const place of [FREE, 1.5]) assert.deepEqual(thigh.at(place, turn), own.at(place, turn));
   }
@@ -100,35 +110,26 @@ test.each([520, 560, 640, 680, 760])("a fold with a tape of %d mm has it", (girt
   assert.ok(Math.abs(tapeOf(foldOf(girth)) - girth) < 0.02, `${tapeOf(foldOf(girth))}`);
 });
 
-/** How far the outer half of a fold departs at most from the line of the hip, with its sides back at those of the hip. */
-function leaveHip({ at, outside, front, back, seat }: IHumanFold): number {
+test.each([[20, 560], [20, 700], [100, 560], [100, 640], [100, 760]])("outside its bone a fold %d mm down with a tape of %d has the line of the hip and only its sides move", (way, girth): void => {
+  const { at }: IHumanFold = foldOf(girth, way);
   const radius: number = Math.hypot(...trunk.at(1.5, 0).filter((_, axis) => axis !== 1));
-  return Math.max(...TURNS.filter((one) => one > 90 && one < 270).map((turn) => {
-    const [left, ahead] = at(turn);
-    return Math.abs(Math.hypot(95 + (left - 95) * (seat.outside - 95) / (outside - 95), ahead * (ahead > 0 ? seat.front / front : seat.back / back)) - radius);
-  }));
-}
-
-test("the longer the tape, the nearer the outer half comes to the line of the hip", (): void => {
-  // The oval has about 716 and the half with its plane 731.7. The side and the front go out by 25 together, which is 40 of tape.
-  const [far, near]: number[] = [758, 771].map((girth) => {
-    const own: IHumanFold = foldOf(girth);
-    const { flat, seat }: IHumanFold = own;
-    /** The greatest way between the half of the hip and the oval of its breadth and depth. */
-    const most: number = Math.max(...TURNS.map((turn) => {
-      const [x, , z]: AutoMovieVector3Tuple = thigh.at(SEAT, turn);
-      const way: number = Math.hypot(x - 95, z);
-      return Math.abs(reachHumanOval({ ...seat, inside: CLEAR }, [95, 0], [(x - 95) / way, z / way]) - way);
-    }));
-    const off: number = leaveHip(own);
-    // The section goes from the half to the oval by what is not flat, and to keep its front and its back it is drawn out by no more than that again.
-    assert.ok(off <= 2 * (1 - flat) * most + 0.02, `${off} at ${flat} of ${most}`);
-    return off;
+  /** The skin against that of the hip in the same direction, to the side and to the front or the back. */
+  const sharesAt = (turns: readonly number[], axis: 0 | 1): number[] => turns.map((turn) => {
+    const [cos, sin]: [number, number] = [-Math.cos(turn * Math.PI / 180), Math.sin(turn * Math.PI / 180)];
+    const half: number = Math.sqrt(radius * radius - (95 * sin) ** 2) - 95 * cos;
+    return (at(turn)[axis] - [95, 0][axis]!) / (half * [cos, sin][axis]!);
   });
-  assert.ok(near! < far! / 2, `${near} for ${far}`);
+  const [front, back]: number[][] = [[105, 120, 135, 150, 165], [195, 210, 225, 240, 255]];
+  for (const shares of [sharesAt([...front!, ...back!], 0), sharesAt(front!, 1), sharesAt(back!, 1)])
+    assert.ok(Math.max(...shares) - Math.min(...shares) < 2e-3, shares.join());
 });
 
-test("on a short way down the fold keeps the line of the hip, whatever its tape", (): void => {
-  // Two parabolas with a radius of 40 mm go 2.5 aside on a way of 20, and the sides are drawn back by no more than that again.
-  for (const girth of [640, 700, 718]) assert.ok(leaveHip(foldOf(girth, 20)) < 2 * 20 * 20 / 160, `${leaveHip(foldOf(girth, 20))} at ${girth}`);
+test("the shorter the tape, the rounder the fold is beside the other thigh", (): void => {
+  /** Skin at the plane, by how far the fold lies within a millimetre of it. */
+  const flats: number[] = [771, 758, 560].map((girth) => {
+    const own: IHumanFold = foldOf(girth);
+    const met: number[] = Array.from({ length: 721 }, (_, i) => own.at(i / 4 - 90)).filter(([left]) => left < CLEAR + 1).map(([, ahead]) => ahead);
+    return Math.max(...met) - Math.min(...met);
+  });
+  assert.ok(flats[0]! > flats[1]! && flats[1]! >= flats[2]! && flats[2]! < 60, flats.join());
 });

@@ -7,7 +7,9 @@ const ROUND: number = Math.PI / 2;
  * Share what a thigh is less than the hip over it among its outer side, its front and its back.
  *
  * On a long way down the side and the front go out as `broadenHumanThigh` says and the back goes in under the buttock. On a
- * short way the three share the change more evenly, until none is greater than the way allows or all change alike.
+ * short way no side changes by more than the way allows, so the front takes what the back leaves, and the outer side the last
+ * of it: thighs are surveyed as broad as the hips over them, and with an even share a heavy hip was drawn in over its thigh.
+ * Where not even that is enough, all three change alike.
  *
  * @param out Ways out of the side and the front.
  * @param less How much shorter the tape of the thigh is than that round the hip's own half.
@@ -16,12 +18,10 @@ const ROUND: number = Math.PI / 2;
 export function sizeHumanThigh(
   { side, front, most }: ReturnType<typeof broadenHumanThigh>, less: number,
 ): readonly [side: number, front: number, back: number] {
-  const even: number = less / (3 * ROUND);
-  const wanted: readonly [number, number, number] = [-side, -front, less / ROUND + side + front];
-  const share: number = Math.max(0, wanted.reduce((least, change) => {
-    const more: number = Math.abs(change - even);
-    return more === 0 ? least : Math.min(least, (most - Math.sign(change - even) * even) / more);
-  }, 1));
-  const [out, ahead, behind]: readonly number[] = wanted.map((change) => even + share * (change - even));
-  return [out!, ahead!, behind!];
+  const whole: number = less / ROUND;
+  const reach: number = Math.max(most, Math.abs(whole) / 3);
+  const hold = (change: number): number => Math.min(reach, Math.max(-reach, change));
+  const behind: number = hold(whole + side + front);
+  const ahead: number = hold(whole + side - behind);
+  return [whole - behind - ahead, ahead, behind];
 }

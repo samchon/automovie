@@ -1,3 +1,4 @@
+import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { sliceHumanSkin } from "../../profile-loft/limb/sliceHumanSkin";
 import { tapeHumanPoints } from "../../profile-loft/limb/tapeHumanPoints";
 import type { IHumanTestBody } from "./IHumanTestBody";
@@ -13,8 +14,9 @@ const TOLD: number = 3;
 /** Read the left leg of a body before its parts are joined. */
 export function readHumanTestLeg({ joints, body, sketches: { leg, trunk } }: IHumanTestBody): IHumanTestLeg {
   const [knee, ankle]: [number, number] = [joints.leftLowerLeg![1], joints.leftFoot![1]];
-  const crotch: number = ankle + body.inseam;
-  const sections: ISection[] = Array.from({ length: Math.floor(Math.max(body.glutealFurrowHeight, crotch) + 2 * SPAN - ankle) }, (_, i) => {
+  const [crotch, fold, kneecap]: readonly number[] = ([HUMAN_MEASURE_PLANES.inseam, HUMAN_MEASURE_PLANES.thighCircumference, HUMAN_MEASURE_PLANES.kneeCircumference] as const)
+    .map((plane) => plane({ joints }, body).point[1]);
+  const sections: ISection[] = Array.from({ length: Math.floor(Math.max(body.glutealFurrowHeight, crotch!) + 2 * SPAN - ankle) }, (_, i) => {
     const points = sliceHumanSkin(ankle + i, [leg!.rows], []);
     const [across, along]: [number[], number[]] = [points.map(([x]) => x), points.map(([, z]) => z)];
     return {
@@ -40,13 +42,13 @@ export function readHumanTestLeg({ joints, body, sketches: { leg, trunk } }: IHu
   return {
     sections,
     sizes: [
-      size("thighCircumference", body.thighCircumference, near(Math.min(body.glutealFurrowHeight, crotch)).girth),
-      size("kneeCircumference", body.kneeCircumference, near(body.midpatellaHeight).girth),
+      size("thighCircumference", body.thighCircumference, near(fold!).girth),
+      size("kneeCircumference", body.kneeCircumference, near(kneecap!).girth),
       size("calfCircumference", body.calfCircumference, calf.girth),
       size("calfHeight", body.calfHeight, calf.level),
       size("ankleCircumference", body.ankleCircumference, Math.min(...inShank(0, 0.5).map(({ girth }) => girth))),
       // The floor of the trunk closes the way between the thighs, or they meet below it.
-      size("crotch height", crotch, Math.min(
+      size("crotch height", crotch!, Math.min(
         ...trunk!.rows.flat().map(([, y]) => y), ...sections.filter(({ inside, level }) => inside <= 0 && level > knee).map(({ level }) => level))),
     ],
     turns: { outside: turnsOf("outside"), inside: turnsOf("inside"), front: turnsOf("front"), back: turnsOf("back") },

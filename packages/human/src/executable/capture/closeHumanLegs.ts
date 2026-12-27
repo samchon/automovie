@@ -1,7 +1,9 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
-import { clearHumanThigh } from "../../internal/profile-loft/limb/clearHumanThigh";
+import { HUMAN_MEASURE_PLANES } from "../../internal/measure-landmarks/HUMAN_MEASURE_PLANES";
+import type { IHumanMeasureStance } from "../../internal/measure-landmarks/IHumanMeasureStance";
+import { partHumanLegs } from "../../internal/profile-loft/limb/partHumanLegs";
 import type { IHumanCaptureStand } from "./IHumanCaptureStand";
 
 /** Height of a joint and its way from the middle of the body, mm. */
@@ -27,22 +29,25 @@ interface IJoint {
  * @param joints Joints of one leg in the posture in which the skin is bound.
  */
 export function closeHumanLegs(
-  measures: Pick<IAutoMovieHumanBodyMeasures, "glutealFurrowHeight" | "midpatellaHeight" | "calfHeight"
+  measures: Pick<IAutoMovieHumanBodyMeasures, "glutealFurrowHeight" | "inseam" | "midpatellaHeight" | "calfHeight"
     | "thighCircumference" | "kneeCircumference" | "calfCircumference" | "ankleCircumference">,
   { hip, knee, ankle }: Readonly<Record<"hip" | "knee" | "ankle", IJoint>>,
 ): Pick<IHumanCaptureStand, "UpperLeg" | "Foot"> {
   const { asin, atan2, hypot }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
-  const clear: number = clearHumanThigh(measures.thighCircumference);
+  const [upper, middle, lower]: readonly AutoMovieVector3Tuple[] = [hip, knee, ankle].map(({ aside, height }) => [aside, height, 0]);
+  const stance: IHumanMeasureStance = { joints: { leftUpperLeg: upper!, leftLowerLeg: middle!, leftFoot: lower! } };
+  const fold: number = HUMAN_MEASURE_PLANES.thighCircumference(stance, measures).point[1];
+  const plane: ReturnType<typeof partHumanLegs> = partHumanLegs(measures.thighCircumference, fold, upper!, lower!);
   /** The tapes of the leg downwards. */
   const tapes: readonly (readonly [height: number, girth: number])[] = [
-    [measures.glutealFurrowHeight, measures.thighCircumference], [measures.midpatellaHeight, measures.kneeCircumference],
+    [fold, measures.thighCircumference], [HUMAN_MEASURE_PLANES.kneeCircumference(stance, measures).point[1], measures.kneeCircumference],
     [measures.calfHeight, measures.calfCircumference], [ankle.height, measures.ankleCircumference],
   ];
   /** Greatest turn at which the inner side of the leg stays outside of the middle at a height. */
   const turnAt = (height: number, girth: number): number => {
     const [from, to]: readonly [IJoint, IJoint] = height > knee.height ? [hip, knee] : [knee, ankle];
     const aside: number = from.aside + (to.aside - from.aside) * (from.height - height) / (from.height - to.height);
-    const least: number = Math.min(aside - clear, girth / (2 * Math.PI));
+    const least: number = Math.min(aside - plane(height), girth / (2 * Math.PI));
     const way: number = hypot(aside - hip.aside, hip.height - height);
     return atan2(aside - hip.aside, hip.height - height) - asin(Math.max(-1, (least - hip.aside) / way));
   };
