@@ -1,4 +1,3 @@
-import { AutoMovieHumanModel } from "@automovie/human";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieFigureBone } from "@automovie/interface";
@@ -16,9 +15,13 @@ function boneAt(name: string): IAutoMovieFigureBone {
 }
 
 function ringModules(): Parameters<typeof buildHumanPolygonParts>[0] {
-  const rings: ReturnType<typeof AutoMovieHumanModel.rings> = AutoMovieHumanModel.rings(fixture.bones);
-  assert.ok(rings.success);
-  return rings.value.modules;
+  return ["chest", "head"].map((bone) => ({
+    bone, axis: { x: 0, y: 1, z: 0 }, breadth: null, pole: null,
+    rings: [{
+      centre: { x: 0, y: 0, z: 0 }, depth: 0.1, breadth: 0.1,
+      points: [{ x: 0.1, y: 0, z: 0 }, { x: 0, y: 0, z: 0.1 }, { x: -0.1, y: 0, z: 0 }],
+    }],
+  }));
 }
 
 describe("buildHumanPolygonParts", (): void => {
@@ -33,6 +36,7 @@ describe("buildHumanPolygonParts", (): void => {
     });
     assert.equal(new Set(added).size, added.length);
     assert.ok(added.includes("head"));
+    assert.deepEqual(added, ["chest", "head"]);
     assert.deepEqual([result.headObject.children[0], result.headMesh], [head, head]);
     const min: number[] = result.headBox.min.toArray();
     const max: number[] = result.headBox.max.toArray();
