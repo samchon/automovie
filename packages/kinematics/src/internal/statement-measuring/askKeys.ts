@@ -29,7 +29,7 @@ export function askKeys(
     readonly use: IAutoMovieResolvedCoordinateUse;
     readonly keys: IKeyed[];
     first: number;
-    last: number;
+    last: IKeyed | null;
   }>();
   for (const { values } of keys) {
     const at: number = seconds[walk.moment()]!;
@@ -38,25 +38,31 @@ export function askKeys(
       const name: string = use.coordinates.join();
       let known = named.get(name);
       if (known === undefined) {
-        known = { use, keys: [], first: Infinity, last: -Infinity };
+        known = { use, keys: [], first: Infinity, last: null };
         named.set(name, known);
       }
       // A key that never comes names its coordinate but sets no value or endpoint.
+      if (pace.type === "keyed" ? at === Infinity : at !== second) continue;
+      const entry = { second: at, value: key.value, rate: key.rate ?? null };
+      known.keys.push(entry);
       if (pace.type === "keyed") {
-        if (at === Infinity) continue;
         known.first = Math.min(known.first, at);
-        known.last = Math.max(known.last, at);
-      } else if (at !== second) continue;
-      known.keys.push({ second: at, value: key.value, rate: key.rate ?? null });
+        // As in curveOfKeys, the later declaration at the same second wins.
+        if (known.last === null || at >= known.last.second) known.last = entry;
+      }
     }
   }
   return [...named.values()].flatMap(
     ({ use, keys: own, first, last }): readonly StatementAsk.IValue[] => {
       if (pace.type === "keyed") {
-        if (second < first || second > last) return [];
+        if (last === null || second < first || second > last.second) return [];
         const bound = boundKeys(own, "keyed");
         return [
-          { use, asked: askRange({ least: bound, most: bound }, second, side) },
+          {
+            use,
+            asked: askRange({ least: bound, most: bound }, second, side),
+            ...(second === last.second && last.rate === null && { inferredRate: true as const }),
+          },
         ];
       }
       const key: IKeyed | undefined = own.at(-1);

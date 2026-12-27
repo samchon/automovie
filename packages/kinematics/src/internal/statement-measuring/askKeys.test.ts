@@ -45,6 +45,44 @@ test("only the last value of each coordinate at a moment can ask for its rate", 
     }
 });
 
+test("only the last reachable key of each coordinate can leave its final rate to the curve", () => {
+  const { staging, seconds, numbers } = stateBodies({
+    bodies: [{ rig: createReachRig("arm", ["x", "y"], 1, 0), fixed: true }],
+    instants: { start: 0, middle: 1, last: 2 },
+    statements: [{
+      type: "keys", id: "row", body: "arm", rank: 0, pace: { type: "keyed" },
+      keys: [
+        { at: atMoment("start"), values: [{ of: "h0", value: 0 }, { of: "h1", value: 1 }] },
+        { at: atMoment("middle"), values: [{ of: "h0", value: 2, rate: 0 }, { of: "h1", value: 3 }] },
+        { at: atMoment("last"), values: [{ of: "h0", value: 4 }, { of: "h1", value: 5, rate: 0 }] },
+      ],
+    }],
+  });
+  const row = staging.statements[numbers.get("row")!]!;
+  assert.ok(row.statement.type === "keys");
+  let visits = 0;
+  const stated = {
+    ...row.statement,
+    keys: row.statement.keys.map(({ at, values }) => ({ at, get values() {
+      ++visits;
+      return values;
+    } })),
+  };
+  for (const side of ["left", "right"] as const) {
+    const final = row.moments[2]!;
+    const flags = (second: number) => askKeys(row, stated, seconds, second, side)
+      .map(({ inferredRate, placeOnly }) => [inferredRate, placeOnly]);
+    seconds[final] = 2;
+    assert.deepEqual(flags(1), [[undefined, undefined], [undefined, undefined]]);
+    assert.deepEqual(flags(2), [[true, undefined], [undefined, undefined]]);
+    seconds[final] = 1;
+    assert.deepEqual(flags(1), [[true, undefined], [undefined, undefined]]);
+    seconds[final] = Infinity;
+    assert.deepEqual(flags(1), [[undefined, undefined], [true, undefined]]);
+  }
+  assert.equal(visits, 8 * stated.keys.length);
+});
+
 test("an absent middle key neither sets a value nor ends a keyed span", () => {
   const { staging, seconds, numbers } = stateBodies({
     bodies: [{ rig: createReachRig("arm", ["x", "x"], 1, 0), fixed: true }],
