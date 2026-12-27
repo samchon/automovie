@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -19,7 +20,7 @@ const WAGON_LOCK: number = ((): number => {
   const along: number = 23 * IN;
   const side: number = 21 * IN + WAGON_BODY.board + WAGON_BODY.turnGap;
   return (
-    ((Math.acos(side / Math.hypot(across, along)) - Math.atan2(along, across)) * 180) / Math.PI
+    ((AutoMovieGeometryMath.acos(side / AutoMovieGeometryMath.hypot(across, along)) - AutoMovieGeometryMath.atan2(along, across)) * 180) / Math.PI
   );
 })();
 

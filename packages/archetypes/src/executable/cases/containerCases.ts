@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { TRAY_MODELS } from "../../internal/tableware-geometry/TRAY_MODELS";
 import { POUR_VESSEL_MODELS } from "../../internal/container-geometry/POUR_VESSEL_MODELS";
 import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
@@ -34,7 +35,7 @@ function umbrellaSpan(axis: "x" | "z"): IArchetypePromise.Bound {
         parts: [axis === "x" ? "rib-2" : "rib-0"],
         along: thin,
       },
-      times: Math.cos((75 * Math.PI) / 180),
+      times: AutoMovieGeometryMath.cos((75 * Math.PI) / 180),
     },
   };
 }

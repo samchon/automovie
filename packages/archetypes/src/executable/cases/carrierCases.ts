@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { AutoMovieArchetypeCargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
@@ -224,8 +225,8 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       travelPromise("fold"),
       ...placedAt("grip", {
-        x: -0.15 * Math.sin((75 * Math.PI) / 180),
-        y: 0.22 + 0.15 * Math.cos((75 * Math.PI) / 180),
+        x: -0.15 * AutoMovieGeometryMath.sin((75 * Math.PI) / 180),
+        y: 0.22 + 0.15 * AutoMovieGeometryMath.cos((75 * Math.PI) / 180),
         z: 0,
       }),
       ...placedAt("inside", { x: 0, y: 0.01, z: 0 }),

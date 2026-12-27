@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -35,11 +36,11 @@ const faulty = (
 
 /** Turn of the leaning grip from upright, degrees. */
 const LEAN =
-  (Math.atan2(SCANNER.handleLean, SCANNER.handleLength) * 180) / Math.PI;
+  (AutoMovieGeometryMath.atan2(SCANNER.handleLean, SCANNER.handleLength) * 180) / Math.PI;
 
 /** The front of the trigger before the middle of the grip's top. */
 const TRIGGER_FRONT =
-  (SCANNER.handleDepth / 2) * Math.cos((LEAN * Math.PI) / 180) +
+  (SCANNER.handleDepth / 2) * AutoMovieGeometryMath.cos((LEAN * Math.PI) / 180) +
   SCANNER.triggerDepth;
 
 /** Where the front of the trigger stands. */

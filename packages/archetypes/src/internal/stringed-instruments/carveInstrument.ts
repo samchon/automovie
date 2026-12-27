@@ -35,6 +35,7 @@ export function carveInstrument<Id extends string, D extends string>(
   detail?: Detail.TMode,
 ): IAutoMovieModelDeclaration<Id, D> {
   model.parts = model.parts.map((part) => ({ roughness: 0.8, ...part }));
+  if (detail !== "high") return model;
   const { parts } = model;
   // A guitar's strings turn on posts, and a bowed instrument's on tapered pegs.
   const cast: boolean = parts.some(({ id }) => id === "string1Post");

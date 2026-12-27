@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeGamepad } from "../../models/props/instrument/AutoMovieArchetypeGamepad";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -56,14 +57,14 @@ const tilted = (
   axis: "Pitch" | "Roll",
   end: "travel" | "reverse",
 ): IArchetypeCase => {
-  const lean = (end === "travel" ? 1 : -1) * STICK * Math.sin(TILT);
+  const lean = (end === "travel" ? 1 : -1) * STICK * AutoMovieGeometryMath.sin(TILT);
   const pitch = axis === "Pitch";
   return {
     create: () => gamepad(),
     state: travelEndState(`${side}Stick${axis}`, end),
     promises: placedAt(`${side}Stick`, {
       x: (side === "left" ? 0.5 : -0.5) * G.stickSpread - (pitch ? 0 : lean),
-      y: G.bodyHeight + STICK * Math.cos(TILT),
+      y: G.bodyHeight + STICK * AutoMovieGeometryMath.cos(TILT),
       z: -0.2 * G.bodyDepth + (pitch ? lean : 0),
     }),
   };
@@ -95,12 +96,12 @@ const pulled = (side: "left" | "right"): IArchetypeCase => {
       ...placedAt(`${side}TriggerFace`, {
         y:
           0.6 * G.bodyHeight +
-          above * Math.cos(angle) -
-          ahead * Math.sin(angle),
+          above * AutoMovieGeometryMath.cos(angle) -
+          ahead * AutoMovieGeometryMath.sin(angle),
         z:
           0.44 * G.bodyDepth +
-          ahead * Math.cos(angle) +
-          above * Math.sin(angle),
+          ahead * AutoMovieGeometryMath.cos(angle) +
+          above * AutoMovieGeometryMath.sin(angle),
       }),
       {
         name: "the pulled trigger stays off the table",

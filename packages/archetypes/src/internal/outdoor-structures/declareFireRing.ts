@@ -10,6 +10,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { ringForm } from "../detail-forms/ringForm";
 
 /**
  * A round wall, or one of flat plates whose outer faces touch the outside
@@ -71,7 +72,17 @@ export function declareFireRing(
   if (detail !== "high") return model;
   return AutoMovieArchetypeDetail.apply(model, {
     detail,
-    drawings: [{ part: "plate", form: { type: "truncate", share: 1 / 8 } }],
+    drawings: [{
+      part: "plate",
+      // The round strip has only two exposed rims. The boundaries between
+      // its convex cells are not seams in the steel.
+      form: plates === undefined
+        ? ringForm([
+            [0.875, 0], [1, 0.003], [1, 0.997], [0.875, 1],
+            [0.125, 1], [0, 0.997], [0, 0.003], [0.125, 0],
+          ])
+        : { type: "truncate", share: 1 / 8 },
+    }],
   });
 }
 

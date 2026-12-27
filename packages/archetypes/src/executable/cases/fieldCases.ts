@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { WATER_POLO_GOAL_BANDS } from "../../internal/field-and-court/WATER_POLO_GOAL_BANDS";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { FIELD_GOAL_BANDS } from "../../internal/field-and-court/FIELD_GOAL_BANDS";
@@ -32,7 +33,7 @@ const INCH: number = AutoMovieArchetypeUnits.INCH;
 const DEGREE: number = Math.PI / 180;
 
 /** How far a football goal's rear net leans from upright, radians. */
-const LEAN: number = Math.atan2(2 - 0.9, 2.44);
+const LEAN: number = AutoMovieGeometryMath.atan2(2 - 0.9, 2.44);
 
 /** A low block of its author's own sizes, its rear plate steeper. */
 const ownBlock = (
@@ -178,7 +179,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("net-rear", "y", "min", 0, 0.003),
       // Its upper edge ends at the crossbar's height, behind its front face: the
       // square twine of 4 mm, leaning, lifts its rear corner over that.
-      partReaches("net-rear", "y", "max", FIELD_GOAL_BANDS.footballGoal.height!.value + 0.002 * (Math.cos(LEAN) + 2 * Math.sin(LEAN))),
+      partReaches("net-rear", "y", "max", FIELD_GOAL_BANDS.footballGoal.height!.value + 0.002 * (AutoMovieGeometryMath.cos(LEAN) + 2 * AutoMovieGeometryMath.sin(LEAN))),
       partReaches("net-top", "z", "min", -0.9, 0.003),
       partReaches("net-top", "y", "center", FIELD_GOAL_BANDS.footballGoal.height!.value, 0.003),
       partReaches("net-left", "x", "center", 3.72, 0.003),
@@ -224,8 +225,8 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("pole", "z", "center", -0.5),
       // The net starts at the ring's underside and narrows below it.
       partReaches("net-0", "y", "max", 2.384, 0.004),
-      partReaches("net-0", "z", "max", 0.33 + 0.218 * Math.cos(Math.PI / 8), 0.004),
-      partReaches("net-4", "z", "min", 0.33 - 0.218 * Math.cos(Math.PI / 8), 0.004),
+      partReaches("net-0", "z", "max", 0.33 + 0.218 * AutoMovieGeometryMath.cos(Math.PI / 8), 0.004),
+      partReaches("net-4", "z", "min", 0.33 - 0.218 * AutoMovieGeometryMath.cos(Math.PI / 8), 0.004),
     ],
   },
   "field-hoop-with-a-bare-ring": {
@@ -622,15 +623,15 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("stopBoard", "x", "max", 0.535),
       partReaches("stopBoard", "y", "min", 0.025),
       partReaches("stopBoard", "y", "max", 0.12),
-      partReaches("stopBoard", "z", "min", 1.07 * Math.cos(30 * DEGREE)),
+      partReaches("stopBoard", "z", "min", 1.07 * AutoMovieGeometryMath.cos(30 * DEGREE)),
       partReaches("stopBoard", "z", "max", 1.27),
       partReaches("stopFoot", "z", "min", 1.08),
       liesOn("stopBoard", "stopFoot"),
       liesOn("stopBoard", "rim"),
       partReaches("leftSectorLine", "y", "max", 0.003),
-      partReaches("leftSectorLine", "x", "min", 1.5 * Math.sin(20 * DEGREE)),
-      partReaches("leftSectorLine", "z", "max", 9.5 * Math.cos(20 * DEGREE)),
-      partReaches("rightSectorLine", "x", "max", -1.5 * Math.sin(20 * DEGREE)),
+      partReaches("leftSectorLine", "x", "min", 1.5 * AutoMovieGeometryMath.sin(20 * DEGREE)),
+      partReaches("leftSectorLine", "z", "max", 9.5 * AutoMovieGeometryMath.cos(20 * DEGREE)),
+      partReaches("rightSectorLine", "x", "max", -1.5 * AutoMovieGeometryMath.sin(20 * DEGREE)),
     ],
   },
   "field-throwing-circle-of-its-author": {
@@ -640,7 +641,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE,
       partReaches("rim", "x", "max", 0.906),
       // The lines begin clear of the circle, whose size is its author's.
-      partReaches("leftSectorLine", "x", "min", 1.03 * Math.sin(17.46 * DEGREE)),
+      partReaches("leftSectorLine", "x", "min", 1.03 * AutoMovieGeometryMath.sin(17.46 * DEGREE)),
     ],
   },
   "field-throwing-circle-wider-than-the-rule": {
@@ -675,14 +676,14 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("leftEdgeLine", "x", "max", 1.54),
       partReaches("leftEdgeLine", "z", "min", -32),
       partReaches("leftEndLine", "x", "max", 2.3),
-      partReaches("leftEndLine", "z", "min", 6 * Math.cos(Math.asin(1.5 / 6)) - 6),
+      partReaches("leftEndLine", "z", "min", 6 * AutoMovieGeometryMath.cos(AutoMovieGeometryMath.asin(1.5 / 6)) - 6),
       partReaches("rightEndLine", "x", "min", -2.3),
       partReaches("leftSectorLine", "x", "min", 6.08 * (1.5 / 6)),
       partReaches(
         "rightSectorLine",
         "z",
         "max",
-        16.08 * Math.cos(Math.asin(1.5 / 6)) - 6,
+        16.08 * AutoMovieGeometryMath.cos(AutoMovieGeometryMath.asin(1.5 / 6)) - 6,
       ),
     ],
   },

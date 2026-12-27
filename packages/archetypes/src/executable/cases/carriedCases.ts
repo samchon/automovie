@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
 import { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
@@ -188,7 +189,7 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("tip", {
         x: 0,
         y: -0.097 + 0.291 / 2,
-        z: -0.291 * Math.sin((120 * Math.PI) / 180),
+        z: -0.291 * AutoMovieGeometryMath.sin((120 * Math.PI) / 180),
       }),
     ],
   },

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { CRICKET_BAT_REFERENCE } from "../../internal/sport-implements/CRICKET_BAT_REFERENCE";
 import { FIELD_HOCKEY_STICK_REFERENCE } from "../../internal/sport-implements/FIELD_HOCKEY_STICK_REFERENCE";
@@ -658,7 +659,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the way across is the diagonal of the breadth and the depth",
         read: { type: "dimension", id: "gauge" },
-        equals: Math.hypot(0.05, 0.02),
+        equals: AutoMovieGeometryMath.hypot(0.05, 0.02),
         within: 1e-9,
       },
     ],
@@ -721,7 +722,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
         "head",
         "x",
         "max",
-        0.08 * Math.cos(Math.PI / 6) + 0.05 * Math.sin(Math.PI / 6),
+        0.08 * AutoMovieGeometryMath.cos(Math.PI / 6) + 0.05 * AutoMovieGeometryMath.sin(Math.PI / 6),
       ),
       {
         name: "the stated loft leans the face back whatever the lie",
@@ -1650,7 +1651,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("palm", "y", "min", 0.15),
       partReaches("mitten", "x", "max", 0.065),
       // A right hand's thumb lies toward the wearer's left.
-      partReaches("thumb", "x", "min", 0.065 - 0.0275 * Math.cos((40 * Math.PI) / 180)),
+      partReaches("thumb", "x", "min", 0.065 - 0.0275 * AutoMovieGeometryMath.cos((40 * Math.PI) / 180)),
       {
         name: "the kote runs its height from the cuff's end to the fingers",
         read: { type: "extent", along: "y" },

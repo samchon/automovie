@@ -16,13 +16,13 @@ const OWN: Readonly<AutoMovieArchetypeHandkerchief.ICloth> = {
 const OWN_MASS: IArchetypePromise = {
   name: "the larger cloth weighs its own areal mass over its own square",
   read: { type: "mass" },
-  equals: OWN.arealMass * OWN.sideLength ** 2,
+  equals: OWN.arealMass * (OWN.sideLength * OWN.sideLength),
 };
 /** The cloth weighs its areal mass over the whole square, folded or not. */
 const CLOTH_MASS: IArchetypePromise = {
   name: "the cloth weighs its areal mass over the opened square",
   read: { type: "mass" },
-  equals: R.arealMass * R.sideLength ** 2,
+  equals: R.arealMass * (R.sideLength * R.sideLength),
 };
 
 /** What a hand needs of a handkerchief, folded or opened. */

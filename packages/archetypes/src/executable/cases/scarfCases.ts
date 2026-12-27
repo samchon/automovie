@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoMovieArchetypeScarf";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -141,8 +142,8 @@ export const scarfCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: OWN.length - OWN.leftTailLength - (OWN_ROUND * OWN.turn * Math.PI) / 180,
         within: 1e-9,
       },
-      ...placedAt("leftRoot", { x: OWN_ROUND * Math.sin(OWN_SIDE), z: OWN_ROUND * Math.cos(OWN_SIDE) }),
-      ...placedAt("rightRoot", { x: -OWN_ROUND * Math.sin(OWN_SIDE), z: OWN_ROUND * Math.cos(OWN_SIDE) }),
+      ...placedAt("leftRoot", { x: OWN_ROUND * AutoMovieGeometryMath.sin(OWN_SIDE), z: OWN_ROUND * AutoMovieGeometryMath.cos(OWN_SIDE) }),
+      ...placedAt("rightRoot", { x: -OWN_ROUND * AutoMovieGeometryMath.sin(OWN_SIDE), z: OWN_ROUND * AutoMovieGeometryMath.cos(OWN_SIDE) }),
     ],
   },
   "scarf-wrapped-once-more": {

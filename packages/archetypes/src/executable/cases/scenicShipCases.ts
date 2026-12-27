@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -261,7 +262,7 @@ export const scenicShipCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         equals: {
           read: { type: "dimension", id: "rudderLength" },
-          times: 0.5 * Math.sin((35 * Math.PI) / 180),
+          times: 0.5 * AutoMovieGeometryMath.sin((35 * Math.PI) / 180),
         },
         within: 1e-6,
       },

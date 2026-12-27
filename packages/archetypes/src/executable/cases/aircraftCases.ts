@@ -20,7 +20,7 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the rectangular wing preserves the handbook area at the type span",
         read: { type: "extent", parts: ["wing"], along: "z" },
-        equals: (174 * AutoMovieArchetypeUnits.FOOT ** 2) / 11,
+        equals: (174 * (AutoMovieArchetypeUnits.FOOT * AutoMovieArchetypeUnits.FOOT)) / 11,
       },
       {
         name: "the propeller hub stands 38 in and 11.25 in above the ground",

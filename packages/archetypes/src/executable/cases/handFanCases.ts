@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeHandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -34,8 +35,8 @@ type Folding = Partial<typeof REFERENCE.folding>;
 const covered = (fan: typeof REFERENCE.folding) => {
   const step = ((fan.openAngle / (fan.ribs - 1)) * Math.PI) / 360;
   const middle = {
-    x: -0.8 * fan.radius * Math.sin(step),
-    y: 0.5 * fan.ribWidth + 0.8 * fan.radius * Math.cos(step),
+    x: -0.8 * fan.radius * AutoMovieGeometryMath.sin(step),
+    y: 0.5 * fan.ribWidth + 0.8 * fan.radius * AutoMovieGeometryMath.cos(step),
   };
   return ["rib0", "rib1"].map((blade) => ({
     name: `${blade} reaches past the middle between it and its neighbour`,

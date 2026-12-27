@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeDjDeck } from "../../models/music/AutoMovieArchetypeDjDeck";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -56,14 +57,14 @@ const turned = (
         `eq${band}LeftMark`,
         "x",
         "center",
-        -MIXER - radius * Math.sin(angle),
+        -MIXER - radius * AutoMovieGeometryMath.sin(angle),
         1e-6,
       ),
       partReaches(
         `eq${band}LeftMark`,
         "z",
         "center",
-        row * D.depth - radius * Math.cos(angle),
+        row * D.depth - radius * AutoMovieGeometryMath.cos(angle),
         1e-6,
       ),
     ],

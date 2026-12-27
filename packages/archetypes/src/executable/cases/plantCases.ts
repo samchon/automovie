@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
 import { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
 import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
@@ -115,7 +116,7 @@ export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the stem ends where the tilted bloom's back takes over",
         read: { type: "extent", parts: ["stem"], along: "y" },
-        equals: 2 - 0.15 * Math.sin(Math.PI / 3),
+        equals: 2 - 0.15 * AutoMovieGeometryMath.sin(Math.PI / 3),
         within: 1e-9,
       },
       {

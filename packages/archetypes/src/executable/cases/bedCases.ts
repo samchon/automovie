@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieModelBand,
   IAutoMovieModelValue,
@@ -614,7 +615,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
         equals:
           AutoMovieArchetypeHospitalBed.BUILD.backrest *
           bandValue(AutoMovieArchetypeHospitalBed.BANDS.length!) *
-          Math.sin((AutoMovieArchetypeHospitalBed.BUILD.backrestTurn * Math.PI) / 180),
+          AutoMovieGeometryMath.sin((AutoMovieArchetypeHospitalBed.BUILD.backrestTurn * Math.PI) / 180),
         within: 1e-9,
       },
       siteOnTop("top", "mattress"),
@@ -716,7 +717,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["mattressBack"], align: { y: "max" } },
           along: "y",
         },
-        equals: 0.45 * 2 * Math.sin((70 * Math.PI) / 180),
+        equals: 0.45 * 2 * AutoMovieGeometryMath.sin((70 * Math.PI) / 180),
         within: 1e-9,
       },
     ],

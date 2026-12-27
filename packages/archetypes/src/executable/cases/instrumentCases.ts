@@ -257,7 +257,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       // A semitone shortens the sounding length by the twelfth root of two.
-      ...([["string1Stop7", 1 - 2 ** (-7 / 12)], ["string4Stop12", 0.5]] as const).map(
+      ...([["string1Stop7", 1 - AutoMovieGeometryMath.pow(2, -7 / 12)], ["string4Stop12", 0.5]] as const).map(
         ([site, share]): IArchetypePromise => ({
           name: `${site} lies its share of the string's length from the nut`,
           read: { type: "distance", from: { site }, to: { parts: ["nut"], align: { x: "min" } }, along: "x" },

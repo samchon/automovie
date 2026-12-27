@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { MOUNTED_FIXTURE_INPUTS } from "./internal/MOUNTED_FIXTURE_INPUTS";
 import { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
@@ -164,7 +165,7 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "upper" },
           along: "z",
         },
-        equals: -0.5 * MOUNTED_FIXTURE_INPUTS.switch.rocker.size * Math.sin(TILT),
+        equals: -0.5 * MOUNTED_FIXTURE_INPUTS.switch.rocker.size * AutoMovieGeometryMath.sin(TILT),
         within: 1e-9,
       },
       {
@@ -191,7 +192,7 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "upper" },
           along: "z",
         },
-        equals: 0.5 * MOUNTED_FIXTURE_INPUTS.switch.rocker.size * Math.sin(TILT),
+        equals: 0.5 * MOUNTED_FIXTURE_INPUTS.switch.rocker.size * AutoMovieGeometryMath.sin(TILT),
         within: 1e-9,
       },
     ],

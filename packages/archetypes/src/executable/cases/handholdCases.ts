@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
 import { MOUNTED_FIXTURE_INPUTS } from "./internal/MOUNTED_FIXTURE_INPUTS";
 import { AutoMovieArchetypeClimbingHold } from "../../models/architecture/structure/AutoMovieArchetypeClimbingHold";
@@ -88,7 +89,7 @@ export const handholdCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "strap" },
           along: "z",
         },
-        equals: 0.625 * Math.sin(Math.PI / 6),
+        equals: 0.625 * AutoMovieGeometryMath.sin(Math.PI / 6),
         within: 1e-9,
       },
       {

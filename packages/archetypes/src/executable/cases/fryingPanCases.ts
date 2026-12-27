@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeFryingPan } from "../../models/props/household/AutoMovieArchetypeFryingPan";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -9,7 +10,7 @@ const { handleLength, handleRise } = AutoMovieArchetypeFryingPan.REFERENCE;
 
 /** The angle the long handle climbs above the horizontal, degrees. */
 const HANDLE_LEAN: number =
-  (Math.atan2(handleRise, handleLength) * 180) / Math.PI;
+  (AutoMovieGeometryMath.atan2(handleRise, handleLength) * 180) / Math.PI;
 
 /** What a cook needs of a sloped skillet. */
 export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
