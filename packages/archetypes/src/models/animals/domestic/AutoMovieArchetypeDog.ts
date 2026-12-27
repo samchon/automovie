@@ -2,6 +2,10 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -15,6 +19,8 @@ import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDeta
 import type { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "./AutoMovieArchetypeQuadrupedLead";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareDogPart } from "../internal/declareDogPart";
 
 /** Creates Husky stock bodies from Pet, Show and Sled cohort measurements. */
 export namespace AutoMovieArchetypeDog {
@@ -122,4 +128,20 @@ export namespace AutoMovieArchetypeDog {
   export const CHOICES = {
     cohort: kindsOf<DogCohort>(DOG_RECIPE_MODELS),
   } as const;
+
+  /** Parameters for the pure declarative dog part template. */
+  export interface IPartParams {
+    readonly cohort?: DogCohort;
+    readonly withersHeight?: PartMeasure;
+    readonly girth?: PartMeasure;
+    readonly massKg?: number;
+    readonly neckAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly saddleAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable dog part assembly with cohort defaults and optional collar/lead mount. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareDogPart(params);
+  }
 }

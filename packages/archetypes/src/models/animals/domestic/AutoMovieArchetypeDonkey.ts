@@ -1,8 +1,16 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
 
 import { DONKEY_ARCHETYPE } from "../../../internal/quadruped-anatomy/DONKEY_ARCHETYPE";
 import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareEquidPart } from "../internal/declareEquidPart";
 
 /** A donkey of its author's measures, bare or under tack. */
 export namespace AutoMovieArchetypeDonkey {
@@ -25,4 +33,28 @@ export namespace AutoMovieArchetypeDonkey {
     mass: 151.4,
     saddleBehind: 0.45,
   } as const;
+
+  /** Parameters for the pure declarative donkey part template. */
+  export interface IPartParams {
+    readonly withersHeight?: PartMeasure;
+    readonly girth?: PartMeasure;
+    readonly massKg?: number;
+    readonly earLength?: PartMeasure;
+    readonly saddleAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly headAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable donkey part assembly over the shared equid rig. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareEquidPart({
+      withersHeight: params.withersHeight ?? REFERENCE.withersHeight,
+      girth: params.girth ?? REFERENCE.girth,
+      massKg: params.massKg ?? REFERENCE.mass,
+      earLength: params.earLength ?? 0.28,
+      saddleAttachment: params.saddleAttachment,
+      headAttachment: params.headAttachment,
+      drawing: params.drawing,
+    });
+  }
 }

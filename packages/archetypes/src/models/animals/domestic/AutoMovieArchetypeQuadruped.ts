@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
 import { QUADRUPED_KINDS } from "../../../internal/quadruped-anatomy/QUADRUPED_KINDS";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
@@ -12,6 +15,8 @@ import { AutoMovieArchetypeDog } from "./AutoMovieArchetypeDog";
 import { AutoMovieArchetypeDonkey } from "./AutoMovieArchetypeDonkey";
 import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
 import { AutoMovieArchetypeOx } from "./AutoMovieArchetypeOx";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareQuadrupedDispatchPart } from "../internal/declareQuadrupedDispatchPart";
 
 /** Four-legged animals of every kind, over one shared body. */
 export namespace AutoMovieArchetypeQuadruped {
@@ -149,4 +154,17 @@ export namespace AutoMovieArchetypeQuadruped {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Parameters for the pure declarative quadruped dispatcher part template. */
+  export interface IPartParams {
+    readonly kind: Kind;
+    readonly withersHeight?: PartMeasure;
+    readonly girth?: PartMeasure;
+    readonly massKg?: number;
+  }
+
+  /** Declare a pure composable quadruped part assembly for any supported species kind. */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    return declareQuadrupedDispatchPart(params);
+  }
 }

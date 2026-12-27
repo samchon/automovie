@@ -1,12 +1,16 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { HOBBLE_BUILD } from "../../../internal/tack/HOBBLE_BUILD";
 import { HOBBLE_COLORS } from "../../../internal/tack/HOBBLE_COLORS";
 import { declareHobble } from "../../../internal/tack/declareHobble";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareHobblePart } from "../internal/declareHobblePart";
 
 /** A fore hobble fitted to one equid's cannons. */
 export namespace AutoMovieArchetypeHobble {
@@ -104,4 +108,21 @@ export namespace AutoMovieArchetypeHobble {
 
   /** Reference cannon radius and strap length in metres. */
   export const REFERENCE = { cannon: 0.03, strap: 0.35 } as const;
+
+  /** Parameters for the pure declarative hobble part template. */
+  export interface IPartParams {
+    readonly cannon?: PartMeasure;
+    readonly strap?: PartMeasure;
+    readonly cuffWidth?: PartMeasure;
+    readonly cuffThickness?: PartMeasure;
+    readonly cordRadius?: PartMeasure;
+    readonly massKg?: number;
+    readonly material?: string;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable fore-hobble assembly with left/right cannon cuffs and strap. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareHobblePart(params);
+  }
 }

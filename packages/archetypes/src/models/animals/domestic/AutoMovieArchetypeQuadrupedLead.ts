@@ -1,6 +1,11 @@
-import type { IAutoMovieModelLine } from "@automovie/interface";
+import type {
+  IAutoMovieModelLine,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
 import { QUADRUPED_LEAD_COLORS } from "../../../internal/quadruped-anatomy/QUADRUPED_LEAD_COLORS";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareQuadrupedLeadPart } from "../internal/declareQuadrupedLeadPart";
 
 /** A collar round a four-legged animal's neck and the lead from it. */
 export namespace AutoMovieArchetypeQuadrupedLead {
@@ -77,4 +82,21 @@ export namespace AutoMovieArchetypeQuadrupedLead {
 
   /** The authored colors of a collar and a lead whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = QUADRUPED_LEAD_COLORS;
+
+  /** Parameters for the pure declarative quadruped collar and lead part template. */
+  export interface IPartParams {
+    readonly neckRadius?: PartMeasure;
+    readonly width?: PartMeasure;
+    readonly thickness?: PartMeasure;
+    readonly leadLength?: PartMeasure;
+    readonly leadRadius?: PartMeasure;
+    readonly side?: "left" | "right";
+    readonly massKg?: number;
+    readonly material?: string;
+  }
+
+  /** Declare a pure composable quadruped collar and lead assembly. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareQuadrupedLeadPart(params);
+  }
 }

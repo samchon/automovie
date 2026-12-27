@@ -1,6 +1,10 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { CAT_COLORS } from "../../../internal/quadruped-anatomy/CAT_COLORS";
@@ -9,6 +13,8 @@ import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadrupe
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeEquid } from "../equid/AutoMovieArchetypeEquid";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareCatPart } from "../internal/declareCatPart";
 
 /** A bare adult domestic cat. */
 export namespace AutoMovieArchetypeCat {
@@ -61,5 +67,19 @@ export namespace AutoMovieArchetypeCat {
      * then needs `mass`.
      */
     tack?: AutoMovieArchetypeEquid.IWornTack;
+  }
+
+  /** Parameters for the pure declarative domestic cat part template. */
+  export interface IPartParams {
+    readonly withersHeight?: PartMeasure;
+    readonly girth?: PartMeasure;
+    readonly massKg?: number;
+    readonly saddleAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable cat part assembly over the shared quadruped rig. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCatPart(params);
   }
 }

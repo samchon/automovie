@@ -1,6 +1,10 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import type { IOxLimbSegments } from "../../../internal/quadruped-anatomy/IOxLimbSegments";
@@ -13,6 +17,8 @@ import { createOxArchetype } from "../../../internal/quadruped-anatomy/createOxA
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareOxPart } from "../internal/declareOxPart";
 
 /** A working ox with horns and optional yoke, pack and lead. */
 export namespace AutoMovieArchetypeOx {
@@ -143,5 +149,23 @@ export namespace AutoMovieArchetypeOx {
 
     /** Each ear rod's radius over its length, a ratio. */
     earRadius: number;
+  }
+
+  /** Parameters for the pure declarative working ox part template. */
+  export interface IPartParams {
+    readonly withersHeight?: PartMeasure;
+    readonly girth?: PartMeasure;
+    readonly massKg?: number;
+    readonly horns?: boolean;
+    readonly hornLength?: PartMeasure;
+    readonly hornRadius?: PartMeasure;
+    readonly saddleAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly neckAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable working ox part assembly with optional horns and yoke/pack ports. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareOxPart(params);
   }
 }

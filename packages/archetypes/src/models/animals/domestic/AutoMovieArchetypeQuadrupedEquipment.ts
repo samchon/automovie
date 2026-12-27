@@ -1,4 +1,8 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
 import { QUADRUPED_EQUIPMENT_COLORS } from "../../../internal/quadruped-equipment/QUADRUPED_EQUIPMENT_COLORS";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareQuadrupedEquipmentPart } from "../internal/declareQuadrupedEquipmentPart";
 
 /**
  * A yoke and a pack frame on a quadruped, every dimension authored in metres.
@@ -138,5 +142,28 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
      * pad's length.
      */
     hook: IHook;
+  }
+
+  /** Parameters for the pure declarative quadruped yoke and pack equipment part template. */
+  export interface IPartParams {
+    readonly yoke?: {
+      readonly width: PartMeasure;
+      readonly radius: PartMeasure;
+      readonly hookOpening?: PartMeasure;
+      readonly massKg?: number;
+    };
+    readonly pack?: {
+      readonly length: PartMeasure;
+      readonly width: PartMeasure;
+      readonly thickness: PartMeasure;
+      readonly halfSpan: PartMeasure;
+      readonly massKg?: number;
+    };
+    readonly material?: string;
+  }
+
+  /** Declare a pure composable quadruped yoke or pack-frame equipment assembly. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareQuadrupedEquipmentPart(params);
   }
 }

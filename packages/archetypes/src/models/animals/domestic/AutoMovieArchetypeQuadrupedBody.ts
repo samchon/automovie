@@ -1,3 +1,10 @@
+import type {
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
+
 import { MODEL_MIRROR } from "../../../internal/entity-rigs/MODEL_MIRROR";
 import type { IQuadrupedJointAngles } from "../../../internal/quadruped-anatomy/IQuadrupedJointAngles";
 import type { IQuadrupedJointRanges } from "../../../internal/quadruped-anatomy/IQuadrupedJointRanges";
@@ -15,6 +22,8 @@ import type { IQuadrupedProportionsTail } from "../../../internal/quadruped-anat
 import type { QuadrupedProportion } from "../../../internal/quadruped-anatomy/QuadrupedProportion";
 import type { QuadrupedScapulaBone } from "../../../internal/quadruped-anatomy/QuadrupedScapulaBone";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareQuadrupedPart } from "../internal/declareQuadrupedPart";
 
 /**
  * A four-legged animal's body as one bar per bone: the bone vocabulary every
@@ -384,5 +393,24 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * width.
      */
     flank: number;
+  }
+
+  /** Parameters for the pure declarative shared quadruped body part template. */
+  export interface IPartParams {
+    readonly withersHeight: PartMeasure;
+    readonly girth: PartMeasure;
+    readonly massKg: number;
+    readonly material?: string;
+    readonly footMaterial?: string;
+    readonly ears?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly saddleAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly headAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly neckAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable shared quadruped body assembly preserving rig hierarchy and symmetry. */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    return declareQuadrupedPart(params);
   }
 }

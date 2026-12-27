@@ -1,6 +1,10 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { HORSE_COLORS } from "../../../internal/quadruped-anatomy/HORSE_COLORS";
@@ -12,6 +16,8 @@ import { createEquidArchetype } from "../../../internal/tack/createEquidArchetyp
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "../domestic/AutoMovieArchetypeQuadrupedLead";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareEquidPart } from "../internal/declareEquidPart";
 
 /** Equids face +Z with their left on +X. Lengths are metres and masses kilograms. */
 export namespace AutoMovieArchetypeEquid {
@@ -559,4 +565,21 @@ export namespace AutoMovieArchetypeEquid {
    * https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6933663/fullTextXML).
    */
   export const JENSEN: Readonly<IMeans> = HORSE_JENSEN_MEANS;
+
+  /** Parameters for the pure declarative equid part template. */
+  export interface IPartParams {
+    readonly withersHeight?: PartMeasure;
+    readonly girth?: PartMeasure;
+    readonly massKg?: number;
+    readonly earLength?: PartMeasure;
+    readonly saddleAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly headAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly neckAttachment?: IAutoMoviePart | IAutoMoviePartUse;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable equid part assembly over the shared quadruped rig. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareEquidPart(params);
+  }
 }

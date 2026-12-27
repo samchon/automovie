@@ -1,11 +1,15 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { preparePackLoadArchetype } from "../../../internal/equid-body/preparePackLoadArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declarePackLoadPart } from "../internal/declarePackLoadPart";
 
 /** Identical boxes mounted on opposite faces of the same pack saddle. */
 export namespace AutoMovieArchetypePackLoad {
@@ -67,5 +71,23 @@ export namespace AutoMovieArchetypePackLoad {
      * the pad.
      */
     models: Readonly<Record<Side, IAutoMovieModelDeclaration<"rest">>>;
+  }
+
+  /** Parameters for the pure declarative paired pack-load part template. */
+  export interface IPartParams {
+    readonly length?: PartMeasure;
+    readonly height?: PartMeasure;
+    readonly thickness?: PartMeasure;
+    readonly halfSpan?: PartMeasure;
+    readonly padLength?: PartMeasure;
+    readonly leftKg?: PartMeasure | null;
+    readonly rightKg?: PartMeasure | null;
+    readonly material?: string;
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+  }
+
+  /** Declare a pure composable paired pack-load assembly with independently selectable side loads. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePackLoadPart(params);
   }
 }

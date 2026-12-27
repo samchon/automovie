@@ -1,4 +1,10 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePartAssembly,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { PartMeasure } from "../internal/PartMeasure";
+import { declareQuadrupedEarsPart } from "../internal/declareQuadrupedEarsPart";
 
 /**
  * Two flat ears rooted in a four-legged animal's head.
@@ -35,5 +41,19 @@ export namespace AutoMovieArchetypeQuadrupedEars {
      * model's axes; the right one mirrors X.
      */
     direction: IAutoMovieVector3;
+  }
+
+  /** Parameters for the pure declarative paired quadruped ears part template. */
+  export interface IPartParams {
+    readonly length?: PartMeasure;
+    readonly width?: PartMeasure;
+    readonly plateThickness?: PartMeasure;
+    readonly spacing?: PartMeasure;
+    readonly material?: string;
+  }
+
+  /** Declare a pure composable paired quadruped ears assembly with left/right hinges and mirror symmetry. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareQuadrupedEarsPart(params);
   }
 }

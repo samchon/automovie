@@ -1,9 +1,13 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
 import { FOAL_MEASURES } from "../../../internal/equid-body/FOAL_MEASURES";
 import { HORSE_BODY } from "../../../internal/quadruped-anatomy/HORSE_BODY";
 import { createFoalArchetype } from "../../../internal/tack/createFoalArchetype";
 import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
+import { declareEquidPart } from "../internal/declareEquidPart";
 
 /** A foal of a measured age, or the author's own at its stated sizes. */
 export namespace AutoMovieArchetypeFoal {
@@ -69,4 +73,21 @@ export namespace AutoMovieArchetypeFoal {
     mass: 34.31,
     saddleBehind: 0.45,
   } as const;
+
+  /** Parameters for the pure declarative foal part template. */
+  export type IPartParams = AutoMovieArchetypeEquid.IPartParams;
+
+  /** Declare a pure composable foal part assembly with newborn foal reference defaults. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareEquidPart({
+      withersHeight: params.withersHeight ?? REFERENCE.withersHeight,
+      girth: params.girth ?? REFERENCE.girth,
+      massKg: params.massKg ?? REFERENCE.mass,
+      earLength: params.earLength ?? 0.11,
+      saddleAttachment: params.saddleAttachment,
+      headAttachment: params.headAttachment,
+      neckAttachment: params.neckAttachment,
+      drawing: params.drawing,
+    });
+  }
 }
