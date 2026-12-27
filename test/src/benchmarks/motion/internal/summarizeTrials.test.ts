@@ -47,7 +47,9 @@ test("a counted warm zero is measured work and never an elapsed time", () => {
   const base = trial(30, { work: { solves: 5, visits: 0 }, heapDelta: -2 });
   const head = trial(1, { work: { solves: 0, visits: 2 }, heapDelta: -1 });
   const { columns, ratios } = summarizeTrials([base], [head]);
-  assert.deepEqual(Object.keys(columns).sort(), ["heapDelta", "work.solves", "work.visits"]);
+  assert.deepEqual(Object.keys(columns).sort((a, b) => a < b ? -1 : a > b ? 1 : 0), [
+    "heapDelta", "work.solves", "work.visits",
+  ]);
   assert.deepEqual(ratios, {
     "work.solves": { samples: 1, median: 0, least: 0, most: 0 },
   });

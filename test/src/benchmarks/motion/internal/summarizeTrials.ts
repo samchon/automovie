@@ -55,6 +55,7 @@ function distribution(values: readonly number[]): summarizeTrials.IStats {
   return { samples: sorted.length, median, least: sorted[0]!, most: sorted.at(-1)! };
 }
 
+/** The result of {@link summarizeTrials}. */
 export declare namespace summarizeTrials {
   /** The observed range, including the slowest request for each delay. */
   export interface IStats {

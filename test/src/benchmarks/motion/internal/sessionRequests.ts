@@ -58,6 +58,7 @@ export function sessionRequests(scene: string): sessionRequests.IBatch[] {
   return batches;
 }
 
+/** Requests in a batch share the same compiler and initial store state. */
 export declare namespace sessionRequests {
   export type Value = number | "a" | "missing" | "unpublished" | "first" | "other" | "detached" | "moved";
   export interface IRequest {

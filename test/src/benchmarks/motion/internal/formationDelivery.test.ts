@@ -89,7 +89,8 @@ test.each([1, 12, 100, 300])("delivers one edited matrix among %i through two sh
       bytes: full, calls: 1, peak: full, retained: full, buffers: 1, allocated: 1, freed: 0,
     });
     const before = host.snapshot();
-    near.visible = far.visible = false;
+    near.visible = false;
+    far.visible = false;
     near.setMatrixAt(slot, new THREE.Matrix4().makeTranslation(-3, 1, 0));
     shared.addUpdateRange(slot * 16, 16);
     shared.needsUpdate = true;

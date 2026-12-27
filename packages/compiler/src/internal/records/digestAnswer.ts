@@ -47,7 +47,8 @@ function repeatedObjects(answer: IAnswer): readonly number[] {
     } else {
       if (Object.getPrototypeOf(value) === null) pairs.push(index, -1);
       const record = value as Readonly<Record<string, unknown>>;
-      for (const name of Object.keys(record).sort()) visit(record[name]);
+      for (const name of Object.keys(record).sort((a, b) => a < b ? -1 : a > b ? 1 : 0))
+        visit(record[name]);
     }
   }
 }

@@ -33,10 +33,12 @@ export function firstTouch(
   );
   if (!mover || met.length === 0) return null;
   let work: ISurfaceGapWorkspace | undefined;
-  const workspace = (): ISurfaceGapWorkspace =>
+  const workspace = (): ISurfaceGapWorkspace => {
     work ??= createSurfaceGapWorkspace(
       [mover, ...met].flatMap(({ solids }) => solids.map((solid) => solid.body)),
     );
+    return work;
+  };
   const gap: ISurfaceGap = createSurfaceGap();
   let best: ITravelEntry | null = null;
   let winner: readonly [ITraveller.ISolid, ITraveller, ITraveller.ISolid] | undefined;
