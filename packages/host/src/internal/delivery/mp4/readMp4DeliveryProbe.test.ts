@@ -143,6 +143,30 @@ describe("readMp4DeliveryProbe of a written header", () => {
     assert.equal(conforming.audio.length, 0);
   });
 
+  test("keeps full and limited range presentations separate under the same sRGB profile", () => {
+    function candidate(fullRange: boolean): IMp4File {
+      return shareMp4Readings(split(writeDeliveryMp4Header({
+        movieTimescale: 24,
+        video: { ...clip, colour: { ...SRGB, fullRange } },
+      })));
+    }
+    const full = candidate(true);
+    const limited = candidate(false);
+    const probe = readMp4DeliveryProbe(full, SRGB);
+    const other = readMp4DeliveryProbe(limited, SRGB);
+    assert.notEqual(other, probe);
+    assert.deepEqual(probe.video?.color, {
+      container: { kind: "nclx", ...SRGB },
+      resolved: { kind: "srgb", source: "container" },
+    });
+    assert.deepEqual(other.video?.color, {
+      container: { kind: "nclx", ...SRGB, fullRange: false },
+      resolved: { kind: "absent" },
+    });
+    assert.equal(readMp4DeliveryProbe(limited, { ...SRGB }), other);
+    assert.equal(readMp4DeliveryProbe(full, { ...SRGB }), probe);
+  });
+
   test("reads an absent colour, a stored matrix, an edit, composition offsets and an explicit pixel aspect", () => {
     function probe(bytes: Buffer): IPictureProbe {
       const { video: picture }: IAutoMovieHostDeliveryProbe =
@@ -345,9 +369,9 @@ test("one finished candidate shares its parsed sample table and matching present
   assert.equal(readMp4Movie(file), parsed);
   const probe = readMp4DeliveryProbe(file, SRGB);
   assert.equal(readMp4DeliveryProbe(file, { ...SRGB }), probe);
-  assert.notEqual(readMp4DeliveryProbe(file, { ...SRGB, fullRange: false }), probe);
   const next = shareMp4Readings({ fileType: undefined, movie: bytes });
   assert.notEqual(readMp4Movie(next), parsed);
+  assert.notEqual(readMp4DeliveryProbe(next, SRGB), probe);
   assert.deepEqual(readMp4DeliveryProbe(next, SRGB), probe);
   const broken = shareMp4Readings({ fileType: undefined, movie: undefined });
   let failure: unknown;

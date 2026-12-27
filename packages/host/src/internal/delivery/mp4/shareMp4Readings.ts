@@ -1,7 +1,7 @@
 import type { IAutoMovieHostDeliveryProbe } from "../../../delivery/IAutoMovieHostDeliveryProbe";
 import type { IMp4File } from "./IMp4File";
 import type { IMp4Movie } from "./IMp4Movie";
-import { probeMovie } from "./readMp4DeliveryProbe";
+import { probeMovie } from "./probeMovie";
 import { readMp4Movie } from "./readMp4Movie";
 
 /** Keep parsing and presentation failures separate for the consumers of a finished file. */
