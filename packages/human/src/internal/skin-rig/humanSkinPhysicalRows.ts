@@ -6,12 +6,14 @@ import type {
 } from "@automovie/interface";
 
 
-// The indexed construction has already joined its material seams. A row
-// without an alias remains its own point even after rounding or posing. All
-// such rows of a part are one run of points.
+/**
+ * Publish each part's physical rows and their total source count in order.
+ * The indexed construction has joined its material seams. Unassigned rows
+ * stay distinct after rounding or posing, in one new run per part.
+ */
 export function humanSkinPhysicalRows(
   prepared: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "eyeMeshes" | "mouthMeshes" | "revision">,
-  emit: (mesh: IAutoMovieMesh, rows: IAutoMovieMeshPhysicalVertices) => void,
+  emit: (mesh: IAutoMovieMesh, rows: IAutoMovieMeshPhysicalVertices, count: number) => void,
 ): void {
   const parts = [
     { name: "body", mesh: prepared.bodyMesh },
@@ -28,29 +30,32 @@ export function humanSkinPhysicalRows(
     const count: number = mesh.positions.length / 3;
     const existing: IAutoMovieMeshPhysicalVertices | undefined = tables[index];
     const sources: IAutoMovieMeshPhysicalVertices["sources"] = existing?.sources ?? [];
-    const first: number = AutoMovieGeometryMeshTopologyOperations.preparePhysicalSources(sources).count;
+    const first: number = AutoMovieGeometryMeshTopologyOperations.countPhysicalSources(sources)!;
+    let own: number = count;
     if (existing) {
       if (existing.vertices.length !== count)
         throw new Error(`Missing physical rows for ${name}.`);
-      let complete: boolean = true;
+      own = 0;
       for (const row of existing.vertices)
-        if (row === null) complete = false;
-        else if (row >= first)
+        if (row === null) ++own;
+        else if (!Number.isSafeInteger(row) || row < 0 || row >= first)
           throw new Error(`Missing physical source for ${name}.`);
-      if (complete) {
-        emit(mesh, existing);
-        continue;
-      }
     }
+    if (own === 0) {
+      emit(mesh, existing ?? { sources: [], vertices: [] }, first);
+      continue;
+    }
+    if (own > Number.MAX_SAFE_INTEGER - first)
+      throw new Error(`Too many physical sources for ${name}.`);
     const prefix: string = `human.skin.row.${prepared.revision}.${name}`;
     let domain: string = prefix;
     for (let suffix: number = 1; occupied.has(domain); ++suffix)
       domain = prefix + "." + suffix;
     occupied.add(domain);
     const vertices: number[] = new Array<number>(count);
-    let own: number = 0;
+    let next: number = first;
     for (let v: number = 0; v < count; ++v)
-      vertices[v] = existing?.vertices[v] ?? first + own++;
-    emit(mesh, { sources: [...sources, { domain, id: 0, count: own }], vertices });
+      vertices[v] = existing?.vertices[v] ?? next++;
+    emit(mesh, { sources: [...sources, { domain, id: 0, count: own }], vertices }, next);
   }
 }

@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryMeshInspectionOperations,
-  AutoMovieGeometryMeshTopologyOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanPreparedSkin,
@@ -124,11 +123,13 @@ export function prepareHumanSelfContact(
     vertices: [],
   };
   let offset: number = 0;
-  humanSkinPhysicalRows(prepared, (_mesh, rows): void => {
+  humanSkinPhysicalRows(prepared, (_mesh, rows, count): void => {
+    if (count > Number.MAX_SAFE_INTEGER - offset)
+      throw new Error("Too many physical sources for the joined skin.");
     for (const source of rows.sources) physicalVertices.sources.push(source);
     for (const row of rows.vertices)
       physicalVertices.vertices.push(offset + row!);
-    offset += AutoMovieGeometryMeshTopologyOperations.preparePhysicalSources(rows.sources).count;
+    offset += count;
   });
   const { regions, vertexRegions } = readHumanSelfContactRegions({
     skin: body.skin,

@@ -22,6 +22,6 @@ export interface IHumanStoredMesh extends Omit<
 
   /** Its seams, where -1 in `vertices` stands for `null`. */
   physicalVertices?: Pick<IAutoMovieMeshPhysicalVertices, "sources"> & {
-    vertices: Int32Array;
+    vertices: Int32Array | Float64Array;
   };
 }

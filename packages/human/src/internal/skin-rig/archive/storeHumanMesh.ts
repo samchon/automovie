@@ -1,4 +1,5 @@
 import type { AutoMovieGeometryArrayArchiveOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMeshTopologyOperations as Topology } from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanStoredMesh } from "./IHumanStoredMesh";
@@ -54,10 +55,26 @@ export function storeHumanMesh(
       }),
     };
   }
-  if (physicalVertices !== undefined)
+  if (physicalVertices !== undefined) {
+    // A few rows may reference points far apart in a compressed run. Keep
+    // the original signed words for short references and the -1 sentinel.
+    const { sources, vertices } = physicalVertices;
+    if (vertices.length * 3 !== rest.positions.length)
+      throw new Error("Missing physical rows for the stored mesh.");
+    const count: number = Topology.countPhysicalSources(sources)!;
+    let wide = false;
+    for (const row of vertices) {
+      if (row === null) continue;
+      if (!Number.isSafeInteger(row) || row < 0 || row >= count)
+        throw new Error("Invalid physical source for the stored mesh.");
+      if (row > 0x7fffffff) wide = true;
+    }
     stored.physicalVertices = {
-      sources: physicalVertices.sources,
-      vertices: Int32Array.from(physicalVertices.vertices, (source) => source ?? -1),
+      sources,
+      vertices: wide
+        ? Float64Array.from(vertices, (row) => row ?? -1)
+        : Int32Array.from(vertices, (row) => row ?? -1),
     };
+  }
   return stored;
 }
