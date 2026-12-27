@@ -1,9 +1,13 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieResolvedCoordinateUse } from "@automovie/interface";
 
+import { takeStaged } from "../staged-answers/takeStaged";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseState } from "./IPoseState";
 import { MET } from "./MET";
+import { placeOfAsk } from "./placeOfAsk";
+import { provePlace } from "./provePlace";
 import { rowError } from "./rowError";
 import { weightOf } from "./weightOf";
 
@@ -30,7 +34,7 @@ export function keepPosture(
   state: Pick<IPoseState, "misses" | "rows">,
   predicted?: readonly Float64Array[],
 ): IPoseProblem {
-  const { props: { staging }, ground, statements, ranks, bodies, bodyIndex } = problem;
+  const { ground, ranks } = problem;
   // A pair of solids can count for a statement that is not asked here.
   const usesOf = (number: number): readonly IAutoMovieResolvedCoordinateUse[] =>
     ground.asks.get(number)?.flatMap(usesOfAsk) ?? [];
@@ -39,7 +43,69 @@ export function keepPosture(
       state.rows[rank]!.some((row, index) =>
         Math.abs(predicted === undefined ? rowError(row) : predicted[rank + 1]![index]!) > MET && usesOf(row.statement).length > 0),
   );
-  if (missed < 0) return problem;
+  return missed < 0 ? problem : shareRank(problem, missed, usesOf);
+}
+
+export namespace keepPosture {
+  /**
+   * At full extension a turn has no first derivative along the chain.
+   * Check the first missed pin once with the weaker keys held fixed.
+   * A contradiction here changes only the cost of the weaker rank.
+   * It never proves the pin unreachable with those joints free.
+   */
+  export function beforeFold(problem: IPoseProblem, state: IPoseState, open: number): IPoseProblem {
+    const { ranks, bodies, ground } = problem;
+    if (open < 0 || ranks[open]!.phase !== 1 || ranks[open + 1]?.phase !== 1) return problem;
+    const rows = state.rows[open]!;
+    const ask = rows.find((row) => row.unit === "m" && Math.abs(rowError(row)) > 1)?.ask;
+    if (ask === undefined) return problem;
+    const pin = placeOfAsk(ask);
+    if (pin === null || pin.a.type !== "fixed" || pin.a.body >= 0 ||
+      pin.b.type !== "fixed" || pin.extent !== null) return problem;
+    const { body, transform } = pin.b;
+    const own = problem.bodyIndex?.get(body) ?? bodies.find((one) => one.body === body);
+    if (!own || own.root) return problem;
+    const rank = state.rows.findIndex((group, index) =>
+      index > open && ranks[index]!.phase === 1 && group.some(({ key, ask }) =>
+        key?.use.body === body || (ask?.type === "measure" && ask.reader.type === "coordinate" && ask.reader.use.body === body)));
+    if (rank < 0 || state.misses[rank]!.most > MET) return problem;
+    let columns: Int32Array | undefined;
+    let angle = 0;
+    for (const row of state.rows[rank]!) {
+      if (row.lower !== 0 || row.upper !== 0 || row.unit !== "deg") continue;
+      const use = row.key?.use ?? (row.ask?.type === "measure" && row.ask.reader.type === "coordinate"
+        ? row.ask.reader.use : undefined);
+      if (use?.body !== body || use.coordinates.length !== 1) continue;
+      const coordinate = use.coordinates[0]!;
+      if (own.columns[coordinate]! < 0) continue;
+      columns ??= own.columns.slice();
+      columns[coordinate] = -1;
+      angle += row.tolerance;
+    }
+    if (!columns || own.rig.coordinates.some(({ motion }) => motion === "slide")) return problem;
+    const held = { ...own, columns };
+    const positional = rows.filter((row) => row.ask === ask && row.unit === "m" && !row.implied);
+    if (positional.length !== 3) return problem;
+    // A turn within its tolerance can move the pin by at most the
+    // length of the arc. Allow that and all three position tolerances.
+    const arm = own.reach + AutoMovieGeometryVector3.length(transform.position);
+    const room = arm * angle * (Math.PI / 180) +
+      Math.sqrt(positional.reduce((sum, { tolerance }) => sum + tolerance * tolerance, 0));
+    const proof = takeStaged(provePlace(
+      { ...problem, bodies: [held], bodyIndex: new Map([[body, held]]) },
+      state.scene, { ...pin, turned: null }, positional,
+    ), problem.findings);
+    if (proof === null || proof.remains.value <= room) return problem;
+    return shareRank(problem, rank, (number) => ground.asks.get(number)?.flatMap(usesOfAsk) ?? []);
+  }
+}
+
+function shareRank(
+  problem: IPoseProblem,
+  missed: number,
+  usesOf: (number: number) => readonly IAutoMovieResolvedCoordinateUse[],
+): IPoseProblem {
+  const { props: { staging }, statements, ranks, bodies, bodyIndex } = problem;
   const own: readonly number[] = statements.filter((number) =>
     staging.statements[number]!.rank === ranks[missed]!.rank && usesOf(number).length > 0,
   );

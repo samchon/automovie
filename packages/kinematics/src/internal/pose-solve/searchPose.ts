@@ -103,6 +103,16 @@ function searchFrom(problem: IPoseProblem, start: IPoseState): ISolvedSteps {
   const beyond: NonNullable<IPoseProblem["beyond"]> = findBeyond(problem, begun);
   if (beyond.size > 0) return searchBeyond({ ...problem, beyond }, begun, restored);
 
+  // A pin that requires breaking a key has no solution with every
+  // wish gathered. Keep the same joint costs across the first fold.
+  const shared = keepPosture.beforeFold(problem, begun, open);
+  if (shared !== problem) {
+    const held = readState(shared, begun.pose, undefined, true);
+    const steps = solveSteps(shared, held, limit - restored, undefined, true);
+    const ended = searchOn(shared, held, { ...steps, rounds: restored + steps.rounds }, isPosed(problem));
+    return { ...ended, state: readState(problem, ended.state.pose, undefined, true) };
+  }
+
   const { rounds, state, nearest, fixed, contradicts } = tryDirect(problem, begun, limit - restored, undefined, limit - restored, from);
   const spent: number = restored + rounds;
   if (state !== null)
@@ -214,7 +224,7 @@ function searchOn(problem: IPoseProblem, begun: IPoseState, found: ISolvedSteps,
       first = { ...first, rounds, stopped: left.promised ? "stalled" : "settled" };
       break;
     }
-    const next: ISolvedSteps = solveSteps(problem, left.state, limit - rounds);
+    const next: ISolvedSteps = solveSteps(problem, left.state, limit - rounds, undefined, problem.posture !== undefined);
     first = { ...next, rounds: rounds + next.rounds };
     if (proven) proven = provenRows(problem, next.state);
   }

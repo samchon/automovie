@@ -10,6 +10,7 @@ import { goalOnValue } from "../test/trial/goalOnValue";
 import { onBody } from "../test/trial/onBody";
 import { wishFrame } from "../test/wishFrame";
 import { beginPose } from "./beginPose";
+import { keepPosture } from "./keepPosture";
 import { readState } from "./readState";
 import { solvePose } from "./solvePose";
 import { solveSteps } from "./solveSteps";
@@ -52,6 +53,40 @@ function bend(lowered: number, aside: number, hip: number, knee: number, foot: n
 }
 
 describe("Wishes for joints that contradict a contact", (): void => {
+  test("a sideways pin needs the whole joint only when the straight leg must shorten", () => {
+    const drop = Math.sqrt(0.875 * 0.875 - 0.1 * 0.1);
+    for (const [height, folds] of [[drop, false], [0.735, true]] as const) {
+      const stated = stateBodies({
+        bodies: [{ rig: supportRig(), fixed: true }],
+        statements: [
+          wishFrame({
+            id: "pin", rank: 100, of: onBody("pair", "leftFoot"),
+            hold: { x: 0.225, y: -height, z: 0 },
+          }),
+          ...["leftThigh", "leftShank", "leftFoot"].map((of) => ({
+            ...goalOnValue({
+              id: of, at: { type: "instant", id: "start" }, body: "pair", of, axis: "x", value: 0, spread: 0,
+            }),
+            rank: 1000,
+          })),
+        ],
+      });
+      const problem = stateProblem(askPose({
+        ...stated, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1, 2, 3, 4, 5, 6) }],
+      }));
+      const start = readState(problem, beginPose(problem));
+      const first = problem.ranks.findIndex(({ phase, rank }) => phase === 1 && rank === 100);
+      const shared = keepPosture.beforeFold(problem, start, first);
+      if (folds) {
+        assert.ok(shared.posture);
+        assert.equal(problem.ranks[shared.posture.rank]!.rank, 1000);
+        assert.deepEqual([...shared.posture.weights.keys()], [1, 2, 5, 6]);
+      } else assert.equal(shared, problem);
+      assert.deepEqual([...problem.bodies[0]!.columns.subarray(0, 7)], [0, 1, 2, 3, 4, 5, 6]);
+      assert.equal(shared.beyond, undefined);
+    }
+  });
+
   test("the first step counts the axes of a key it must break, even if the key holds at the start", () => {
     for (const direction of [-1, 1]) {
       const stated = stateBodies({
