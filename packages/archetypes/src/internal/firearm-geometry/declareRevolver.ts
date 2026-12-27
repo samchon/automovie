@@ -2,7 +2,6 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -70,31 +69,7 @@ export function declareRevolver(
     { length: CHAMBERS.length },
     (_, k) => k,
   );
-  const loaded: readonly IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelElement,
-    Dimension
-  >[] =
-    rounds === 0
-      ? []
-      : chambers.slice(1).map((k) => ({
-          id: `round-${k}`,
-          color: colors.rounds,
-          mass: rounds / (CHAMBERS.length - 1),
-          shape: {
-            type: "strut",
-            radius: e.cartridge.radius * e.chambers,
-            from: {
-              part: "cylinder",
-              align: { z: "min" },
-              offset: chamberAt(k),
-            },
-            to: {
-              part: "cylinder",
-              align: { z: "min" },
-              offset: { ...chamberAt(k), z: e.cartridge.length * e.cylinder },
-            },
-          },
-        }));
+  const loaded: boolean = rounds > 0;
   const hold = declareHandgunHold(
     { operator: "-", left: bore, right: e.bore },
     colors.grip,
@@ -151,7 +126,21 @@ export function declareRevolver(
           depth: e.cylinder,
         },
       },
-      ...loaded,
+      ...(loaded
+        ? [
+            {
+              id: "round",
+              color: colors.rounds,
+              mass: rounds / (CHAMBERS.length - 1),
+              shape: {
+                type: "strut" as const,
+                radius: e.cartridge.radius * e.chambers,
+                from: { part: null },
+                to: { part: null, offset: { z: e.cartridge.length * e.cylinder } },
+              },
+            },
+          ]
+        : []),
       declareOpenBarrel<Dimension>(
         "barrel",
         color,
@@ -191,6 +180,25 @@ export function declareRevolver(
         },
       },
     ],
+    ...(loaded
+      ? {
+          repeats: [
+            {
+              parts: ["round"],
+              first: 1,
+              course: {
+                type: "places" as const,
+                places: chambers.slice(1).map((k) => ({
+                  part: "cylinder",
+                  align: { z: "min" as const },
+                  turn: { z: turned(k) },
+                  reach: { y: e.chamber },
+                })),
+              },
+            },
+          ],
+        }
+      : {}),
     fits: [
       {
         parts: ["front-sight", "barrel"],
@@ -259,7 +267,7 @@ export function declareRevolver(
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
         travel: 360,
-        carries: ["cylinder", ...loaded.map(({ id: part }) => part)],
+        carries: ["cylinder", ...(loaded ? ["round"] : [])],
         rides: null,
       },
       {

@@ -229,7 +229,7 @@ export function createHelicopter(
     count: main.blades,
     radius: scaled(0.5, rotor),
     chord: quantity<Dimension>("mainChord"),
-    at: (angle) => ({ ...hub, turn: { y: 90 + angle } }),
+    at: { ...hub, turn: { y: 90 } },
     rotor: "mainRotor",
     lever: "rightCollective",
     travel: main.pitch,
@@ -242,7 +242,7 @@ export function createHelicopter(
     count: rear.blades,
     radius: scaled(0.5, tailRotor),
     chord: quantity<Dimension>("tailChord"),
-    at: (angle) => ({ ...tailHub, turn: { x: angle - 90, z: -90 } }),
+    at: { ...tailHub, turn: { x: -90, z: -90 } },
     rotor: "tailRotor",
     lever: "leftPedal",
     travel: rear.left,
@@ -319,13 +319,14 @@ export function createHelicopter(
       ...hulls,
       ...cabin.parts,
       ...declareBars<Dimension>(bars),
-      ...blades.parts,
-      ...tailBlades.parts,
+      blades.part,
+      tailBlades.part,
     ],
+    repeats: [blades.repeat, tailBlades.repeat],
     fits: [
       ...(cabin.fits ?? []),
       {
-        parts: ["mast", "rotor-hub", ...blades.parts.map(({ id: blade }) => blade)],
+        parts: ["mast", "rotor-hub", blades.part.id],
         depth: {
           operator: "max",
           left: { operator: "max", left: hubRadius, right: quantity<Dimension>("mastRadius") },
@@ -333,7 +334,7 @@ export function createHelicopter(
         },
       },
       {
-        parts: ["tail-shaft", ...tailBlades.parts.map(({ id: blade }) => blade)],
+        parts: ["tail-shaft", tailBlades.part.id],
         depth: { operator: "max", left: rear.shaft, right: scaled(0.5, thickness) },
       },
       {
@@ -358,8 +359,8 @@ export function createHelicopter(
         child: { part: "fin" },
       },
       ...cabin.connections,
-      ...blades.connections,
-      ...tailBlades.connections,
+      blades.connection,
+      tailBlades.connection,
     ],
     relations: [
       // A seat fits between its door, its neighbour, the row behind and the roof.
@@ -421,8 +422,6 @@ export function createHelicopter(
         carries: ["tail-shaft"],
         rides: null,
       },
-      ...blades.joints,
-      ...tailBlades.joints,
       ...cabin.joints,
     ],
     sites: touching(cabin.sites),
@@ -431,15 +430,13 @@ export function createHelicopter(
       couplings: [
         ...(doors.couplings ?? []),
         geared<Dimension>("tailRotor", "mainRotor", rear.gearing),
-        ...blades.couplings,
-        ...tailBlades.couplings,
         ...cabin.couplings,
       ],
     },
     physics: { mass: quantity<Dimension>("mass"), material: "aluminium" },
   }, detail, {
     back, stern, tail, floor, roof, half, boom, boomHalf, boomTip, fin,
-    blades: { rotor: main.blades, tail: rear.blades },
+    blades: main.blades,
     cabin: cabin.drawings!,
   });
 }

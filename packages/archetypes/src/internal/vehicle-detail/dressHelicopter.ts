@@ -45,8 +45,8 @@ interface IHull {
 
   readonly fin: Value;
 
-  /** How many blades either rotor has. */
-  readonly blades: Readonly<Record<"rotor" | "tail", number>>;
+  /** How many blades the main rotor has. */
+  readonly blades: number;
 
   /** What the cabin shows. */
   readonly cabin: () => readonly Drawing[];
@@ -60,14 +60,11 @@ export function dressHelicopter(model: Model, detail: Detail.TMode | undefined, 
     { part: "tailboom", form: tailboom(hull) },
     { part: "fin", form: fin(hull.fin) },
     { part: "mast", form: mast(hull.roof) },
-    { part: "rotor-hub", form: head(hull.blades.rotor) },
-    ...blades("rotor-blade", hull.blades.rotor),
-    ...blades("tail-blade", hull.blades.tail),
+    { part: "rotor-hub", form: head(hull.blades) },
+    { part: "rotor-blade", form: airfoil },
+    { part: "tail-blade", form: airfoil },
   ]);
 }
-
-const blades = (name: string, count: number): Drawing[] =>
-  Array.from({ length: count }, (_, order) => ({ part: `${name}-${order}`, form: airfoil }));
 
 /** A pedal plate across Z with three ribs on both faces. */
 const pedal: IDetailForm.Dress = bodies(
