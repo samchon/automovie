@@ -8,7 +8,7 @@ export function isCoupled(
   return couplings.some((coupling): boolean => {
     switch (coupling.type) {
       case "sum":
-        return coupling.coordinates.includes(coordinate);
+        return coupling.coordinates.includes(coordinate) || coupling.times?.includes(coordinate) === true;
       case "table":
         return coupling.leader === coordinate || coupling.follower === coordinate;
       // A crank and a ball are where they were after a whole turn, and so is what follows them.

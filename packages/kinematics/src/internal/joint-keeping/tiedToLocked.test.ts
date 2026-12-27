@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { restNear } from "./restNear";
 import { tiedToLocked } from "./tiedToLocked";
 
 type RigCoupling = AutoMovieGeometryRigRoomOperations.RigCoupling;
@@ -47,6 +48,26 @@ describe("What stands with a locked coordinate", (): void => {
 
   test("a crank stands with its slide, also where its turn begins without moving that", (): void => {
     for (const turn of [0, 20]) assert.deepEqual(tied([1], turn, [CRANK]), [0, 1]);
+  });
+
+  test("two open factors can move a follower even when both start at zero", (): void => {
+    const product = { ...BALANCE, times: Int32Array.of(0, -1) };
+    const rig = rigOf([product], 0);
+    const held = (locked: number[], x: number) =>
+      [...tiedToLocked(rig, locked, [x, 0, 0], TRIAL_SETTING.tolerance)].sort();
+    assert.deepEqual(held([], 0), []);
+    assert.deepEqual(held([0], 0), [0, 2]);
+    assert.deepEqual(held([0], 1), [0]);
+    assert.deepEqual(held([0, 1], 1), [0, 1, 2]);
+  });
+
+  test("a whole turn can move a multiplier, and a free turn rests inside its range", (): void => {
+    const rig = rigOf([{ ...BALANCE, times: Int32Array.of(0, -1) }], 0);
+    const coordinates = rig.coordinates.map((one) => ({ ...one, motion: "turn" as const, least: -600, most: 600 }));
+    for (const sign of [-1, 1]) {
+      assert.equal(restNear({ coordinates, couplings: rig.couplings }, 0, sign * 580), 0);
+      assert.equal(restNear({ coordinates, couplings: [] }, 0, sign * 580), sign * 360);
+    }
   });
 
   test("a sum that has room ties nothing", (): void => {
