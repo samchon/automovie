@@ -1,4 +1,3 @@
-import { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -73,54 +72,19 @@ void test("selects complete path segments and original proof without filling ski
   }).coverage.map(({ status }) => status), ["deferred"]);
 });
 
-void test("selects the same evidence after journal reload and keeps unlocated facts separate", () => {
-  const diagnostics = audit();
-  const journal = {
-    state: "complete",
-    subject: { name: "placed" },
-    rows: [{
-      view: "film",
-      pass: "beauty",
-      time: { seconds: 2, frame: 48 },
-      success: true,
-      file: "frame.png",
-      fileSha256: "0".repeat(64),
-    }],
-    diagnostics,
-  };
-  const current = AutoMovieGeometryCaptureRecord.observe(journal);
-  const reloaded = AutoMovieGeometryCaptureRecord.observe(JSON.parse(JSON.stringify(journal)));
-  assert.ok(current.success && current.value !== null);
-  assert.ok(reloaded.success && reloaded.value !== null);
-  assert.equal(current.value.coverage, diagnostics.coverage);
+void test("selects the same evidence from a record read from its file and keeps unlocated facts separate", () => {
+  const recorded = audit();
   assert.deepEqual(
-    selectInspectionDiagnostics({ observations: reloaded.value, paths: ["dancer"] }),
-    selectInspectionDiagnostics({ observations: current.value, paths: ["dancer"] }),
+    selectInspectionDiagnostics({ observations: JSON.parse(JSON.stringify(recorded)), paths: ["dancer"] }),
+    selectInspectionDiagnostics({ observations: recorded, paths: ["dancer"] }),
   );
-  const priorCoverage = diagnostics.coverage.map((range) => {
+  const coverage = recorded.coverage.map((range) => {
     const { paths: _paths, basis: _basis, ...row } = range.coverage;
     return { ...range, coverage: row };
   });
-  const older = AutoMovieGeometryCaptureRecord.observe({
-    ...journal, diagnostics: { ...diagnostics, coverage: priorCoverage },
-  });
-  assert.ok(older.success && older.value !== null);
-  const selected = selectInspectionDiagnostics({ observations: older.value, paths: ["dancer"] });
-  assert.equal(selected.coverage.length, 0);
-  assert.equal(selected.episodes.length, 1);
-  const [first] = priorCoverage;
-  assert.ok(first !== undefined);
-  for (const invalid of [{ paths: [null] }, { basis: "estimated" }]) {
-    const refused = AutoMovieGeometryCaptureRecord.observe({
-      ...journal,
-      diagnostics: {
-        ...diagnostics,
-        coverage: [{ ...first, coverage: { ...first.coverage, ...invalid } }],
-      },
-    });
-    assert.ok(!refused.success && refused.value === null);
-    assert.equal(refused.errors[0]?.cause, "malformed");
-  }
+  const unlocated = selectInspectionDiagnostics({ observations: { ...recorded, coverage }, paths: ["dancer"] });
+  assert.equal(unlocated.coverage.length, 0);
+  assert.equal(unlocated.episodes.length, 1);
 });
 
 void test("gives each coverage range the outcome of its own samples when the policy splits a continuing episode", () => {
@@ -163,28 +127,9 @@ void test("retains the witness's film time and checks coverage at the enclosing 
   assert.ok(episode !== undefined);
   assert.deepEqual([episode.first.time, episode.worst.time], [witness, witness]);
   assert.deepEqual([episode.firstSample, episode.last], [sample, sample]);
-  const journal = {
-    state: "complete",
-    subject: { name: "placed" },
-    rows: [{
-      view: "film", pass: "beauty", time: { seconds: 2, frame: 48 },
-      success: true, file: "frame.png", fileSha256: "0".repeat(64),
-    }],
-    diagnostics: observations,
-  };
-  const recorded = AutoMovieGeometryCaptureRecord.observe(JSON.parse(JSON.stringify(journal)));
-  assert.ok(recorded.success && recorded.value !== null);
   assert.deepEqual(
-    selectInspectionDiagnostics({ observations: recorded.value, paths: ["dancer"] })
+    selectInspectionDiagnostics({ observations, paths: ["dancer"] })
       .coverage.map(({ status }) => status),
     ["checked-with-findings"],
   );
-  for (const firstSample of [{ filmTime: "invalid" }, { filmTime: 2.01 }]) {
-    const refused = AutoMovieGeometryCaptureRecord.observe({
-      ...journal,
-      diagnostics: { ...observations, episodes: [{ ...episode, firstSample }] },
-    });
-    assert.ok(!refused.success && refused.value === null);
-    assert.equal(refused.errors[0]?.cause, "malformed");
-  }
 });

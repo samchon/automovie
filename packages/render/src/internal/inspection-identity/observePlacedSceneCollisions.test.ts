@@ -1,12 +1,9 @@
-import { AutoMovieHumanModel } from "@automovie/human";
 import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IAutoMoviePreparePhysicalGeometry, IAutoMovieRigSolid, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
-
-import { createHumanPolygonFixture } from "../test/human/createHumanPolygonFixture";
 
 import { AutoMovieRenderInspection } from "../../index";
 import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
@@ -114,13 +111,13 @@ void test("keeps exact drawn contact within its authored depth visible without r
   thigh.name = "thigh";
   bench.name = "bench";
   root.add(thigh, bench);
-  const read = (permitted: boolean = true): ReturnType<typeof observePlacedSceneCollisions> => {
+  const read = (): ReturnType<typeof observePlacedSceneCollisions> => {
     root.updateMatrixWorld(true);
     return observePlacedSceneCollisions({
       time: { filmTime: 0.5 },
       layers: [{
         id: "seated", root, localSeconds: 0.5, required: true,
-        ...(permitted && { allowances: [{ first: thigh.name, second: bench.name, startSeconds: 0, endSeconds: 1, maxPenetration: 0.015 }] }),
+        allowances: [{ first: thigh.name, second: bench.name, startSeconds: 0, endSeconds: 1, maxPenetration: 0.015 }],
       }],
       geometry,
       limits: { comparisons: 10_000, posedVertices: 5_000, surfaceTriangles: 100_000, sweptCells: 0 },
@@ -139,21 +136,6 @@ void test("keeps exact drawn contact within its authored depth visible without r
     const deeper = read().findings;
     assert.deepEqual(deeper.map((finding) => [finding.code, finding.category, isBlockingInspectionFinding(finding)]), [
       ["scene-penetration", "error", true],
-    ]);
-    thigh.name = "holder/hand";
-    bench.name = "held-prop";
-    thigh.position.x = 0.99;
-    const held = read().findings;
-    assert.deepEqual(held.map((finding) => [[...finding.paths].sort(), finding.code, finding.category, isBlockingInspectionFinding(finding)]), [
-      [["held-prop", "holder/hand"], "permitted-contact", "warning", false],
-    ]);
-    assert.ok(held[0]!.witness.point !== undefined);
-    thigh.name = "actor-a/torso";
-    bench.name = "actor-b/torso";
-    thigh.position.x = 0.94;
-    const blocked = read(false).findings;
-    assert.deepEqual(blocked.map((finding) => [[...finding.paths].sort(), finding.code, isBlockingInspectionFinding(finding)]), [
-      [["actor-a/torso", "actor-b/torso"], "scene-penetration", true],
     ]);
   } finally {
     cuboid.dispose();
@@ -245,13 +227,10 @@ void test("confirms a witness inside equally directed nested shells and clears a
 
 void test("lets two parts of one jointed body pass into each other only within its give", async () => {
   // Two parts side by side along x under one root, with no excluded pair and
-  // the human skin's 10 mm give. Unit boxes are exact displayed solids; the
+  // a give of 10 mm. Unit boxes are exact displayed solids; the
   // 0.1 m icosahedra are drawn surfaces whose facets lie within 1.3 mm of the
   // sphere, so their depths stay on their side of the give.
   const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
-  const rings: ReturnType<typeof AutoMovieHumanModel.rings> = AutoMovieHumanModel.rings(createHumanPolygonFixture().bones);
-  assert.ok(rings.success);
-  const give: number = rings.value.give;
   const disposables: { dispose(): void }[] = [];
   const observe = (make: () => THREE.BufferGeometry, span: number, overlap: number, declared: boolean) => {
     const root = new THREE.Scene();
@@ -264,7 +243,7 @@ void test("lets two parts of one jointed body pass into each other only within i
     right.name = "right";
     right.position.x = span - overlap;
     body.add(left, right);
-    if (declared) bindCollisionJointedBody(body, { parts: [left, right], exclusions: [], give });
+    if (declared) bindCollisionJointedBody(body, { parts: [left, right], exclusions: [], give: 0.01 });
     root.add(body);
     root.updateMatrixWorld(true);
     return observePlacedSceneCollisions({

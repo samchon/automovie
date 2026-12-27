@@ -5,9 +5,25 @@ import {
   AutoMovieRenderInspection,
   type IAutoMovieRenderObservePlacedSceneCheck,
 } from "../../index";
-import { PerspectiveCamera, Scene } from "three";
+import { Group, Mesh, PerspectiveCamera, Scene } from "three";
 
 import { IDENTITY_TRANSFORM } from "../test/engine/IDENTITY_TRANSFORM";
+
+test("names the part of a body that is turned by no unit quaternion", (): void => {
+  const named = <Node extends Group | Mesh>(node: Node, name: string): Node => Object.assign(node, { name });
+  const trolley: Mesh = named(new Mesh(), "trolley");
+  const scene: Scene = new Scene();
+  scene.add(named(new Group(), "crane").add(named(new Mesh(), "jib").add(trolley)));
+  const camera: PerspectiveCamera = new PerspectiveCamera();
+  scene.updateMatrixWorld(true);
+  assert.deepEqual(AutoMovieRenderInspection.observePlacedScene({ scene, camera }).findings, []);
+  trolley.quaternion.set(0, 0, 0, 2);
+  scene.updateMatrixWorld(true);
+  const paths: string[] = AutoMovieRenderInspection.observePlacedScene({ scene, camera })
+    .findings.flatMap((finding) => [...finding.paths]);
+  assert.ok(paths.some((path: string): boolean => path.includes("trolley")), paths.join());
+  assert.ok(paths.every((path: string): boolean => path.includes("trolley")), paths.join());
+});
 
 test("observes a placed scene and its declared steps at exact film seconds", (): void => {
   const scene = new Scene();
