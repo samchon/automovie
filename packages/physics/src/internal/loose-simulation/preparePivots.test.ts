@@ -48,7 +48,28 @@ test("chains and stars retain just their edges and solve for a uniform displacem
     for (const star of [true, false]) {
       const blocks = Array.from({ length: count }, (_, i) => i);
       const edges = blocks.slice(1).map((i) => [star ? 0 : i - 1, i] as const);
-      const ordered = prepareElimination(blocks.map(() => 1), blocks.map(() => false), edges);
+      // The condition flags map to one changing balance of places per node.
+      // Observe reads of those balances in the elimination that actually orders the blocks.
+      let reads = 0;
+      const flags = blocks.map((): boolean => false);
+      const map = flags.map.bind(flags);
+      flags.map = function <T>(visit: (value: boolean, index: number, all: boolean[]) => T, receiver?: unknown): T[] {
+        const balances = map(visit, receiver);
+        balances.forEach((initial, i) => {
+          let current = initial;
+          Object.defineProperty(balances, i, {
+            get: () => { ++reads; return current; },
+            set: (value: T) => { current = value; },
+          });
+        });
+        return balances;
+      };
+      const ordered = prepareElimination(blocks.map(() => 1), flags, edges);
+      // Removing a leaf in a tree leaves one neighbour until the last node.
+      // Each removal and each changed neighbour updates at most one branch per level.
+      const updates = count + edges.length;
+      const comparisons = count - 1 + updates * Math.ceil(Math.log2(count));
+      assert.ok(reads >= updates && reads <= updates + 2 * comparisons, JSON.stringify({ count, star, reads }));
       // At the final edge of the star the hub and last leaf tie.
       const expected = star ? [...blocks.slice(1, -1), 0, count - 1] : blocks;
       assert.deepEqual(ordered.order, expected);
