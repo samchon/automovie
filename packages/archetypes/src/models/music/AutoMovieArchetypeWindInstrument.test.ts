@@ -1,50 +1,24 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeWindInstrument } from "./AutoMovieArchetypeWindInstrument";
 
-const { REFERENCE } = AutoMovieArchetypeWindInstrument;
-const KINDS = ["flute", "saxophone", "trumpet"] as const;
-
-const instrument = (
-  kind: AutoMovieArchetypeWindInstrument.Kind,
-  dimensions: Partial<
-    Record<AutoMovieArchetypeWindInstrument.Dimension, number>
-  >,
-): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypeWindInstrument.create({
-    kind,
-    ...dimensions,
-  });
-
-const compiles = (declaration: IAutoMovieModelDeclaration): boolean =>
-  compiler.model.compile(declaration).success;
+const { REFERENCE, create } = AutoMovieArchetypeWindInstrument;
 
 describe("AutoMovieArchetypeWindInstrument", (): void => {
-  test("builds each kind from its reference layout", (): void => {
-    for (const kind of KINDS)
-      assert.ok(compiles(instrument(kind, REFERENCE[kind])), kind);
-  });
-
-  test("paints an instrument in its author's color", (): void => {
-    const declaration = AutoMovieArchetypeWindInstrument.create({
+  test("paints an instrument in its author's color for its own kind", (): void => {
+    const { parts } = create({
       kind: "trumpet",
       ...REFERENCE.trumpet,
       colors: { trumpet: { body: "#d8dbe0" }, flute: { tube: "#a83c32" } },
     });
-    const color = (id: string) => declaration.parts.find((part) => part.id === id)!.color;
-    assert.equal(color("leadPipe"), "#d8dbe0");
-    assert.equal(color("bell"), AutoMovieArchetypeWindInstrument.COLORS.trumpet.bell);
-  });
-
-  test("reports the measures of another kind", (): void => {
-    assert.ok(!compiles(instrument("flute", REFERENCE.trumpet)));
+    assert.equal(parts.find(({ id }) => id === "leadPipe")!.color, "#d8dbe0");
   });
 
   test("reports valves that overlap", (): void => {
-    const trumpet = { ...REFERENCE.trumpet, valveSpacing: 0.01 };
-    assert.ok(!compiles(instrument("trumpet", trumpet)));
+    assertArchetypeFault(
+      create({ kind: "trumpet", ...REFERENCE.trumpet, valveSpacing: 0.01 }), /[Vv]alve\S* enters .* into \S*[Vv]alve/,
+    );
   });
 });

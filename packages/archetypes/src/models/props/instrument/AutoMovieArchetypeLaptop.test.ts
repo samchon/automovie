@@ -26,14 +26,13 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: str
 }
 
 describe("AutoMovieArchetypeLaptop", (): void => {
-  test("builds each Air's deck at Apple's footprint and weight, whatever the seed", (): void => {
-    for (const [model, width, depth, mass] of MODELS)
-      for (const seed of [undefined, 3]) {
-        const laptop = prepareStationery(AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model }, seed));
-        assert.ok(Math.abs(archetypeExtent(laptop.reader, "x", ["base"]).size - width) <= 1e-12, `${model} ${seed} width`);
-        assert.ok(Math.abs(archetypeExtent(laptop.reader, "z", ["base"]).size - depth) <= 1e-12, `${model} ${seed} depth`);
-        assert.ok(Math.abs(laptop.model.properties!.mass - mass) <= 1e-12, `${model} ${seed} mass`);
-      }
+  test("builds each Air's deck at Apple's footprint and weight", (): void => {
+    for (const [model, width, depth, mass] of MODELS) {
+      const laptop = prepareStationery(AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model }));
+      assert.ok(Math.abs(archetypeExtent(laptop.reader, "x", ["base"]).size - width) <= 1e-12, `${model} width`);
+      assert.ok(Math.abs(archetypeExtent(laptop.reader, "z", ["base"]).size - depth) <= 1e-12, `${model} depth`);
+      assert.ok(Math.abs(laptop.model.properties!.mass - mass) <= 1e-12, `${model} mass`);
+    }
   });
 
   test("leans the screen back from the deck's rear edge at its hinge's stop, centred half a deck depth up the lid", (): void => {

@@ -31,7 +31,7 @@ function near(
 }
 
 describe("AutoMovieArchetypeLadle", (): void => {
-  test("builds Rösle's hook ladle unseeded, the bowl beyond the handle and its far side at the overall length", (): void => {
+  test("builds Rösle's hook ladle to its overall length, its bowl beyond the handle and open toward +Z", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
         AutoMovieArchetypeLadle.create({
@@ -70,16 +70,7 @@ describe("AutoMovieArchetypeLadle", (): void => {
       Math.abs(publication.model.properties!.mass - MASS) <= 1e-12,
       "Rösle's weight",
     );
-  });
 
-  test("opens the bowl toward +Z at its rim and pinches the handle facing -Z", (): void => {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeLadle.create({
-          gripDiameter: TOOL_INPUTS.ladle.gripDiameter,
-        }),
-      ),
-    );
     const face = publication.model.affordances.find(({ id }) => id === "face");
     const grip = publication.model.affordances.find(({ id }) => id === "grip");
     assert.ok(face !== undefined && grip !== undefined);
