@@ -92,6 +92,7 @@ import { materialSiteInput } from "./materialSiteInput";
 import { materialSiteMesh } from "./materialSiteMesh";
 import { passHumanFindings } from "./passHumanFindings";
 import { placeDressingLayers } from "./placeDressingLayers";
+import { prepareDressingFields } from "./prepareDressingFields";
 import { prepareDressingWearer } from "./prepareDressingWearer";
 import { prepareHumanSurface } from "./prepareHumanSurface";
 import { prepareModelSkin } from "./prepareModelSkin";
@@ -477,7 +478,10 @@ export function installHumanModel(
         (
           context: IAutoMovieCompilerQueryContext,
         ): IProjection<Request[1]["type"]> => {
-          function dressing(): IAutoMovieCompilerQueryContext.IMember<IAutoMovieDressing> | undefined {
+          // Each projection observes the fields it actually needs, once in this request.
+          type Dressing = IAutoMovieCompilerQueryContext.IMember<IAutoMovieDressing>;
+          const { dressing, wearerOfDressing, layersOfDressing, stanceOfDressing } = prepareDressingFields(findDressing);
+          function findDressing(): Dressing | undefined {
             if (typeof source === "string")
               return context.member("dressing", source);
             if ("target" in source && source.target === "dressing")
@@ -487,16 +491,14 @@ export function installHumanModel(
             return undefined;
           }
           function surface(): ISurface | undefined {
-            const input: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing["wearer"]> | undefined =
-              dressing()?.field("wearer")?.value;
+            const input = wearerOfDressing();
             return input?.type === "surface" ? input : undefined;
           }
           let vertices: readonly number[] | undefined;
           let neutralWearer: IProjection<"wearer"> | undefined;
           let carrier: IProjection<"skinPreparation"> | undefined;
           function resolveWearer(): IProjection<"wearer"> {
-            const member = dressing();
-            const stance = member?.field("stance")?.value;
+            const stance = stanceOfDressing();
             const input = surface();
             if (input) {
               leaveStance(stance);
@@ -529,7 +531,7 @@ export function installHumanModel(
           }
           function findWearer(): IProjection<"skinPreparation"> {
             const member = dressing();
-            const target = member?.field("wearer")?.value;
+            const target = wearerOfDressing();
             if (!member || !target)
               return unavailable("wearer", "a registered dressing");
             if (target.type === "surface")
@@ -742,7 +744,7 @@ export function installHumanModel(
             layers: (): IProjection<"layers"> => {
               const member: ReturnType<typeof dressing> = dressing();
               const layers: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing["layers"]> | undefined =
-                member?.field("layers")?.value;
+                layersOfDressing();
               if (!member || !layers)
                 return unavailable("layers", "a registered dressing");
               if (!layers.length) return { success: true, value: [] };
@@ -764,7 +766,7 @@ export function installHumanModel(
                   Object.defineProperty(centers, at.name, { value: sections[at.name], enumerable: true });
               const placed: IProjection<"layers"> = placement(context, { input: {
                 neutral: neutral.value, cuts: cuts.value.map(({ cut }) => cut), centers, vertices,
-                stance: (surfaceOfLender || surface() ? undefined : member.field("stance")?.value) ?? [],
+                stance: (surfaceOfLender || surface() ? undefined : stanceOfDressing()) ?? [],
                 deviation: member.field("deviation")?.value,
                 supports: cuts.value.map(({ layer: index }): IPlacement["supports"][number] => {
                   const { id, at, clearance, fabric, stretch, fastened, gravity, moves } = layers[index]!;
@@ -783,7 +785,7 @@ export function installHumanModel(
               const neutral: IProjection<"wearer"> = results.wearer!();
               if (!neutral.success) return neutral;
               const member: ReturnType<typeof dressing> = dressing()!;
-              const declared = member.field("layers")!.value;
+              const declared = layersOfDressing()!;
               if (
                 !placed.value ||
                 (declared.length > 0 && !placed.success && placed.value.length === 0)
@@ -814,14 +816,14 @@ export function installHumanModel(
               if (!member)
                 return unavailable("scene", "a registered dressing or a bound Human drawing");
               const dressed: IProjection<"dressed"> = results.dressed!();
-              const layers = member.field("layers")!.value;
+              const layers = layersOfDressing()!;
               // A stated or lent surface has no rig that could move its clothes.
               if (!dressed.value || surfaceOfLender || surface())
                 return passHumanFindings(dressed, dressed.value && dressingScene(member.id, layers, dressed.value));
               const prepared = prepareWearer();
               const skin: IProjection<"skin"> = prepared.success ? registered.skin(context, prepared.value) : prepared;
               return passHumanFindings(dressed, dressingScene(member.id, layers, dressed.value, skin.value &&
-                prepareDressingWearer(skin.value.model, results.wearer!().value!.positions, member.field("stance")?.value)), skin);
+                prepareDressingWearer(skin.value.model, results.wearer!().value!.positions, stanceOfDressing())), skin);
             },
             humanoid: (): IProjection<"humanoid"> => {
               const rig = results.skeleton!();
@@ -921,7 +923,7 @@ export function installHumanModel(
               const member: ReturnType<typeof dressing> = dressing()!;
               const coverage: IAutoMovieDressing["coverage"] = member.field("coverage")?.value;
               const covered: ReturnType<typeof coverDressing> = coverage ? covering(context, { input: {
-                neutral: neutral.value, declared: member.field("layers")!.value, placed: placed.value, coverage, vertices,
+                neutral: neutral.value, declared: layersOfDressing()!, placed: placed.value, coverage, vertices,
               } }) : { success: true, value: { layers: placed.value, report: null, coverage: [] } };
               return passHumanFindings(placed, {
                 body: [{

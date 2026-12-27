@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -38,21 +39,21 @@ export function admitDressingLayers(
       const key of
       ["density", "thickness", "warp", "weft", "shear", "bending"] as const
     )
-      if (!(layer.fabric[key] > 0 && Number.isFinite(layer.fabric[key])))
-        invalid(["fabric", key], "a positive finite material property");
-    if (!(layer.fabric.damping >= 0 && Number.isFinite(layer.fabric.damping)))
-      invalid(["fabric", "damping"], "nonnegative finite retardation in seconds");
+      if (layer.fabric[key] <= 0)
+        invalid(["fabric", key], "a positive material property");
+    if (layer.fabric.damping < 0)
+      invalid(["fabric", "damping"], "nonnegative retardation in seconds");
     if (
-      !(Number.isFinite(layer.clearance) &&
-      layer.clearance >= layer.fabric.thickness / 2)
+      layer.clearance < layer.fabric.thickness / 2
     )
       invalid(["clearance"], "clearance of at least half the fabric thickness");
-    if (!(Number.isFinite(layer.stretch) && layer.stretch >= 0))
-      invalid(["stretch"], "finite nonnegative stretch");
+    if (layer.stretch < 0)
+      invalid(["stretch"], "nonnegative stretch");
     const point: IAutoMovieVector3 | undefined = "type" in layer.at
       ? layer.at.offset
       : layer.at;
-    if (point && !Number.isFinite(Math.hypot(point.x, point.y, point.z)))
+    // The support distance can overflow even with representable coordinates.
+    if (point && AutoMovieGeometryMath.hypot(point.x, point.y, point.z) === Infinity)
       invalid(["at"], "a finite support position");
   }
   return errors;

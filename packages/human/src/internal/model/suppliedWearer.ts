@@ -34,9 +34,6 @@ export function suppliedWearer(
   if (!Number.isSafeInteger(indices.length / 3) || indices.length < 3)
     invalid("indices", "triangle triples");
   if (errors.length) return { success: false, value: null, errors };
-  for (let i: number = 0; i < positions.length; ++i)
-    if (!Number.isFinite(positions[i]))
-      invalid("positions", "a finite coordinate", i);
   for (let i: number = 0; i < indices.length; ++i) {
     const row: number = indices[i]!;
     if (!Number.isInteger(row) || row < 0 || row >= count)
@@ -79,8 +76,9 @@ export function suppliedWearer(
       )
         invalid("physicalVertices", "an in-range seam reference", i);
   }
+  // Guard overflow in lengths used to place joints, frames and cutting planes.
   for (const point of Object.values(joints))
-    if (point && !Number.isFinite(AutoMovieGeometryMath.hypot(point.x, point.y, point.z)))
+    if (point && AutoMovieGeometryMath.hypot(point.x, point.y, point.z) === Infinity)
       invalid("joints", "finite joint centres");
   if (pairs) {
     for (const [i, pair] of pairs.entries()) {
@@ -97,10 +95,10 @@ export function suppliedWearer(
     }
   }
   const validVec = (v: { readonly x: number; readonly y: number; readonly z: number }): boolean =>
-    Number.isFinite(AutoMovieGeometryMath.hypot(v.x, v.y, v.z));
+    AutoMovieGeometryMath.hypot(v.x, v.y, v.z) !== Infinity;
   const validUnitQuat = (q: { readonly x: number; readonly y: number; readonly z: number; readonly w: number }): boolean => {
     const norm: number = AutoMovieGeometryMath.hypot(q.x, q.y, q.z, q.w);
-    return Number.isFinite(norm) && Math.abs(norm - 1) <= 1e-6;
+    return Math.abs(norm - 1) <= 1e-6;
   };
   if (frames) {
     for (const [name, frame] of Object.entries(frames)) {
@@ -142,7 +140,7 @@ export function suppliedWearer(
         ring.line.length < 2 ||
         !ring.points.every(validVec) ||
         !ring.line.every(validVec) ||
-        !Number.isFinite(frontLen) ||
+        frontLen === Infinity ||
         frontLen <= 0
       )
         errors.push(

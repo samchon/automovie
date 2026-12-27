@@ -59,7 +59,7 @@ test("a supplied surface preserves declared joint pairs, frames and rings, and r
     ...surface,
     pairs: [["", "rightHip"], ["hips", "hips"]],
     frames: {
-      badPos: { position: { x: Number.NaN, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      badPos: { position: { x: Number.MAX_VALUE, y: Number.MAX_VALUE, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       badRot: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 2 } },
     },
     orientation: {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieCompiler, type IAutoMovieCompilerGenerator } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
@@ -8,15 +8,17 @@ import type {
   IAutoMovieDressing,
   IAutoMovieGarmentCut,
   IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentSolver,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 import { AutoMoviePhysicsGarment } from "@automovie/physics";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import { WEARER_DEVIATION } from "./WEARER_DEVIATION";
 import { admitDressingLayers } from "./admitDressingLayers";
 import { bindDressingFit } from "./bindDressingFit";
 import { dressingScene } from "./dressingScene";
+import { installHumanModel } from "./installHumanModel";
 import { placeDressingLayers } from "./placeDressingLayers";
 
 const surface: IAutoMovieModelProducts["wearer"] = {
@@ -793,7 +795,7 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
     })),
   });
   let wearCalls: number = 0;
-  const wearSpy = vi.spyOn(AutoMoviePhysicsGarment, "wear").mockImplementation((given, support) => {
+  const wear: IAutoMovieGarmentSolver["wear"] = (given, support) => {
     ++wearCalls;
     const topology = given.topology!;
     const positions: Float64Array = new Float64Array(3 * topology.masses.length);
@@ -820,16 +822,33 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
         fix: "none",
       }],
     };
-  });
+  };
+  // Install the actual placement queries with this garment solver. The compiler's
+  // built-in provider and any other compiler in the process retain their own solver.
+  const generator: IAutoMovieCompilerGenerator = {
+    products: { testCloth: ["fit"] } as IAutoMovieCompilerGenerator["products"],
+    install(registry) {
+      const read = installHumanModel({
+        register: (definition) => registry.register({ ...definition, name: "cloth." + definition.name }),
+      }, { ...AutoMoviePhysicsGarment, wear });
+      return (request) => ({
+        product: ((input: { readonly dressing: IAutoMovieDressing }) =>
+          read(request).product(input.dressing, { type: "fit" })) as never,
+      });
+    },
+  };
   const layerExecutions: string[] = [];
   let reductions: number = 0;
   const compiler: AutoMovieCompiler = new AutoMovieCompiler({
+    generators: [generator],
     observe: (event): void => {
       if (event.type !== "execute") return;
-      if (event.name === "human.layers") layerExecutions.push(event.name);
-      if (event.name === "human.bearing") ++reductions;
+      if (event.name === "cloth.human.layers") layerExecutions.push(event.name);
+      if (event.name === "cloth.human.bearing") ++reductions;
     },
   });
+  const fit = (dressing: IAutoMovieDressing) =>
+    compiler.model.product({ type: "testCloth", id: "cloth", dressing } as never, { type: "fit" });
   const baseWearer = {
     type: "surface" as const,
     positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, -1],
@@ -879,9 +898,9 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
     };
   };
   try {
-    const first = compiler.model.product(makeDressing(), { type: "fit" });
-    const equal = compiler.model.product(makeDressing(), { type: "fit" });
-    const recolored = compiler.model.product(makeDressing({ color: "#145c78" }), { type: "fit" });
+    const first = fit(makeDressing());
+    const equal = fit(makeDressing());
+    const recolored = fit(makeDressing({ color: "#145c78" }));
     assert.ok(first.success, first.success ? "" : JSON.stringify(first.errors));
     assert.ok(equal.success, equal.success ? "" : JSON.stringify(equal.errors));
     assert.ok(recolored.success, recolored.success ? "" : JSON.stringify(recolored.errors));
@@ -902,17 +921,17 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
     }
 
     // Fabric edit re-executes human.layers and wears both sewn layers once more.
-    assert.ok(compiler.model.product(makeDressing({ thickness: 0.002 }), { type: "fit" }).success);
+    assert.ok(fit(makeDressing({ thickness: 0.002 })).success);
     assert.equal(layerExecutions.length, 2);
     assert.equal(wearCalls, 4);
 
     // Support edit re-executes human.layers and wears both sewn layers once more.
-    assert.ok(compiler.model.product(makeDressing({ clearance: 0.003 }), { type: "fit" }).success);
+    assert.ok(fit(makeDressing({ clearance: 0.003 })).success);
     assert.equal(layerExecutions.length, 3);
     assert.equal(wearCalls, 6);
 
     // An edit of the outer layer leaves the inner one as it is worn, with its warnings.
-    const outer = compiler.model.product(makeDressing({ outer: 0.004 }), { type: "fit" });
+    const outer = fit(makeDressing({ outer: 0.004 }));
     assert.ok(outer.success);
     assert.ok((outer.warnings ?? []).some(({ reason, segments }) =>
       reason.includes("synthetic-warning-inner") && segments.join(".") === "layers.0"));
@@ -922,12 +941,12 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
     assert.equal(reductions, 1);
 
     // Geometry edit re-executes human.layers and wears both sewn layers once more.
-    assert.ok(compiler.model.product(makeDressing({ shiftZ: 0.01 }), { type: "fit" }).success);
+    assert.ok(fit(makeDressing({ shiftZ: 0.01 })).success);
     assert.equal(layerExecutions.length, 5);
     assert.equal(wearCalls, 9);
+
     assert.equal(reductions, 2);
   } finally {
-    wearSpy.mockRestore();
     compiler.close();
   }
 });

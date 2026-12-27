@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
@@ -57,8 +58,8 @@ function body(sides: number, ...limbs: readonly (readonly Section[])[]): IAutoMo
     for (const [x, y, across, front, back] of limb)
       for (let i: number = 0; i < sides; ++i) {
         const angle: number = 2 * Math.PI * i / sides;
-        const depth: number = -Math.sin(angle);
-        positions.push(x + across * Math.cos(angle), y, depth * (depth > 0 ? front : back));
+        const depth: number = -AutoMovieGeometryMath.sin(angle);
+        positions.push(x + across * AutoMovieGeometryMath.cos(angle), y, depth * (depth > 0 ? front : back));
       }
     const bottom: number = positions.length / 3;
     for (const [x, y] of [limb[0]!, limb[limb.length - 1]!]) positions.push(x, y, 0);
@@ -99,7 +100,7 @@ test("sew a held tube around a post and preserve its rest placement on display",
     for (let i = 0; i < positions.length; i += 3) {
       low = Math.min(low, positions[i + 1]!);
       high = Math.max(high, positions[i + 1]!);
-      quarters.add(Math.floor((Math.atan2(positions[i + 2]!, positions[i]!) / Math.PI + 1) * 2) % 4);
+      quarters.add(Math.floor((AutoMovieGeometryMath.atan2(positions[i + 2]!, positions[i]!) / Math.PI + 1) * 2) % 4);
     }
     assert.equal(quarters.size, 4);
     assert.ok(Math.abs(low - (1 - HEIGHT)) < 0.005);
@@ -116,7 +117,7 @@ test("sew a held tube around a post and preserve its rest placement on display",
     const rotated = turn(stand.positions);
     const expected = Float32Array.from(turn(positions));
     for (let i = 0; i < 2; ++i) {
-      draw.fill(NaN);
+      draw.fill(12345);
       const report = fit.value.update(rotated, [draw]);
       assert.ok(report.success, JSON.stringify(report));
       assert.deepEqual(draw, expected);
