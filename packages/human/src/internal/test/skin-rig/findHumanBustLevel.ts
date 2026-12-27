@@ -23,7 +23,7 @@ const ROUNDS: number = 30;
  * @param low The bust points stand above this height.
  * @param high They stand below this one.
  */
-export function findHumanBustLevel({ cut, stated, neck, low, high, owner, axisAt }: {
+export function findHumanBustLevel({ cut, stated, neck, low, high, owner, axisAt, record, belongs }: {
   readonly cut: (point: IAutoMovieVector3, normal: IAutoMovieVector3) => IHumanSkinContour[];
   readonly stated: Pick<IAutoMovieHumanBodyMeasures, "bustPointWidth" | "sideNeckToBustPoint">;
   readonly neck: IAutoMovieVector3;
@@ -33,6 +33,9 @@ export function findHumanBustLevel({ cut, stated, neck, low, high, owner, axisAt
   readonly high: number;
   /** Incident part names for a failed tape, indexed by triangle. */
   readonly owner?: (face: number) => string;
+  /** For separate sketches the trunk alone carries the chest. */
+  readonly belongs?: (face: number) => boolean;
+  readonly record?: (height: number, face: number, length: number) => void;
 }): number {
   const round: ReturnType<typeof findHumanSkinTape> = findHumanSkinTape(cut(neck, UP), neck, { left: LEFT, front: FRONT, up: UP });
   if (round === null) throw new Error(`No neck skin at ${JSON.stringify(neck)}.`);
@@ -43,7 +46,8 @@ export function findHumanBustLevel({ cut, stated, neck, low, high, owner, axisAt
   const frontAt = (height: number): { point: IAutoMovieVector3; face: number } => {
     const center = { ...(axisAt?.(height) ?? neck), y: height };
     const section = findHumanSkinTape(cut(center, UP), center, { left: LEFT, front: FRONT, up: UP });
-    if (!section) throw new Error(`No trunk skin at height ${height}.`);
+    if (!section || Planar.placeInRing({ x: 0, y: 0 }, section.hull) <= 0)
+      throw new Error(`No trunk skin enclosing its axis at height ${height}.`);
     const { points, chords, faces } = section.contour;
     let best: { point: IAutoMovieVector3; face: number } | undefined;
     for (const [index, [i, j]] of chords.entries()) {
@@ -51,6 +55,7 @@ export function findHumanBustLevel({ cut, stated, neck, low, high, owner, axisAt
       const b = points[j]!;
       if ((a.x < x) === (b.x < x)) continue;
       const point = { x, y: height, z: a.z + (b.z - a.z) * (x - a.x) / (b.x - a.x) };
+      if (belongs && !belongs(faces[index]!)) continue;
       if (!best || point.z > best.point.z) best = { point, face: faces[index]! };
     }
     if (!best) throw new Error(`No chest skin at height ${height} and x=${x}.`);
@@ -59,6 +64,7 @@ export function findHumanBustLevel({ cut, stated, neck, low, high, owner, axisAt
   /** Taut way over the skin in the upright plane through both points. */
   const way = (height: number) => {
     const { point, face } = frontAt(height);
+    if (point.x === side.x && point.z === side.z) throw new Error(`No upright tape plane at height ${height}.`);
     const ahead: IAutoMovieVector3 = V.normalize({ x: point.x - side.x, y: 0, z: point.z - side.z });
     const flat = (one: IAutoMovieVector3): [number, number] => [V.dot(V.subtract(one, side), ahead), one.y - side.y];
     const end: readonly [number, number] = flat(point);
@@ -73,13 +79,25 @@ export function findHumanBustLevel({ cut, stated, neck, low, high, owner, axisAt
       point, face, count: contours.length,
     };
   };
-  const level: number | null = AutoMovieGeometryIllinois.root((height) => way(height).length - stated.sideNeckToBustPoint, low, high, TAPE, ROUNDS);
-  if (level === null) {
-    const ends = [way(low), way(high)];
+  // Remember the two ends for a bracket refusal and the accepted sample
+  // for its provenance. None of them needs another pair of cuts.
+  const ends: ReturnType<typeof way>[] = [];
+  const accepted: ReturnType<typeof way>[] = [];
+  const { value } = AutoMovieGeometryIllinois.search((height) => {
+    const sample = way(height);
+    if (ends.length < 2) ends.push(sample);
+    const error: number = sample.length - stated.sideNeckToBustPoint;
+    if (Math.abs(error) <= TAPE) accepted.push(sample);
+    return error;
+  }, low, high, TAPE, ROUNDS);
+  if (typeof value !== "number") {
     const tell = ends.map(({ point, face, count }) => `${JSON.stringify(point)} face ${face} ${owner?.(face) ?? ""} of ${count} contours`);
-    throw new Error(`The tape of ${stated.sideNeckToBustPoint} mm from the neck ends at no height between ${low} and ${high}, where it has ${ends[0]!.length} and ${ends[1]!.length}. Side ${JSON.stringify(side)}, ends ${tell.join(" / ")}.`);
+    throw new Error(`The tape of ${stated.sideNeckToBustPoint} mm failed the ${value.type} check between ${low} and ${high}, where it has ${ends.map(({ length }) => length).join(" and ")}. Side ${JSON.stringify(side)}, ends ${tell.join(" / ")}.`);
   }
-  return level;
+  const found = accepted.find(({ point }) => point.y === value);
+  if (!found) throw new Error(`No tape within ${TAPE} mm at height ${value}.`);
+  record?.(value, found.face, found.length);
+  return value;
 }
 
 /** At a vertex or an edge the two half-open cuts can name different triangles. */

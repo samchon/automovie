@@ -46,3 +46,28 @@ test.each([false, true])("a separate section cannot extend the neck tape, revers
       /10 mm.*between 20 and 90.*Side .*face/u);
   }
 });
+
+
+test.each([false, true])("the bracket and accepted end use two pairs of cuts, reversed diagonal %s", (flip): void => {
+  const skin = section(flip, false);
+  let cuts: number = 0;
+  const cut: typeof skin.cut = (point, normal) => {
+    ++cuts;
+    return skin.cut(point, normal);
+  };
+  const stated = { bustPointWidth: 16, sideNeckToBustPoint: 10 };
+  assert.throws(() => findHumanBustLevel({ ...skin, cut, stated }), /bracket/u);
+  assert.equal(cuts, 5);
+  cuts = 0;
+  const marks: number[] = [];
+  assert.equal(findHumanBustLevel({
+    ...skin, cut, high: 52, stated: { ...stated, sideNeckToBustPoint: 52 },
+    record: (y, _, length) => marks.push(y, length),
+  }), 52);
+  assert.equal(cuts, 5);
+  assert.equal(marks[0], 52);
+  assert.ok(Math.abs(marks[1]! - 52) <= 0.1);
+  cuts = 0;
+  assert.throws(() => findHumanBustLevel({ ...skin, cut, stated, belongs: () => false }), /No chest skin/u);
+  assert.equal(cuts, 2);
+});
