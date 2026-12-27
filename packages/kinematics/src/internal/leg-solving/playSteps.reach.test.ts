@@ -96,7 +96,10 @@ test.each([0, 0.035].flatMap((clear) => [false, true].map((base) => ({ clear, ba
     const threshold = Math.max(...measured) / 10;
     const peaks = measured.flatMap((speed, i) =>
       i > 0 && i + 1 < measured.length && speed > threshold && speed > measured[i - 1]! && speed >= measured[i + 1]! ? [(30 + 10 * i) / 1000] : []);
-    assert.equal(peaks.length, 1, JSON.stringify(peaks));
+    const profile = (seconds: readonly number[]) => seconds.map((second) => ({
+      second, tip: tipAt(second), rates: curves.map((curve) => evaluateStagedCurve(curve!, second, 1)[0]),
+    }));
+    assert.equal(peaks.length, 1, JSON.stringify({ base, clear, peaks, samples: profile([...peaks, over - over / 4]), detail }));
     near(peaks[0]! / over, 0.343, 0.057, "peak time as a fraction of the reach");
     // Keep the denser grid and centred difference of the palm observation independently
     // of the 10 ms grid. The two sample sets need not see the same local extrema.
@@ -108,7 +111,7 @@ test.each([0, 0.035].flatMap((clear) => [false, true].map((base) => ({ clear, ba
     });
     const peak = Math.max(...palm);
     const top = times.filter((_, i) => i > 0 && i + 1 < palm.length && palm[i]! > 0.1 * peak && palm[i]! > palm[i - 1]! && palm[i]! >= palm[i + 1]!);
-    assert.equal(top.length, 1, JSON.stringify({ top, peak }));
+    assert.equal(top.length, 1, JSON.stringify({ base, clear, top, peak, samples: profile(top), detail }));
     near(top[0]! / over, 0.343, 0.057, "peak time of the palm");
     if (base) {
       const centred = curves.map((curve) => {

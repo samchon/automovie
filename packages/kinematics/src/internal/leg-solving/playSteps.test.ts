@@ -158,6 +158,16 @@ function incoming(read: playSupport.IRead, side: Side, second: number): IAutoMov
   return V.scale(V.subtract(V.scale(V.subtract(a, b), 3), V.subtract(b, c)), 1 / (2 * h));
 }
 
+/** Compare both sides of a contact with the actual approach of the sole. */
+function landingTrace(read: playSupport.IRead, side: Side, second: number): string {
+  const frames = (["left", "right"] as const).map((edge) => {
+    const at = read.at(second, edge);
+    const sole = at(side + "Sole");
+    return { edge, sole: sole.at.position, speed: sole.velocity.linear, root: at("pelvis").velocity.linear };
+  });
+  return JSON.stringify({ side, second, frames, incoming: incoming(read, side, second) });
+}
+
 function speeds(motion: IAutoMovieStagedMotion, start: number, end: number) {
   const bounds = acceptStaged(Bounding.bound({ motion, links: true, bodies: Int32Array.of(0), interval: { start, end } }));
   return (link: string): number => {
@@ -223,7 +233,8 @@ test("a raised landing gives the arriving sole its own world velocity", () => {
     const velocity = foot.velocity.linear;
     report.check(planted(plain, side, 3.75), side + " unplanted on landing");
     report.point(foot.at.position, xyz(lateral(side), 0.125, 0.25), side + " sole", allowed);
-    report.check(!vclose(velocity, pelvis(3.75).velocity.linear, rounding), side + " copied root velocity");
+    if (vclose(velocity, pelvis(3.75).velocity.linear, rounding))
+      report.check(false, side + " copied root velocity " + landingTrace(plain, side, 3.75));
     report.point(velocity, incoming(plain, side, 3.75), side + " incoming sole velocity", 1e-6);
     report.check(bound(side + "Foot") >= V.length(velocity), side + " insufficient speed bound");
   }
@@ -261,8 +272,12 @@ test("successive hops preserve four arrivals and every planted sole point betwee
     for (const second of [3.9, 4, 4.1, 4.25]) {
       const sample = read.at(second, "left");
       report.check(planted(read, side, second, true), side + " not planted at " + second);
-      for (const site of ["Heel", "Sole", "Toe"])
-        report.point(sample(side + site).at.position, reference(side + site).at.position, side + site + " at " + second, allowed);
+      for (const site of ["Heel", "Sole", "Toe"]) {
+        const actual = sample(side + site).at.position;
+        const expected = reference(side + site).at.position;
+        const detail = vclose(actual, expected, allowed) ? "" : landingTrace(read, side, second);
+        report.point(actual, expected, side + site + " at " + second + " " + detail, allowed);
+      }
     }
   }
   for (const side of sides) report.check(!isContactMissed(read, side), side + " slips or lifts under a contact");
@@ -699,17 +714,20 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
       const sample = read.at(k / 24);
       const z = sample("pelvis").at.position.z;
       const step = z - previous;
-      if (last > 0 && step < 0) report.check(Math.min(last, -step) < 0.015, "reversal at " + k);
-      report.check(z <= end + 0.025, "overshoot at " + k + " by " + (z - end));
-      for (const local of site === "Toe" ? [-0.08, 0.2] : [-0.125, 0.125])
-        report.check(under(sample, "right", local).y >= -allowed - Math.abs(local) * allowedTurn, "floor penetration at " + k);
+      if (last > 0 && step < 0)
+        report.check(Math.min(last, -step) < 0.015, site + " reversal " + JSON.stringify({ k, previous, z, last, step }));
+      report.check(z <= end + 0.025, site + " overshoot at " + k + " by " + (z - end));
+      for (const local of site === "Toe" ? [-0.08, 0.2] : [-0.125, 0.125]) {
+        const y = under(sample, "right", local).y;
+        report.check(y >= -allowed - Math.abs(local) * allowedTurn, site + " floor penetration " + JSON.stringify({ k, y, local }));
+      }
       previous = z;
       last = step;
     }
     const h = 1e-6;
     for (const second of [1.02, 1.0875, 1.15]) {
       const diff = V.subtract(root(second + h).at.position, root(second - h).at.position);
-      report.point(root(second).velocity.linear, V.scale(diff, 1 / (2 * h)), "pelvis speed at " + second, 1e-5);
+      report.point(root(second).velocity.linear, V.scale(diff, 1 / (2 * h)), site + " pelvis speed at " + second, 1e-5);
     }
   }
   report.done();
@@ -1084,8 +1102,12 @@ test("the free hip between two jumps keeps the soles on their bearing patches", 
     for (const time of [3.9, 4, 4.1, 4.25]) {
       const sample = read.at(time, "left");
       report.check(planted(read, side, time, true), side + " at " + time);
-      for (const name of ["Heel", "Sole", "Toe"])
-        report.point(sample(side + name).at.position, base(side + name).at.position, side + name + " " + time, allowed);
+      for (const name of ["Heel", "Sole", "Toe"]) {
+        const actual = sample(side + name).at.position;
+        const expected = base(side + name).at.position;
+        const detail = vclose(actual, expected, allowed) ? "" : landingTrace(read, side, time);
+        report.point(actual, expected, side + name + " " + time + " " + detail, allowed);
+      }
     }
   }
   report.done(read);

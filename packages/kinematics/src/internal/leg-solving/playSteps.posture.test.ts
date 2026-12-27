@@ -35,6 +35,18 @@ function play(bodies: readonly IAutoMovieStagingBody[], statements: readonly IAu
   const { checked, held, movement } = answer;
   return {
     misses: [...findings, ...checked.violations, ...held],
+    trace(second: number): string {
+      const samples = (["left", "right"] as const).map((side) => {
+        const { values, rates } = acceptStaged(readPose({
+          passes, staging: timed.staging, pieces: movement.pieces, bodies: [0], second, side,
+        })).bodies[0]!;
+        return { side, angle: values[0], rate: rates?.[0] };
+      });
+      const corrections = movement.corrections.filter(({ body, interval }) =>
+        body === 0 && interval.start <= second && interval.end >= second);
+      return JSON.stringify({ second, samples, intervals: corrections.map(({ interval }) => interval),
+        stopped: movement.made?.beforeStops?.get(0)?.has(0), violation: checked.violations[0], held: held[0] });
+    },
     at(second: number, body: number = 0): Float64Array {
       return acceptStaged(readPose({
         passes, staging: timed.staging, pieces: movement.pieces, bodies: [body], second, side: "right",
@@ -122,7 +134,7 @@ test.each(["hold", "key", "table"])("an unreachable %s reports a miss and stays 
   ]);
   assert.ok(played.misses.length > 0);
   const value = played.at(0.65)[0]!;
-  assert.ok(value >= -160 && value <= -5, `elbow at ${value}`);
+  if (!(value >= -160 && value <= -5)) assert.fail(`elbow at ${value} ${played.trace(0.65)}`);
   if (kind === "hold") near(value, -5, 0.51, "nearest bend");
 });
 
@@ -227,5 +239,5 @@ test.each(["rhythm", "wave"])("a held tip keeps its place through a %s", (kind):
     },
   ]);
   for (const second of [0.6, 0.8, 0.9, 1.2, 1.6])
-    near(played.at(second)[0]!, 0, 0.1, "under 1 mm of travel at a radius of 0.5 m");
+    near(played.at(second)[0]!, 0, 0.1, `under 1 mm of travel at a radius of 0.5 m ${played.trace(second)}`);
 });
