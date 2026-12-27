@@ -176,7 +176,8 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
       return end[1].places[16] - end[0].places[16];
     }
     assert.ok(above(met) > 0, "one lies on the other");
-    assert.ok(fall(0, "passes").success && above(fall(0, "passes")) < -0.04, "stated to pass");
+    const passed = fall(0, "passes");
+    assert.ok(passed.success && above(passed) < -0.04, "stated to pass");
     const miss = fall(0.6, null);
     assert.ok(miss.success, "beside the end of the other");
     assert.equal(miss.value.events.filter(({ kind }) => kind === "impact").length, 0, "near-miss has zero impacts");

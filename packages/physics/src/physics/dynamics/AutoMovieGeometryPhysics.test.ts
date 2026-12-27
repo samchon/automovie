@@ -301,6 +301,8 @@ describe("AutoMovieGeometryPhysics.preparePhysicalShapeNearest", (): void => {
         if (depth <= 0) return depth;
         let least: number = Infinity;
         for (let f: number = 0; f < faces; ++f) {
+          // No point on this face is nearer than its supporting plane.
+          if (Math.abs(planes[f]!) >= least) continue;
           const nx: number = face[6 * f]!;
           const ny: number = face[6 * f + 1]!;
           const nz: number = face[6 * f + 2]!;
@@ -350,7 +352,7 @@ describe("AutoMovieGeometryPhysics.preparePhysicalShapeNearest", (): void => {
       brute: (x: number, y: number, z: number) => number,
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
-    ): number {
+    ): { readonly distance: number; readonly begin: number } {
       const ux: number = b.x - a.x;
       const uy: number = b.y - a.y;
       const uz: number = b.z - a.z;
@@ -378,7 +380,8 @@ describe("AutoMovieGeometryPhysics.preparePhysicalShapeNearest", (): void => {
           d = lo + ratio * (hi - lo);
           fd = gap(d);
         }
-      return Math.min(gap(0), gap(1), fc, fd);
+      const begin = gap(0);
+      return { distance: Math.min(begin, gap(1), fc, fd), begin };
     }
     let apart: number = 0;
     let above: number = 0;
@@ -452,7 +455,7 @@ describe("AutoMovieGeometryPhysics.preparePhysicalShapeNearest", (): void => {
           a,
           b,
         );
-        const reference: number = searched(brute, a, b);
+        const { distance: reference, begin } = searched(brute, a, b);
         apart = Math.max(apart, Math.abs(reading.distance - reference));
         above = Math.max(above, reading.distance - reference);
         read = Math.max(
@@ -485,7 +488,7 @@ describe("AutoMovieGeometryPhysics.preparePhysicalShapeNearest", (): void => {
           );
           off = Math.max(
             off,
-            Math.abs(near.distance - brute(p.x, p.y, p.z)),
+            Math.abs(near.distance - (p === a ? begin : brute(p.x, p.y, p.z))),
             Math.abs(surface),
             Math.abs(
               AutoMovieGeometryVector3.length(
