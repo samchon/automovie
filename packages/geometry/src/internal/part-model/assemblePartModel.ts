@@ -4,13 +4,16 @@ import type {
   IAutoMovieImage,
   IAutoMovieMaterial,
   IAutoMovieModel,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelDrawing,
   IAutoMovieModelOutput,
   IAutoMovieModelPart,
+  IAutoMovieModelPhysics,
   IAutoMovieModelPlace,
   IAutoMovieModelPlaceSurface,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
+  IAutoMovieModelRig,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
   IAutoMoviePartAxis,
@@ -27,6 +30,7 @@ import type {
   IAutoMoviePartUse,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
+  IAutoMovieRigChannel,
   IAutoMovieRigCoupling,
   IAutoMovieRigMaterial,
   IAutoMovieRigidTransform,
@@ -42,6 +46,9 @@ import type { IModelRecord } from "../model-runtime/IModelRecord";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { invertFrame } from "../model-runtime/invertFrame";
 import { joinStatedRigs } from "../model-runtime/joinStatedRigs";
+import { modelDrag } from "../model-runtime/modelDrag";
+import { modelOutcome } from "../model-runtime/modelOutcome";
+import { modelRestitution } from "../model-runtime/modelRestitution";
 import { modelResult } from "../model-runtime/modelResult";
 import { nestStatedRig } from "../model-runtime/nestStatedRig";
 import { nestedMaterials } from "../model-runtime/nestedMaterials";
@@ -56,12 +63,14 @@ import { identity } from "../rigid-transforms/transform/identity";
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { scale } from "../vectors/vector3";
+import { dot, scale, subtract } from "../vectors/vector3";
 import type { IAssemblyNames } from "./IAssemblyNames";
 import type { IPartMassContribution } from "./IPartMassContribution";
 import { aggregatePartMass } from "./aggregatePartMass";
+import { balanceAllocated } from "./balanceAllocated";
 import { bindPartPayload } from "./bindPartPayload";
 import { checkPartFit } from "./checkPartFit";
+import { divideAllocated } from "./divideAllocated";
 import { evaluatePartExpression } from "./evaluatePartExpression";
 import { partFrameToTransform } from "./partFrameToTransform";
 import { partLook } from "./partLook";
@@ -468,6 +477,8 @@ export function assemblePartModel(
           }
         : null;
 
+    const { restitution, drag, contact }: NonNullable<ISubtree["flight"]> =
+      rootTree.flight ?? { restitution: null, drag: null, contact: null };
     const compiledModel: IAutoMovieCompiledModel = {
       id: input.id,
       name: input.id,
@@ -484,11 +495,11 @@ export function assemblePartModel(
       yields: {},
       entity: null,
       material: null,
-      contact: null,
+      contact,
       friction: null,
       kineticFriction: null,
-      restitution: null,
-      drag: null,
+      restitution,
+      drag,
       spans: [],
       stems: {},
       fractures: [],
@@ -512,6 +523,9 @@ export function assemblePartModel(
         ? {
             mass: properties.mass,
             centerOfMass: properties.centerOfMass,
+            ...(restitution !== null && { restitution }),
+            ...(drag && { drag }),
+            ...(contact && { contact }),
           }
         : null,
       affordances,
@@ -683,13 +697,39 @@ export function assemblePartModel(
     ): ISubtree {
       switch (part.type) {
         case "leaf":
-          return buildLeaf(part, occPath, sourcePath, detail, values, units, issues);
+          return flying(part, buildLeaf(part, occPath, sourcePath, detail, values, units, issues));
         case "frame":
           return buildFrame(part, occPath, sourcePath, detail, values, units, issues);
         case "import":
           return buildImport(part, occPath, sourcePath, detail, values, units, issues);
         case "assembly":
-          return buildAssembly(part, occPath, sourcePath, detail, values, units, issues);
+          return flying(part, buildAssembly(part, occPath, sourcePath, detail, values, units, issues));
+      }
+
+      /** Read how the root part flies. A part of another one does not fly alone. */
+      function flying(
+        { flight }: Pick<IAutoMoviePartLeaf, "flight">,
+        tree: ISubtree,
+      ): ISubtree {
+        if (flight === undefined || !isRootOccurrence(occPath)) return tree;
+        type Flight = Pick<IAutoMovieModelPhysics, "drag" | "restitution" | "outcome">;
+        const path = (key: keyof Flight): readonly (string | number)[] =>
+          [...sourcePath, "flight", key];
+        const read = <Key extends keyof Flight>(key: Key): Flight[Key] | undefined =>
+          issues.attempt("model.bind", path(key), (): Flight[Key] =>
+            bindPartPayload<Flight>({ [key]: flight[key] }, values, units)[key]);
+        tree.flight = {
+          restitution: modelRestitution(read("restitution"), path("restitution"), issues),
+          drag: modelDrag(read("drag")),
+          contact: modelOutcome(
+            read("outcome"),
+            false,
+            path("outcome"),
+            [...path("outcome"), "fracture"],
+            issues,
+          ),
+        };
+        return tree;
       }
     }
 
@@ -1218,6 +1258,7 @@ export function assemblePartModel(
         (): IModelRecord => suppliedModel(scene, rawSource.type === "rig", issues),
       );
       if (!record) return tree;
+      if (isRootOccurrence(occPath)) tree.flight = record.model;
       for (const [member, rows] of Object.entries(record.statedRig ?? {}))
         for (const index of rows.keys())
           issues.warn(
@@ -1940,8 +1981,8 @@ export function assemblePartModel(
       const childSiteMaps: Map<IChildEntry, Map<string, ISubtreeSite>> = new Map();
       const childBandMaps: Map<IChildEntry, Map<string, ISubtreeBand>> = new Map();
       const childBoundaryMaps: Map<IChildEntry, Map<string, ISubtreeBoundary>> = new Map();
-      /** The parts of the model that each use is drawn as, all its copies together. */
-      const childParts: Map<string, string[]> = new Map();
+      /** The parts of the model that each use is drawn as, all its copies together and each as `use[key]`. */
+      const childParts: Map<string, readonly string[]> = new Map();
       const localLinkFrames: ReadonlyMap<string, IAutoMovieTransform> =
         computeLocalLinkFrames(tree);
 
@@ -2012,6 +2053,7 @@ export function assemblePartModel(
         for (const pend of sub.pendingAllocated) {
           tree.pendingAllocated.push({
             ...pend,
+            use: placedChild.child.useName,
             cells: pend.cells.map((cell) => {
               const isRoot: boolean = cell.link === sub.rootLink;
               return {
@@ -2037,9 +2079,9 @@ export function assemblePartModel(
           tree.channels.set(newChId, { ...ch, id: newChId });
         }
 
-        const parts: string[] = childParts.get(placedChild.child.useName) ?? [];
-        parts.push(...partIdMap.values());
-        childParts.set(placedChild.child.useName, parts);
+        const { useName, label } = placedChild.child;
+        for (const name of label === useName || children.has(label) ? [useName] : [useName, label])
+          childParts.set(name, [...(childParts.get(name) ?? []), ...partIdMap.values()]);
 
         // Give the statements of the child for its rig the names and the frames that they have here.
         const rigNames: Map<string, string> = new Map([
@@ -2098,6 +2140,9 @@ export function assemblePartModel(
           tree.outputs.push({
             ...out,
             channel: channelMap.get(out.channel) ?? placedChild.linkMap.get(out.channel) ?? out.channel,
+            to: "part" in out.to
+              ? { ...out.to, part: partIdMap.get(out.to.part)! }
+              : out.to,
           });
         }
 
@@ -2193,6 +2238,105 @@ export function assemblePartModel(
         for (const one of sub.images) tree.images.push(one);
       }
 
+      /** Divide what the total leaves by the stated balance, or tell what keeps it from that. */
+      const balanced = (
+        kilograms: number,
+        knownKg: number,
+      ): readonly number[] | null => {
+        const { balance } = assembly;
+        if (balance === undefined) return null;
+        const path: readonly (string | number)[] = [...sourcePath, "balance"];
+        const child: IChildEntry | null = resolveChild(balance.at, [...path, "at"]);
+        if (child === null) return null;
+        const port: ISubtreePort | undefined = childPortMaps
+          .get(child)
+          ?.get(balance.at.name);
+        if (!port) {
+          issues.tell(
+            "model.mass",
+            "reference",
+            [...path, "at", "name"],
+            `Child "${child.label}" exposes no port "${balance.at.name}".`,
+            balance.at.name,
+          );
+          return null;
+        }
+        const offset: number | undefined = balance.offset === undefined
+          ? 0
+          : issues.attempt("model.bind", [...path, "offset"], (): number =>
+              evaluatePartExpression(balance.offset!, values, units, "m"));
+        if (offset === undefined) return null;
+        for (const [index, use] of balance.against.entries())
+          if (!children.has(use))
+            issues.tell(
+              "model.mass",
+              "reference",
+              [...path, "against", index],
+              `Unknown child occurrence "${use}".`,
+              use,
+            );
+        const { translation, rotation }: IAutoMovieTransform = compose(
+          localLinkFrames.get(port.link)!,
+          port.frame,
+        );
+        const normal: IAutoMovieVector3 = rotateVector(rotation, { x: 0, y: 1, z: 0 });
+        const armOf = (link: string, center: IAutoMovieVector3): number => {
+          const frame: IAutoMovieTransform = localLinkFrames.get(link)!;
+          const at: IAutoMovieVector3 = preparePoint({
+            position: frame.translation,
+            rotation: frame.rotation,
+          })(center);
+          return dot(subtract(at, translation), normal) - offset;
+        };
+        const parts = tree.pendingAllocated.map(({ share, volume, use, cells }) => ({
+          share,
+          volume,
+          first: balance.against.includes(use!),
+          arm: cells.reduce(
+            (sum, { link, localCom, volumeFraction }) =>
+              sum + volumeFraction * armOf(link, localCom),
+            0,
+          ),
+        }));
+        if (parts.every(({ first }) => first === parts[0]!.first)) {
+          issues.tell(
+            "model.mass",
+            "unsupported",
+            [...path, "against"],
+            "A balance divides the mass between two groups, and only one of them has an allocated part.",
+          );
+          return null;
+        }
+        const { masses, off } = balanceAllocated(parts, kilograms, {
+          kilograms: knownKg,
+          moment: tree.massItems.reduce(
+            (sum, { mass, link, localCom }) => sum + mass * armOf(link, localCom),
+            0,
+          ),
+        });
+        if (off !== null)
+          issues.tell(
+            "model.mass",
+            "range",
+            path,
+            `No split of the ${kilograms} kg that are left balances the assembly there. The nearest one balances ${off} m from it.`,
+            off,
+          );
+        return masses;
+      };
+      if (
+        assembly.balance !== undefined &&
+        (assembly.totalKg === undefined || tree.pendingAllocated.length === 0)
+      )
+        issues.tell(
+          "model.mass",
+          "reference",
+          [...sourcePath, "balance"],
+          assembly.totalKg === undefined
+            ? "A balance divides what totalKg leaves, and the assembly states no totalKg."
+            : "A balance divides what totalKg leaves, and the assembly has no allocated part to take it.",
+        );
+
       // Apply assembly totalKg mass budget to eligible unallocated descendants (own mass excludes double claims).
       if (assembly.totalKg !== undefined) {
         const totalPath: readonly (string | number)[] = [...sourcePath, "totalKg"];
@@ -2210,13 +2354,13 @@ export function assemblePartModel(
           const tol: number = SAME_MASS * totalKg;
           if (tree.pendingAllocated.length > 0) {
             if (residual > tol) {
-              // The parts without a share have one density and count as one share together.
-              let open: number = 0;
-              for (const p of tree.pendingAllocated) if (p.share === null) open += p.volume;
-              let shareSum: number = open > 0 ? 1 : 0;
-              for (const p of tree.pendingAllocated) shareSum += p.share ?? 0;
-              for (const p of tree.pendingAllocated) {
-                const leafMass: number = residual * ((p.share ?? p.volume / open) / shareSum);
+              const leafMasses: readonly number[] =
+                balanced(residual, knownKg) ??
+                divideAllocated(tree.pendingAllocated, residual);
+              for (const [index, p] of tree.pendingAllocated.entries()) {
+                const leafMass: number = leafMasses[index]!;
+                // A group that the balance leaves nothing is told there.
+                if (leafMass === 0) continue;
                 for (const cell of p.cells) {
                   const cellMass: number = leafMass * cell.volumeFraction;
                   tree.massItems.push({
@@ -2272,23 +2416,38 @@ export function assemblePartModel(
 
       // Register local rig channels declared on this assembly.
       const localChannelIds: Map<string, string> = new Map();
-      for (const [index, ch] of (assembly.rig?.channels ?? []).entries()) {
+      // The numbers of the rig may name quantities. Each row is read with `bindRow` where it
+      // is used, so one that cannot be read leaves the others.
+      const rig = assembly.rig as IAutoMovieModelRig | undefined;
+      const bindRow = <Row>(row: Row): Row =>
+        bindPartPayload<Row>(
+          row as IAutoMovieModelDeclaration.IBind<Row, string>,
+          values,
+          units,
+        );
+      for (const [index, stated] of (rig?.channels ?? []).entries()) {
         const chPath: readonly (string | number)[] = [
           ...sourcePath,
           "rig",
           "channels",
           index,
         ];
-        if (!ch.id || localChannelIds.has(ch.id)) {
+        if (!stated.id || localChannelIds.has(stated.id)) {
           issues.tell(
             "model.assembly",
             "duplicate",
             [...chPath, "id"],
-            `Duplicate or empty rig channel id "${ch.id}".`,
-            ch.id,
+            `Duplicate or empty rig channel id "${stated.id}".`,
+            stated.id,
           );
           continue;
         }
+        const ch: IAutoMovieRigChannel | undefined = issues.attempt(
+          "model.bind",
+          chPath,
+          () => bindRow(stated),
+        );
+        if (!ch) continue;
         const internalId: string = allocateId(usedNames, ch.id);
         localChannelIds.set(ch.id, internalId);
         tree.channels.set(internalId, {
@@ -2406,13 +2565,14 @@ export function assemblePartModel(
       // Collect local outputs mapped to internal channel ids.
       for (const [index, output] of (assembly.outputs ?? []).entries()) {
         const outputPath: readonly (string | number)[] = [...sourcePath, "outputs", index];
-        if (output.to.type === "fill" && typeof output.to.share !== "number") {
+        const { to } = output;
+        if (to.type === "fill" && typeof to.share !== "number") {
           issues.tell(
             "model.assembly",
             "unsupported",
             [...outputPath, "to"],
-            `The fill of "${output.to.part}" states a depth, and a part-model reads its share alone.`,
-            output.to.depth,
+            `The fill of "${to.part}" states a depth, and a part-model reads its share alone.`,
+            to.depth,
           );
           continue;
         }
@@ -2429,11 +2589,21 @@ export function assemblePartModel(
           );
           continue;
         }
-        tree.outputs.push({
-          ...output,
-          channel: mappedChannel,
-          to: output.to,
-        });
+        if (!("part" in to)) {
+          tree.outputs.push({ ...output, channel: mappedChannel, to });
+          continue;
+        }
+        const moved: readonly string[] = childParts.get(to.part) ?? [];
+        if (moved.length === 0)
+          issues.tell(
+            "model.assembly",
+            "reference",
+            [...outputPath, "to", "part"],
+            `Assembly draws no part "${to.part}" that an output could move.`,
+            to.part,
+          );
+        for (const part of moved)
+          tree.outputs.push({ ...output, channel: mappedChannel, to: { ...to, part } });
       }
 
       // Export public sites.
@@ -2462,10 +2632,17 @@ export function assemblePartModel(
       }
 
       // State the rest of the rig, now that everything it may name is there.
-      if (assembly.rig) {
+      if (rig) {
         const rigPath: readonly (string | number)[] = [...sourcePath, "rig"];
-        for (const [index, row] of (assembly.rig.materials ?? []).entries())
-          addRigMaterial(tree, row, [...rigPath, "materials", index], issues);
+        for (const [index, stated] of (rig.materials ?? []).entries()) {
+          const path: readonly (string | number)[] = [...rigPath, "materials", index];
+          const row: IAutoMovieRigMaterial | undefined = issues.attempt(
+            "model.bind",
+            path,
+            () => bindRow(stated),
+          );
+          if (row) addRigMaterial(tree, row, path, issues);
+        }
         const jointOf = (name: string): string | null => {
           const control: ISubtreeControl | undefined = tree.controls.get(name);
           return localJoinLinkIds.get(name) ??
@@ -2552,20 +2729,21 @@ export function assemblePartModel(
           add: (name) => allocateId(usedNames, name),
         };
         const { stated, shares } = stateAssemblyRig(
-          assembly.rig,
+          rig,
           names,
           rigPath,
+          bindRow,
           issues,
         );
         tree.stated.push(stated);
-        for (const [index, coupling] of (assembly.rig.couplings ?? []).entries()) {
+        for (const [index, coupling] of (rig.couplings ?? []).entries()) {
           const path: readonly (string | number)[] = [...rigPath, "couplings", index];
           const row: IAutoMovieRigCoupling | null | undefined = issues.attempt(
             "model.assembly",
             path,
             () =>
               stateAssemblyCoupling(
-                coupling,
+                bindRow(coupling),
                 {
                   ...names,
                   coordinate: (name) =>
@@ -2917,6 +3095,8 @@ interface IPendingAllocated {
   /** Its stated share of the mass, or null where its volume decides. */
   readonly share: number | null;
   readonly volume: number;
+  /** The use of the assembly that it stands in. Absent in the part itself. */
+  readonly use?: string;
   readonly path: readonly (string | number)[];
   readonly cells: readonly {
     readonly partId: string;
@@ -3028,6 +3208,8 @@ interface ISubtree {
   readonly keyedSites: Map<string, ISubtreeSite>;
   /** The stated materials of its rig, which keep their names. */
   readonly rigMaterials: Map<string, IStatedMaterial>;
+  /** How it flies, where it is the root of the model. Absent, that is unknown. */
+  flight?: Pick<IAutoMovieCompiledModel, "restitution" | "drag" | "contact">;
 }
 
 interface IStatedMaterial {
@@ -3075,6 +3257,11 @@ interface IResolvedJoinEdge {
   readonly toPort: ISubtreePort;
   readonly path: readonly (string | number)[];
   readonly axisSpec?: IResolvedAxisSpec;
+}
+
+/** Whether an occurrence is the model itself and no part of an assembly in it. */
+function isRootOccurrence(occPath: readonly string[]): boolean {
+  return occPath.length === 1;
 }
 
 function emptySubtree(): ISubtree {
@@ -3210,6 +3397,7 @@ function subtreeFromCompiled(
 ): ISubtree {
   const tree: ISubtree = emptySubtree();
   const rootLink: string = compiled.rootLink;
+  if (isRootOccurrence(occPath)) tree.flight = compiled.model;
   tree.links.clear();
   tree.links.set(rootLink, { parent: null, restInParent: identity() });
   for (const joint of compiled.joints) {

@@ -25,13 +25,16 @@ type Kind = "coordinate" | "link" | "site" | "loose";
  * A statement that names nothing of the assembly is told at its place and left out. Of a
  * symmetry only the pair that does so goes.
  *
+ * @param rig Its numbers may still name quantities, which `bind` puts in.
  * @param path Where the rig stands in the declaration.
+ * @param bind Gives one row with its drawn numbers.
  * @returns The statements, and each stated share by its own name.
  */
 export function stateAssemblyRig(
   rig: IAutoMovieModelRig,
   names: IAssemblyNames,
   path: Path,
+  bind: <Row>(row: Row) => Row,
   issues: ModelIssues,
 ): {
   readonly stated: IAutoMovieModelProducts.IStatedRig;
@@ -147,7 +150,7 @@ export function stateAssemblyRig(
           if (known.has(row.id)) twice(row.id, [...place, "id"]);
           known.add(row.id);
         }
-        return [read(row, place)] as const;
+        return [read(bind(row), place)] as const;
       });
       return value ? [...value] : [];
     });

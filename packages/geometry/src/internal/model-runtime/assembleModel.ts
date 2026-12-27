@@ -1,6 +1,7 @@
 import type {
   AutoMovieModelMaterial,
   IAutoMovieBody,
+  IAutoMovieBodyContact,
   IAutoMovieCompiledModel,
   IAutoMovieModel,
   IAutoMovieModelElement,
@@ -54,13 +55,16 @@ import { isCordMatter } from "./isCordMatter";
 import { mirrorDrawings } from "./mirrorDrawings";
 import { mirrorPlace } from "./mirrorPlace";
 import { modelAssetNames } from "./modelAssetNames";
+import { modelDrag } from "./modelDrag";
 import { modelEntity } from "./modelEntity";
 import { modelFragments } from "./modelFragments";
 import { modelFriction } from "./modelFriction";
 import { modelJoints } from "./modelJoints";
 import { modelMass } from "./modelMass";
 import { modelMaterial } from "./modelMaterial";
+import { modelOutcome } from "./modelOutcome";
 import { modelPartName } from "./modelPartName";
+import { modelRestitution } from "./modelRestitution";
 import { modelSite } from "./modelSite";
 import { placeAssembly } from "./placeAssembly";
 import { placeLight } from "./placeLight";
@@ -112,18 +116,13 @@ export function assembleModel(
   const touches = checkPartContacts(input, issues);
   const made = checkModelMaterials(input, substances, issues);
   checkModelLooks(input, made, issues);
-  let outcome = physics?.outcome;
-  if (outcome?.fracture !== undefined) {
-    const from: number = issues.errors.length;
-    if (outcome.fracture <= 0)
-      issues.tell("model.assembly", "range", ["physics", "outcome", "fracture"], "Expected a positive fracture energy.",
-        outcome.fracture);
-    if (!input.fragments.length)
-      issues.tell("model.assembly", "reference", ["fragments"], "A fracture energy needs declared fragments.");
-    // A model that cannot break stays whole.
-    const { fracture: _fracture, ...rest } = outcome;
-    if (issues.errors.length > from) outcome = rest;
-  }
+  const outcome: IAutoMovieBodyContact | null = modelOutcome(
+    physics?.outcome,
+    input.fragments.length > 0,
+    ["physics", "outcome"],
+    ["fragments"],
+    issues,
+  );
   const names = new Set(
     [...input.joints, ...input.sites].map((entry) => entry.id),
   );
@@ -654,10 +653,6 @@ export function assembleModel(
     pieces,
     masses,
   );
-  const drag = physics?.drag;
-  const dragRadius: number = drag && typeof drag.area !== "number"
-    ? drag.area.diameter / 2
-    : 0;
   const acoustic = physics?.acoustic ?? made(physics?.material)?.acoustic;
   const contact = physics?.rests ? { rests: physics.rests } : {};
   // An unknown material is told where the model names it. A common one goes on by its
@@ -668,25 +663,11 @@ export function assembleModel(
   if (rests && ground && !pair) issues.warnings.push(familyFinding("model.friction", "missing", ["physics", "ground"], materialId(ground),
     `No measured friction for ${materialId(rests)} against ${materialId(ground)}, so the model states none for its ground.`,
     "State the measured pair on one of the two materials."));
-  const impact = physics?.restitution;
-  let restitution: number | null = null;
-  if (typeof impact === "object") {
-    if (
-      impact.type !== "rebound" ||
-      impact.drop <= 0 ||
-      impact.rise < 0 ||
-      impact.rise > impact.drop
-    )
-      issues.tell("model.assembly", "range", ["physics", "restitution"], "Invalid drop or rebound height.");
-    // Kinetic energy on either side is m g h, so the speed ratio is the square root of the height ratio.
-    if (impact.type === "rebound" && impact.drop > 0)
-      restitution =
-        Math.sqrt(Math.max(0, Math.min(1, impact.rise / impact.drop)));
-  } else if (impact !== undefined) {
-    if (impact < 0 || impact > 1)
-      issues.tell("model.assembly", "range", ["physics", "restitution"], "Expected a coefficient in [0,1].", impact);
-    restitution = Math.max(0, Math.min(1, impact));
-  }
+  const restitution: number | null = modelRestitution(
+    physics?.restitution,
+    ["physics", "restitution"],
+    issues,
+  );
   const { entity, sites, statedRig }: ReturnType<typeof modelEntity> = issues.attempt("model.entity", ["rig"], () =>
     modelEntity(input, layout, pieces, assembly, moments, solids, restitution, issues, nested)) ?? { entity: null, sites: [], statedRig: null };
   const model: IAutoMovieCompiledModel = {
@@ -706,20 +687,12 @@ export function assembleModel(
     yields: Object.fromEntries(yields),
     entity,
     material: physics ? materialId(physics.material) : null,
-    contact: outcome ?? null,
+    contact: outcome,
     friction: pair?.static ?? null,
     kineticFriction: pair?.kinetic ?? null,
     restitution,
     ...(acoustic ? { acoustic } : {}),
-    drag: !drag
-      ? null
-      : {
-          coefficient: drag.coefficient,
-          area: typeof drag.area === "number"
-            ? drag.area
-            : Math.PI * (dragRadius * dragRadius),
-          ...(drag.out && { out: drag.out }),
-        },
+    drag: modelDrag(physics?.drag),
     spans,
     stems: Object.fromEntries(
       pieces.flatMap(({ part, form }) =>

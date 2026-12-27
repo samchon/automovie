@@ -89,8 +89,9 @@ export interface IAutoMoviePartAssembly {
    *
    * A coupling gives the law of a joint whose `drive` is `"follower"`. A brake is a coupling
    * that holds a joint while a channel lies in a range, and the joint keeps its coordinate.
+   * Its numbers may name drawn quantities.
    */
-  readonly rig?: IAutoMovieModelRig;
+  readonly rig?: IAutoMovieModelDeclaration.IBind<IAutoMovieModelRig, string>;
 
   /** What local channels move in the picture. Absent, a channel moves only its own morphs. */
   readonly outputs?: readonly IAutoMovieModelOutput.IDeclared[];

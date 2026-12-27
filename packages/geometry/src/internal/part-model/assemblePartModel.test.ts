@@ -357,6 +357,141 @@ test("tells an output that it cannot follow and keeps those of a compiled part",
   );
 });
 
+test("an output names the parts that a use is drawn as, however deep it stands", (): void => {
+  const stream = { type: "stream", speed: 1, falls: 0.2 } as const;
+  const tap = (part: string): IAutoMoviePartAssembly => ({
+    ...doors({ channels: everything.channels! }),
+    outputs: [{ channel: "key", factor: 1, to: { ...stream, part } }],
+  });
+  const moved = (made: ReturnType<typeof AutoMovieGeometryModel.assemblePart>): readonly (readonly [string, string])[] => {
+    const ids: ReadonlySet<string> = new Set(made.value!.scene.parts.map(({ id }) => id));
+    return (made.value!.scene.outputs ?? []).map(({ channel, to }) => {
+      assert.ok(to.type === "stream" && ids.has(to.part));
+      return [channel, to.part];
+    });
+  };
+  const inner = AutoMovieGeometryModel.assemblePart({ id: "tap", root: { part: tap("left") } });
+  assert.ok(inner.success);
+  assert.deepEqual(moved(inner), [["key", "left:left"]]);
+
+  // Two copies of the tap, declared again or compiled before, and one output over them all.
+  const frame = (x: number) => ({ xyz: [x, 0, 0], xyzw: [0, 0, 0, 1] } as const);
+  for (const part of [tap("left"), { type: "reference", target: "part-model", id: "tap" } as const]) {
+    const outer = AutoMovieGeometryModel.assemblePart({
+      id: "sink",
+      root: { part: {
+        type: "assembly", base: "basin", joins: {},
+        uses: { basin: { part: block({}) }, tap: { part, copies: ["a", "b"].map((key, x) => ({ key, frame: frame(x + 1) })) } },
+      } },
+      resolveCompiled: () => inner.value,
+    });
+    assert.ok(outer.success, JSON.stringify(outer.success || outer.errors));
+    assert.deepEqual(moved(outer), [["tap[a]:key", "tap[a]:left:left"], ["tap[b]:key", "tap[b]:left:left"]]);
+  }
+  const rows = (part: string) => AutoMovieGeometryModel.assemblePart({
+    id: "rows",
+    root: { part: {
+      type: "assembly", base: "basin", joins: {},
+      uses: { basin: { part: block({}) }, jet: { part: block({}), copies: ["a", "b"].map((key, x) => ({ key, frame: frame(x + 1) })) } },
+      rig: { channels: everything.channels! },
+      outputs: [{ channel: "key", factor: 1, to: { ...stream, part } }],
+    } },
+  });
+  assert.deepEqual(moved(rows("jet")), [["key", "jet[a]:jet[a]"], ["key", "jet[b]:jet[b]"]]);
+  assert.deepEqual(moved(rows("jet[b]")), [["key", "jet[b]:jet[b]"]]);
+  const lost = rows("spout");
+  assert.ok(!lost.success);
+  assert.deepEqual([lost.errors.map(({ kind, segments }) => [kind, segments]), moved(lost)],
+    [[["reference", ["root", "outputs", 0, "to", "part"]]], []]);
+});
+
+test("the numbers of a rig follow the drawn sizes", (): void => {
+  const travel = { dimension: "travel" } as const;
+  const twice = { operator: "*", left: travel, right: 2 } as const;
+  const made = (rig: IAutoMoviePartAssembly["rig"]) => AutoMovieGeometryModel.assemblePart({
+    id: "doors",
+    root: { part: { ...doors({}, "follower"), rig } },
+    bindings: { travel: 20 },
+  });
+  const gear = {
+    type: "table", id: "gear", leader: { of: "left" }, follower: { of: "right" }, rows: [{ leader: 0, follower: 0 }, { leader: twice, follower: travel }],
+  } as const;
+  const cam = {
+    type: "formula", id: "cam", leader: { of: "key" }, follower: { of: "left" }, value: { type: "*", left: "leader", right: travel },
+  } as const;
+  const rig = {
+    channels: [{ id: "key", unit: "deg", range: { least: 0, most: twice }, rest: travel }],
+    materials: [{ id: "brass", friction: { operator: "/", left: travel, right: 50 } }],
+    coordinates: [{ coordinate: { of: "left" }, stiffness: travel }],
+    couplings: [gear, cam],
+  } as const satisfies IAutoMoviePartAssembly["rig"];
+  const plain: IAutoMovieModelRig = {
+    channels: [{ id: "key", unit: "deg", range: { least: 0, most: 40 }, rest: 20 }],
+    materials: [{ id: "brass", friction: 0.4 }],
+    coordinates: [{ coordinate: { of: "left" }, stiffness: 20 }],
+    couplings: [
+      { type: "table", id: "gear", leader: { of: "left" }, follower: { of: "right" }, rows: [{ leader: 0, follower: 0 }, { leader: 40, follower: 20 }] },
+      { type: "formula", id: "cam", leader: { of: "key" }, follower: { of: "left" }, value: { type: "*", left: "leader", right: 20 } },
+    ],
+  };
+  const [drawn, stated] = [made(rig), made(plain)];
+  assert.ok(drawn.success, JSON.stringify(drawn.success || drawn.errors));
+  assert.deepEqual([drawn.value.statedRig, drawn.value.laws], [stated.value!.statedRig, stated.value!.laws]);
+
+  // A row whose quantity is nowhere is left out alone.
+  const lost = made({
+    ...rig,
+    materials: [{ id: "tin", friction: { dimension: "none" } }, ...rig.materials],
+    coordinates: [{ coordinate: { of: "right" }, stiffness: { dimension: "none" } }, ...rig.coordinates],
+    couplings: [{ ...gear, id: "lost", rows: [{ leader: 0, follower: { dimension: "none" } }] }, gear, cam],
+  });
+  assert.ok(!lost.success);
+  assert.deepEqual(lost.errors.map(({ segments }) => segments.slice(2)), [["materials", 0], ["coordinates", 0], ["couplings", 0]]);
+  assert.deepEqual([lost.value!.statedRig, lost.value!.laws], [stated.value!.statedRig, stated.value!.laws]);
+});
+
+test("the root part of a model says how it flies", (): void => {
+  const flight: IAutoMoviePartLeaf["flight"] = {
+    restitution: { type: "rebound", drop: 2, rise: { dimension: "rise" } },
+    drag: { coefficient: 0.5, area: { type: "circle", diameter: { dimension: "width" } } },
+    outcome: { passLoss: 0.5 },
+  };
+  const ball: IAutoMoviePartLeaf = { ...block({}), flight };
+  const bindings = { rise: 0.5, width: 0.2 } as const;
+  const inner = AutoMovieGeometryModel.assemblePart({ id: "ball", root: { part: ball }, bindings });
+  assert.ok(inner.success, JSON.stringify(inner.success || inner.errors));
+  const { restitution, drag, contact } = inner.value.model;
+  // A quarter of the height comes back, so half of the speed does.
+  assert.deepEqual([restitution, drag!.coefficient, contact], [0.5, 0.5, { passLoss: 0.5 }]);
+  assert.ok(nclose(drag!.area, Math.PI * 0.01, 1e-12));
+  const { body } = inner.value.scene;
+  assert.deepEqual([body!.restitution, body!.drag, body!.contact], [restitution, drag, contact]);
+
+  // A model that is another one flies as that one does, and an assembly by its own statement alone.
+  const reference = { type: "reference", target: "part-model", id: "ball" } as const;
+  const held = (own?: IAutoMoviePartAssembly["flight"]): IAutoMoviePartAssembly =>
+    ({ type: "assembly", base: "ball", uses: { ball: { part: ball } }, joins: {}, ...(own && { flight: own }) });
+  for (const [part, sources, expected] of [
+    [reference, { resolveCompiled: () => inner.value }, 0.5],
+    [reference, { resolve: () => ({ part: ball }) }, 0.5],
+    [held(), {}, null],
+    [held({ restitution: 0.3 }), {}, 0.3],
+  ] as const) {
+    const made = AutoMovieGeometryModel.assemblePart({ id: "thing", root: { part }, bindings, ...sources });
+    assert.ok(made.success);
+    assert.equal(made.value.model.restitution, expected);
+    assert.deepEqual(made.value.model.drag, expected === 0.5 ? drag : null);
+  }
+
+  const wrong = AutoMovieGeometryModel.assemblePart({
+    id: "ball",
+    root: { part: { ...block({}), flight: { restitution: 1.5, drag: { coefficient: 0.5, area: { dimension: "none" } }, outcome: { fracture: 80, passLoss: 0.5 } } } },
+  });
+  assert.ok(!wrong.success);
+  assert.deepEqual(wrong.errors.map(({ segments }) => segments.slice(2)), [["restitution"], ["drag"], ["outcome", "fracture"]]);
+  assert.deepEqual([wrong.value!.model.restitution, wrong.value!.model.drag, wrong.value!.model.contact], [1, null, { passLoss: 0.5 }]);
+});
+
 test("takes the bound use of a copy where one is supplied", (): void => {
   const sized = (width: number): IAutoMoviePartLeaf => ({
     type: "leaf",
