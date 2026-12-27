@@ -127,8 +127,7 @@ export function prepareFilmBodies(
         if (names?.length)
           tell(id, code, "warning", `Of the body "${id}" these ${what}: ${names.join(", ")}.`);
     }
-    for (const id of Object.keys(models)) if (!numbers.has(id)): boolean => body.id === id)
-    )
+    for (const id of Object.keys(models)) if (!numbers.has(id))
       tell(id, "body-unknown", "error", `The staging "${motion.staging}" has no body "${id}" for the drawn model of that name.`);
     diagnostics = {
       findings,

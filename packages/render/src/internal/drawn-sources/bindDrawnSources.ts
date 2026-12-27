@@ -88,9 +88,10 @@ export function bindDrawnSources(
             shot: string,
             time: number,
             seconds: number,
+            entryId?: string,
           ): Promise<void> => {
             open();
-            await seekShot(shot, time, seconds);
+            await seekShot(shot, time, seconds, entryId);
             open();
             update(seconds, { shot, time, ...(entryId === undefined ? {} : { entryId }) });
           },
