@@ -124,7 +124,10 @@ export function prepareHumanSkinMarks(
   if (markCount === 0) return emptyMarks(filter, triangleCount, fields);
 
   // The fields' marks follow one another, and each field's table views its part.
-  const owner: Uint8Array = new Uint8Array(markCount);
+  const owner = fields.length <= 256 ? new Uint8Array(markCount) :
+    fields.length <= 65536 ? new Uint16Array(markCount) : new Uint32Array(markCount);
+  // Sample with the radii that defined support, even if the caller reuses its input.
+  const radiiOfFaces = typeof filter === "number" ? filter : Float64Array.from(filter);
   const centres: Float64Array = new Float64Array(3 * markCount);
   const radii: Float64Array = new Float64Array(markCount);
   const shares: Float32Array = new Float32Array(markCount);
@@ -213,9 +216,10 @@ export function prepareHumanSkinMarks(
   );
   return {
     tables,
-    filterRadiusMm: filter,
+    filterRadiusMm: radiiOfFaces,
     retainedBytes:
       columnBytes +
+      (typeof radiiOfFaces === "number" ? 0 : radiiOfFaces.byteLength) +
       rest.byteLength +
       corners.byteLength +
       offsets.byteLength +
@@ -246,7 +250,7 @@ export function prepareHumanSkinMarks(
       const begin: number = offsets[triangle]!;
       const end: number = offsets[triangle + 1]!;
       if (begin < end) {
-        const texel: number = typeof filter === "number" ? filter : filter[triangle]!;
+        const texel: number = typeof radiiOfFaces === "number" ? radiiOfFaces : radiiOfFaces[triangle]!;
         const tri: number = 3 * triangle;
         const a: number = 3 * corners[tri]!;
         const b: number = 3 * corners[tri + 1]!;

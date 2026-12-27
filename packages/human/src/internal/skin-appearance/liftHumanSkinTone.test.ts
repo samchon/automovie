@@ -93,3 +93,16 @@ test("a mark's ratio follows its pigments and the skin under it", (): void => {
   const most: readonly number[] = humanSkinReflectance(0.5, 0.9, 0.32).rgb;
   deepest.forEach((ratio: number, c: number): void => assert.ok(nclose(ratio * own[c]!, most[c]!, 1e-9)));
 });
+
+test("a transparent pigment change leaves tanned skin and nail edges unchanged", () => {
+  const read = prepareHumanSkinTone(0.9);
+  const same = { scale: 1, add: 0 };
+  for (const melanin of [0.4, 0.5]) {
+    const pigments = { melanin, haemoglobin: 0.001 };
+    const bare = read(pigments);
+    // Tan has 1.4 times the melanin and the nail edge has 0.3 times the blood.
+    assert.deepEqual(read(pigments, { melanin: same, haemoglobin: same }), bare);
+    const less = read(pigments, { melanin: { scale: 0, add: 0 }, haemoglobin: same });
+    assert.deepEqual(less.regions.edge, read({ ...pigments, melanin: 0 }).regions.edge);
+  }
+});

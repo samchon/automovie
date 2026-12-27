@@ -881,3 +881,28 @@ test("filters each triangle by its own radius", () => {
     }
   assert.ok(differing > 100);
 });
+
+test("a placed field after 256 empty fields keeps its colour, relief and filter", () => {
+  const f = fixture();
+  patch(f, { owner: "a", nu: 1, nv: 1, at: plane([0, 0, 0], 10, 10), freckle: ONE });
+  const filter = Float64Array.of(0.25, 0.125);
+  const fields = Array.from({ length: 256 }, (_, i) =>
+    plain(String(i), i, f.freckle, 0, { type: "placed", marks: [] }, 2, 0.125));
+  fields.push({
+    ...plain("last", 256, f.freckle, 0, {
+      type: "placed", marks: [{ triangle: 0, weights: [0.5, 0.25, 0.25], diameterMm: 2 }],
+    }, 2, 0.75),
+    relief: 0.001,
+  });
+  const marks = prepareFields({ ...input(f, {}, filter), fields });
+  const fixed = prepareFields({ ...input(f, {}, 0.25), fields });
+  assert.equal(marks.retainedBytes, fixed.retainedBytes + filter.byteLength);
+  assert.equal(marks.tables[256]!.count, 1);
+  assert.equal(marks.raised![0], 1);
+  filter.fill(100);
+  assert.equal((marks.filterRadiusMm as Float64Array)[0], 0.25);
+  const out = new Float64Array(fields.length);
+  marks.sample(0, 0.5, 0.25, 0.25, out);
+  assert.deepEqual(out.slice(0, 256), new Float64Array(256));
+  assert.equal(out[256], 0.75);
+});
