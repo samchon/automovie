@@ -90,9 +90,9 @@ describe("A body that gives way", (): void => {
     const end = delayed.second("gives/end");
     assertNear(end, 1.2, "lead return");
     for (const side of ["left", "right"] as const) {
-      assertNear(delayed.value("arm", "turn", end, null, side), 0, `lead back on the ${side}`, 0.1);
-      assertNear(delayed.value("arm", "lift", end, null, side), 44, `follower halfway back on the ${side}`, 0.1);
-      assertNear(delayed.value("arm", "lift", end + 0.2, null, side), 40, `follower back on the ${side}`, 0.1);
+      assertNear(delayed.value("arm", "turn", end, "about", side), 0, `lead back on the ${side}`, 0.1);
+      assertNear(delayed.value("arm", "lift", end, "about", side), 44, `follower halfway back on the ${side}`, 0.1);
+      assertNear(delayed.value("arm", "lift", end + 0.2, "about", side), 40, `follower back on the ${side}`, 0.1);
     }
 
     const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
