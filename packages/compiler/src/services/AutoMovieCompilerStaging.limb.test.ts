@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as Vector } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Quaternion, AutoMovieGeometryVector3 as Vector } from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieStagedRelation, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
@@ -7,6 +7,7 @@ import { describe, test } from "vitest";
 import type { ITrialReader } from "../internal/test/trial/ITrialReader";
 import { createTrialReader } from "../internal/test/trial/createTrialReader";
 import { stageLimbWalk } from "../internal/test/trial/stageLimbWalk";
+import { turnBy } from "../internal/test/trial/turnBy";
 
 /** The heel wins a tie within one micrometre, then the ball, then the toe. */
 function lowest(points: readonly IAutoMovieVector3[]): number {
@@ -37,6 +38,22 @@ function peaks(reader: ITrialReader, relations: readonly IAutoMovieStagedRelatio
     counts.push(n);
   }
   return { slip, grounded, counts };
+}
+
+/** The point nearest to a wanted one of all that lie within one radius of two centres. */
+function nearestWithin(wanted: IAutoMovieVector3, a: IAutoMovieVector3, b: IAutoMovieVector3, radius: number): IAutoMovieVector3 {
+  const isWithin = (point: IAutoMovieVector3, centre: IAutoMovieVector3) => Vector.distance(point, centre) <= radius + 1e-12;
+  const onto = (centre: IAutoMovieVector3) =>
+    isWithin(wanted, centre) ? wanted : Vector.addScaled(centre, Vector.normalize(Vector.subtract(wanted, centre)), radius);
+  // One ball alone decides where its nearest point lies in the other one as well.
+  for (const [own, other] of [[a, b], [b, a]] as const)
+    if (isWithin(onto(own), other)) return onto(own);
+  // Else the point lies on the circle in which both spheres meet.
+  const middle = Vector.scale(Vector.add(a, b), 0.5);
+  const axis = Vector.normalize(Vector.subtract(b, a));
+  const from = Vector.subtract(wanted, middle);
+  const half = Vector.distance(a, b) / 2;
+  return Vector.addScaled(middle, Vector.normalize(Vector.addScaled(from, axis, -Vector.dot(from, axis))), Math.sqrt(radius * radius - half * half));
 }
 
 const plants = (reader: ITrialReader) => reader.compiled.motion.relations.map(({ statement, interval }) =>
@@ -134,11 +151,19 @@ describe("The three-step limb walk", (): void => {
         const samples = reads.map(([second, side]) => {
           const { position, rotation } = both.frame("a", null, second, side);
           const under = plain.frame("a", null, second, side).position;
-          const drop = action === "crouch" ? 0.05 : 0;
-          const root = Vector.distance(position, { ...under, y: under.y - drop });
+          const wanted = { ...under, y: under.y - (action === "crouch" ? 0.05 : 0) };
+          const turned = (point: IAutoMovieVector3) =>
+            Quaternion.rotateVector(turnBy("y", action === "turn" ? 20 : 0), Vector.subtract(point, under));
+          const stood = ["left", "right"].map((leg) => plain.frame("a", leg + "Foot", second, side).position);
+          // The hips turn with the root, so a stretched leg may no longer reach its ankle from where the root was.
+          const [a, b] = ["left", "right"].map((leg, index) =>
+            Vector.subtract(stood[index]!, turned(plain.frame("a", leg + "UpperLeg", second, side).position)));
+          // Both stands end with the last step, at 1.5 s. Behind it the legs go along with the root.
+          const holds = second <= 1.5;
+          const root = Vector.distance(position, holds ? nearestWithin(wanted, a!, b!, 0.8) : wanted);
           const yaw = 2 * AutoMovieGeometryMath.atan2(rotation.y, rotation.w) * 180 / Math.PI;
-          const ankles = ["leftFoot", "rightFoot"].map((foot) =>
-            Vector.distance(plain.frame("a", foot, second, side).position, both.frame("a", foot, second, side).position));
+          const ankles = ["leftFoot", "rightFoot"].map((foot, index) =>
+            Vector.distance(holds ? stood[index]! : Vector.add(wanted, turned(stood[index]!)), both.frame("a", foot, second, side).position));
           return { second, side, root, yaw, ankles };
         });
         assert.ok(
