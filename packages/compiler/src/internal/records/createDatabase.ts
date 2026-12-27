@@ -258,6 +258,9 @@ export function createDatabase(
     }
 
     return Object.assign(run, {
+      entry,
+      pinned: typeof source !== "string",
+      isClosed: (): boolean => false,
       extend(local: IAutoMovieDeclaration): IBinding {
         const next: IAdmission = {
           errors: [...admission.errors],

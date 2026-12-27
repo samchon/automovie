@@ -1,3 +1,4 @@
+import type { IAutoMovieGeometryPartCompiled } from "@automovie/geometry";
 import type { IAutoMovieModelProducts } from "@automovie/interface";
 
 /**
@@ -31,4 +32,7 @@ export interface IModelSource extends Pick<
 > {
   /** Id of the declaration. */
   readonly id: string;
+
+  /** Declared coaxial rolling bands keyed by public band name, when authored on a part-model. */
+  readonly bands?: Readonly<Record<string, IAutoMovieGeometryPartCompiled.IBand>>;
 }

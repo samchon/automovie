@@ -2,6 +2,7 @@ import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geo
 import type {
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerParts,
   IAutoMovieCompilerSharedStore,
   IAutoMovieError,
   IAutoMovieResult,
@@ -176,6 +177,11 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
   public get model(): AutoMovieCompilerModel {
     this.families.model ??= new AutoMovieCompilerModel(this);
     return this.families.model;
+  }
+
+  /** Register, pose, stage and inspect reusable part-model declarations. */
+  public get parts(): IAutoMovieCompilerParts {
+    return this.services.parts;
   }
 
   /** Resolve placements and their spatial relationships. */

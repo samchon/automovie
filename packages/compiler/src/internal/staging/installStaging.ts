@@ -21,12 +21,10 @@ import { recordCompilation } from "../motion-archive/recordCompilation";
 import { recordJoin } from "../motion-archive/recordJoin";
 import { tellBeside } from "../motion-archive/tellBeside";
 import { DRAWN_READERS } from "../rig-reading/DRAWN_READERS";
-import type { IRigReader } from "../rig-reading/IRigReader";
-import { RIG_READERS } from "../rig-reading/RIG_READERS";
 import { isWornBy } from "../rig-reading/isWornBy";
-import { readFigureRig } from "../rig-reading/readFigureRig";
-import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
+import { sessionRigReaders } from "../rig-reading/sessionRigReaders";
 import type { IServiceHost } from "../session/IServiceHost";
+import { createPartModelDrawnReader } from "../session/part-model/createPartModelDrawnReader";
 import { recordStagingReport } from "../staging-compilation/recordStagingReport";
 import { registerPasses } from "../staging-compilation/registerPasses";
 import { registerStaging } from "../staging-compilation/registerStaging";
@@ -42,7 +40,7 @@ import { recordSkins } from "../staging-skins/recordSkins";
  */
 export function installStaging(
   registry: IAutoMovieCompilerRegistry,
-  { database, identity }: IServiceHost,
+  { database, identity, generators, openPartModelQueries }: IServiceHost,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const records = AutoMovieCompilerRecording.create({ registry });
   const passes = registerPasses(records);
@@ -52,12 +50,15 @@ export function installStaging(
       rig: AutoMovieCompilerRigReading.install({
         records,
         admit: (context, rig) => passes(context).admitRig(rig.id, { rig }),
-        readers: RIG_READERS,
-        resolveReader: (target) =>
-          DECLARATION_KINDS.has(target)
-            ? undefined
-            : (readFigureRig as IRigReader),
-        drawn: DRAWN_READERS,
+        readers: sessionRigReaders(generators, () =>
+          openPartModelQueries(registry),
+        ),
+        drawn: {
+          ...DRAWN_READERS,
+          "part-model": createPartModelDrawnReader(() =>
+            openPartModelQueries(registry),
+          ),
+        },
       }),
       inspect: (context, played) =>
         tellWorn(

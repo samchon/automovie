@@ -21,6 +21,8 @@ import type { IServices } from "./IServices";
 import type { ISession } from "./ISession";
 import type { IView } from "./IView";
 import { offerFamilies } from "./offerFamilies";
+import type { IPartModelQueries } from "./part-model/IPartModelQueries";
+import { registerPartModelQueries } from "./part-model/registerPartModelQueries";
 import { sessionKinds } from "./sessionKinds";
 
 export function createSession(
@@ -30,11 +32,16 @@ export function createSession(
   const { identity, generators = [] } = props;
   const database: IDatabase = createDatabase(props, sessionKinds(generators));
   const registry: IAutoMovieCompilerRegistry = { register: database.register };
+  let partModelQueries: IPartModelQueries | undefined;
   const host: IServiceHost = {
     database,
     identity,
     generators,
     modelFactories: props.modelFactories,
+    openPartModelQueries: (
+      targetRegistry: IAutoMovieCompilerRegistry,
+    ): IPartModelQueries =>
+      (partModelQueries ??= registerPartModelQueries(targetRegistry)),
   };
   const names = Object.keys(services) as (keyof IAutoMovieCompilerFamilies)[];
   const installed: Map<
@@ -97,6 +104,9 @@ export function createSession(
       return run(site, operation);
     }) as IBinding;
     return Object.assign(guarded, {
+      entry: run.entry,
+      pinned: run.pinned,
+      isClosed,
       extend: (local: IAutoMovieDeclaration): IBinding =>
         guard(run.extend(local), isClosed),
       setOwner: run.setOwner,

@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerMotion,
+  IAutoMovieCompilerParts,
   IAutoMovieCompilerStaging,
 } from "@automovie/interface";
 
@@ -15,6 +16,9 @@ import type {
 export interface IAutoMovieCompilerFamilies {
   /** Static geometry, anatomy and rig data. */
   readonly model: IAutoMovieCompilerModel;
+
+  /** Reusable part-model definitions, pose readers, playback and appearances. */
+  readonly parts: IAutoMovieCompilerParts;
 
   /** Placements and their relations in space. */
   readonly environment: IAutoMovieCompilerEnvironment;
