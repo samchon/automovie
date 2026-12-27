@@ -19,14 +19,13 @@ import type { IExportCatalog } from "../admission/IExportCatalog";
 import type { ISettledExport } from "../admission/ISettledExport";
 import { compareExportOutcomes } from "../admission/compareExportOutcomes";
 import { exportError } from "../admission/exportError";
-import type { IExternalAsset } from "./IExternalAsset";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfBatch } from "./IGltfBatch";
 import type { IGltfLayout } from "./IGltfLayout";
 import { decodeExternalAppearance } from "./decodeExternalAppearance";
 import { planGltfLayout } from "./planGltfLayout";
 import { prepareGltfBatch } from "./prepareGltfBatch";
-import { readExternalAsset } from "./readExternalAsset";
+import { prepareExternalReading } from "./prepareExternalReading";
 import { writeGltf } from "./writeGltf";
 
 /**
@@ -141,8 +140,7 @@ export function createExportAdmission(
       // one file share its reading, unless a companion file of a later one has arrived since.
       const assets: Map<string, {
         readonly uris: readonly string[];
-        asset: IExternalAsset | string | null;
-        companions: number;
+        readonly read: ReturnType<typeof prepareExternalReading>;
       }> = new Map();
       for (const [model, appearance] of catalog.appearances) {
         if (typeof appearance.externalAsset !== "string") continue;
@@ -156,7 +154,7 @@ export function createExportAdmission(
         if (interrupted()) return failure(errors);
         if (bytes === null) continue;
         const kept = assets.get(appearance.externalAsset) ??
-          { uris: referencedGltfUris(bytes), asset: null, companions: 0 };
+          { uris: referencedGltfUris(bytes), read: prepareExternalReading(bytes, resolvedBytes) };
         assets.set(appearance.externalAsset, kept);
         // Pre-resolve only declared imported assets and relative URIs referenced by the glTF buffers/images.
         const companionIds: Set<string> = new Set();
@@ -191,20 +189,10 @@ export function createExportAdmission(
           await readResource(companion);
           if (interrupted()) return failure(errors);
         }
-        if (kept.asset === null || kept.companions !== resolvedBytes.size) {
-          kept.companions = resolvedBytes.size;
-          kept.asset = readExternalAsset(
-            bytes,
-            (uri: string): Uint8Array<ArrayBuffer> | null =>
-              (baseDir ? resolvedBytes.get(baseDir + uri) : undefined) ??
-              resolvedBytes.get(uri) ??
-              null,
-          );
-        }
         const decoded = decodeExternalAppearance(
           model,
           appearance.externalAsset,
-          kept.asset,
+          kept.read(baseDir),
           errors,
           JSON.stringify(["model", model.id]),
         );
