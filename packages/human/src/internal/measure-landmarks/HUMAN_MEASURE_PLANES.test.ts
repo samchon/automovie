@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -10,8 +10,8 @@ const SHOULDER: AutoMovieVector3Tuple = [170, 1290, 0];
 /** An arm of two bones of 300 and 260 mm, held aside by an angle and bent forward by another. */
 const armOf = (aside: number, bend: number): Record<string, AutoMovieVector3Tuple> => {
   const [out, fold]: number[] = [aside, bend].map((degrees) => degrees * Math.PI / 180);
-  const elbow: AutoMovieVector3Tuple = V.add(SHOULDER, [300 * Math.sin(out!), -300 * Math.cos(out!), 0]);
-  const lower: AutoMovieVector3Tuple = [260 * Math.sin(out!) * Math.cos(fold!), -260 * Math.cos(out!) * Math.cos(fold!), 260 * Math.sin(fold!)];
+  const elbow: AutoMovieVector3Tuple = V.add(SHOULDER, [300 * AutoMovieGeometryMath.sin(out!), -300 * AutoMovieGeometryMath.cos(out!), 0]);
+  const lower: AutoMovieVector3Tuple = [260 * AutoMovieGeometryMath.sin(out!) * AutoMovieGeometryMath.cos(fold!), -260 * AutoMovieGeometryMath.cos(out!) * AutoMovieGeometryMath.cos(fold!), 260 * AutoMovieGeometryMath.sin(fold!)];
   return { leftUpperArm: SHOULDER, leftLowerArm: elbow, leftHand: V.add(elbow, lower) };
 };
 const LEG: Readonly<Record<string, AutoMovieVector3Tuple>> = { leftUpperLeg: [90, 880, 40], leftLowerLeg: [110, 470, 20], leftFoot: [120, 80, 0] };
