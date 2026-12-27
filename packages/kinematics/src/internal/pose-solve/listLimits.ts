@@ -3,6 +3,7 @@ import type { IAutoMovieStagingOpponentLimit } from "@automovie/interface";
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { IPoseHold } from "./IPoseHold";
 import type { IPoseState } from "./IPoseState";
+import { limitKey } from "./limitKey";
 
 /**
  * List the limits that hold a finished pose back, each once.
@@ -11,14 +12,14 @@ import type { IPoseState } from "./IPoseState";
  * size, so the limits are those that stand against the wishes.
  */
 export function listLimits(
-  { box }: IPoseState,
-  { rows, pressed }: IPoseHold,
+  { box }: Pick<IPoseState, "box">,
+  { rows, pressed }: Pick<IPoseHold, "rows" | "pressed">,
   answers: readonly AutoMovieKinematicsPoseSolve.IAnswer[],
 ): readonly IAutoMovieStagingOpponentLimit[] {
   const found: Map<string, IAutoMovieStagingOpponentLimit> = new Map();
   const add = (limit: IAutoMovieStagingOpponentLimit | null): void => {
     if (limit !== null)
-      found.set([limit.body, limit.part, limit.field, limit.limit.value].join("/"), limit);
+      found.set(limitKey(limit), limit);
   };
   pressed.forEach((side: number, unknown: number): void => {
     if (side !== 0)

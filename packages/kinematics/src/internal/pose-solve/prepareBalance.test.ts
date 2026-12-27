@@ -48,7 +48,7 @@ function referenceDenseFactor(
 }
 
 describe("prepareBalance and factorRows block-diagonal splitting guards", (): void => {
-  test("block-diagonal 32 and 64 independent blocks match dense Cholesky bit-for-bit including rank deficiency", (): void => {
+  test("16 and 32 independent blocks with 32 and 64 rows match dense Cholesky bit-for-bit including rank deficiency", (): void => {
     for (const blocks of [16, 32]) {
       const blockSize: number = 2;
       const width: number = blocks * 3;

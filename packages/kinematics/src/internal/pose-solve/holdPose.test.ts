@@ -41,6 +41,58 @@ describe("Incremental Cholesky active-set holdPose", (): void => {
     assert.equal(reads, 1);
   });
 
+  test("16 and 32 separate slides release their rows without multiplying unrelated columns", (): void => {
+    for (const count of [16, 32]) {
+      const width = count + 2;
+      const freedoms: readonly IPoseProblem.IFreedom[] = Array.from({ length: width }, (_, coordinate) => ({
+        body: 0, kind: "slide", axis: -1, coordinate, scale: 1, width: 1, step: 0.5, cost: 1, comfort: null, habit: true,
+      }));
+      let reads = 0;
+      const rows: IPoseRow[] = Array.from({ length: count }, (_, i) => {
+        const direction = new Float64Array(width);
+        direction[i] = 1;
+        return {
+          statement: i, part: null, pair: -1, value: 0, lower: -1, upper: 0, tolerance: 1, unit: "m",
+          rate: 0, drift: 0, weight: 1, along: null, limit: null,
+          change: new Proxy(direction, {
+            get(target, key) {
+              if (typeof key === "string" && Number.isInteger(Number(key))) ++reads;
+              return Reflect.get(target, key, target);
+            },
+          }),
+        };
+      });
+      const offsets = Float64Array.from(freedoms, (_, i) => i % 2 ? -1 : 1);
+      const least = new Float64Array(width).fill(-1);
+      least.fill(0, count);
+      const held = holdPose({ freedoms }, {
+        rows: [rows],
+        ease: { cost: width / 2, weights: new Float64Array(width).fill(1), bends: new Float64Array(width).fill(1), offsets },
+        box: { least, most: new Float64Array(width).fill(1), limits: Array(2 * width).fill(null), lines: [], dents: [] },
+      });
+      assert.ok(reads <= width * count + 2 * count, String(reads));
+      assert.deepEqual(held.rows.map(({ presses, load }) => [presses, load]),
+        rows.map((_, i) => i % 2 ? [true, -1] : [false, 0]));
+      assert.deepEqual([...held.pressed.slice(count)], [-1, 0]);
+    }
+  });
+
+  test("dropping two interior rows keeps the loads of the surrounding equations", (): void => {
+    const freedoms: readonly IPoseProblem.IFreedom[] = [0, 1, 2, 3].map((coordinate) => ({
+      body: 0, kind: "slide", axis: -1, coordinate, scale: 1, width: 1, step: 0.5, cost: 1, comfort: null, habit: true,
+    }));
+    const rows = [[1, 0, 0, 0], [1, 1, 0, 0], [1, 0, 1, 0], [1, 0, 0, 1]].map((values, i): IPoseRow => ({
+      statement: i, part: null, pair: -1, value: 0, lower: i === 1 || i === 2 ? -1 : 0, upper: 0, tolerance: 1,
+      unit: "m", rate: 0, drift: 0, weight: 1, change: Float64Array.from(values), along: null, limit: null,
+    }));
+    const held = holdPose({ freedoms }, {
+      rows: [rows],
+      ease: { cost: 15, weights: Float64Array.of(1, 1, 1, 1), bends: Float64Array.of(1, 1, 1, 1), offsets: Float64Array.of(4, 3, 2, 1) },
+      box: { least: new Float64Array(4).fill(-1), most: new Float64Array(4).fill(1), limits: Array(8).fill(null), lines: [], dents: [] },
+    });
+    assert.deepEqual(held.rows.map(({ presses, load }) => [presses, load]), [[true, 3], [false, 0], [false, 0], [true, 1]]);
+  });
+
   test("restores rank when releasing a clamped unknown makes an untouched dependent row independent", (): void => {
     const freedoms: readonly IPoseProblem.IFreedom[] = [
       {

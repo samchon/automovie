@@ -1,6 +1,8 @@
 import type { IAutoMovieStagingOpponent } from "@automovie/interface";
 
 import type { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieKinematicsRankedProgram";
+import { addressKey } from "../staging-reading/addressKey";
+import { limitKey } from "./limitKey";
 
 /**
  * Name what holds back the last rank of a program, the strongest rank first and then by its
@@ -41,8 +43,8 @@ export function readOpponents(
   ) {
     if (by === null || pull <= PULLS * greatest) continue;
     const name: string = by.type === "limit"
-      ? [by.body, by.part, by.field].join("/")
-      : [...by.statement.path, ...by.statement.passes].join("/");
+      ? limitKey(by)
+      : addressKey(by.statement);
     if (!found.has(`${by.type}/${name}`)) found.set(`${by.type}/${name}`, by);
   }
   return [...found.values()];
