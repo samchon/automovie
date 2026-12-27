@@ -21,6 +21,7 @@ import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import type { ILocked } from "./ILocked";
 import { holdLocks } from "./holdLocks";
+import { listStated } from "./listStated";
 import { releaseLocks } from "./releaseLocks";
 import { stopsOfLocks } from "./stopsOfLocks";
 
@@ -127,11 +128,46 @@ describe("A lock", (): void => {
     for (const second of [2, 3, 4]) assert.equal(hingeAt(pieces, second, "left")[0], locked[0]!.value);
   });
 
+  test("a sum stands only while both of its leaders stand", (): void => {
+    const timed = time([lock("first", "1", "3", ["h0"]), lock("second", "2", "4", ["h1"])]);
+    const body = timed.staging.bodies[0]!;
+    const rig = {
+      ...body.rig,
+      coordinates: [...body.rig.coordinates, { ...body.rig.coordinates[0]!, of: "sum" }],
+      couplings: [{
+        type: "sum" as const, coordinates: Int32Array.of(0, 1, 2),
+        factors: Float64Array.of(1, 1, -1), least: 0, most: 0,
+      }],
+    };
+    const pieces = [{
+      ...PIECES[0]!, coordinates: [...PIECES[0]!.coordinates, PIECES[0]!.coordinates[0]!], still: new Float64Array(3),
+    }];
+    const locked = holdLocks({ ...timed, staging: { ...timed.staging, bodies: [{ ...body, rig }] } }, pieces);
+    assert.deepEqual(locked.map(({ coordinate, interval: { start, end } }) => [coordinate, start, end]),
+      [[0, 1, 3], [1, 2, 4], [2, 2, 3]]);
+  });
+
+  test("an overlapping extension keeps the follower still without stopping it twice", (): void => {
+    const timed = time([lock("first", "1", "3", ["h0"]), lock("second", "2", "4", ["h0"])]);
+    const body = timed.staging.bodies[0]!;
+    const rig = {
+      ...body.rig,
+      couplings: [{ type: "table" as const, leader: 0, follower: 1, rows: Float64Array.of(0, 0, 40, 40) }],
+    };
+    const curve = PIECES[0]!.coordinates[0]!;
+    const locked = holdLocks({ ...timed, staging: { ...timed.staging, bodies: [{ ...body, rig }] } },
+      [{ ...PIECES[0]!, coordinates: [curve, curve] }]);
+    assert.deepEqual(locked.filter((one) => one.coordinate === 1)
+      .map(({ interval: { start, end }, value, rate }) => [start, end, value, rate]),
+    [[1, 3, SPEED, SPEED], [3, 4, SPEED, 0]]);
+  });
+
   test("with a predicate holds only where that was decided", (): void => {
     const timed: ITimed = time([lock("caught", "1", "4", ["h0"], {
       while: { type: "within", measure: { type: "coordinate", coordinate: { body: "crane", of: "h1", axis: "turn" } }, within: { most: 1 } },
     })]);
     const statement: number = timed.staging.statements.findIndex((one) => one.statement.type === "lock");
+    assert.deepEqual(listStated(timed.staging.statements[statement]!), [{ body: 0, coordinate: 0 }]);
     assert.deepEqual(holdLocks(timed, PIECES), []);
     const locked: readonly ILocked[] = holdLocks({ ...timed, opened: new Map([[statement, [{ start: 0, end: 1.5 }, { start: 2, end: 2.5 }]]]) }, PIECES);
     assert.deepEqual(locked.map(({ interval }) => interval), [{ start: 1, end: 1.5 }, { start: 2, end: 2.5 }]);
