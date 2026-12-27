@@ -292,9 +292,13 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
           const support = raised ? plate : { ...plate, transform: {
             ...plate.transform, position: { ...zero, y: -2 },
           } };
-          const props = requestGarment(
+          const asked = requestGarment(
             sheet, sheet.thickness, [support], levels, [], { ...zero, y: -9.81 }, 0.5,
           );
+          // What rubs would change how often the cloth meets the plate.
+          const props = { ...asked, contacts: asked.contacts.map((contact) => ({
+            ...contact, response: { type: "meets", friction: 0, restitution: 0 } as const,
+          })) };
           const start: number = load === "lift" ? props.holds[0]!.closes! : 0;
           const run = (count: boolean) => {
             const prepared = prepareLoose(createFindingReport("fold"), props);
