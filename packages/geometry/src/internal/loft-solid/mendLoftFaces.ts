@@ -197,7 +197,7 @@ export function mendLoftFaces({ positions, normals, indices, creased, cells, hal
   return { indices: faces.flatMap((face) => face ?? []), dropped };
 }
 
-/** Share of its cell within which a vertex beside another one is surplus. Cells shrink to a quarter to part two sheets, so no detail asks for less. */
+/** Share of its cell within which a vertex beside another one is surplus. ESTIMATE: a cell shows no detail that is a quarter as wide. */
 const SURPLUS: number = 0.25;
 
 /** Share of its smallest cell by which the middle of a face that is laid anew may leave the surface. A cell is what the contour resolves. */

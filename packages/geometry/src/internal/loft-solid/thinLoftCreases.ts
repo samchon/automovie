@@ -5,17 +5,32 @@
  * sides. All of them move onto the one line, and a face with every corner on a
  * line has no area and faces either way. A vertex leaves the crease where it
  * belongs to such a face and the rest of the crease around it is one unbroken
- * run, so no crease is cut, and ends and corners of creases stay.
+ * run, so no crease is cut, and ends and corners of creases stay. A face between
+ * different creases, as beside a corner of three skins, has an area and stays.
  *
  * @param contour `creased` tells the vertices on a crease and changes in place.
  *   A vertex of `faces` past its length is the reflection of the one as far
- *   from the start of the reflected ones.
+ *   from the start of the reflected ones. `corners` are the vertices that stand
+ *   where creases meet, which all stay. `skinsOf` tells the skins that cross at a
+ *   vertex, each by the numbers of its parts, and fewer than two where one skin
+ *   alone turns there.
  */
-export function thinLoftCreases({ faces, creased }: {
+export function thinLoftCreases({ faces, creased, corners, skinsOf }: {
   readonly faces: readonly (readonly number[])[];
   readonly creased: boolean[];
+  readonly corners: ReadonlySet<number>;
+  readonly skinsOf: (id: number) => readonly (readonly number[])[];
 }): void {
   const count: number = creased.length;
+  /** Whether all corners of a face stand on one crease, which two skins make together. */
+  const lies = (face: readonly number[]): boolean => {
+    if (!face.every((v) => creased[v % count])) return false;
+    const skins = face.map((v) => skinsOf(v % count));
+    if (skins.some(({ length }) => length < 2)) return true;
+    return skins[0]!.filter((skin) =>
+      skins.every((others) => others.some((other) => other.some((place) => skin.includes(place)))),
+    ).length > 1;
+  };
   const around: Map<number, (readonly number[])[]> = new Map();
   for (const face of faces)
     if (face.some((id) => creased[id % count]))
@@ -29,8 +44,8 @@ export function thinLoftCreases({ faces, creased }: {
     changed = false;
     for (const [id, beside] of around) {
       if (
-        !creased[id] ||
-        !beside.some((face) => face.every((v) => creased[v % count]))
+        !creased[id] || corners.has(id) ||
+        !beside.some(lies)
       )
         continue;
       // Corners of the crease in the ring around the vertex, less the sides that join two of them.

@@ -22,6 +22,8 @@ export function prepareLoftReturns(
     creased: boolean[],
     held: Iterable<number>,
     normals: readonly number[],
+    corners: ReadonlySet<number>,
+    skinsOf: (id: number) => readonly (readonly number[])[],
   ) => void;
 } {
   const seeds = new Float64Array(3 * marks.length);
@@ -38,8 +40,8 @@ export function prepareLoftReturns(
   return {
     seeds,
     choose,
-    thin(faces, creased, held, normals) {
-      thinLoftCreases({ faces, creased });
+    thin(faces, creased, held, normals, corners, skinsOf) {
+      thinLoftCreases({ faces, creased, corners, skinsOf });
       // A crossing at the origin is valid. Membership before and after
       // thinning alone tells which vertices still need their crossing.
       for (const id of held) {

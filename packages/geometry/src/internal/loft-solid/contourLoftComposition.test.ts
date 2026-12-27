@@ -12,6 +12,7 @@ import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftMesh } from "./ILoftMesh";
 import type { ILoftSolid } from "./ILoftSolid";
 import { contourLoftComposition } from "./contourLoftComposition";
+import { leaveLoftFrame } from "./leaveLoftFrame";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { readLoftComposition } from "./readLoftComposition";
 import { reflectLoftFrame } from "./reflectLoftFrame";
@@ -627,6 +628,55 @@ for (const symmetric of [false, true])
       return doubled || turned.count || off > 1 ? [`${told} doubled ${doubled} off ${off.toFixed(2)}`, ...tellFaces(tree, mesh)] : [];
     }), []);
   });
+
+test("a coarse skin that rises above its triangles stays whole at the end of a grid of far finer cells", () => {
+  // The grid is a power of two wide in cells of the finest part. With this grain it just holds the coarse body.
+  // Its sketches have no point where it reaches farthest, so its skin rises above the triangles there.
+  const drum: ILoftSolid = prepareLoftSolid({
+    detail: 6, start: [0, -4, 0], end: [0, 4, 0],
+    rows: [-3, 0, 3].map((y) => Array.from({ length: 8 }, (_, j): AutoMovieVector3Tuple => {
+      const turn: number = (j + 0.5) * Math.PI / 4;
+      return [10 * cosBinary64(turn), y, 10 * sinBinary64(turn)];
+    })),
+  });
+  const told: string[] = ([["drum", drum, standAt(0, 4, 0)], ["ball", ball(0, 6), standAt(9.99, 0, 0)]] as const).flatMap(([name, body, at]) => [8, 9, 10].flatMap((octave) => {
+    const { bounds, rise } = body;
+    const long: number = Math.max(bounds[3]! - bounds[0]!, bounds[4]! - bounds[1]!, bounds[5]! - bounds[2]!);
+    const cell: number = long / (2 ** octave - 2.001);
+    const mesh: ILoftMesh = contourLoftComposition({
+      type: "union", radius: 0, children: [part("body", body), part("grain", bulb(cell, 4 * cell, 4 * cell, 4 * cell), at)],
+    });
+    const doubled: number = countDoubled(mesh);
+    return doubled || mesh.turned.count ? [`${name} ${octave} rise ${(rise / cell).toFixed(2)} cells, doubled ${doubled}, turned ${mesh.turned.count}`, ...tellFaces({ type: "union", radius: 0, children: [part("body", body)] }, mesh)] : [];
+  }));
+  assert.deepEqual(told, []);
+});
+
+/** A drawn pair of bodies, and in place of the third one a body of far finer cells that sits on the first. */
+const drawFine = (i: number): { readonly told: string; readonly tree: ILoftComposition } => {
+  const { told, tree } = drawThree(i) as { readonly told: string; readonly tree: ILoftComposition.IBlend };
+  const [pair, third] = tree.children as [ILoftComposition.IBlend, ILoftComposition.IPart];
+  const first = pair.children[0] as ILoftComposition.IPart;
+  const share: number = [1 / 3, 1 / 8, 1 / 20][i % 3]!;
+  const [u, v]: [number, number] = [2 * Math.PI * spreadAt(i, 22), Math.PI * spreadAt(i, 23)];
+  const [high, wide]: [number, number] = first.solid === THROUGH ? [8, 3] : [3, 6];
+  const origin = leaveLoftFrame(
+    first.frame, wide * sinBinary64(v) * cosBinary64(u), high * cosBinary64(v), wide * sinBinary64(v) * sinBinary64(u),
+  );
+  const fine: ILoftComposition.IPart = part("fine", bulb(CELL * share, 3 * share, 2 * share, share), { axes: third.frame!.axes, origin });
+  return { told: `${told}, share ${share.toFixed(3)}`, tree: { ...tree, radius: tree.radius * share, children: [pair, fine] } };
+};
+
+test("a fine body that enters a coarse cell between its edges, or lets it shrink, turns no face over", () => {
+  // Of 120 draws these four had turned faces. In the last three a coarse cell hid the fine skin inside of it.
+  // In the first one cells far below the detail of the pair took the steps at the end of a filled gap for folds.
+  assert.deepEqual([25, 46, 80, 101].flatMap((i) => {
+    const { told, tree } = drawFine(i);
+    const mesh: ILoftMesh = contourLoftComposition(tree);
+    const doubled: number = countDoubled(mesh);
+    return doubled || mesh.turned.count ? [`${told} doubled ${doubled}`, ...tellFaces(tree, mesh)] : [];
+  }), []);
+});
 
 test("a splinter that a step of the grid brings and takes gets no face, and the mesh tells it", () => {
   const { tree } = drawThree(57);

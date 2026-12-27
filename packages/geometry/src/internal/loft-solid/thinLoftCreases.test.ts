@@ -12,9 +12,9 @@ const FACES: number[][] = Array.from({ length: SIDE * SIDE }, (_, i) => {
 });
 
 /** The rows of the sheet after thinning, where `#` marks a vertex on a crease. */
-function thin(rows: readonly string[]): string[] {
+function thin(rows: readonly string[], corners: readonly number[] = []): string[] {
   const creased: boolean[] = [...rows.join("")].map((mark) => mark === "#");
-  thinLoftCreases({ faces: FACES, creased });
+  thinLoftCreases({ faces: FACES, creased, corners: new Set(corners), skinsOf: () => [[0], [1]] });
   return rows.map((_, row) =>
     creased.slice(row * SIDE, (row + 1) * SIDE).map((sharp) => sharp ? "#" : ".").join(""));
 }
@@ -64,6 +64,36 @@ test("a wide crease thins to one line that still reaches as far", () => {
   }
 });
 
+test("a corner stays on the crease, wherever it stands in a wide one", () => {
+  const rows: string[] = [".......", ".......", ".#####.", ".#####.", ".......", ".......", "......."];
+  for (let row: number = 2; row < 4; ++row)
+    for (let column: number = 1; column < 6; ++column) {
+      const thinned: string[] = thin(rows, [row * SIDE + column]);
+      const marks: string = thinned.join("");
+      assert.equal(thinned[row]![column], "#", thinned.join("\n"));
+      assert.ok(FACES.every((face) => face.some((id) => marks[id] === ".")), thinned.join("\n"));
+      assert.equal(countPieces(thinned), 1, thinned.join("\n"));
+    }
+});
+
+test("a face between three creases that meet in its corner keeps all of them", () => {
+  // Two creases run up and left from the corner, the third to the right in the row below.
+  const rows: string[] = ["...#...", "...#...", "#####..", "...####", ".......", ".......", "......."];
+  const corner: number = 2 * SIDE + 3;
+  const creased: boolean[] = [...rows.join("")].map((mark) => mark === "#");
+  const face: readonly number[] = [corner, corner + 1, corner + SIDE + 1, corner + SIDE];
+  const skins: Map<number, number[][]> = new Map([
+    [corner, [[0], [1], [2]]], [face[1]!, [[0], [1]]], [face[2]!, [[0], [2]]], [face[3]!, [[1], [2]]],
+  ]);
+  const kept = (skinsOf: (id: number) => number[][]): number => {
+    const marks: boolean[] = [...creased];
+    thinLoftCreases({ faces: FACES, creased: marks, corners: new Set([corner]), skinsOf });
+    return face.filter((id) => marks[id]).length;
+  };
+  assert.equal(kept((id) => skins.get(id) ?? [[0], [1]]), 4);
+  assert.ok(kept(() => [[0], [1]]) < 4);
+});
+
 test("two wide creases beside each other thin to two lines", () => {
   const thinned: string[] = thin([".......", "#######", "#######", ".......", "#######", "#######", "......."]);
   assert.equal(countPieces(thinned), 2, thinned.join("\n"));
@@ -83,6 +113,6 @@ test("a crease along a mirror plane stays, though its reflection lies beside it"
     ];
   }).flat();
   const creased: boolean[] = Array.from({ length: count }, (_, id) => id < 5);
-  thinLoftCreases({ faces, creased });
+  thinLoftCreases({ faces, creased, corners: new Set(), skinsOf: () => [] });
   assert.deepEqual(creased, Array.from({ length: count }, (_, id) => id < 5));
 });
