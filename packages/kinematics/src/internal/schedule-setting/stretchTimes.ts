@@ -1,10 +1,10 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
-import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IPassState } from "../leg-solving/IPassState";
 import type { IRetiming } from "../leg-solving/IRetiming";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IAskedDuration } from "./IAskedDuration";
+import type { IClockViolation } from "./IClockViolation";
 import { isSameSeconds } from "./isSameSeconds";
 import { markFound } from "./markFound";
 import { needsTime } from "./needsTime";
@@ -13,6 +13,11 @@ import { stretchPhases } from "./stretchPhases";
 /**
  * Give the movements of one step that exceed a limit of their rig the time that they need. What only the
  * join between two poses exceeds needs none.
+ *
+ * Only bounds proven monotonic in duration may enter `state.durations`: direct monotone duration
+ * bounds and phase-scaled bounds on spans without gravity-driven ballistic flights or fixed
+ * nonzero endpoint rates. A fixed nonzero rate can be feasible at a shorter duration and infeasible
+ * at a longer one, so non-monotonic phase scaling is withheld instead of storing a false lower bound.
  *
  * The rounds are counted for each step, so none takes them from another, and only a round that
  * gave new times counts. A bound that contradicts a declared second gives way: the author has
@@ -31,21 +36,21 @@ export function stretchTimes(
   timed: ITimed,
   state: IPassState,
   step: number,
-  violations: readonly IViolation[],
+  violations: readonly IClockViolation[],
   solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
   when: "before" | "behind" = "behind",
 ): IRetiming {
   if (solve === null) return { next: null, rounds: [] };
   const { staging, schedule, steps } = timed;
   const { stretches } = steps[step]!;
-  const isOwn = ({ bodies, worst }: IViolation): boolean =>
+  const isOwn = ({ bodies, worst }: IClockViolation): boolean =>
     stretches.some(
       ({ body, from, to }) =>
         bodies.includes(body) &&
         schedule.seconds[from]! <= worst &&
         (worst < schedule.seconds[to]! || (worst === schedule.seconds[to]! && to === staging.bodies[body]!.to)),
     );
-  const over: readonly IViolation[] = violations.filter(
+  const over: readonly IClockViolation[] = violations.filter(
     (one) => needsTime(one) && isOwn(one),
   );
   const { time: tolerance } = staging.staging.tolerance;
@@ -80,8 +85,6 @@ export function stretchTimes(
     })),
   };
 }
-
-type IViolation = AutoMovieKinematicsBaseChecking.IViolation;
 
 /**
  * How often the movement of one step gets more time on each side of its corrections. ASSUMED: a way through the same poses scales with its

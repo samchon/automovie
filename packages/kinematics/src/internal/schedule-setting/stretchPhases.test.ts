@@ -20,9 +20,13 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createExcavatorRig } from "../test/trial/createExcavatorRig";
+import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { withTimed } from "../test/trial/withTimed";
 import { nextReadingOf } from "./nextReadingOf";
 import { setTimes } from "./setTimes";
@@ -409,5 +413,98 @@ describe("stretchPhases indexing and disjoint phase pruning", (): void => {
     const bounds = stretchPhases(instrumented, many, 0.001);
     assert.equal(bounds.length, 12);
     assert.equal(statementReads, countedStatements.length);
+  });
+
+  test("ballistic flights under gravity and their takeoff/landing boundaries are not phase-scaled, while zero-gravity and distant grounded spans still scale", (): void => {
+    const buildFlight = (gravityY: number): ITimed => {
+      const staging: IAutoMovieStaging = {
+        ...TRIAL_SETTING,
+        gravity: { x: 0, y: gravityY, z: 0 },
+        id: "ballistic-flight",
+        end: atMoment("end"),
+        bodies: [
+          placeGround(),
+          placeBody("a", TWO_LEGGED_RIG, { place: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.9, z: 0 } } }),
+        ],
+        statements: [
+          momentAt("begin", 0),
+          momentAt("crouch", 0.2),
+          momentAt("takeoff", 0.5),
+          momentAt("land", 0.9),
+          momentAt("end", 1.4),
+          meetAt(
+            "stand-left",
+            spanOf(atMoment("begin"), atMoment("takeoff")),
+            onBody("ground", "floor"),
+            onBody("a", "left-sole"),
+          ),
+          meetAt(
+            "land-left",
+            spanOf(atMoment("land"), atMoment("end")),
+            onBody("ground", "floor"),
+            onBody("a", "left-sole"),
+          ),
+          {
+            type: "base",
+            id: "sinks",
+            body: "a",
+            during: spanOf(atMoment("begin"), atMoment("crouch")),
+            pace: { type: "keyed" },
+            keys: [
+              { at: atMoment("begin"), values: [{ of: "left-shank", value: 0 }] },
+              { at: atMoment("crouch"), values: [{ of: "left-shank", value: 30 }] },
+            ],
+          },
+        ],
+      };
+      const passes: IPasses = bindPasses();
+      const declared = valueOf(
+        readDeclaration({
+          passes,
+          staging,
+          rig: () => {
+            throw new Error("Inline.");
+          },
+        }),
+      );
+      return valueOf(setTimes({ passes, ...declared, ways: [], state: EMPTY }));
+    };
+
+    const withGravity: ITimed = buildFlight(-9.81);
+    const bodyIndex: number = 1;
+    // Violations inside flight [0.5, 0.9], on push [0.2, 0.5] ending at takeoff, and on landing [0.9, 1.4] starting at touchdown.
+    for (const point of [0.35, 0.7, 1.1]) {
+      assert.deepEqual(
+        stretchPhases(
+          withGravity,
+          [speedViolation(Int32Array.of(bodyIndex), point, point, 2)],
+          0.001,
+        ),
+        [],
+        `gravity flight/border at ${point} s must not phase-scale`,
+      );
+    }
+    // Positive control 1: earlier grounded span [0, 0.2] not bordering flight [0.5, 0.9] still scales.
+    const grounded = stretchPhases(
+      withGravity,
+      [speedViolation(Int32Array.of(bodyIndex), 0.1, 0.1, 2)],
+      0.001,
+    );
+    assert.equal(grounded.length, 1);
+    assert.equal(withGravity.schedule.seconds[grounded[0]!.bound.from], 0);
+    assert.equal(withGravity.schedule.seconds[grounded[0]!.bound.to], 0.2);
+    assert.equal(grounded[0]!.bound.least, 0.4);
+
+    // Positive control 2: under zero gravity, the free-floating phase scales normally.
+    const zeroGravity: ITimed = buildFlight(0);
+    const floating = stretchPhases(
+      zeroGravity,
+      [speedViolation(Int32Array.of(bodyIndex), 0.7, 0.7, 2)],
+      0.001,
+    );
+    assert.equal(floating.length, 1);
+    assert.equal(zeroGravity.schedule.seconds[floating[0]!.bound.from], 0.5);
+    assert.equal(zeroGravity.schedule.seconds[floating[0]!.bound.to], 0.9);
+    assert.equal(floating[0]!.bound.least, 0.8);
   });
 });

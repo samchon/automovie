@@ -1,6 +1,7 @@
 import type {
   IAutoMovieResolvedPhase,
   IAutoMovieStaging,
+  IAutoMovieStagingOpponentLimit,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -15,6 +16,7 @@ import { bindPasses } from "../test/bindPasses";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { createRowRig } from "../test/trial/createRowRig";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
@@ -157,5 +159,157 @@ describe("More time for a step that exceeds a limit of its rig", (): void => {
     assert.equal(multi.schedule.seconds[bound.from], 0);
     assert.equal(multi.schedule.seconds[bound.to], 2);
     assert.equal(bound.least, 3);
+  });
+
+  test("state.durations refuses non-monotonic phase scaling when fixed nonzero endpoint rates exist (S3 counterexample)", (): void => {
+    // Fixed nonzero rate u = v = 1 over d = 1 with limit A = 0.4 is feasible at h = 1 (a = 0)
+    // and infeasible at h = 2 (weighted mean 0.5 > 0.4). Storing least > 2 would forbid h = 1.
+    const rig = createRowRig("rail", ["shaft"], { speed: 10, acceleration: 0.4 });
+    const build = (rate: number, asBase: boolean): ITimed => {
+      const staging: IAutoMovieStaging = {
+        ...TRIAL_SETTING,
+        id: "fixed-rate-s3",
+        end: atMoment("end"),
+        bodies: [placeBody("rail", rig, {}, true)],
+        statements: [
+          momentAt("begin", 0),
+          momentAt("end", 2),
+          asBase
+            ? {
+                type: "base",
+                id: "hold",
+                body: "rail",
+                during: spanOf(atMoment("begin"), atMoment("end")),
+                pace: { type: "keyed" },
+                keys: [
+                  { at: atMoment("begin"), values: [{ of: "shaft", axis: "turn", value: 0, rate }] },
+                  { at: atMoment("end"), values: [{ of: "shaft", axis: "turn", value: 1, rate }] },
+                ],
+              }
+            : {
+                type: "keys",
+                id: "drive",
+                body: "rail",
+                pace: { type: "keyed" },
+                keys: [
+                  { at: atMoment("begin"), values: [{ of: "shaft", axis: "turn", value: 0, rate }] },
+                  { at: atMoment("end"), values: [{ of: "shaft", axis: "turn", value: 1, rate }] },
+                ],
+              },
+        ],
+      };
+      const passes: IPasses = bindPasses();
+      const declared = valueOf(
+        readDeclaration({
+          passes,
+          staging,
+          rig: () => {
+            throw new Error("Inline.");
+          },
+        }),
+      );
+      return valueOf(setTimes({ passes, ...declared, ways: [], state: EMPTY }));
+    };
+
+    const accelLimit: IAutoMovieStagingOpponentLimit = {
+      type: "limit",
+      body: "rail",
+      part: "shaft",
+      field: "acceleration",
+      limit: { value: 0.4, unit: "deg/s2" },
+    };
+    const accelMiss: AutoMovieKinematicsBaseChecking.IViolation = {
+      of: accelLimit,
+      statement: -1,
+      bodies: Int32Array.of(0),
+      interval: { start: 0, end: 2 },
+      worst: 1,
+      remains: { value: 0.1, unit: "deg/s2" },
+      certain: 0.1,
+    };
+
+    // Both keys and base statements with nonzero endpoint rates must NOT store a phase-scaled bound.
+    for (const asBase of [false, true]) {
+      const nonMonotone: ITimed = build(1, asBase);
+      const result = stretchTimes(
+        nonMonotone,
+        EMPTY,
+        0,
+        [accelMiss],
+        () => assert.fail("No non-monotonic bound may enter state.durations."),
+      );
+      assert.deepEqual(result, { next: null, rounds: [] });
+    }
+
+    // Direct proven-monotone duration bounds still pass through to state.durations.
+    const fixedTimed: ITimed = build(1, false);
+    const direct = {
+      statement: -1,
+      bound: {
+        from: fixedTimed.schedule.phases[0]!.from,
+        to: fixedTimed.schedule.phases[0]!.to,
+        least: 3,
+        most: Infinity,
+        prefers: null,
+        statement: null,
+        limit: accelLimit,
+      },
+    };
+    const withDirect = stretchTimes(
+      fixedTimed,
+      EMPTY,
+      0,
+      [{ ...accelMiss, duration: direct }],
+      () => ({
+        success: true,
+        value: {
+          ...fixedTimed,
+          schedule: {
+            ...fixedTimed.schedule,
+            seconds: fixedTimed.schedule.seconds.map((s, idx) => (idx === 1 ? 3 : s)),
+          },
+        },
+      }),
+    );
+    assert.deepEqual(leastOf(withDirect.next?.state), [3]);
+
+    // Positive control: zero endpoint rates ARE monotonic in duration and still stretch.
+    const restToRest: ITimed = build(0, false);
+    const stretched = stretchTimes(
+      restToRest,
+      EMPTY,
+      0,
+      [accelMiss],
+      (state) => ({
+        success: true,
+        value: {
+          ...restToRest,
+          schedule: {
+            ...restToRest.schedule,
+            seconds: restToRest.schedule.seconds.map((s, idx) => (idx === 1 ? s + state.durations.length : s)),
+          },
+        },
+      }),
+    );
+    assert.equal(stretched.next?.state.durations.length, 1);
+    assert.ok(stretched.next!.state.durations[0]!.bound.least > 2.2);
+
+    // Positive control: mean-speed bound |dq|/h <= V remains monotonic even with nonzero endpoint rates.
+    const speedMiss: AutoMovieKinematicsBaseChecking.IViolation = {
+      of: {
+        type: "limit",
+        body: "rail",
+        part: "shaft",
+        field: "speed",
+        limit: { value: 10, unit: "deg/s" },
+      },
+      statement: -1,
+      bodies: Int32Array.of(0),
+      interval: { start: 0, end: 2 },
+      worst: 1,
+      remains: { value: 5, unit: "deg/s" },
+      certain: 5,
+    };
+    assert.equal(stretchPhases(fixedTimed, [speedMiss], 0.001).length, 1);
   });
 });

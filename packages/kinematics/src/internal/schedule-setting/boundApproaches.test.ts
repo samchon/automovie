@@ -23,9 +23,11 @@ import { atMoment } from "../test/trial/atMoment";
 import { createBarLink } from "../test/trial/createBarLink";
 import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
+import { meetAt } from "../test/trial/meetAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
 import { layWays } from "../way-playing/layWays";
 import type { IAskedDuration } from "./IAskedDuration";
@@ -84,13 +86,15 @@ function arcStaging(
   };
 }
 
-function play(staging: IAutoMovieStaging, passes: IPasses = bindPasses()) {
+/** Lead the targets of the step that owns one body, and bound the time to them. */
+function play(staging: IAutoMovieStaging, passes: IPasses = bindPasses(), body: number = 0) {
   const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Inline rig."); } }));
   const ways = valueOf(layWays({ passes, ...declared }));
   const state: IPassState = { durations: [], limits: new Map(), wanted: [], counts: new Map() };
   const timed = valueOf(setTimes({ passes, ...declared, ways, state }));
   const base = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
-  const { movement, targets, plans } = leadTargets(timed, base, 0);
+  const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === body));
+  const { movement, targets, plans } = leadTargets(timed, base, step);
   return { timed, targets, bounds: valueOf(boundApproaches(timed, movement, targets, plans)) };
 }
 
@@ -262,6 +266,71 @@ describe("Approach time bounds for path paces", (): void => {
     const expected: number = Math.sqrt((6 * 90) / (rest * 29.7));
     assert.equal(bound.limit?.field, "acceleration");
     near(bound.least, expected, 1e-3, "eased bound");
+  });
+
+  test("airborne joint approaches inside a ballistic gravity flight do not stretch the flight clock, while zero-gravity approaches still bound", (): void => {
+    const buildAirborne = (gravityY: number): IAutoMovieStaging => {
+      const rig: IAutoMovieRig = {
+        type: "rig",
+        id: "jumper",
+        materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+        links: [
+          createBarLink({ id: "base", from: TRIAL_ORIGIN.position, to: { x: 0, y: 0.2, z: 0 }, radius: 0.05, material: "steel", mass: 10, centre: 0.5, gyration: 0.3 }),
+          createBarLink({ id: "arm", from: TRIAL_ORIGIN.position, to: { x: 0, y: 0, z: 0.4 }, radius: 0.03, material: "steel", mass: 1, centre: 0.5, gyration: 0.2 }),
+        ],
+        joints: [{
+          id: "swing",
+          parent: "base",
+          child: "arm",
+          frame: TRIAL_ORIGIN,
+          motion: {
+            type: "axes",
+            axes: [{ id: "swing", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0, speed: 100, acceleration: 200 }],
+          },
+        }],
+        sites: [{
+          id: "foot",
+          material: "steel",
+          surface: { type: "point" },
+          on: { type: "link", id: "base", frame: TRIAL_ORIGIN },
+        }],
+      };
+      return {
+        ...TRIAL_SETTING,
+        gravity: { x: 0, y: gravityY, z: 0 },
+        id: "airborne-approach",
+        end: atMoment("end"),
+        bodies: [
+          placeGround(),
+          placeBody("jumper", rig, { place: TRIAL_ORIGIN }),
+        ],
+        statements: [
+          momentAt("begin", 0),
+          momentAt("takeoff", 0.4),
+          momentAt("air", 0.6),
+          momentAt("land", 0.8),
+          momentAt("end", 1.2),
+          meetAt("stand", spanOf(atMoment("begin"), atMoment("takeoff")), onBody("ground", "floor"), onBody("jumper", "foot")),
+          meetAt("touch", spanOf(atMoment("land"), atMoment("end")), onBody("ground", "floor"), onBody("jumper", "foot")),
+          {
+            ...goalOnValue({ id: "tuck", at: atMoment("air"), body: "jumper", of: "swing", axis: "swing", value: 90, spread: 0 }),
+            approach: { from: atMoment("takeoff"), pace: { type: "eased" } },
+          },
+        ],
+      };
+    };
+
+    const jumper: number = 1;
+    const falling = play(buildAirborne(-9.81), bindPasses(), jumper);
+    assert.ok(falling.targets.some(({ second }) => second === 0.6), "the approach in flight is posed");
+    assert.deepEqual(falling.bounds, []);
+
+    const { timed, targets, bounds } = play(buildAirborne(0), bindPasses(), jumper);
+    assert.ok(targets.some(({ second }) => second === 0.6), "the same approach without weight is posed");
+    assert.equal(bounds.length, 1);
+    const [{ bound }] = bounds;
+    assert.deepEqual([timed.schedule.seconds[bound.from], timed.schedule.seconds[bound.to]], [0.4, 0.6]);
+    assert.ok(bound.least > 0.2);
   });
 });
 

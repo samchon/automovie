@@ -1,14 +1,18 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
+  IAutoMovieMotionInterval,
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
+import { flightsOf } from "../flight-timing/flightsOf";
 import { lessAdded } from "../frame-adding/lessAdded";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { rateAlong } from "../joint-keeping/rateAlong";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { rootSections } from "../root-carrying/rootSections";
 import type { IApproach } from "../target-solving/IApproach";
 import type { IApproachPlan } from "../target-solving/IApproachPlan";
 import type { IArrival } from "../target-solving/IArrival";
@@ -30,7 +34,8 @@ import { fastestNeed } from "./fastestNeed";
  * A joint that arrives with a stated speed has no fixed shape before its time is known. It is
  * bounded by its way at its greatest speed alone. One with movements beside the main one goes
  * more than its way, and the check of the finished curves bounds it. More time slows no addition,
- * so none counts here.
+ * so none counts here. Under nonzero gravity, lengthening a ballistic flight raises takeoff and
+ * landing velocities, so airborne joint approaches do not stretch the flight clock.
  *
  * @param movement The movement through the targets.
  */
@@ -42,6 +47,43 @@ export function boundApproaches(
 ): IAutoMovieStagingResult<readonly IAskedDuration[]> {
   const { passes, staging, reads, schedule } = timed;
   const { seconds } = schedule;
+  const hasGravity: boolean =
+    AutoMovieGeometryVector3.length(staging.staging.gravity) > 0;
+  let flightsByBody: Map<number, IAutoMovieMotionInterval[]> | null | undefined;
+  const overlapsGravityFlight = (
+    body: number,
+    start: number,
+    end: number,
+  ): boolean => {
+    if (!hasGravity || staging.bodies[body]!.fixed) return false;
+    if (flightsByBody === undefined) {
+      const hasFreeUnfixed: boolean = timed.holders.some(
+        (one) =>
+          one.holder === -1 &&
+          one.relations.length === 0 &&
+          !staging.bodies[one.body]!.fixed,
+      );
+      if (!hasFreeUnfixed) {
+        flightsByBody = null;
+      } else {
+        const grouped: Map<number, IAutoMovieMotionInterval[]> = new Map();
+        for (const flight of flightsOf(timed, rootSections(timed, true))) {
+          const list: IAutoMovieMotionInterval[] | undefined = grouped.get(
+            flight.body,
+          );
+          if (list === undefined) grouped.set(flight.body, [flight.interval]);
+          else list.push(flight.interval);
+        }
+        flightsByBody = grouped;
+      }
+    }
+    const own: readonly IAutoMovieMotionInterval[] | undefined =
+      flightsByBody?.get(body);
+    return (
+      own !== undefined &&
+      own.some((flight) => flight.start < end && start < flight.end)
+    );
+  };
   const slowest: Map<string, IAskedDuration> = new Map(timed.approaches);
   for (const [index, target] of targets.entries()) {
     const arrivals: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(
@@ -91,8 +133,15 @@ export function boundApproaches(
 
       const from: number = originOf(plan, place);
       const to: number = momentAt(target.second, [meet.statement], body);
-      const length: number = seconds[to]! - seconds[from]!;
-      if (from === to || !(length > 0)) continue;
+      const startSecond: number = seconds[from]!;
+      const endSecond: number = seconds[to]!;
+      const length: number = endSecond - startSecond;
+      if (
+        from === to ||
+        !(length > 0) ||
+        overlapsGravityFlight(body, startSecond, endSecond)
+      )
+        continue;
       // A begin before the target before it takes its share of the time between both.
       const isShared: boolean = rate === 0 && !meet.isBeginStated;
       const least: number = isShared
