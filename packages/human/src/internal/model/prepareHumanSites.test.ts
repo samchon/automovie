@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieHumanModel } from "../../model/AutoMovieHumanModel";
+import { humanFinding } from "./humanFinding";
 import { prepareHumanSites } from "./prepareHumanSites";
 
 const sole = { x: 0, y: -1, z: 0 };
@@ -55,6 +56,23 @@ test("sites are measured once and then follow the links that carry them", (): vo
     }
   }
   assert.deepEqual(measured, names);
+});
+
+test("measuring a second site keeps earlier notices even on failure", () => {
+  for (const fail of [true, false]) {
+    const heard: string[] = [];
+    const result = prepareHumanSites(["ballLeft", "heelLeft"], (site) => {
+      heard.push(site);
+      const finding = humanFinding("human.site", "range", [site], "a site", site);
+      const warnings = [{ ...finding, severity: "warning" as const }];
+      if (fail && site === "heelLeft") return { success: false, value: null, errors: [finding], warnings };
+      return { success: true, value: sites[site as Name], warnings };
+    });
+    assert.equal(result.success, !fail);
+    assert.deepEqual(result.warnings?.map(({ reason }) => reason), ["ballLeft", "heelLeft"]);
+    assert.deepEqual(heard, ["ballLeft", "heelLeft"]);
+    if (!result.success) assert.deepEqual(result.errors.map(({ reason }) => reason), ["heelLeft"]);
+  }
 });
 
 test("each link that is absent is told", (): void => {

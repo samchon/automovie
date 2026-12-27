@@ -22,12 +22,15 @@ export function prepareHumanSites(
 ): IAutoMovieResult<IHumanSites, IAutoMovieCompilerFinding, null> {
   const sites: IAutoMovieModelProducts.ISite[] = [];
   const errors: IAutoMovieCompilerFinding[] = [];
+  const warnings: IAutoMovieCompilerFinding[] = [];
   for (const site of names) {
     const result = measure(site);
+    if (result.warnings) warnings.push(...result.warnings);
     if (result.success) sites.push(result.value);
     else errors.push(...result.errors);
   }
-  if (errors.length) return { success: false, value: null, errors };
+  const notices = warnings.length ? { warnings } : {};
+  if (errors.length) return { success: false, value: null, errors, ...notices };
   const frames = sites.map((site) => ({
     site,
     rotation: Rotation.aimPlane(
@@ -38,7 +41,7 @@ export function prepareHumanSites(
       0,
     ),
   }));
-  return { success: true, value: {
+  return { success: true, ...notices, value: {
     sites,
     read(frameOf) {
       const value: IHumanPlacedSite[] = [];

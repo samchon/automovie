@@ -75,6 +75,6 @@ export function humanMotionMeasure(
         });
     }
   }
-  if (errors.length) return { success: false, value: null, errors };
+  if (errors.length) return { success: false, value: null, errors, warnings };
   return { success: true, value, warnings };
 }

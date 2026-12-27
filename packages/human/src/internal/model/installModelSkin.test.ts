@@ -128,6 +128,21 @@ test("branch edits invalidate detached bindings and removal restores the origina
   }
 });
 
+test("a missing bind keeps the earlier deviation warning", () => {
+  const queries = fixture();
+  const input = identify({
+    construction: { accuracy: 0.0001, detail: "draw" },
+    skeleton: { bones: [], centerlines: [], helpers: [] },
+    parameters: createHumanParameterExample(),
+  });
+  for (const deviation of [-0.001, 0.001, -0.001]) {
+    const result = queries.wearerSkin(context, input, deviation);
+    assert.ok(!result.success && result.errors.some(({ reason }) => reason.includes("native bind")));
+    assert.deepEqual((result.warnings ?? []).map(({ segments, value }) => [segments, value]),
+      deviation < 0 ? [[["deviation"], deviation]] : []);
+  }
+});
+
 test("a missing bind separates only the selected attachment revisions across installations", () => {
   const keys = new Map<string, string[]>();
   const registry: IAutoMovieCompilerRegistry = {

@@ -323,11 +323,14 @@ export function installModelSkin(
     const preparation = withCharts(current, input);
     const { value: deviation, warnings } = readWearerDeviation("human.wearerSkin", stated);
     const surface = contact(current, { input: { preparation, deviation } });
-    if (!surface.success) return surface;
+    const notices = [...warnings, ...surface.warnings ?? []];
+    if (!surface.success) return { ...surface, ...(notices.length && { warnings: notices }) };
     const neutral = wearer(current, { input: preparation });
-    if (!neutral.success) return neutral;
+    if (neutral.warnings) notices.push(...neutral.warnings);
+    if (!neutral.success) return { ...neutral, ...(notices.length && { warnings: notices }) };
     const registered = bound(current, { input: preparation });
-    if (!registered.success) return registered;
+    if (registered.warnings) notices.push(...registered.warnings);
+    if (!registered.success) return { ...registered, ...(notices.length && { warnings: notices }) };
     const { bodyMesh, restBones } = restore(registered.value.data);
     return {
       success: true,
@@ -338,7 +341,7 @@ export function installModelSkin(
         ...surface.value,
         deviation,
       },
-      ...(warnings.length && { warnings }),
+      ...(notices.length && { warnings: notices }),
     };
   };
   // The legs carry the skin of the hips. Below the crotch they part into two
