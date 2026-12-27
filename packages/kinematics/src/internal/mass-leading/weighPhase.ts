@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import { fitTurning } from "../curve-writing/fitTurning";
+import { stagingFinding } from "../finding-placing/stagingFinding";
 import { bendsOf } from "../frame-owners/bendsOf";
 import type { IStop } from "../joint-keeping/IStop";
 import { holdLocks } from "../joint-keeping/holdLocks";
@@ -69,9 +70,22 @@ export function weighPhase(
     "right",
   );
   if (!first.success) return first;
+  let changed = false;
   const inner: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitTurning(
     secondsOf(bodies, group.isLed ? group.body : null),
-    read,
+    (second, side) => {
+      const state = read(second, side);
+      if (!changed && state.success && state.value.mass !== first.value.mass) {
+        changed = true;
+        timed.passes.tell(stagingFinding({
+          kind: "undecided", segments: ["bodies", group.body], value: second,
+          expected: "One mass for a phase of the moving group",
+          reason: `Phase ${phase} changes from ${first.value.mass} to ${state.value.mass} kg. Its scalar mass can represent only the initial value.`,
+          fix: "Separate changes of the carried mass at phase boundaries.",
+        }));
+      }
+      return state;
+    },
     fall,
     tolerance.distance,
     timed.passes.tell,

@@ -39,6 +39,7 @@ import { layWays } from "../way-playing/layWays";
 import { askLed } from "./askLed";
 import { findMassGroups } from "./findMassGroups";
 import { massAt } from "./massAt";
+import { placeByContacts } from "./placeByContacts";
 import { supportFlights } from "./supportFlights";
 import { wishMass } from "./wishMass";
 
@@ -147,7 +148,7 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
   describe("two posts whose trunks touch", (): void => {
     const APART: number = 0.6;
     /** Each trunk states a place 0.25 m aside, so 0.1 m is left between the posts. */
-    const touchOf = (load: number, isLeft: boolean) => {
+    const touchOf = (load: number, isLeft: boolean, carries = false) => {
       const post = (id: string, x: number, weight: number) =>
         placeBody(id, createPostRig(0, weight), { place: { position: { x, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } });
       const stands = (id: string, x: number) => {
@@ -161,7 +162,7 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
       };
       const staging: IAutoMovieStaging = {
         ...TRIAL_SETTING, id: "touch", end: atMoment("end"),
-        bodies: [placeGround(), post("post", 0, 1), post("other", APART, load)],
+        bodies: [placeGround(), post("post", 0, 1), post("other", APART, load), ...(carries ? [post("pack", 0, 2)] : [])],
         statements: [
           momentAt("begin", 0), momentAt("off", 0.3), momentAt("touch", 0.45), momentAt("part", 0.55), momentAt("on", 0.7), momentAt("end", 1),
           ...stands("post", 0), ...stands("other", APART),
@@ -177,6 +178,30 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
         assert.ok(timed.steps[step]!.stretches.some(({ body }) => body === POST + 1), "one step moves both");
         const first: IMovement = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
         const { groups } = valueOf(findMassGroups(timed, first.pieces, step, askLed(timed, step), first.outside));
+        if (carries) {
+          const pack = POST + 2;
+          const pieces = [...first.pieces.filter(({ body }) => body !== pack),
+            ...first.pieces.filter(({ body }) => body === POST).map((piece) => ({ ...piece, body: pack }))];
+          const paired = groups.map((group) => ({
+            ...group,
+            phases: group.phases.flatMap((one) => one.interval.start === 0.45 ? [
+              { ...one, interval: { ...one.interval, end: 0.5 },
+                bodies: group.body === POST ? [...one.bodies, pack] : one.bodies },
+              { ...one, interval: { ...one.interval, start: 0.5 } },
+            ] : [one]),
+          }));
+          const [left, right] = [POST, POST + 1].map((body) => valueOf(placeByContacts(
+            timed, pieces, paired.find((group) => group.body === body)!, paired,
+          )).filter(({ second }) => second === 0.45 || second === 0.55));
+          assert.deepEqual(left!.map(({ second }) => second), [0.45, 0.55]);
+          assert.deepEqual(right!.map(({ second }) => second), [0.45, 0.55]);
+          for (const [index, mass] of [3, 1].entries()) {
+            const x = left![index]!.centre.x;
+            const y = right![index]!.centre.x;
+            near(y - x, 0.5, 1e-9, "closed contact");
+            near(mass * x + y, APART, 1e-9, "conserved first moment");
+          }
+        }
         return [POST, POST + 1].map((body) => {
           const group = groups.find((one) => one.body === body)!;
           return {
@@ -190,6 +215,10 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
         });
       });
     };
+
+    test("a burden released during contact changes only the departing mass ratio", () => {
+      touchOf(1, true, true);
+    });
 
     test.each([1, 3])("they share the way to their contact in the air by their masses (the other one %d times as heavy)", (load): void => {
       const [post, other] = touchOf(load, true);

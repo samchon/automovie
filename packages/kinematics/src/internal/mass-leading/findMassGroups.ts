@@ -19,6 +19,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { simulatedIn } from "../loose-running/simulatedIn";
 import { EMPTY_OUTSIDE } from "../outside-influence/EMPTY_OUTSIDE";
 import type { IOutside } from "../outside-influence/IOutside";
+import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IMassAsked } from "./IMassAsked";
 import type { IMassGroup } from "./IMassGroup";
 import { assumedMasses } from "./assumedMasses";
@@ -76,9 +77,11 @@ export function findMassGroups(
     const loose = simulated.find((one) => one.phase === phase);
     const isLoose = (relation: number): boolean => loose?.relations.includes(relation) ??
       false;
-    const middle: number = (interval.start + interval.end) / 2;
+    const middle = interval.start + (interval.end - interval.start) / 2;
+    const overlaps = ({ start, end }: IAutoMovieMotionInterval): boolean =>
+      start < interval.end && interval.start < end;
     const now: readonly number[] = [...asked.keys()].filter(
-      (index) => asked[index]!.interval.start < middle && middle < asked[index]!.interval.end,
+      (index) => overlaps(asked[index]!.interval),
     );
     if (now.length === 0) continue;
     const tell: IPasses["tell"] = now.some(
@@ -86,11 +89,14 @@ export function findMassGroups(
     )
       ? passes.tell
       : () => undefined;
+    const active = activeAt(staging, schedule.seconds, middle);
     const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = passes.orderSolve(
       {
         staging,
         reads,
-        active: activeAt(staging, schedule.seconds, middle),
+        active: middle > interval.start && middle < interval.end ? active : active.filter((index) =>
+          staging.statements[index]!.statement.type !== "keys" &&
+          overlaps(statementInterval(staging, schedule.seconds, index))),
         open: null,
         rows: new Int32Array(0),
         demand: timed.demand,
@@ -105,7 +111,7 @@ export function findMassGroups(
       );
     const isLed = (body: number): boolean =>
       all.some(
-        (one) => one.body === body && one.interval.start < middle && middle < one.interval.end,
+        (one) => one.body === body && overlaps(one.interval),
       );
     const bondsOf = (bodies: readonly number[]): readonly IBond[] =>
       Array.from(relations).flatMap((relation): readonly IBond[] => {
@@ -170,7 +176,7 @@ export function findMassGroups(
           other === undefined ||
           (beside === undefined &&
           isLed(other) &&
-          stepOf(other, middle) < step)
+          stepOf(other, interval) < step)
         )
           node.bearing.push(bond);
         else if (beside === undefined) {
@@ -285,10 +291,10 @@ export function findMassGroups(
   return { success: true, value: { groups, holds } };
 
   /** Which step moves a body at a second. */
-  function stepOf(body: number, second: number): number {
+  function stepOf(body: number, interval: IAutoMovieMotionInterval): number {
     return steps.findIndex(({ stretches }) =>
       stretches.some(
-        (one) => one.body === body && schedule.seconds[one.from]! <= second && second <= schedule.seconds[one.to]!,
+        (one) => one.body === body && schedule.seconds[one.from]! < interval.end && interval.start < schedule.seconds[one.to]!,
       ),
     );
   }

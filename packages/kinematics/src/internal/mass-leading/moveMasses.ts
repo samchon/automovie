@@ -299,7 +299,7 @@ export function moveMasses(
     );
     if (!end.success) return end;
     const wishes: ReturnType<typeof wishMass> = group.isLed
-      ? wishMass(told, pieces, group, targets, start.value, corrections)
+      ? wishMass(told, pieces, group, targets, start.value, corrections, groups)
       : { success: true, value: [] };
     if (!wishes.success) return wishes;
     const wanted: readonly AutoMovieKinematicsMassMovement.IWish[] = [...wishes.value, ...end.value.wishes];

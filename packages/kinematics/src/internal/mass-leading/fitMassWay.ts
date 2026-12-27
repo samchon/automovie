@@ -40,6 +40,7 @@ export function fitMassWay(props: {
   }
   return fitCurve({
     kind: "place",
+    periodic: true,
     seconds,
     read: (second, side) => {
       const one = read(second, side);

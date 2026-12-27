@@ -66,6 +66,7 @@ export function wishMass(
   targets: readonly IPosedTarget[],
   initial?: AutoMovieKinematicsMassMovement.IState,
   corrections: readonly IAutoMovieResolvedPieces[] = [],
+  groups: readonly IMassGroup[] = [],
 ): IAutoMovieStagingResult<readonly IWish[]> {
   const { passes, staging, schedule } = timed;
   const { start } = phases[0]!.interval;
@@ -218,7 +219,7 @@ export function wishMass(
       weight: 1,
     });
   }
-  const contacts: ReturnType<typeof placeByContacts> = placeByContacts(timed, pieces, { body, phases });
+  const contacts: ReturnType<typeof placeByContacts> = placeByContacts(timed, pieces, { body, phases }, groups);
   if (!contacts.success) return contacts;
   for (const { second, relation, centre, open } of contacts.value) {
     // A pose that was solved for the contact has said it above.

@@ -9,6 +9,39 @@ import { forceOfBurden } from "./forceOfBurden";
 const [MASS, SPEED, FALL]: readonly [number, number, number] = [10, 0.3, 10];
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
+test("a filling burden bears its current weight on both sides of a bend", () => {
+  for (const seconds of [[0, 1], [0, 0.5, 1]]) {
+    const answer = forceOfBurden({
+      relation: 0, seconds, gravity: { ...NONE, y: -9.80665 }, fall: 9.80665, tolerance: 0.001,
+      tell: ({ reason }) => assert.fail(reason),
+      read: (t) => ({ success: true, value: { mass: 1 + t, centre: NONE, velocity: NONE, turning: NONE } }),
+    });
+    assert.ok(answer.success);
+    for (const t of [0, 0.25, 0.5, 1])
+      for (const side of ["left", "right"] as const)
+        assert.ok(Math.abs(readFrameCurves(answer.value.force, null, t, side).at.position.y + 9.80665 * (1 + t)) < 1e-10);
+  }
+});
+
+test("opposite revolutions can agree in place and speed at every quarter", () => {
+  const omega = 80 * Math.PI;
+  const radius = 0.0003;
+  const answer = forceOfBurden({
+    relation: 0, seconds: [0, 0.1], gravity: { ...NONE, y: -9.81 }, fall: 9.81, tolerance: 0.001,
+    tell: ({ reason }) => assert.fail(reason),
+    read: (t) => ({ success: true, value: {
+      mass: 1, centre: { ...NONE, x: radius * Math.cos(omega * t) },
+      velocity: { ...NONE, x: -radius * omega * Math.sin(omega * t) }, turning: NONE,
+    } }),
+  });
+  assert.ok(answer.success);
+  for (let i = 0; i <= 128; ++i) {
+    const t = 0.1 * i / 128;
+    const actual = readFrameCurves(answer.value.force, null, t, i === 128 ? "left" : "right").at.position.x;
+    assert.ok(Math.abs(actual - radius * omega * omega * Math.cos(omega * t)) <= 0.00981);
+  }
+});
+
 describe("The force of a thing that is carried on what bears it", (): void => {
   test("two solves of one second that disagree on its speed add no force", (): void => {
     const [first, second] = [0.4, 0.4 + 5e-14];

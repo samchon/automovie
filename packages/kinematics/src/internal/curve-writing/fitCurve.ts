@@ -26,6 +26,7 @@ const UNMET: number = 16;
 
 /** The midpoint and both half-piece midpoints, so a rate error on either side is visible. */
 const LOOKS: readonly number[] = [1 / 2, 1 / 4, 3 / 4];
+const OFF_GRID: readonly number[] = [...LOOKS, Math.SQRT2 / 4];
 
 /**
  * The greatest error of the second change of a piece over that of its rate at a quarter, by the length of the piece.
@@ -81,6 +82,8 @@ export function fitCurve(props: {
   readonly tolerance: number;
   readonly rate?: number;
   readonly change?: number;
+  /** Check between the quarter points too, for periodic inputs whose derivatives enter a load. */
+  readonly periodic?: boolean;
   readonly shortest?: number;
   readonly name: string;
   readonly tell: IPasses["tell"];
@@ -158,8 +161,9 @@ export function fitCurve(props: {
     const length: number = end - start;
     const looks: INumbers[] = [];
     const lookOffsets: number[] = [];
-    for (let look: number = 0; look < LOOKS.length; ++look) {
-      const sampleTime: number = start + LOOKS[look]! * length;
+    const samples = props.periodic ? OFF_GRID : LOOKS;
+    for (let look: number = 0; look < samples.length; ++look) {
+      const sampleTime: number = start + samples[look]! * length;
       if (look === 0 && preMid !== null) {
         looks.push(nearSide(kind, preMid, from.values));
         lookOffsets.push(sampleTime <= start ? 0 : sampleTime >= end ? length : sampleTime - start);

@@ -50,6 +50,7 @@ export function placeByContacts(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   { body, phases }: Pick<IMassGroup, "body" | "phases">,
+  groups: readonly IMassGroup[] = [],
 ): IAutoMovieStagingResult<readonly IPlaced[]> {
   const { staging, schedule } = timed;
   const { start: begin } = phases[0]!.interval;
@@ -62,19 +63,23 @@ export function placeByContacts(
     const { start, end } = statementInterval(staging, schedule.seconds, relation);
     const seconds: readonly number[] = [...new Set([start, end])].filter((second) => begin < second && second <= last);
     if (seconds.length === 0) continue;
-    // A contact of one moment lies in the phase that ends there.
-    const phase: IMassGroup.IPhase | undefined = phases.find(({ interval }) =>
-      Math.max(start, interval.start) < Math.min(end, interval.end) || (start === end && start <= interval.end));
-    if (phase === undefined || phase.contacts.some(({ at }) => at.relation === relation)) continue;
     const support: ReturnType<typeof supportAnchor> = supportAnchor(timed, pieces, body, relation, begin);
     if (!support.success) return support;
     if (support.value === null) continue;
     const { own, anchor, frames, read } = support.value;
     const others: readonly number[] = ownersOfFrame(anchor).filter((one) => !staging.bodies[one]!.fixed);
-    if (others.length === 0 || others.some((one) => phase.bodies.includes(one) || !isWeighed(staging.bodies[one]!.rig))) continue;
+    if (others.length === 0 || others.some((one) => !isWeighed(staging.bodies[one]!.rig))) continue;
     massOf ??= prepareMassReaders(timed, pieces);
     for (const second of seconds) {
-      const side: AutoMovieCompilerSide = second === schedule.seconds[0] ? "right" : "left";
+      // The start belongs to the opening phase. The end and an instantaneous
+      // encounter use the closing phase, including its carried bodies.
+      const side: AutoMovieCompilerSide = second === start && start < end ? "right" : "left";
+      const contains = ({ interval }: Pick<IMassGroup.IPhase, "interval">): boolean => side === "right"
+        ? interval.start <= second && second < interval.end
+        : interval.start < second && second <= interval.end;
+      const phase = phases.find(contains);
+      if (!phase || phase.contacts.some(({ at }) => at.relation === relation) ||
+          others.some((one) => phase.bodies.includes(one))) continue;
       const at: ReturnType<typeof frameMotion> = frameMotion(timed, pieces, [own, ...frames], second, side);
       if (!at.success) return at;
       const [site, ...rest] = at.value;
@@ -83,11 +88,12 @@ export function placeByContacts(
       if (!mass.success) return mass;
       let share: number = 1;
       led ??= findLed(timed);
-      if (others.length === 1 && placesRootAlone(timed, others[0]!, relation) && isMovedWith(others[0]!, second, led)) {
-        const [one, other] = [body, others[0]!].map((each) => massOver(timed, pieces, [each], massOf!)(second, side));
-        if (!one!.success) return one!;
-        if (!other!.success) return other!;
-        share = other!.value.mass / (one!.value.mass + other!.value.mass);
+      if (others.length === 1 && placesRootAlone(timed, others[0]!, relation) && isMovedWith(others[0]!, second, side, led)) {
+        const companion = groups.find((one) => one.isLed && one.body === others[0] && one.phases.some(contains));
+        const peers = companion?.phases.find(contains)?.bodies ?? others;
+        const other = massOver(timed, pieces, peers, massOf)(second, side);
+        if (!other.success) return other;
+        share = other.value.mass / (mass.value.mass + other.value.mass);
       }
       placed.push({
         second, relation, open,
@@ -98,12 +104,14 @@ export function placeByContacts(
   return { success: true, value: placed };
 
   /** Whether the mass of another body leads it at a second, in the step that moves this one then. */
-  function isMovedWith(other: number, second: number, times: NonNullable<typeof led>): boolean {
+  function isMovedWith(other: number, second: number, side: AutoMovieCompilerSide, times: NonNullable<typeof led>): boolean {
     const { seconds } = schedule;
-    return times.some((one) => one.body === other && one.interval.start < second && second <= one.interval.end) &&
+    const holds = (start: number, end: number): boolean =>
+      side === "right" ? start <= second && second < end : start < second && second <= end;
+    return times.some((one) => one.body === other && holds(one.interval.start, one.interval.end)) &&
       timed.steps.some(({ stretches }) =>
         [body, other].every((each) =>
-          stretches.some((one) => one.body === each && seconds[one.from]! <= second && second <= seconds[one.to]!),
+          stretches.some((one) => one.body === each && holds(seconds[one.from]!, seconds[one.to]!)),
         ),
       );
   }
