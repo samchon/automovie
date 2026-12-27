@@ -7,6 +7,7 @@ import type { IMassLed } from "./IMassLed";
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassStretch } from "./IMassStretch";
 import type { IMassWorld } from "./IMassWorld";
+import { readInnerRate } from "./readInnerRate";
 
 /** Seconds, as a part of an eased time, over which the change of a rate is read. */
 const BESIDE: number = AutoMovieGeometryMath.pow(2, -12);
@@ -42,9 +43,9 @@ const FARTHEST: number = 4 / 225;
  * A contact without a joint to the root stops the mass itself, so nothing is eased there, nor where a push, a mass
  * that joins or a hold acts at the edge.
  *
- * A mass that leans over its load is not eased aside. Its lean has to follow the force that is left, or the load
- * leaves its place: what is taken off evenly would press where the load is at the edge, and the rest
- * as far beyond on the other side.
+ * A lean already follows the changing lift. At a flight boundary a small error of its cubic
+ * can exceed the remaining normal force. Take out only the sideways error against the
+ * direction in which the neighbouring part of that same cubic presses.
  *
  * @param leads What contacts without a joint to the root settle, by stretch.
  * @param leans Whether the level way over a stretch follows its load, by stretch.
@@ -102,20 +103,52 @@ export function easeLoads(
    */
   function ease(index: number, edge: number, sign: 1 | -1, flight: number): readonly IEased[] {
     const [borne, free]: readonly AutoMovieCompilerSide[] = sign > 0 ? ["right", "left"] : ["left", "right"];
-    const { rate }: IMassPoint = read(edge, borne!);
+    const start: IMassPoint = read(edge, borne!);
+    const { rate } = start;
     const length: number = Math.min(Math.abs(rate.y) / fall, roomFrom(index, edge, sign), sign > 0 ? stopBehind(edge, Math.abs(rate.y)) / 2 : Infinity);
     if (!(length > near)) return [];
     const changeOver = (span: number, side: AutoMovieCompilerSide): Vector =>
       V.scale(V.subtract(read(edge + span, side).rate, read(edge, side).rate), 1 / span);
-    const { x, y, z }: Vector = V.subtract(
-      changeOver(-sign * BESIDE * flight, free!),
-      changeOver(sign * BESIDE * length, borne!),
-    );
-    const lack: Vector = leans[index] ? { x: 0, y, z: 0 } : { x, y, z };
+    const flying: Vector = changeOver(-sign * BESIDE * flight, free!);
+    const change: Vector = V.subtract(flying, changeOver(sign * BESIDE * length, borne!));
+    const { y } = change;
     // A load that is less than nothing at the edge is no push, and nobody sees what stays within the tolerance.
-    return lack.y >= 0 || V.length(lack) * length * length * FARTHEST <= tolerance
-      ? []
-      : [{ edge, sign, length, lack }];
+    if (y >= 0 || (leans[index] ? -y : V.length(change)) * length * length * FARTHEST <= tolerance) return [];
+    const lack: Vector = leans[index] ? beside() : change;
+    return [{ edge, sign, length, lack }];
+
+    /** Keep the reaction parallel at both ends of the first cubic over a leaning support. */
+    function beside(): Vector {
+      const vertical: Vector = { x: 0, y, z: 0 };
+      const { inner, applied } = stretches[index]!.source;
+      // A separate push or turn can require a change of direction unrelated to lift.
+      if (applied.length || V.length(readInnerRate(inner, edge, borne!)) > 0) return vertical;
+      let step: number = length / PIECES;
+      for (const second of seconds) {
+        const distance: number = sign * (second - edge);
+        if (distance > near && distance < step) step = distance;
+      }
+      const dt: number = sign * step;
+      if (edge + dt === edge) return vertical;
+      const next: IMassPoint = read(edge + dt, free!);
+      // The two accelerations of the Hermite piece, relative to free flight. The
+      // change in velocity gives their mean, the displacement gives their difference.
+      const mean: Vector = V.subtract(V.scale(V.subtract(next.rate, rate), 1 / dt), flying);
+      const bend: Vector = V.scale(V.subtract(
+        V.scale(V.subtract(next.place, start.place), 1 / dt),
+        V.scale(V.add(rate, next.rate), 0.5),
+      ), 6 / dt);
+      const a: Vector = V.add(mean, bend);
+      const b: Vector = V.subtract(mean, bend);
+      // The correction D acts in full at the edge and by a fraction f at the next
+      // knot. Solve (a + D) × (b + f D) = 0 with its vertical component already set.
+      const fraction: number = 1 + (ADDED[1]![2] - 1) * PIECES * step / length;
+      const over: number = b.y - fraction * a.y;
+      if (!(over > 0 && b.y + fraction * y > 0)) return vertical;
+      const along = (axis: "x" | "z"): number =>
+        ((a.y + y) * b[axis] - (b.y + fraction * y) * a[axis]) / over;
+      return { x: along("x"), y, z: along("z") };
+    }
   }
 
   /**

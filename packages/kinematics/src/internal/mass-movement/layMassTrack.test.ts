@@ -229,6 +229,36 @@ test("a mass that is wanted where it lands and nowhere later comes back there on
   }
 });
 
+test("a sole under a travelling mass releases and catches it without a sideways impulse", (): void => {
+  const { value } = Movement.move({
+    gravity: { x: 0, y: -9.81, z: 0 }, tolerance: 1e-3, holds: [],
+    groups: [{
+      bodies: Int32Array.of(0), end: null,
+      start: { centre: { x: 0, y: 0.52, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
+      phases: [0.65, 1.05, 1.55].map((end, phase) => ({
+        phase, interval: { start: [0, 0.65, 1.05][phase]!, end }, mass: 60,
+        applied: [], inner: null, contacts: phase === 1 ? [] : [SOLE],
+      })),
+      wishes: [{ second: 1.05, statement: 0, rank: 1000, weight: 1, along: [{ direction: { x: 0, y: 0, z: 1 }, place: 0.19 }] }],
+    }],
+  });
+  const [push, flight, catchAt] = value.groups[0]!.masses;
+  const edges = [push!, catchAt!].map(({ centre, load }, index) => {
+    const second: number = index === 0 ? 0.65 : 1.05;
+    const [, y, z] = evaluateStagedCurve(centre, second);
+    const [, up, on] = evaluateStagedCurve(load!.force, second);
+    const [, lift, ahead] = evaluateStagedCurve(centre, second, 2);
+    const speed = evaluateStagedCurve(centre, second, 1);
+    const free = evaluateStagedCurve(flight!.centre, second, 1);
+    return { second, up: up!, on: on!, press: z! - y! * on! / up!,
+      force: nrows([[up!, on!]], [[60 * (lift! + 9.81), 60 * ahead!]], 1e-8),
+      continuous: nrows([speed], [free], 1e-8) };
+  });
+  assert.ok(edges.every(({ up, press, force, continuous }) =>
+    force && continuous && up > 0 && up < 60 * 9.81 * 1e-3 && press > -0.127 && press < 0.202,
+  ), JSON.stringify(edges));
+});
+
 test("a mass that is wanted near the edge of its sole after a flight lands where the sole catches it", (): void => {
   const at = lead([0.52, 0], [0, 0], [
     { interval: { start: 0, end: 0.65 }, contacts: [SOLE] },

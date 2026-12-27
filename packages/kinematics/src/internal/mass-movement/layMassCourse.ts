@@ -57,7 +57,7 @@ export function layMassCourse(
   const level: IMassTrack = layTrack(null, leans);
   const height: IMassTrack = alone ?? layTrack(level, leans);
   const eased: IMassTrack = ease({
-    seconds: [...level.seconds, ...height.seconds],
+    seconds: [...level.seconds, ...height.seconds, ...leans.flatMap((lean) => lean?.seconds ?? [])],
     read: (second, side) => {
       const [a, b] = [level.read(second, side), height.read(second, side)];
       return { place: V.add(a.place, b.place), rate: V.add(a.rate, b.rate) };
@@ -76,7 +76,7 @@ export function layMassCourse(
   ].filter(isInside)], world.near);
   // The curves were fitted to a movement that was solved, so their knots are calculated as well.
   const found: readonly number[] = [
-    ...leans.flatMap((lean) => lean?.seconds ?? []), ...eased.seconds, ...heldBy("seconds"),
+    ...eased.seconds, ...heldBy("seconds"),
     ...(base ? listCurveKnots(base) : []),
     ...stretches.flatMap(({ begin, end, source: { contacts, applied, inner, rise, leads: led } }) =>
       [
