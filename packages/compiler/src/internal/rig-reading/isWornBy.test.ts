@@ -23,9 +23,10 @@ test("a dressing is worn by the figure and by its skin, and by nobody else", ():
   const session = createSession({}, productionServices);
   assert.ok(session.database.submit("", DECLARED).success);
   const worn = (dressing: IDeclarationKey, body: IDeclarationKey): boolean => {
-    const result = session.open("").run<boolean, never>({}, (context) => ({
-      success: true, value: isWornBy(context, dressing, body),
-    }));
+    const result = session.open("").run<boolean, never>({}, (context) => {
+      const names = isWornBy(context);
+      return { success: true, value: names.wearer(dressing) === names.figure(body) };
+    });
     assert.ok(result.success);
     return result.value;
   };
@@ -37,4 +38,28 @@ test("a dressing is worn by the figure and by its skin, and by nobody else", ():
   assert.ok(!worn({ target: "dressing", id: "onStand" }, { target: "human", id: "anna" }));
   assert.ok(!worn({ target: "human", id: "anna" }, { target: "human", id: "anna" }));
   session.database.close();
+});
+
+test("a new reading observes a changed wearer even when the skin keeps its name", () => {
+  const session = createSession({}, productionServices);
+  const skin = { target: "skin", id: "annaSkin" } as const;
+  const dressing = { target: "dressing", id: "onSkin" } as const;
+  try {
+    for (const id of ["anna", "bea", "anna"]) {
+      assert.ok(session.database.submit("", DECLARED.map((one) =>
+        one.type === "skin" ? { ...one, human: { ...ANNA, id } } : one)).success);
+      const result = session.open("").run<boolean, never>({}, (context) => {
+        const names = isWornBy(context);
+        const current = names.figure({ target: "human", id });
+        assert.equal(names.figure(skin), current);
+        assert.equal(names.wearer(dressing), current);
+        assert.equal(names.wearer(dressing), current);
+        assert.notEqual(names.figure({ ...skin, scope: [{ type: "dressing", id: "other" }] }), current);
+        return { success: true, value: true };
+      });
+      assert.ok(result.success);
+    }
+  } finally {
+    session.database.close();
+  }
 });
