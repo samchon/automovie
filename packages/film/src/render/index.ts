@@ -1,7 +1,6 @@
 export * from "./AutoMovieFilmExposure";
 export * from "./AutoMovieFilmLighting";
 export * from "./AutoMovieFilmLook";
-export * from "./AutoMovieFilmParticleProfile";
 export * from "./AutoMovieFilmRenderNode";
 export * from "./AutoMovieFilmRenderSemanticMask";
 export * from "./AutoMovieFilmResponse";
