@@ -109,8 +109,14 @@ export interface IAutoMovieStagingRelation
 
   /**
    * Times within `during` in which it does not hold, such as each lift of a foot that
-   * otherwise bears. What lies outside `during` takes nothing away, and exclusions that
-   * overlap or share a moment are one. Absent, it holds all through `during`.
+   * otherwise bears. They follow each other as they are listed, and one that ends before an
+   * earlier one ends is reported. It holds from the end of one to the begin of the next, and
+   * where no time lies between them it does not begin again. What lies outside `during`
+   * takes nothing away.
+   *
+   * An edge on the id of the relation stays that of `during`, a condition and a measure read
+   * it as not holding in an exclusion, and `closes` counts for its first part alone. Absent,
+   * it holds all through `during`.
    */
   readonly except?: readonly IAutoMovieStagingRelation.IExclusion[];
 }
@@ -119,7 +125,9 @@ export namespace IAutoMovieStagingRelation {
    * A time in which the relation does not hold.
    *
    * The `begin` and the `end` of the relation belong to the edges of its `during` and are
-   * not read where an exclusion covers that edge.
+   * not read where an exclusion covers that edge. Nor is the `end` of an exclusion that
+   * covers the begin of `during`, or the `begin` of one that reaches its end, because the
+   * relation does not hold there.
    */
   export interface IExclusion extends IAutoMovieStagingInterval {
     /** How the relation ends at `from`. Absent, at once and without a push. */

@@ -25,8 +25,9 @@ import type { IAutoMovieStagingTracks } from "./IAutoMovieStagingTracks";
  * can stand in it and never meet one of its ids by chance. A reference inside it, however
  * deep, finds an id of it as `@label/end`, in the innermost scope of that label that has
  * the id. A plain name passes by every labelled scope around it, and `../` counts none of
- * them. What stands inside does not take the label over. From outside `first/end` leads into
- * it as into any other. An id itself does not begin with `@`, and a label has no slash.
+ * them, while `@label/../end` leaves one scope of that label. What stands inside does not
+ * take the label over. From outside `first/end` leads into it as into any other. Neither an
+ * id nor a label begins with `@`, and a label has no slash.
  *
  * A statement that names something that is not there is left out, and so is what can
  * only be read through it. A finding names each. Everything else is played.
