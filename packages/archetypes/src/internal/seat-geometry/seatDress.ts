@@ -39,7 +39,7 @@ export function seatDress(
     [/^arm-(left|right)$/, roundedBox(base === "column" ? 0.45 : 0.3, { along: "z" })],
     [/^arm-post-/, JOINERY.rose],
     [/^column$/, ROUND.telescope],
-    [/^spoke-/, turnedForm([[1, 0], [1, 0.12], [0.7, 0.96], [0.7, 1, -0.1], [0.6, 1]])],
-    [/^caster-/, JOINERY.caster],
+    [/^spoke$/, turnedForm([[1, 0], [1, 0.12], [0.7, 0.96], [0.7, 1, -0.1], [0.6, 1]])],
+    [/^caster$/, JOINERY.caster],
   ];
 }

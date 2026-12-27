@@ -128,7 +128,7 @@ export function declareSeat(
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       ...(form.base === "column"
-        ? declareOfficeBase(colors.metal, form.spokes).map((part) => ({ roughness, ...part }))
+        ? declareOfficeBase(colors.metal).map((part) => ({ roughness, ...part }))
         : []),
       ...(base === "plinth"
         ? [
@@ -271,25 +271,17 @@ export function declareSeat(
           : []),
       ]),
     ],
+    ...(form.base === "column"
+      ? {
+          repeats: [
+            { parts: ["spoke", "caster"], course: { type: "circle" as const }, count: form.spokes },
+          ],
+        }
+      : {}),
     // Bars and spokes end in the axes of the bars that carry them, and what is screwed
     // to the seat stands in its edge.
     fits: [
-      ...(form.base === "column"
-        ? [
-            {
-              parts: ["column", ...Array.from({ length: form.spokes }, (_, k) => `spoke-${k}`)],
-              depth: {
-                operator: "max" as const,
-                left: scaled(0.5, quantity<Dimension>("column")),
-                right: scaled(0.5, quantity<Dimension>("spoke")),
-              },
-            },
-            ...Array.from({ length: form.spokes }, (_, k) => ({
-              parts: [`spoke-${k}`, `caster-${k}`],
-              depth: scaled(0.5, quantity<Dimension>("spoke")),
-            })),
-          ]
-        : []),
+      ...(form.base === "column" ? [{ parts: ["column", "spoke", "caster"] }] : []),
       ...(raised
         ? [{ parts: [...BOARDS.map(([id]) => id), ...LEGS.map(([id]) => `foot-${id}`)], depth: radius }]
         : []),
