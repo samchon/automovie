@@ -6,6 +6,7 @@ import type {
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import { scaled } from "../authored-measures/scaled";
+import { PART_FRAMES } from "./PART_FRAMES";
 import { asPartUse } from "./asPartUse";
 import { declareWheelModulePart } from "./declareWheelModulePart";
 import { partPort } from "./partPort";
@@ -47,40 +48,60 @@ export function declarePairedAxlePart(
     },
     ports: {
       base: partPort([0, negHalfHeight, 0], "base"),
-      west: partPort([negHalfTrack, halfHeight, 0], "support"),
-      east: partPort([halfTrack, halfHeight, 0], "support"),
+      top: partPort([0, halfHeight, 0], "both"),
+      left: partPort([halfTrack, 0, 0], "support"),
+      right: partPort([negHalfTrack, 0, 0], "support"),
     },
   });
 
+  // The kingpin stands upright and carries a level axle that points out of the vehicle.
+  const leftKnuckle = A.frame({
+    kingpin: partPort([0, 0, 0], "base"),
+    axle: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_X_ROLL),
+  });
+  const rightKnuckle = A.frame({
+    kingpin: partPort([0, 0, 0], "base"),
+    axle: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_NEG_X_ROLL),
+  });
+
   const steerRange = params.steerRange;
+  const leftPivot = [
+    A.ref("carrier", "left"),
+    A.ref("leftKnuckle", "kingpin"),
+  ] as const;
+  const rightPivot = [
+    A.ref("carrier", "right"),
+    A.ref("rightKnuckle", "kingpin"),
+  ] as const;
 
   return A.assemble({
     base: "carrier",
     uses: {
       carrier: A.use(carrier),
+      leftKnuckle: A.use(leftKnuckle),
+      rightKnuckle: A.use(rightKnuckle),
       left: leftUse,
       right: rightUse,
     },
-    joins:
-      steerRange !== undefined
+    joins: {
+      ...(steerRange !== undefined
         ? {
-            leftSteer: A.hinge(
-              A.ref("carrier", "west"),
-              A.ref("left", "base"),
-              steerRange,
-            ),
-            rightSteer: A.hinge(
-              A.ref("carrier", "east"),
-              A.ref("right", "base"),
-              steerRange,
-            ),
+            leftSteer: A.hinge(...leftPivot, steerRange),
+            rightSteer: A.hinge(...rightPivot, steerRange),
           }
         : {
-            west: A.fixed(A.ref("carrier", "west"), A.ref("left", "base")),
-            east: A.fixed(A.ref("carrier", "east"), A.ref("right", "base")),
-          },
+            leftHold: A.fixed(...leftPivot),
+            rightHold: A.fixed(...rightPivot),
+          }),
+      leftMount: A.fixed(A.ref("leftKnuckle", "axle"), A.ref("left", "base")),
+      rightMount: A.fixed(
+        A.ref("rightKnuckle", "axle"),
+        A.ref("right", "base"),
+      ),
+    },
     ports: {
       base: A.ref("carrier", "base"),
+      top: A.ref("carrier", "top"),
       leftMark: A.ref("left", "mark"),
       rightMark: A.ref("right", "mark"),
     },
