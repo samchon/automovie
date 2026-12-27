@@ -2,10 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declarePhonePart } from "../../../internal/device-forms/declarePhonePart";
 import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
 import { PHONE_BUILD } from "../../../internal/handheld-electronics/PHONE_BUILD";
 import { PHONE_COLORS } from "../../../internal/handheld-electronics/PHONE_COLORS";
@@ -40,6 +42,31 @@ export namespace AutoMovieArchetypePhone {
       detail,
       FITTING_DETAILS.phone,
     );
+  }
+
+  /** Scalar measurement or symbolic expression bound to an enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Model, own sizes and mass of a phone; the model gives the sizes its author leaves out. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The maker's phone; the iPhone 16 when absent. */
+    readonly model?: Model;
+
+    /** Mass, kilograms. Absent, an unchanged model has its maker's mass and any other phone weighs by its size. */
+    readonly kg?: number;
+  }
+
+  /**
+   * Declare a phone standing upright on the origin, its display toward `+Z`.
+   *
+   * It carries every place of {@link Affordance}. The wake key stands over the right edge by
+   * its own stroke, which the maker's width leaves out, and `sideButton` presses it flush.
+   *
+   * @param params What differs from the maker's phone.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declarePhonePart(params, MODELS, BUILD);
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypePhone}. */
