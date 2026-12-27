@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -42,6 +42,37 @@ const PASSES: number = 3;
  */
 const TURNER = { legs: 2, sole: { x: 0.11, z: 0.06 }, isSlender: true } as const;
 
+/** Distinguish an accelerating holder from motion relative to it at the first support miss. */
+function supportTrace(played: ReturnType<typeof playActs>): string {
+  const { motion, report } = played;
+  const first = report.limits.filter(({ limit, answer }) =>
+    limit.field === "support" && answer.outcome.type !== "met")
+    .sort((a, b) => a.answer.interval.start - b.answer.interval.start)[0];
+  if (!first) return "No support miss";
+  const { interval, worst } = first.answer;
+  const times = new Set([interval.start, worst ?? interval.start, interval.end]);
+  const samples = Array.from(times).flatMap((second) => (["left", "right"] as const).map((side) => {
+    const sample = played.reader.read({ second, side, rates: true });
+    const bodies = motion.bodies.flatMap(({ id, placements }, index) => {
+      const state = sample.bodies[index];
+      if (state?.type !== "present" || id === "ground") return [];
+      const placement = placements.find(({ interval: { start, end } }) =>
+        side === "left" ? start < second && second <= end : start <= second && second < end);
+      const curve = placement && motion.curves[placement.place];
+      const spot = curve && Cubic.locateCurvePiece(curve.times, second, side, curve.repeats?.count);
+      const acceleration = curve && spot && !spot.outside ? [0, 1, 2].map((axis) =>
+        Cubic.cubicAcceleration(curve.coefficients, 4 * (spot.piece * curve.width + axis), spot.seconds)) : null;
+      // Only the free walker has all its mass (20 kg) at this world origin.
+      const reaction = id === "walker" && placement?.type === "free" && acceleration
+        ? acceleration.map((a, axis) => 20 * (a + (axis === 1 ? 9.81 : 0))) : null;
+      return [{ id, placement, acceleration, reaction, root: Array.from(state.frames.subarray(0, 7)),
+        velocity: state.velocities && Array.from(state.velocities.subarray(0, 6)) }];
+    });
+    return { second, side, bodies, contacts: Array.from(sample.relations, (i) => motion.relations[i]!.statement) };
+  }));
+  return JSON.stringify({ first, samples }, (_, value: unknown) => typeof value === "number" ? String(value) : value);
+}
+
 /** Compare the played root and the first missed foot at the boundaries and peak of its miss. */
 function landingTrace(played: ReturnType<typeof playActs>): string {
   const { motion, report } = played;
@@ -51,21 +82,27 @@ function landingTrace(played: ReturnType<typeof playActs>): string {
   const first = report.statements.find(({ statement }) => statement.path.at(-1) === "lands0")
     ?.answers.filter(({ part, worst, outcome }) => part === "y" && worst !== null && outcome.type !== "met")
     .sort((a, b) => a.interval.start - b.interval.start)[0];
-  if (!first || first.worst === null) return "No vertical miss of lands0";
+  if (!first || first.worst === null) return "No vertical miss of lands0\n" + supportTrace(played);
   const { interval, worst } = first;
   const samples = [interval.start, worst, interval.end].flatMap((second) => (["left", "right"] as const).map((side) => {
     const sample = played.reader.read({ second, side, rates: true });
     const state = sample.bodies[index];
     if (state?.type !== "present") return { second, side };
     const pose = played.pose("walker", sample);
+    const hip = pose("thigh0").position;
+    const sole = pose("foot0").position;
+    const reach = 0.6 * AutoMovieGeometryMath.cos(state.values[knee]! * Math.PI / 360);
     return {
-      second, side, height: pose(null).position.y, vertical: state.velocities?.[1], foot: pose("foot0").position.y,
+      second, side, height: pose(null).position.y, vertical: state.velocities?.[1], foot: sole.y,
+      hip, sole, reach, measured: distanceOf(hip, sole), rotation: pose(null).rotation,
+      contacts: Array.from(sample.relations, (i) => motion.relations[i]!.statement),
       knee: state.values[knee], rate: state.rates?.[knee],
     };
   }));
   const knots = (curve: number) => motion.curves[curve]?.times.filter((at) => interval.start <= at && at <= interval.end);
   const root = body.placements.flatMap((one) => one.type === "free" ? Array.from(knots(one.place) ?? []) : []);
-  return JSON.stringify({ samples, root, bend: Array.from(knots(body.coordinates[knee]!) ?? []) },
+  const placements = body.placements.filter((one) => one.interval.start <= interval.end && interval.start <= one.interval.end);
+  return JSON.stringify({ samples, root, placements, support: supportTrace(played), bend: Array.from(knots(body.coordinates[knee]!) ?? []) },
     (_, value: unknown) => typeof value === "number" ? String(value) : value);
 }
 
@@ -392,7 +429,7 @@ describe("A body that goes from place to place", (): void => {
           { ...beat("crouched again", 0.3), root: low(0.15), sets: "lands" }, beat("leaves again", 0.25), beat("lands again", 0.3), beat("stands", 0.4),
         ],
       })],
-    });
+    }, supportTrace);
     const seconds = { crouched: 0.4, leaves: 0.65, lands: 0.95, "crouched again": 1.25, "leaves again": 1.5, "lands again": 1.8, stands: 2.2, end: 2.2 };
     for (const [name, second] of Object.entries(seconds)) assertNear(played.second(`hops/${name}`), second, name);
     for (const second of [0.4, 1.25]) assertNear(played.frame("walker", null, second).position.y, 0.4, `low at ${second}`, 0.011);
@@ -788,7 +825,7 @@ describe("A body that goes from place to place", (): void => {
           pose: { ...UNSTATED, root: { frame: onPart("rider"), in: onPart("cart", "top"), place: { x: 0, y: 0.45, z: 0 }, facing: 0, spread: { distance: 0.02, angle: 2 } } },
         }),
       ],
-    });
+    }, supportTrace);
     assertNear(played.frame("cart", null, 2).position.z, 0.8, "cart reached destination", 0.01);
     assertNear(played.frame("rider", null, 0.5).position.y, 0.2 + 0.45, "seated pose met", 0.025);
 

@@ -33,10 +33,21 @@ test("the primary grasp needs the grip and the hand to coincide from the start",
   assert.deepEqual(aligned.errors, []);
   assertNear(aligned.played.frame("tool", "middle", 0).position.y, 0.6, "grip in the hand");
   const { errors, played } = grasp(0);
-  assertNear(played.frame("tool", "middle", 0).position.y, 0, "stated start of the grip");
-  assert.ok(errors.length > 0);
   const first = played.report.statements.find(({ statement }) => statement.path.at(-1) === hold.id)
     ?.answers.find(({ part, interval }) => part === "y" && interval.start === 0);
+  assertNear(played.frame("tool", "middle", 0).position.y, 0, () => {
+    const tool = played.motion.bodies.find(({ id }) => id === "tool")!;
+    const placements = tool.placements.filter(({ interval }) => interval.start === 0);
+    const sides = (["left", "right"] as const).map((side) => ({
+      side, tool: played.frame("tool", "middle", 0, side), hand: played.frame("hand", "middle", 0, side),
+    }));
+    return "stated start of the grip " + JSON.stringify({
+      source: 0, start: tool.start?.root, placements, sides, first,
+      pieces: placements.map(({ place }) => Array.from(played.motion.curves[place]!.coefficients.subarray(0, 12))),
+      errors: errors.map(({ path, reason }) => ({ path, reason })),
+    });
+  });
+  assert.ok(errors.length > 0);
   assert.ok(first && (first.outcome.type === "nearest" || first.outcome.type === "impossible"));
   assertNear(Math.abs(first.outcome.remains.value), 0.6, "distance to the hand at the start");
 });

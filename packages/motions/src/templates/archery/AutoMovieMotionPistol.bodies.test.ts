@@ -41,5 +41,16 @@ describe("A pistol in both hands of a person", (): void => {
       + distanceOf(played.frame("a", "rightLowerArm", 0).position, played.frame("a", "rightHand", 0).position);
     assertNear(distanceOf(eye, sight), 0.72 * arm, "sight distance matches reach from eye", 0.04);
     assert.ok(sight.z > eye.z + 0.25, "sight lies ahead along line toward mark");
+    // The aim is anchored at the eye as the act begins. The eyes may
+    // move while raising the pistol, so use the original line here.
+    const from = played.frame("a", "rightEye", 0).position;
+    const mark = { x: 0.2, y: 1.5, z: 5 };
+    const share = 0.72 * arm / distanceOf(from, mark);
+    const target = {
+      x: from.x + share * (mark.x - from.x),
+      y: from.y + share * (mark.y - from.y),
+      z: from.z + share * (mark.z - from.z),
+    };
+    assertNear(distanceOf(sight, target), 0, "sight on the stated line at the requested reach", 0.04);
   });
 });

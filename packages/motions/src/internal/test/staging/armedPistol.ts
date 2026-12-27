@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeHandgun } from "@automovie/archetypes";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { ORIGIN } from "../../statement/ORIGIN";
@@ -39,6 +40,29 @@ export function tracePistol(played: Required<IPlayedActs>): string {
   const initial = reader.read({ second: 0, side: "right" });
   const palms = initial.bodies[person]?.type === "present" ? played.pose("a", initial) : null;
   const grip = initial.bodies[gun]?.type === "present" ? played.pose("gun", initial)("grip") : null;
+  // The grip site alone is not the contact. The primary and supporting
+  // hands have different offsets and orientations around that site.
+  const holds = motion.relations.flatMap(({ statement, interval, a, b }) => {
+    if (statement.path.at(-1) !== "holds" ||
+        !statement.path.some((part) => part === "held" || part === "helped")) return [];
+    const samples = (["left", "right"] as const).map((side) => {
+      const sample = reader.read({ second: interval.start, side, rates: true });
+      const frames = [a, b].map((frame) => {
+        if (frame.type !== "fixed") return null;
+        const state = sample.bodies[frame.body];
+        if (state?.type !== "present") return null;
+        const i = 7 * frame.link;
+        const f = state.frames;
+        const link = {
+          position: { x: f[i]!, y: f[i + 1]!, z: f[i + 2]! },
+          rotation: { x: f[i + 3]!, y: f[i + 4]!, z: f[i + 5]!, w: f[i + 6]! },
+        };
+        return AutoMovieGeometryRigidTransform.prepareCompose(link)(frame.transform);
+      });
+      return { side, frames };
+    });
+    return [{ statement, interval, samples }];
+  });
   const seam = launch === null || launch === undefined ? [] : (["left", "right"] as const).map((side) => {
     const sample = reader.read({ second: launch, side, rates: true });
     const state = sample.bodies[person];
@@ -49,7 +73,8 @@ export function tracePistol(played: Required<IPlayedActs>): string {
   });
   return JSON.stringify({
     clock, grip, left: palms?.("leftPalm"), right: palms?.("rightPalm"),
-    initial: grasp?.answers.filter(({ interval }) => interval.start === 0), seam,
+    initial: grasp?.answers.filter(({ interval }) => interval.start === 0), holds, seam,
+    start: motion.bodies[gun]?.start?.root, placements: motion.bodies[gun]?.placements,
   }, (_, value: unknown) => typeof value === "number" ? String(value) : value);
 }
 
