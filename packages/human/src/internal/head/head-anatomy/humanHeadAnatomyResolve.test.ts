@@ -7,7 +7,31 @@ import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_HEAD_ANATOMY_FACE } from "./HUMAN_HEAD_ANATOMY_FACE";
+import { estimateHumanHeadProfile } from "./estimateHumanHeadProfile";
 import { humanHeadAnatomyResolve } from "./humanHeadAnatomyResolve";
+
+test("uses observed adult breadth, never a predicted face or a length alone as breadth", () => {
+  const measured = { length: 186.1, cephalicIndex: 100 * 150.6 / 186.1 };
+  for (const years of [undefined, 24, 50]) assert.deepEqual(estimateHumanHeadProfile(measured, years, 0), {});
+  for (const years of [25, 49]) {
+    const profile = estimateHumanHeadProfile(measured, years, 0);
+    assert.ok(Math.abs(profile.faceWidth! - (125.2 + 0.77 * 7.8)) < 1e-10);
+    assert.ok(Math.abs(profile.mandibularWidth! - (106 + 0.33 * 5.7)) < 1e-10);
+    assert.ok(Math.abs(profile.minimumFrontalWidth! - (102.9 + 0.41 * 5.8)) < 1e-10);
+    assert.equal(profile.faceHeight, 112.3);
+  }
+  assert.equal(estimateHumanHeadProfile({ length: 195 }, 30, 1).faceWidth, undefined);
+  assert.equal(estimateHumanHeadProfile({ cephalicIndex: 80 }, 30, 1).faceWidth, undefined);
+  // In men breadth did not predict the jaw. One SD more in breadth
+  // with mean length changes the face but leaves the jaw at its mean.
+  const male = estimateHumanHeadProfile({ length: 195, cephalicIndex: 100 * 155.5 / 195 }, 30, 1);
+  assert.ok(Math.abs(male.faceWidth! - (133.4 + 0.51 * 6.4)) < 1e-10);
+  assert.equal(male.mandibularWidth, 111.5);
+  const face = estimateHumanHeadProfile({ faceWidth: 139.8 }, 30, 1);
+  assert.ok(Math.abs(face.mandibularWidth! - (111.5 + 0.37 * 6.2)) < 1e-10);
+  assert.ok(Math.abs(face.faceHeight! - (120.3 + 0.22 * 5.4)) < 1e-10);
+  assert.equal(face.minimumFrontalWidth, undefined);
+});
 
 /** Mean stature and breadths of the face and the jaw in centimetres by age, girls then boys (PMC13796033, tables 2 and 4). */
 const GROWTH = {

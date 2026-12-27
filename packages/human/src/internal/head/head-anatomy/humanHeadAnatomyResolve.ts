@@ -1,6 +1,7 @@
 import type {
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanEar,
+  IAutoMovieHumanError,
   IAutoMovieHumanEye,
   IAutoMovieHumanHeadAnatomy,
   IAutoMovieHumanHeadIdentity,
@@ -15,6 +16,7 @@ import { estimateHumanMeasures } from "../../measure-estimate/estimateHumanMeasu
 import { readHumanMeasures } from "../../measure-estimate/readHumanMeasures";
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import { HUMAN_HEAD_ANATOMY_FACE } from "./HUMAN_HEAD_ANATOMY_FACE";
+import { estimateHumanHeadProfile } from "./estimateHumanHeadProfile";
 import { shareHumanHeadMean } from "./shareHumanHeadMean";
 
 /**
@@ -28,16 +30,19 @@ const JAW: Readonly<Record<"growth" | "own", readonly [women: number, men: numbe
 
 /**
  * Every head measure of a person, supplied or derived. The body predicts the length, the
- * breadth and the girth of the head. A measure of the face or the ear that was not taken
- * is the mean of the sex, scaled by the part of this person's head along which it lies.
+ * breadth and the girth of the head. In the age range of the adult survey
+ * observed dimensions predict associated facial measures. The remaining
+ * estimates scale with growth and the corresponding parts of the head.
  *
  * @param params Public input.
  * @param body Body measures from this input when already available.
+ * @param findings Receives unusual combinations of stated head measures.
  * @returns The complete head identity, millimetres and the dimensionless index.
  */
 export function humanHeadAnatomyResolve(
   params: IAutoMovieHumanParameters,
   body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params),
+  findings?: IAutoMovieHumanError[],
 ): IAutoMovieHumanHeadIdentity {
   const k: 0 | 1 = body.sex === AutoMovieHumanSex.Female ? 0 : 1;
   const S: number = body.stature;
@@ -66,7 +71,8 @@ export function humanHeadAnatomyResolve(
     const { mean, along } = HUMAN_HEAD_ANATOMY_FACE[measure];
     return mean[k] * sizes[along];
   }
-  const faceHeight: number = given.faceHeight ?? of("faceHeight");
+  const profile = estimateHumanHeadProfile(given, params.body.ageYears, k, findings);
+  const faceHeight: number = given.faceHeight ?? profile.faceHeight ?? of("faceHeight");
   sizes.face = faceHeight / HUMAN_HEAD_ANATOMY_FACE.faceHeight.mean[k];
   function eye(
     side: Partial<IAutoMovieHumanEye> | undefined,
@@ -98,10 +104,10 @@ export function humanHeadAnatomyResolve(
     circumference: likely.headCircumference.value,
     height,
     faceHeight,
-    faceWidth: likely.faceWidth.value,
-    mandibularWidth: given.mandibularWidth ?? of("mandibularWidth"),
+    faceWidth: given.faceWidth ?? profile.faceWidth ?? likely.faceWidth.value,
+    mandibularWidth: given.mandibularWidth ?? profile.mandibularWidth ?? of("mandibularWidth"),
     minimumFrontalWidth:
-      given.minimumFrontalWidth ?? of("minimumFrontalWidth"),
+      given.minimumFrontalWidth ?? profile.minimumFrontalWidth ?? of("minimumFrontalWidth"),
     // A maximum ruler separation is distinct from a lower incisor's displacement.
     mouthOpening: given.mouthOpening ?? of("mouthOpening"),
     mandibularLaterotrusion:

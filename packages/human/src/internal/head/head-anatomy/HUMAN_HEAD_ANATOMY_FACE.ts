@@ -4,8 +4,8 @@
  * that was not taken. A proportion is one of these means over another of the same survey
  * (`shareHumanHeadMean`), so none is typed.
  *
- * ESTIMATE: for all but the jaw the surveys publish no correlation with the head, so a
- * measure grows as the part of the head along which it lies.
+ * ESTIMATE: where no observation and survey in `estimateHumanHeadProfile`
+ * apply, a measure grows as the part of the head along which it lies.
  */
 export const HUMAN_HEAD_ANATOMY_FACE = {
   /** Head length of the people whose faces are measured here; Weinberg 2016. The usual head is that of `HUMAN_MEASURE_TABLE`. */
