@@ -17,6 +17,7 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
+import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import type { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
@@ -82,6 +83,7 @@ export function preparePhaseContacts(
   props: Omit<AutoMovieKinematicsContactReading.IProps, "second">,
 ): IPhaseContactReader {
   const { staging, schedule, pieces, bodies, phase, slips = true } = props;
+  let prepare: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections> | undefined;
   const {
     interval,
     relations,
@@ -354,7 +356,8 @@ export function preparePhaseContacts(
       );
       if (!placed) continue;
       const [bearer, other] = placed;
-      const found = outlineContactArea(bearer, other, distanceTolerance);
+      if (bearer.solid || other.solid) prepare ??= AutoMoviePhysicsClearancePreparing.prepareSelections();
+      const found = outlineContactArea(bearer, other, distanceTolerance, prepare);
       const area =
         typeof found === "string"
           ? {

@@ -2,6 +2,7 @@ import type {
   IAutoMovieRigRange,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import type { AutoMovieKinematicsRigAsking } from "../../services/AutoMovieKinematicsRigAsking";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
@@ -36,9 +37,12 @@ export function askRig(
     relations ?? rig.rig.relations ?? [],
     errors,
   );
+  const prepare = asks.length > 1
+    ? AutoMoviePhysicsClearancePreparing.prepareSelections()
+    : AutoMoviePhysicsClearancePreparing.prepare;
   const answers: Answers = asks.map((ask, index) => {
     const found: StagedFinding[] = [];
-    const answer: AutoMovieKinematicsRigAsking.IAnswer = askRelation(rig, ask, ranges, poses, found);
+    const answer: AutoMovieKinematicsRigAsking.IAnswer = askRelation(rig, ask, ranges, poses, found, prepare);
     // The services that prove a relation number its pieces among themselves, which nobody can look up.
     for (const one of found)
       errors.push(one.producer === OWN ? one : { ...one, segments: ["relations", index] });

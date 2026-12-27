@@ -98,6 +98,25 @@ function doorRig(room: number, scale: number = 1, ids: (name: string) => string 
     [joint(ids("door"), ids("frame"), at(0, 0, 0), "turn", { least: 0, most: 90 })],
   );
 }
+test("two relations reuse the convex form of the same leaf", () => {
+  const rig = admit(doorRig(0.01));
+  const leaf = rig.rig.links[1]!.solids[0]!;
+  assert.ok(leaf.kind === "box");
+  const half = leaf.halfExtents;
+  let reads = 0;
+  const counted = { ...leaf, get halfExtents() { ++reads; return half; } };
+  const links = rig.rig.links.map((link, i) => i === 1 ? { ...link, solids: [counted] } : link);
+  const measured = { ...rig, rig: { ...rig.rig, links } };
+  const a = apart("post", "door", 0.005);
+  const b = apart("post", "leaf", 0.02);
+  const separate = [one(measured, a), one(measured, b)];
+  const apartReads = reads;
+  reads = 0;
+  const both = acceptStaged(AutoMovieKinematicsRigAsking.ask({ rig: measured, relations: [a, b], most: 200000 }));
+  assert.deepEqual(both, separate);
+  assert.ok(reads > 0 && reads < apartReads);
+});
+
 /** The turn of the door at which its diagonal points at the post. */
 const DIAGONAL: number = 45 - Math.atan2(0.05, 0.8) / RADIAN;
 

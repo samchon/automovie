@@ -43,6 +43,7 @@ export function outlineContactArea(
   bearer: ISitePlace,
   borne: ISitePlace,
   tolerance: number,
+  prepare?: Parameters<typeof findTouchPlane>[3],
 ): IArea | string {
   const lost: ISitePlace | undefined = [bearer, borne].find(
     ({ site, solid }) => site?.surface.type === "solid" && !solid,
@@ -57,7 +58,7 @@ export function outlineContactArea(
       ({ site }) => !site || site.surface.type === "point",
     );
     if (!point || bearer.solid || borne.solid)
-      return outlineTouch(bearer, borne, tolerance);
+      return outlineTouch(bearer, borne, tolerance, prepare);
     const across: Vector | null = bearer.site
       ? Rigid.prepareDirection(bearer.at)(UP)
       : borne.site
@@ -115,8 +116,9 @@ function outlineTouch(
   bearer: ISitePlace,
   borne: ISitePlace,
   tolerance: number,
+  prepare?: Parameters<typeof findTouchPlane>[3],
 ): IArea | string {
-  const touch: ITouchPlane | string = findTouchPlane(bearer, borne, tolerance);
+  const touch: ITouchPlane | string = findTouchPlane(bearer, borne, tolerance, prepare);
   if (typeof touch === "string") return touch;
   const { normal, below, above, slack } = touch;
   const middle: Vector = V.mean([below, above]);
