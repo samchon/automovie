@@ -17,9 +17,15 @@ test("keeps an off-grid origin, wraps and stops exactly at the closing limit", (
   assert.ok(held.success);
   assert.equal(playback(held.value.next, 0.01).value?.second, 0.25);
   assert.equal(playback(clock, 0.05).value?.second, 0.3);
-  assert.equal(playback({ ...clock, mode: "loop" }, 4).value?.second, 0.2);
+  const loop: IAutoMovieCompilerFilm.ITransport = { ...clock, mode: "loop" };
+  assert.deepEqual(playback(loop, 3.7).value, {
+    second: 3.9, wrapped: false, next: { ...loop, second: 3.95, placed: 3.9 },
+  });
+  assert.deepEqual(playback(loop, 4).value, {
+    second: 0.2, wrapped: true, next: { ...loop, second: 0.25, placed: 0.2 },
+  });
   assert.deepEqual(playback(clock, 4).value, {
-    second: 4, side: "left", next: { ...clock, second: 4, playing: false },
+    second: 4, wrapped: false, side: "left", next: { ...clock, second: 4, playing: false },
   });
 });
 
