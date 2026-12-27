@@ -355,10 +355,12 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
         assert.ok(narrowCalls <= 2 * seenSeconds(ctxPass.motion.interval, []).length);
         const passageCalls: number = narrowCalls;
         const passageShapes: number = shapeReads;
+        // Each box gives its extents to validation and to preparation, once per context.
+        assert.equal(passageShapes, 2 * 2 * unitCount);
         const collectedPass = collectPairFindings(ctxPass, false, []);
         assert.deepEqual(collectedPass.passages, passage);
         assert.equal(narrowCalls, 2 * passageCalls);
-        assert.equal(shapeReads, 2 * passageShapes);
+        assert.equal(shapeReads, passageShapes);
         assert.equal(collectedPass.findings.length, 0);
         assert.equal(collectedPass.lawProbes, 0);
         assert.equal(boundCalls, 0);
@@ -374,12 +376,21 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
           { value: passage[0]!.least, unit: "m" },
         ]);
         assert.equal(narrowCalls, 3 * passageCalls);
-        assert.equal(shapeReads, 3 * passageShapes);
+        assert.equal(shapeReads, passageShapes);
         console.info({
           linksPerBody: unitCount, standaloneAndBothReports: {
             solidReads, shapeReads, directCalls: narrowCalls, directProducts: products, toleranceReads,
           },
         });
+        // Keep the declaration objects themselves. Neither report may retain
+        // preparation from a different context, even for the same addresses.
+        const collectedAgain = collectPairFindings(createContext(ctxPass, null), false, []);
+        assert.deepEqual(collectedAgain, collectedPass);
+        assert.equal(shapeReads, 2 * passageShapes);
+        assert.deepEqual(reportPairs(createContext(ctxPass, null), false, []), reportedPass);
+        assert.equal(shapeReads, 3 * passageShapes);
+        assert.equal(narrowCalls, 5 * passageCalls);
+        assert.equal(boundCalls, 0);
       } finally {
         boundSpy.mockRestore();
         narrowSpy.mockRestore();
