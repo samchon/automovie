@@ -51,14 +51,12 @@ import { placedModelPath } from "./placedModelPath";
  *
  * @reference [SDFormat](https://github.com/gazebosim/sdformat): the resolution of
  * frames before their poses
- * @param broken Indices of the entries that hold no number to place them by, which are
- *   told already.
  */
 export function environmentLayout(
   { source, scope, models, unavailable }: IEnvironmentInput, digest: (
     value: unknown,
   ) => string,
-  tell: (fault: EnvironmentFault) => void, broken: ReadonlySet<number> = new Set(),
+  tell: (fault: EnvironmentFault) => void,
 ): IEnvironmentState {
   type Frame = IAutoMovieRigidTransform;
   type Path = IAutoMovieEnvironmentAnchor["path"];
@@ -121,7 +119,7 @@ export function environmentLayout(
     report,
     attempt,
   };
-  for (const [index, data] of source.entries.entries()) {
+  for (const data of source.entries) {
     if (entries.has(data.id) || !data.id.trim()) {
       report(
         new EnvironmentFault(
@@ -131,23 +129,6 @@ export function environmentLayout(
       );
       continue;
     }
-    if (broken.has(index)) {
-      failures.set(
-        data.id,
-        new EnvironmentFault(
-          ["entries", data.id],
-          "A scalar of it is not finite",
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          true,
-        ),
-      );
-      continue;
-    }
-    // A broken entry of the same name gives way to this one.
-    failures.delete(data.id);
     entries.set(data.id, detachModelData<IAutoMovieEnvironmentEntry>(data));
   }
   for (const id of entries.keys()) resolve(id);

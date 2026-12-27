@@ -88,11 +88,13 @@ test("what cannot be read is told, and the rest is measured", (): void => {
   const wall = [box("wall", at(0.5, 1, 1))];
   const found = firstTouch({
     body: goes("cart", [ball("bed", 0.5)], [0, at(0, 0, 0)], [0, at(3, 0, 0)], [5, at(10, 0, 0)]), margin: -1,
-    others: [goes("nowhere", wall), goes("empty", [], [0, at(2, 0, 0)]), goes("broken", wall, [0, at(3, 0, 0)]), goes("wall", wall, [0, at(6, 0, 0)])],
-  }, ({ segments }) => { told.push(segments); }, new Set([2]));
+    others: [goes("nowhere", wall), goes("empty", [], [0, at(2, 0, 0)]), goes("broken", [], [0, at(3, 0, 0)]), goes("wall", wall, [0, at(6, 0, 0)])],
+  }, ({ segments }) => { told.push(segments); });
   assert.ok(meets(found, 2.5, 2));
   assert.equal(found!.id, "wall");
-  assert.deepEqual(told, [["margin"], ["body", "stops", 1, "time"], ["others", 0, "stops"], ["others", 1, "solids"]]);
+  assert.deepEqual(told, [["margin"], ["body", "stops", 1, "time"], ["others", 0, "stops"], ["others", 1, "solids"], ["others", 2, "solids"]]);
+  assert.equal(touch(goes("cart", [ball("bed", 0.5)], [0, at(0, 0, 0)], [5, at(10, 0, 0)]),
+    [goes("near", wall, [0, at(3, 0, 0)]), goes("wall", wall, [0, at(6, 0, 0)])])?.id, "near");
   assert.equal(firstTouch({ body: goes("cart", wall), others: [goes("wall", wall, [0, at(0, 0, 0)])] }, () => {}), null);
 });
 

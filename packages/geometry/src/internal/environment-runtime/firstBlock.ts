@@ -20,14 +20,12 @@ import { passageStretch } from "./passageStretch";
  * @param tell Hears of each statement that cannot be followed. The solid or the opening is
  *   then read as its finding says, and every other one is measured. Without it the first
  *   such statement throws.
- * @param broken Solids that hold a number that is none. They are left out, told elsewhere.
  */
 export function firstBlock(
   { from, to, need, obstacles }: IAutoMovieCompilerEnvironment.IPassage,
   tell: (fault: EnvironmentFault) => void = (fault) => {
   throw fault;
 },
-  broken: ReadonlySet<number> = new Set(),
 ): IAutoMoviePassageObstacle.IBlock | null {
   const travel: IAutoMovieVector3 = subtract(to, from);
   const distance: number = hypotBinary64(travel.x, travel.z);
@@ -61,7 +59,6 @@ export function firstBlock(
     : { x: 0, y: 0, z: 1 };
   let best: IAutoMoviePassageObstacle.IBlock | null = null;
   for (const [i, obstacle] of obstacles.entries()) {
-    if (broken.has(i)) continue;
     const { subject } = obstacle;
     const openings: IAutoMovieMotionObstacleAperture[] = apertures(obstacle, i);
     if (obstacle.bottom > obstacle.top)

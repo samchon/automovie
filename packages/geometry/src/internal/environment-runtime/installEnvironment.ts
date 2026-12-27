@@ -24,7 +24,6 @@ import type {
 
 import { beside } from "../family/beside";
 import { familyFinding } from "../family/familyFinding";
-import { finiteInputs } from "../family/finiteInputs";
 import { unanswered } from "../family/unanswered";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
@@ -89,25 +88,13 @@ export function installEnvironment(
     // Its readers see the kept one itself, so none of them may write into it.
     frozen: true,
     execute(context, { input: { input } }) {
-      const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] =
-        finiteInputs("environment.layout", input.source);
-      // What holds a number that is none is left out: an entry, a coupling, a set of lights or the frame of the site.
-      const lost = (field: string): Set<number> =>
-        new Set(errors.flatMap(({ segments }) => segments[0] === field ? [Number(segments[1])] : []));
-      const broken: ReadonlySet<number> = lost("entries");
-      const dark: ReadonlySet<number> = lost("lightSets");
-      const loose: ReadonlySet<number> = lost("couplings");
-      const { couplings, frame, lightSets, ...rest } = input.source;
-      const source: IEnvironmentInput["source"] = { ...rest,
-        ...(couplings ? { couplings: couplings.filter((_, i) => !loose.has(i)) } : {}),
-        ...(frame && !lost("frame").size ? { frame } : {}),
-        ...(lightSets ? { lightSets: lightSets.filter((_, i) => !dark.has(i)) } : {}) };
+      const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] = [];
       const tell = (fault: EnvironmentFault): void => { errors.push(environmentFinding("environment.layout", fault)); };
       const warnings = environmentLooks(input.source);
       const heard = warnings.length ? { warnings } : {};
       try {
-        const value: IEnvironmentState = environmentLayout({ ...input, source },
-          (content: unknown): string => context.digest(content), tell, broken);
+        const value: IEnvironmentState = environmentLayout(input,
+          (content: unknown): string => context.digest(content), tell);
         return errors.length ? { success: false, value, errors, ...heard } : { success: true, value, ...heard };
       } catch (error) {
         environmentFaults(error, []).forEach(tell);
@@ -176,17 +163,12 @@ export function installEnvironment(
     AutoMovieEnvironmentFindingKind, IAutoMoviePassageObstacle.IBlock | null>({
     name: "environment.passage",
     execute(context, { input }) {
-      const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] =
-        finiteInputs("environment.passage", input);
-      // A solid that holds a number that is none is left out. A way or a need that does has no answer.
-      const broken: number[] = errors.flatMap(({ segments }) => segments[0] === "obstacles" ? [Number(segments[1])] : []);
-      if (broken.length < errors.length)
-        return { success: false, value: null, errors };
+      const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] = [];
       const tell = (fault: EnvironmentFault): void => { errors.push(environmentFinding("environment.passage", fault)); };
       const value = context.service("environment.passage", (
         asked: IAutoMovieCompilerEnvironment.IPassage,
       ) =>
-        firstBlock(asked, tell, new Set(broken)), input);
+        firstBlock(asked, tell), input);
       return errors.length ? { success: false, value, errors } : { success: true, value };
     },
   });
@@ -194,17 +176,12 @@ export function installEnvironment(
     AutoMovieEnvironmentFindingKind, IAutoMovieCompilerEnvironment.ITouch | null>({
     name: "environment.touch",
     execute(context, { input }) {
-      const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] =
-        finiteInputs("environment.touch", input);
-      // A thing that holds a number that is none is left out. A body that does has no answer.
-      const broken: number[] = errors.flatMap(({ segments }) => segments[0] === "others" ? [Number(segments[1])] : []);
-      if (broken.length < errors.length)
-        return { success: false, value: null, errors };
+      const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] = [];
       const tell = (fault: EnvironmentFault): void => { errors.push(environmentFinding("environment.touch", fault)); };
       const value = context.service("environment.touch", (
         asked: IAutoMovieCompilerEnvironment.ITravel,
       ) =>
-        firstTouch(asked, tell, new Set(broken)), input);
+        firstTouch(asked, tell), input);
       return errors.length ? { success: false, value, errors } : { success: true, value };
     },
   });
@@ -214,9 +191,6 @@ export function installEnvironment(
     {
       name: "environment.route",
       execute(context, { input }) {
-        const { scene: _, ...asked } = input;
-        const errors = finiteInputs("environment.route", asked);
-        if (errors.length) return { success: false, value: null, errors };
         return environmentAttempt("environment.route", () =>
           context.service("environment.route", askRoute, input),
         );
@@ -317,9 +291,6 @@ export function installEnvironment(
         const result = resolve(environment);
         if (result.value === null) return unanswered(result);
         const { state, placements } = result.value;
-        const broken = finiteInputs("environment.route", { at, states });
-        if (broken.length)
-          return { success: false, value: null, errors: broken };
         const errors: Told[] = result.success ? [] : [...result.errors];
         const selected: Result<ReturnType<typeof mechanismMoves>> = environmentAttempt("environment.route", (tell) => {
           const held = environmentStates([...placements, ...state.mechanism.ways], states, at);

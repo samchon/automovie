@@ -846,13 +846,14 @@ test("a passage leaves out the solid it cannot read and measures the others", ()
       { ...wall("turned", 4), bottom: 3, top: 0, apertures: [
         { id: "shut", at: { x: 0, y: 0, z: 4.5 }, across: { x: 1, y: 0, z: 0 }, width: 0, height: 2 },
         { id: "long", at: { x: 0, y: 0, z: 4.5 }, across: { x: 2, y: 0, z: 0 }, width: 1, height: 2 },
-      ] }, wall("far", 7), wall("broken", 2)],
+      ] }, wall("far", 7), { ...wall("broken", 2), footprint: [] }],
   };
   const told: (readonly (string | number)[])[] = [];
-  const hit = firstBlock(passage, (fault) => { told.push(fault.segments); }, new Set([3]));
+  const hit = firstBlock(passage, (fault) => { told.push(fault.segments); });
   assert.equal(hit?.subject, "far");
   assert.equal(hit?.distance, 7);
   assert.deepEqual(told, [["obstacles", 0, "footprint"], ["obstacles", 1, "apertures", 0, "width"],
-    ["obstacles", 1, "apertures", 1, "across"], ["obstacles", 1, "top"]]);
+    ["obstacles", 1, "apertures", 1, "across"], ["obstacles", 1, "top"], ["obstacles", 3, "footprint"]]);
+  assert.equal(firstBlock({ ...passage, obstacles: [wall("far", 7), wall("near", 2)] })?.distance, 2);
   assert.throws(() => firstBlock(passage), /has no corner/);
 });
