@@ -8,25 +8,11 @@ import type {
 import { admitDelivery } from "./admitDelivery";
 import { captureDelivery } from "./captureDelivery";
 import { deliveryFailure } from "./deliveryFailure";
-import { holdDeliveryClip } from "./holdDeliveryClip";
 import { matchDelivery } from "./matchDelivery";
-import { placeSurfaceSwitch } from "./placeSurfaceSwitch";
-import { shareSurfaceTolerance } from "./shareSurfaceTolerance";
-import { simplifySurfaceMotion } from "./simplifySurfaceMotion";
 
 export function deliveryOperations(
   clock: IAutoMovieFilmFrameClock,
-): Required<
-  Pick<
-    IAutoMovieCompilerFilm,
-    | "captureDelivery"
-    | "admitDelivery"
-    | "simplifySurfaceMotion"
-    | "placeSurfaceSwitch"
-    | "holdDeliveryClip"
-    | "shareSurfaceTolerance"
-  >
-> {
+): Pick<IAutoMovieCompilerFilm, "captureDelivery" | "admitDelivery"> {
   return {
     captureDelivery: (
       input: IAutoMovieFilmDeliveryGeneration,
@@ -42,10 +28,6 @@ export function deliveryOperations(
           : matched;
       }),
     admitDelivery,
-    simplifySurfaceMotion,
-    placeSurfaceSwitch,
-    holdDeliveryClip,
-    shareSurfaceTolerance,
   };
 }
 

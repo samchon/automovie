@@ -22,8 +22,7 @@ import { displayShot } from "../reader/displayShot";
 import { standalone } from "../reader/standalone";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import { takeOperations } from "../take/takeOperations";
-import { audioStarts } from "../transport/audioStarts";
-import { playback } from "../transport/playback";
+import { filmTransport } from "../transport/filmTransport";
 import type { ICameraServices } from "./ICameraServices";
 import type { IFilmResult } from "./IFilmResult";
 import { filmQueries } from "./filmQueries";
@@ -51,14 +50,14 @@ export function installFilm(
         : ready;
     }
     return {
+      // What reads its input alone is the same with a session and without one.
+      ...filmTransport(),
       clock,
       crop,
       pinhole,
       keypoints,
       occlusion,
       boundary,
-      playback,
-      audioStarts,
       display,
       lighting: resolveShotLighting,
       buildup: prepareBuildup,

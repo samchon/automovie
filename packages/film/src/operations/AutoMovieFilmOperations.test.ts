@@ -500,6 +500,24 @@ describe("AutoMovieFilmOperations.install", (): void => {
       assert.equal(services.get(`film.${member}`), AutoMovieFilmCamera[member]);
   });
 
+  test("the film of a session offers each operation of the transport, the loudness meter and the lip-sync limits among them", (): void => {
+    const film: IAutoMovieCompilerFilm = makeFilm([], new Map());
+    // The clock of a session is the public service, and all else is the same function or value.
+    const { clock, ...shared } = AutoMovieFilmOperations.transport();
+    assert.ok(Object.keys(shared).length >= 8);
+    for (const [name, member] of Object.entries(shared))
+      assert.deepEqual(film[name as keyof typeof shared], member, name);
+    const rate = { numerator: 24, denominator: 1 };
+    assert.deepEqual(film.clock.seconds(36, rate), clock.seconds(36, rate));
+
+    assert.deepEqual(film.lipSyncLimits, { leadMilliseconds: -45, lagMilliseconds: 125 });
+    // EBU Tech 3341 case 1: a tone of 1 kHz with peaks at -23 dBFS on two channels reads -23 LUFS.
+    const meter = film.createLoudnessMeter(2, 48_000);
+    meter.push(Float32Array.from({ length: 96_000 }, (_, index) =>
+      0.0707945784 * Math.sin(2 * Math.PI * 1_000 * Math.floor(index / 2) / 48_000)));
+    assert.ok(Math.abs(meter.measure().integratedLufs! + 23) <= 0.1);
+  });
+
   test("transport provides stateless clock, playback and audioStarts across unrelated rates without a session", (): void => {
     const ops = AutoMovieFilmOperations.transport();
     const ntsc = ops.clock.seconds(30, { numerator: 30000, denominator: 1001 });
