@@ -6,6 +6,7 @@ import type { IHumanWrinkleCurve } from "./IHumanWrinkleCurve";
 import { fadeHumanRelief } from "./fadeHumanRelief";
 import { layHumanWrinkleCurves } from "./layHumanWrinkleCurves";
 import { noiseHumanWrinkle } from "./noiseHumanWrinkle";
+import { prepareHumanWrinkleSegments } from "./prepareHumanWrinkleSegments";
 
 /**
  * Lay one face's wrinkles out and return their height at any unwrapped place.
@@ -29,42 +30,7 @@ export function prepareHumanWrinkles(
   seed: number,
 ): (across: number, up: number, facing: number) => number {
   const curves: IHumanWrinkleCurve[] = layHumanWrinkleCurves(face, seed);
-  let left: number = Infinity;
-  let right: number = -Infinity;
-  let bottom: number = Infinity;
-  let top: number = -Infinity;
-  for (const c of curves) {
-    left = Math.min(left, c.low[0]);
-    right = Math.max(right, c.high[0]);
-    bottom = Math.min(bottom, c.low[1]);
-    top = Math.max(top, c.high[1]);
-  }
-  const columns: number = Math.floor((right - left) / CELL) + 1;
-  const rows: number = Math.floor((top - bottom) / CELL) + 1;
-  // Each cell lists `[curve, segment]` pairs, the segments of a curve together.
-  const grid: (number[] | undefined)[] = new Array<number[] | undefined>(
-    columns * rows,
-  );
-  for (let index: number = 0; index < curves.length; ++index) {
-    const c: IHumanWrinkleCurve = curves[index]!;
-    const count: number = c.along.length;
-    const segLimit: number = Math.max(1, count - 1);
-    const reach: number = c.reach;
-    for (let k: number = 0; k < segLimit; ++k) {
-      const kNext: number = k + 1 < count ? k + 1 : count - 1;
-      const ax: number = c.points[2 * k]!;
-      const ay: number = c.points[2 * k + 1]!;
-      const bx: number = c.points[2 * kNext]!;
-      const by: number = c.points[2 * kNext + 1]!;
-      const x0: number = Math.floor((Math.min(ax, bx) - reach - left) / CELL);
-      const x1: number = Math.floor((Math.max(ax, bx) + reach - left) / CELL);
-      const y0: number = Math.floor((Math.min(ay, by) - reach - bottom) / CELL);
-      const y1: number = Math.floor((Math.max(ay, by) + reach - bottom) / CELL);
-      for (let y: number = y0; y <= y1; ++y)
-        for (let x: number = x0; x <= x1; ++x)
-          (grid[y * columns + x] ??= []).push(index, k);
-    }
-  }
+  const segments = prepareHumanWrinkleSegments(curves, BLEND);
 
   const tubes: IHumanWrinkleCurve[][] = Array.from(
     { length: ZONES },
@@ -85,23 +51,30 @@ export function prepareHumanWrinkles(
     y: number,
     lateral: number,
     medial: number,
+    current: IHumanWrinkleCurve,
+    distance: number,
+    arc: number,
   ): number {
     let best: number = 0;
     for (const c of tubes[zone]!) {
       if (x < c.low[0] - lateral || x > c.high[0] + lateral ||
           y < c.low[1] - lateral || y > c.high[1] + lateral) continue;
-      let nearest: number = Infinity;
-      let sign: number = 1;
-      let along: number = 0;
-      for (let k: number = 0; k + 1 < c.along.length; ++k) {
-        const squared: number = measureSquared(c, k, x, y, place);
-        if (squared >= nearest) continue;
-        nearest = squared;
-        sign = place.sign;
-        along = place.along;
+      let signed: number = distance;
+      let along: number = arc;
+      if (c !== current) {
+        let nearest: number = Infinity;
+        let sign: number = 1;
+        along = 0;
+        for (let k: number = 0; k + 1 < c.along.length; ++k) {
+          const squared: number = measureSquared(c, k, x, y, place);
+          if (squared >= nearest) continue;
+          nearest = squared;
+          sign = place.sign;
+          along = place.along;
+        }
+        signed = nearest === Infinity ? 0 : Math.sqrt(nearest) * sign;
       }
-      const absDist: number = nearest === Infinity ? 0 : Math.sqrt(nearest);
-      const signed: number = absDist * sign;
+      const absDist: number = Math.abs(signed);
       const reach: number = signed * c.bulgeSide >= 0 ? lateral : medial;
       best = Math.max(
         best,
@@ -113,7 +86,9 @@ export function prepareHumanWrinkles(
     return best;
   }
 
-  function mask(zone: number, x: number, y: number): number {
+  function mask(
+    zone: number, x: number, y: number, current: IHumanWrinkleCurve, distance: number, arc: number,
+  ): number {
     switch (zone) {
       case HUMAN_WRINKLE_ZONE.foreheadRight:
       case HUMAN_WRINKLE_ZONE.foreheadLeft:
@@ -126,17 +101,17 @@ export function prepareHumanWrinkles(
       case HUMAN_WRINKLE_ZONE.noseRoot:
         return ellipse(x, y - face.noseRoot[1] - 4.5, 13, 7, 0.55);
       case HUMAN_WRINKLE_ZONE.bunnyLines:
-        return tube(zone, x, y, 4, 4);
+        return tube(zone, x, y, 4, 4, current, distance, arc);
       case HUMAN_WRINKLE_ZONE.crowsFeetRight:
         return crow(face, x, y);
       case HUMAN_WRINKLE_ZONE.crowsFeetLeft:
         return crow(face, -x, y);
       case HUMAN_WRINKLE_ZONE.nasolabialRight:
       case HUMAN_WRINKLE_ZONE.nasolabialLeft:
-        return tube(zone, x, y, 17, 4.5);
+        return tube(zone, x, y, 17, 4.5, current, distance, arc);
       case HUMAN_WRINKLE_ZONE.mouthCornerRight:
       case HUMAN_WRINKLE_ZONE.mouthCornerLeft:
-        return tube(zone, x, y, 8, 4);
+        return tube(zone, x, y, 8, 4, current, distance, arc);
       case HUMAN_WRINKLE_ZONE.lipLines:
         return (
           ellipse(x, y - (face.upperLipBorder + face.lowerLipBorder) * 0.5 - 4, 17.5, 25, 0.35) *
@@ -149,11 +124,8 @@ export function prepareHumanWrinkles(
 
   return (across: number, up: number, facing: number): number => {
     const front: number = U.smoothstepBetween(-0.25, 0.1, facing);
-    const column: number = Math.floor((across - left) / CELL);
-    const row: number = Math.floor((up - bottom) / CELL);
-    if (front <= 0 || column < 0 || row < 0 || column >= columns || row >= rows)
-      return 0;
-    const list: number[] | undefined = grid[row * columns + column];
+    if (front <= 0) return 0;
+    const list = segments(across, up);
     if (list === undefined) return 0;
     masks.fill(-1);
     let height: number = 0;
@@ -209,12 +181,12 @@ export function prepareHumanWrinkles(
       let shown: number = 0;
       const z0: number = c.zone;
       if (z0 !== 0) {
-        if (masks[z0]! < 0) masks[z0] = mask(z0, across, up) * front;
+        if (masks[z0]! < 0) masks[z0] = mask(z0, across, up, c, signed, bestAlong) * front;
         shown += masks[z0]!;
       }
       const z1: number = c.pairZone;
       if (z1 !== 0) {
-        if (masks[z1]! < 0) masks[z1] = mask(z1, across, up) * front;
+        if (masks[z1]! < 0) masks[z1] = mask(z1, across, up, c, signed, bestAlong) * front;
         shown += masks[z1]!;
       }
       if (shown <= 0) continue;
@@ -222,7 +194,7 @@ export function prepareHumanWrinkles(
       if (segCount > 1) {
         // The nearest point of a wavy line can jump between distant parts, so
         // candidates blend their place along the line.
-        const softMax: number = nearest + 3 * SOFT_NEAREST;
+        const softMax: number = nearest + BLEND;
         const softMaxSq: number = softMax * softMax;
         let sum: number = 0;
         let weighted: number = 0;
@@ -249,11 +221,11 @@ interface IPlace {
   along: number;
 }
 
-/** Cell of the acceleration grid, millimetres. */
-const CELL: number = 3;
-
 /** Blend width between candidate nearest points, millimetres. */
 const SOFT_NEAREST: number = 0.8;
+
+/** Maximum excess distance of a segment in the arc length blend, millimetres. */
+const BLEND: number = 3 * SOFT_NEAREST;
 
 /** Zone indices, zero included. */
 const ZONES: number = 14;
