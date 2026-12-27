@@ -9,6 +9,31 @@ import { shapeHumanLimb } from "./shapeHumanLimb";
 
 const RADIUS: number = 50;
 
+test("a neck trial changes the upper side without moving the ribs through the shoulder or the reflected seat", () => {
+  // Vary only the neck breadth in an upright tube with fixed centre and depth.
+  const draw = (neck: number): IHumanLimbSkin => {
+    const widths: number[] = [80, 65, 85, 100, neck, 25];
+    const stations: IHumanLimbForm.IStation[] = widths.map((half, place) => ({
+      girth: {}, place, front: 0, side: 0, ratio: 50 / half, square: 0,
+      ...(place === 3 && { corner: "front" as const, beside: half }),
+    }));
+    return shapeHumanLimb({ stations, swellings: {}, reach: { from: -1, root: 0, to: 5, even: true, depth: 0 } },
+      widths.map((half) => (half + 50) / 2), {});
+  };
+  const [narrow, broad] = [draw(35), draw(60)] as const;
+  for (const turn of [0, 180]) {
+    for (const place of [-0.5, 0.5, 1.25, 1.75, 2])
+      assert.equal(narrow.radius(place, turn), broad.radius(place, turn));
+    assert.ok(Math.abs(broad.radius(4, turn) - narrow.radius(4, turn) - 25) < 1e-9);
+    for (const skin of [narrow, broad]) {
+      const side = (place: number): number => skin.radius(place, turn);
+      // A common tangent at the maximum makes the second difference quadratic in the step.
+      const change = (step: number): number => Math.abs(side(3 + step) + side(3 - step) - 2 * side(3));
+      assert.ok(change(0.001) < change(0.002) / 3);
+    }
+  }
+});
+
 /** A limb of three equal stations, of which the middle one may state something of its own. */
 function shape(own: Partial<IHumanLimbForm.IStation> = {}): IHumanLimbSkin {
   const stations: IHumanLimbForm.IStation[] = [0, 1, 2].map((place) => ({

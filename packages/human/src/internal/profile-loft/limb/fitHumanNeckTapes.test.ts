@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { fitHumanNeckTapes } from "./fitHumanNeckTapes";
+
+test("a last fraction of a millimetre at the radius limit can bring the neck within its tape", () => {
+  const body = { neckCircumference: 200 * Math.PI, neckBaseCircumference: 700 };
+  const calls: number[] = [];
+  // The base already fits. The last 0.0005 mm of radius adds pi/1000
+  // to the circumference, enough to close a 0.251 mm shortfall to 0.25.
+  const from: number = 120 - 0.0005;
+  const fit = fitHumanNeckTapes((size, wide) => {
+    calls.push(size);
+    return { size, wide, end: 0 as const, girth: body.neckCircumference - 0.251 + 2 * Math.PI * (size - from), base: 700 };
+  }, body, 100, [from, 130], 0.25, 12);
+  assert.deepEqual(calls, [from, 120]);
+  assert.equal(fit.stop, "met");
+  assert.ok(fit.drawn.girth !== null);
+  assert.ok(Math.abs(fit.drawn.girth - body.neckCircumference) <= 0.25);
+  assert.equal(fit.selected, 2);
+});
+
+test("a missing base cannot replace an earlier closed tape or supply a secant", () => {
+  const wanted = { neckCircumference: 300, neckBaseCircumference: 360 };
+  const radius: number = 300 / (2 * Math.PI);
+  const fit = fitHumanNeckTapes((size, wide) => ({
+    size, wide, end: 0 as const, girth: 300, base: wide === 60 ? 352 : null,
+  }), wanted, radius, [radius, 60], 0.25, 12);
+  assert.equal(fit.stop, "missing");
+  assert.deepEqual([fit.selected, fit.trials], [1, 2]);
+  assert.equal(fit.drawn.base, 352);
+});

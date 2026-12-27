@@ -1,6 +1,6 @@
 import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type {
-  AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures, IAutoMovieHumanFingerGirths, IAutoMovieHumanPair,
+  AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanFingerGirths, IAutoMovieHumanPair,
 } from "@automovie/interface";
 
 import type { IHumanSkinForms } from "../IHumanSkinForms";
@@ -8,7 +8,6 @@ import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { matchHumanSides } from "../matchHumanSides";
 import { nameHumanRightParts } from "../nameHumanRightParts";
 import { reflectHumanJoints } from "../reflectHumanJoints";
-import type { HumanLimbTape } from "./HumanLimbTape";
 import type { IHumanTrunk } from "./IHumanTrunk";
 import { drawHumanArms } from "./drawHumanArms";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
@@ -36,9 +35,7 @@ type ISketch = AutoMovieGeometryLoftAssembly.ISketch;
  * @returns All parts by name, with a right limb that differs as `<name>.right`. The root of the head lies on the trunk's skin.
  */
 export function sketchHumanBody(
-  joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures,
-    HumanLimbTape | "acrossBackShoulderWidth" | "biacromialBreadth" | "cervicaleForward" | "cervicaleHeight" | "elbowBreadth" | "stature">
-    & Partial<Pick<IAutoMovieHumanBodyMeasures, "sex" | "calfHeight" | "inseam" | "midpatellaHeight" | "axillaHeight" | "acromialHeight" | "bideltoidBreadth" | "waistHeight" | "backNeckToWaist" | "glutealFurrowHeight" | "wristSkinBreadth" | "wristDepth" | "thumbBreadth" | "heelBreadth">>,
+  joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Parameters<typeof prepareHumanBodyDrawing>[0],
   trunk: IHumanTrunk, head: ISketch, notes: IAutoMovieConstructionDiagnostic[] = [], fingers: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths> = { left: {}, right: {} },
   forms?: Omit<IHumanSkinForms, "head" | "ear">,
   rightForms?: Omit<IHumanSkinForms, "head" | "ear">,
@@ -67,7 +64,7 @@ export function sketchHumanBody(
   const onSide = <T>(parts: readonly T[], side: number): T => parts[parts.length === 1 ? 0 : side]!;
   const feet = (separate.foot ? sides : first).map(({ own, drawing }, side) =>
     draw.foot(onSide(legs, side), own, drawing));
-  const torso: ISketch = draw.torso(trunk, legs[0], legs[1]);
+  const torso: IHumanSkinSketch = draw.torso(trunk, legs[0], legs[1]);
   const limbs = sides.map((_, side) => {
     const hand = onSide(hands, side);
     const foot = onSide(feet, side);

@@ -13,6 +13,7 @@ import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { fitHumanNeckTapes } from "./fitHumanNeckTapes";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { layHumanBack } from "./layHumanBack";
 import { levelHumanSections } from "./levelHumanSections";
@@ -40,11 +41,6 @@ const TAPE: number = 0.25;
 const ROUNDS: number = 12;
 /** The throat passes the end of the floor under the chin this closely, in millimetres. */
 const CHIN: number = 0.5;
-/** Shares of the neck's girth between which its own section lies. */
-const SHARE: readonly [least: number, most: number] = [0.8, 1.2];
-/** One trial moves a size by this share of the neck's radius at most, and two trials this near, in square millimetres, are the same. */
-const MOST: number = 0.25;
-const STILL: number = 1e-6;
 /** The sides turn into the neck over this share of the way to its own section at least. */
 const LEAST: number = 0.25;
 /** Way between two sections that the tape round the neck reads, in bones. */
@@ -337,66 +333,29 @@ export function layHumanNeckBase(
       (turn) => { missing ??= turn; }), leanHumanNeckTape(point, atlas, body.neckCircumference));
     return {
       laid, size, wide, ridge, end: wide <= neck ? -1 : wide >= most ? 1 : 0,
-      girth, base: base.girth, missing, baseMissing: base.missing,
+      girth, base: base.girth, missing, baseMissing: base.missing, point, back: base.back, middle: base.middle,
     };
   };
   const { girth: { neckCircumference: share }, ratio }: Pick<IHumanLimbForm.IStation, "girth" | "ratio"> =
     earlier?.stations.find(({ level }) => level === "sideNeck") ?? { girth: { neckCircumference: 1 }, ratio: 2 / (1 + WIDER) - 1 };
-  const drawn: IDrawn = fitTapes(draw, body, radius, [share! * radius, 2 * share! * radius / (1 + ratio)]);
+  const fit = fitHumanNeckTapes<IDrawn>(draw, body, radius, [share! * radius, 2 * share! * radius / (1 + ratio)], TAPE, ROUNDS);
+  const drawn: IDrawn = fit.drawn;
+  const detail = (): string => `Trial ${fit.selected}/${fit.trials} (${fit.stop}), radius ${drawn.size}, half breadth ${drawn.wide} mm`
+    + ` (${drawn.end < 0 ? "neck" : drawn.end > 0 ? "shoulders" : "free"}). Throat ${drawn.point}, back ${drawn.back}, middle ${drawn.middle} mm.`;
   if (drawn.girth === null) miss?.missing?.("neckCircumference", stem.place, body.neckCircumference,
     `No closed section. First missing direction ${drawn.missing} degrees.`);
-  else if (Math.abs(drawn.girth - body.neckCircumference) > TAPE) miss?.("neckCircumference", stem.place, body.neckCircumference, drawn.girth);
+  else if (Math.abs(drawn.girth - body.neckCircumference) > TAPE) miss?.("neckCircumference", stem.place, body.neckCircumference, drawn.girth, detail());
   if (drawn.base === null) miss?.missing?.("neckBaseCircumference", drawn.ridge, body.neckBaseCircumference,
     `No neck base at ${drawn.baseMissing} degrees.`);
-  else if (Math.abs(drawn.base - body.neckBaseCircumference) > TAPE) miss?.("neckBaseCircumference", drawn.ridge, body.neckBaseCircumference, drawn.base);
+  else if (Math.abs(drawn.base - body.neckBaseCircumference) > TAPE) miss?.("neckBaseCircumference", drawn.ridge, body.neckBaseCircumference, drawn.base, detail());
   return drawn.laid;
-}
-
-/**
- * The neck with both tapes of the person. The tape round the neck also runs over the skin beside the neck's own section, which widens
- * downwards to the breadth of the base, so both sizes are found together: by Broyden's method, that corrects its slopes by every trial.
- *
- * @param draw Draws the neck with a mean radius of its own section and half a breadth of its base, the latter as near as a neck allows.
- * @param from Both sizes that are tried first.
- */
-function fitTapes(
-  draw: (size: number, wide: number, prior?: IDrawn) => IDrawn, body: Pick<IHumanGirths, "neckCircumference" | "neckBaseCircumference">, radius: number, from: readonly [number, number],
-): IDrawn {
-  let now: IDrawn = draw(...from);
-  let best: IDrawn = now;
-  let slopes: readonly [readonly [number, number], readonly [number, number]] = [[2 * Math.PI, 0], [0, 4]];
-  const errorsOf = ({ girth, base }: IDrawn): readonly [number, number] => [girth === null ? 0 : body.neckCircumference - girth, base === null ? 0 : body.neckBaseCircumference - base];
-  const farOf = (one: IDrawn): number => Math.max(...errorsOf(one).map(Math.abs));
-  for (let i: number = 0; i < ROUNDS && farOf(now) > TAPE; ++i) {
-    // A missing section gives no slope for a coupled correction.
-    if (now.girth === null || now.base === null) break;
-    const [[a, b], [c, d]] = slopes;
-    const [girth, base]: readonly [number, number] = errorsOf(now);
-    const whole: number = a * d - b * c;
-    if (whole === 0 || a === 0) break;
-    const move = (one: number): number => Math.max(-MOST * radius, Math.min(MOST * radius, one));
-    const wider: number = move((a * base - c * girth) / whole);
-    // A base that can go no farther leaves its tape as it is, and the neck has its own beside it.
-    const size: number = move(now.end * wider > 0 ? girth / a : (d * girth - b * base) / whole);
-    const next: IDrawn = draw(Math.max(SHARE[0] * radius, Math.min(SHARE[1] * radius, now.size + size)), now.wide + wider, now);
-    if (next.girth === null || next.base === null) break;
-    const [x, y]: [number, number] = [next.size - now.size, next.wide - now.wide];
-    const long: number = x * x + y * y;
-    // Both sizes stand at their bounds, and no neck of this person comes nearer.
-    if (long < STILL) break;
-    const off = (row: readonly [number, number], gain: number): readonly [number, number] => {
-      const more: number = (gain - row[0] * x - row[1] * y) / long;
-      return [row[0] + more * x, row[1] + more * y];
-    };
-    slopes = [off(slopes[0], next.girth - now.girth), off(slopes[1], next.base - now.base)];
-    now = next;
-    if (farOf(now) < farOf(best)) best = now;
-  }
-  return best;
 }
 
 /** A neck drawn round one own section. */
 interface IDrawn {
+  readonly point: AutoMovieVector3Tuple;
+  readonly back: AutoMovieVector3Tuple;
+  readonly middle: AutoMovieVector3Tuple;
   readonly laid: IHumanLimbForm;
   /** Mean radius of the neck's own section. */
   readonly size: number;

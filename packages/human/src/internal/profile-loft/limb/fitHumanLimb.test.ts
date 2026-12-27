@@ -22,7 +22,7 @@ const FORM: IHumanLimbForm = {
 };
 const MEASURES: IHumanLimbMeasures = { girths: [900, 672, 750], swellings: { muscle: 4 }, sections: { 1: [241, 177] }, breast: { width: 150, girth: 840 } };
 
-type Told = [measure: string, place: number, asked: number, drawn: number];
+type Told = [measure: string, place: number, asked: number, drawn: number, fit?: string];
 
 function fit(more: Partial<IHumanLimbMeasures> = {}, form: IHumanLimbForm = FORM): { skin: IHumanLimbSkin; told: Told[] } {
   const told: Told[] = [];
@@ -100,6 +100,7 @@ describe("the skin of a trunk", (): void => {
     const { skin, told } = fit({ sections: { 1: [300, 250] } });
     near(tapeHumanSkin(at(skin, 1)), 672, 0.01);
     assert.deepEqual(told.map(([measure, place, asked]) => [measure, place, asked]), [["waistBreadth", 1, 300], ["waistDepth", 1, 250]]);
+    for (const [, , , , fit] of told) assert.match(fit!, /fixed corners/u);
   });
 
   test("has every other measure beside one that no skin reaches", (): void => {
@@ -262,6 +263,7 @@ describe("the skin of a trunk", (): void => {
     const { skin, told } = fit({ chest: [320, 260] });
     assert.deepEqual(told.map(([measure]) => measure), ["chestBreadth", "chestDepth"]);
     near(spanHumanSkin(at(skin, 2), 90) / spanHumanSkin(at(skin, 2), 0), 260 / 320, 1e-4);
+    for (const [, , , , fit] of told) assert.match(fit!, /short tape/u);
     for (const [, , asked, drawn] of told) assert.ok(drawn < asked && drawn > 0.85 * asked, `${drawn} for ${asked}`);
     near(tapeHumanSkin(at(skin, 2)), 840, 0.01);
   });

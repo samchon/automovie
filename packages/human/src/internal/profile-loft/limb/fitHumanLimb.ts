@@ -181,6 +181,9 @@ export function fitHumanLimb(
   const open: IHumanLimbForm.IReach = { ...form.reach, round: undefined };
   const base: IHumanLimbForm["breast"] = breast && form.breast && { ...form.breast };
   let best: { readonly state: IState; readonly misses: readonly IMiss[]; readonly rank: rankHumanLimbFit.IRank; readonly mound?: IHumanMound } | undefined;
+  let trials: number = 0;
+  let selected: number = 0;
+  let movement: number = 0;
   for (let round: number = 0; round < ROUNDS; ++round) {
     const { radii, stations, held }: IState = state;
     const cut: shapeHumanLimb.ISkin = shapeHumanLimb({ ...form, stations, reach: open }, radii, swellings);
@@ -351,7 +354,12 @@ export function fitHumanLimb(
     interpolateIntermediateSections(next.stations, relief);
     const offs: number[] = [moved, ...misses.map(({ off, yields }) => (yields ? 0 : off))];
     const rank = rankHumanLimbFit(offs, best?.rank);
-    if (rank !== best?.rank) best = { state, misses, rank, mound };
+    trials = round + 1;
+    if (rank !== best?.rank) {
+      best = { state, misses, rank, mound };
+      selected = trials;
+      movement = moved;
+    }
     if (rank.settled) break;
     state = next;
   }
@@ -361,8 +369,20 @@ export function fitHumanLimb(
     const key: string = `${one.measure} ${one.asked}`;
     if (one.off > Math.max(1, told.get(key)?.off ?? 0)) told.set(key, one);
   }
-  for (const { measure, place, asked, drawn } of told.values()) miss?.(measure, place, asked, drawn);
   const { radii, stations }: IState = best!.state;
+  if (miss) for (const { measure, place, asked, drawn, yields } of told.values()) {
+    const i: number = ribs >= 0 && place === base?.place ? ribs : stations.findIndex((station) => station.place === place);
+    const station: IHumanLimbForm.IStation | undefined = stations[i];
+    const corners: string = station ? ` Corners ${station.square}, ${station.squareAhead ?? station.square}.` : "";
+    const mode: string = place === base?.place ? (short ? "short tape" : ribs >= 0 ? "joint fit" : "projection")
+      : yields ? "fixed corners" : "active";
+    // Other measure names in a finding would make it appear to report those misses too.
+    const section = place === base?.place && best!.mound
+      ? ` Projection ${best!.mound.height} mm.` + (i === ribs && ribs >= 0 ? ` Rib radius ${radii[i]} mm.` : "") : "";
+    miss(measure, place, asked, drawn,
+      `Trial ${selected}/${trials} (${best!.rank.settled ? "settled" : "limit"}), ${mode}, rank ${best!.rank.total}, movement ${movement} callipers.${corners}`
+      + section);
+  }
   return shapeHumanLimb({ ...form, stations }, radii, swellings, best!.mound);
 }
 

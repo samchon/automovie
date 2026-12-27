@@ -45,3 +45,26 @@ test("inclined sections meet both straight neck lines despite an intervening shi
   assert.equal(drawn.radius(2, 90), 40);
   assert.equal(drawn.radius(4, -90), 40);
 });
+
+test("the foremost sampled level can move while the chest section stays fixed", () => {
+  const frame = frameHumanLimb([[0, 0, 0], [0, 100, 0]], [0, 0, 1]);
+  const station = { girth: {}, front: 0, side: 0, ratio: 1, square: 0 };
+  const form: IHumanLimbForm = {
+    stations: [
+      { ...station, place: 0, section: "waist" }, { ...station, place: 2, section: "chest" },
+      { ...station, place: 3, corner: "front" }, { ...station, place: 3.5, corner: "behind" },
+    ],
+    reach: { from: 0, root: 0, to: 5, tip: 4, depth: 0 }, swellings: {},
+  };
+  // Equal projections of the two ends give an axis halfway between them.
+  // With a level lower chord the axis lies halfway to the chest instead.
+  for (const [waist, expected] of [[60, 150], [120, 100]] as const) {
+    const skin: IHumanLimbSkin = { middle: () => [0, 0], radius: (p) => p === 0 ? waist : p === 2 ? 120 : 60 };
+    const drawn = guideHumanTrunk(skin, form, frame, 0, false);
+    const levels = Array.from({ length: 151 }, (_, i) => 2 * i);
+    const best = levels.reduce((a, b) => drawn.radius(b / 100, 90) > drawn.radius(a / 100, 90) ? b : a);
+    assert.equal(best, expected);
+    for (const turn of [0, 45, 90, 135, 180])
+      assert.ok(Math.abs(drawn.radius(2, turn) - 120) < 1e-9);
+  }
+});

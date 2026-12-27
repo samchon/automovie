@@ -52,19 +52,39 @@ test("swapping the two clearances reflects the floor and leaves the central seam
   }
 });
 
+test("a supplied high hip retains the fitted ring between two regular rows", () => {
+  const { draw, trunk, tube, reads } = fixture();
+  const place: number = 0.065;
+  const form: IHumanLimbForm = { ...trunk.form, stations: [
+    { place, girth: {}, ratio: 1, square: 0, side: 0, front: 0, own: "highHipCircumference" },
+  ] };
+  const plain = draw.torso({ ...trunk, form });
+  assert.ok(!plain.places!.includes(place));
+  const measured = prepareHumanBodyDrawing({
+    stature: 1650, highHipCircumference: 100 * Math.PI,
+  } as Parameters<typeof prepareHumanBodyDrawing>[0]).torso({ ...trunk, form });
+  const row = measured.rows[measured.places!.indexOf(place)];
+  assert.ok(row && row.length === 72);
+  assert.equal(reads.filter((p) => p === place).length, 37);
+  assert.deepEqual(row[18], tube.at(place, 0));
+  assert.ok(row.every(([, y]) => Math.abs(y - 6.5) < 1e-9));
+});
+
 test("both tape ends survive between regular rows and columns and the notch alone breaks the front spline", () => {
   const { draw, trunk, tube } = fixture();
   const station = { girth: {}, ratio: 1, square: 0, side: 0, front: 0 };
   const form: IHumanLimbForm = { ...trunk.form, stations: [
-    { ...station, place: 0.03, section: "chest" }, { ...station, place: 0.08, corner: "front" },
+    { ...station, place: 0.03, section: "chest" }, { ...station, place: 0.08, corner: "front", level: "suprasternale" },
     { ...station, place: 0.13, level: "sideNeck" },
   ] };
   for (const turn of [42, 45, 46]) {
     const side = { place: 0.137, turn: -8 };
-    const { rows, places, turns } = draw.torso({ ...trunk, form, bust: { turn, side } });
+    const { rows, places, turns, suprasternale } = draw.torso({ ...trunk, form, bust: { turn, side } });
     assert.ok(places && places.includes(0.13));
     assert.ok(places.every((p, i) => !i || p > places[i - 1]!));
     assert.deepEqual(turns, [{ row: places.indexOf(0.08), points: [rows[0]!.length / 2] }]);
+    assert.equal(suprasternale, places[turns![0]!.row]);
+    assert.deepEqual(rows[turns![0]!.row]![rows[0]!.length / 2]!.slice(1), tube.at(0.08, 90).slice(1));
     for (const mark of [side, { place: 0.03, turn }]) {
       const row: readonly AutoMovieVector3Tuple[] = rows[places.indexOf(mark.place)]!;
       const [x, y, z] = tube.at(mark.place, mark.turn);

@@ -84,7 +84,7 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
 
 type Body = Pick<IAutoMovieHumanBodyMeasures,
     HumanLimbTape | "acrossBackShoulderWidth" | "biacromialBreadth" | "cervicaleForward" | "cervicaleHeight" | "elbowBreadth" | "stature">
-    & Partial<Pick<IAutoMovieHumanBodyMeasures, "sex" | "calfHeight" | "inseam" | "midpatellaHeight" | "axillaHeight" | "acromialHeight" | "bideltoidBreadth" | "waistHeight" | "backNeckToWaist" | "glutealFurrowHeight" | "wristSkinBreadth" | "wristDepth" | "thumbBreadth" | "heelBreadth">>;
+    & Partial<Pick<IAutoMovieHumanBodyMeasures, "sex" | "calfHeight" | "inseam" | "midpatellaHeight" | "axillaHeight" | "acromialHeight" | "bideltoidBreadth" | "waistHeight" | "backNeckToWaist" | "glutealFurrowHeight" | "wristSkinBreadth" | "wristDepth" | "thumbBreadth" | "heelBreadth" | "highHipCircumference">>;
 type Joints = Readonly<Record<string, AutoMovieVector3Tuple>>;
 type Drawing = Omit<IHumanSkinForms, "head" | "ear">;
 type Notes = IAutoMovieConstructionDiagnostic[];
@@ -106,7 +106,7 @@ interface IDrawing {
     readonly leg: IHumanSkinSketch;
   };
   /** Above the crotch the rows are independent of the clearance between the legs. */
-  torso(trunk: IHumanTrunk, leg?: IFitted, right?: IFitted): ISketch;
+  torso(trunk: IHumanTrunk, leg?: IFitted, right?: IFitted): IHumanSkinSketch;
   /** Open leg rows through the first full station below the lowest hip cut. */
   thigh(leg: IFitted, low: number): IHumanSkinSketch | null;
   back(torso: ISketch, notes: Notes): void;
@@ -187,7 +187,9 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
     // A straight line between two sketches would cut off the tapes of the waist, the chest and the breasts, and the angles in which
     // the throat meets the breastbone and the nape the back.
     const held: number[] = [
-      ...trunkForm.stations.flatMap(({ place, corner, section, level }) => (corner || section || level === "sideNeck" ? [place] : [])),
+      // A supplied high hip has its own tape even though it has no calipers.
+      ...trunkForm.stations.flatMap(({ place, corner, section, level, own }) =>
+        (corner || section || level === "sideNeck" || (own && body[own] !== undefined) ? [place] : [])),
       ...(trunkForm.breast ? [trunkForm.breast.place] : []),
       ...(bust ? [bust.side.place] : []),
       ...(trunk.reach.tip === undefined ? [] : [trunk.reach.tip]),
@@ -199,8 +201,11 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
     // breastbone and the straight throat dips behind both just above it.
     const notch = trunkForm.stations.find(({ corner }) => corner === "front");
     const row = notch ? sketch.places!.indexOf(notch.place) : -1;
-    return row > 0 && row + 1 < sketch.rows.length
-      ? { ...sketch, turns: [{ row, points: [sketch.rows[row]!.length / 2] }] } : sketch;
+    if (row <= 0 || row + 1 >= sketch.rows.length) return sketch;
+    return {
+      ...sketch, turns: [{ row, points: [sketch.rows[row]!.length / 2] }],
+      ...(notch?.level === "suprasternale" && { suprasternale: notch.place }),
+    };
   };
   const back: IDrawing["back"] = (torso, notes) => {
     // The heights, sagittal posture and section sizes also constrain the back tape.

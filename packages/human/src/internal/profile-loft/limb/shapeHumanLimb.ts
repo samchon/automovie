@@ -45,21 +45,26 @@ export function shapeHumanLimb(
   ): (place: number) => number => {
     const [places, values]: [number[], number[]] = [[], []];
     let corner: number | undefined;
+    let shoulder: number | undefined;
     let lean: readonly [number, number] | undefined;
     stations.forEach((station, i) => {
       const own: number | null = value(station, radii[i]!);
       if (own === null) return;
       if (on && station.corner === on) corner = places.length;
+      if (leans && station.corner === "front" && station.beside !== undefined) shoulder = places.length;
       if (leans && station.lean !== undefined) lean = [places.length, station.lean];
       places.push(station.place);
       values.push(own);
     });
-    if (!even) return lineHumanStations(places, values, corner, lean);
+    if (!even) return lineHumanStations(places, values, corner, lean, shoulder);
     // The same line in the mirror of its first point, which it therefore passes without a slope.
-    const [first, ...rest]: number[] = places;
+    // Mirror only the lower span. Mirroring the neck would feed its trial
+    // breadths back into the abdomen through the other end of the spline.
+    const [first, ...rest]: number[] = shoulder === undefined ? places : places.slice(0, shoulder + 1);
     return lineHumanStations(
-      [...rest.map((place) => 2 * first! - place).reverse(), ...places], [...values.slice(1).reverse(), ...values],
-      corner === undefined ? undefined : corner + rest.length, lean && [lean[0] + rest.length, lean[1]]);
+      [...rest.map((place) => 2 * first! - place).reverse(), ...places], [...values.slice(1, rest.length + 1).reverse(), ...values],
+      corner === undefined ? undefined : corner + rest.length, lean && [lean[0] + rest.length, lean[1]],
+      shoulder === undefined ? undefined : shoulder + rest.length);
   };
   // Each side runs as a line of its own from the bone. Lines of the breadth and of the middle would both be level at the narrowest
   // station, and the outer side of a shoulder with them, wherever it falls there.

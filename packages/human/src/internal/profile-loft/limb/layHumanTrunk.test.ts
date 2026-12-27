@@ -43,14 +43,20 @@ const PEOPLE: readonly (readonly [string, IAutoMovieHumanParameters])[] = [
 ];
 
 /** Greatest distance of two skins at the same places and turns. */
-function apart(a: IHumanLimbTube["at"], b: IHumanLimbTube["at"], from: number, to: number): { off: number; place: number } {
+function apart(a: IHumanLimbTube["at"], b: IHumanLimbTube["at"], from: number, to: number) {
   let [off, worst]: [number, number] = [0, from];
+  let first: string | undefined;
+  let difference: string | undefined;
   for (let place: number = from; place <= to; place += 0.05) for (const turn of TURNS) {
     const [p, q]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [a(place, turn), b(place, turn)];
     const one: number = Math.max(...p.map((value, k) => Math.abs(value - q[k]!)));
-    if (one > off) [off, worst] = [one, place];
+    if (one > off) {
+      [off, worst] = [one, place];
+      difference = `place ${place}, ${turn} degrees, [${p}] to [${q}]`;
+      first ??= difference;
+    }
   }
-  return { off, place: worst };
+  return { off, place: worst, first, difference };
 }
 
 /** Points at which the sides of a face, or one line, pass a level of an axis. */
@@ -135,8 +141,8 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
   test("gives the head the same neck as the trunk", (): void => {
     const { trunk: { neck, way }, whole } = lay();
     const joint: number = way.length - 2;
-    const { off, place } = apart(neck.at, (at, turn) => whole.at(joint + at, turn), 0, 1);
-    assert.ok(off <= CALLIPER, `${off.toFixed(3)} mm at ${place.toFixed(2)}`);
+    const { off, place, first, difference } = apart(neck.at, (at, turn) => whole.at(joint + at, turn), 0, 1);
+    assert.ok(off <= CALLIPER, `${off.toFixed(3)} mm at ${place.toFixed(2)}, first ${first}, worst ${difference}`);
   });
 
   test("lies level where the tapes and calipers of the waist and the bust are taken", (): void => {
@@ -171,15 +177,19 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
     // The breasts of a woman hang over the front in a fold.
     const edges: string[] = (body.sex === "female" ? [-90] : [-90, 90]).flatMap((turn) => {
       const course: AutoMovieVector3Tuple[] = Array.from({ length: 201 }, (__, i) => whole.at(waist + (notch - waist) * i / 200, turn));
-      const leanAt = (height: number): number => {
+      const leanAt = (height: number) => {
         const next: number = course.findIndex(([, y]) => y >= height);
         const [[, low, near], [, high, far]] = [course[next - 1]!, course[next]!];
-        return AutoMovieGeometryMath.atan2(far - near, high - low) * 180 / Math.PI;
+        return { next, degrees: AutoMovieGeometryMath.atan2(far - near, high - low) * 180 / Math.PI };
       };
       const [from, to]: [number, number] = [course[2]![1], course.at(-3)![1] - EDGE.way];
       return Array.from({ length: Math.floor((to - from) / 5) + 1 }, (__, i) => from + 5 * i).flatMap((height) => {
-        const turned: number = Math.abs(leanAt(height + EDGE.way) - leanAt(height));
-        return turned > EDGE.turn ? [`${turn} by ${turned.toFixed(1)} degrees over ${height.toFixed(0)}`] : [];
+        const end = leanAt(height + EDGE.way);
+        const start = leanAt(height);
+        const turned: number = Math.abs(end.degrees - start.degrees);
+        const chord = ({ next, degrees }: ReturnType<typeof leanAt>) =>
+          `${degrees} degrees at ${next - 1} [${course[next - 1]}] to ${next} [${course[next]}]`;
+        return turned > EDGE.turn ? [`${turn} by ${turned.toFixed(1)} degrees over ${height.toFixed(0)}, ${chord(start)} and ${chord(end)}`] : [];
       });
     });
     assert.deepEqual(edges, []);
@@ -284,7 +294,7 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
       ...trunk.form,
       stations: stations.map((station) => station.place < side || station.median?.front === undefined || station.median.behind === undefined ? station : { ...station, ratio: 0.9 * station.ratio }),
     };
-    const { off, place } = apart(whole.at, fit(trunk, trial).at, stations[0]!.place, stations[chest]!.place);
-    assert.ok(off <= CALLIPER, `${off.toFixed(3)} mm at ${place.toFixed(2)}`);
+    const { off, place, first, difference } = apart(whole.at, fit(trunk, trial).at, stations[0]!.place, stations[chest]!.place);
+    assert.ok(off <= CALLIPER, `${off.toFixed(3)} mm at ${place.toFixed(2)}, first ${first}, worst ${difference}`);
   });
 });
