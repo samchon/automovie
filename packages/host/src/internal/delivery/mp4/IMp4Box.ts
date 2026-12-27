@@ -16,4 +16,7 @@ export interface IMp4Box {
    * One past the last payload byte.
    */
   end: number;
+
+  /** Already decoded children when several fields use the same container. */
+  children?: readonly IMp4Box[];
 }

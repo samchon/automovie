@@ -23,7 +23,9 @@ import { toSafeMp4Number } from "./toSafeMp4Number";
  *   the tables read here.
  * @reference [ISO/IEC 14496-12](https://www.iso.org/standard/85596.html): ISO base media movie box layout
  */
-export function readMp4Movie({ fileType, movie }: IMp4File): IMp4Movie {
+export function readMp4Movie(file: IMp4File): IMp4Movie {
+  if (file.readings) return file.readings.movie();
+  const { fileType, movie } = file;
   if (movie === undefined) throw new Error("the file has no moov box");
   const root: IMp4Box = { type: "moov", start: 0, end: movie.length };
   if (readMp4OnlyChild(movie, root, "mvex", true) !== undefined)
@@ -59,6 +61,7 @@ function readTrack(movie: Buffer, track: IMp4Box): IMp4Track {
     readMp4OnlyChild(movie, media, "minf"),
     "stbl",
   );
+  table.children = readMp4Children(movie, table.start, table.end);
   const clock: IMp4TrackClock = readMp4TrackClock(movie, mediaHeader);
 
   // tkhd: the matrix follows the duration, two reserved words, layer, alternate

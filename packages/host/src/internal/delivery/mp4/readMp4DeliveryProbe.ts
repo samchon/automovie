@@ -44,7 +44,15 @@ export function readMp4DeliveryProbe(
   file: IMp4File,
   srgb: Readonly<IAutoMovieProductionVideoProfile["color"]>,
 ): IAutoMovieHostDeliveryProbe {
-  const movie: IMp4Movie = readMp4Movie(file);
+  if (file.readings) return file.readings.probe(srgb);
+  return probeMovie(readMp4Movie(file), srgb);
+}
+
+/** Read the presentation of a parsed movie without walking its box headers again. */
+export function probeMovie(
+  movie: IMp4Movie,
+  srgb: Readonly<IAutoMovieProductionVideoProfile["color"]>,
+): IAutoMovieHostDeliveryProbe {
   const video: IMp4Track | undefined = movie.tracks.find(
     ({ handler }: IMp4Track): boolean => handler === "vide",
   );

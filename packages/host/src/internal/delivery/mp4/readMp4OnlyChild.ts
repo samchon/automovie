@@ -31,11 +31,11 @@ export function readMp4OnlyChild(
   type: string,
   optional?: true,
 ): IMp4Box | undefined {
-  const found: IMp4Box[] = readMp4Children(
+  const found: IMp4Box[] = (parent.children ?? readMp4Children(
     buffer,
     parent.start,
     parent.end,
-  ).filter((box: IMp4Box): boolean => box.type === type);
+  )).filter((box: IMp4Box): boolean => box.type === type);
   if (found.length > 1) throw new Error("repeated " + type + " box");
   if (found[0] === undefined && optional !== true)
     throw new Error("missing " + type + " box");
