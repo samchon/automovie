@@ -4,7 +4,9 @@ import type { IAutoMovieResolvedFrameFixed, IAutoMovieResolvedStaging, IAutoMovi
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { placeFinding } from "../finding-placing/placeFinding";
 import { stagingFinding } from "../finding-placing/stagingFinding";
+import { sameContent } from "../frame-reading/sameContent";
 import type { IPasses } from "../leg-solving/IPasses";
+import { boundTranslations } from "../reach/boundTranslations";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { askStatement } from "../statement-measuring/askStatement";
 
@@ -68,17 +70,30 @@ export function proveTargets(
     const [x, y, z] = hold.directions;
     if (x?.type !== "range" || y?.type !== "range" || z?.type !== "range" ||
       x.least !== x.most || y.least !== y.most || z.least !== z.most) continue;
+    const local = { x: x.least, y: y.least, z: z.least };
     const point = AutoMovieGeometryVector3.add(inFrame.transform.position,
-      AutoMovieGeometryQuaternion.rotateVector(inFrame.transform.rotation, { x: x.least, y: y.least, z: z.least }));
+      AutoMovieGeometryQuaternion.rotateVector(inFrame.transform.rotation, local));
     for (const other of places) {
       if (other.end.body !== end.body || other.inFrame.body !== inFrame.body || other.inFrame.link !== inFrame.link)
         continue;
-      const distance: number = AutoMovieGeometryVector3.distance(other.point, point);
+      const shared = sameContent(other.inFrame.transform, inFrame.transform);
+      const distance: number = shared
+        ? AutoMovieGeometryVector3.distance(other.local, local)
+        : AutoMovieGeometryVector3.distance(other.point, point);
       const slack: number = Math.sqrt(3) * (hold.tolerance.distance + other.tolerance);
       const { rig } = staging.bodies[end.body]!;
       const reach = passes.boundReach({ rig, from: other.end, to: end, free: null, values: new Float64Array(0) });
-      if (!reach.success || !(distance > reach.value.most + slack || distance < reach.value.least - slack)) continue;
-      const reason: string = `At ${second} s, "${other.id}" and "${statement.id}" ask for places ${distance} m apart. The chain spans ${reach.value.least} to ${reach.value.most} m, and the two tolerances together allow at most ${slack} m of difference.`;
+      if (!reach.success) continue;
+      let most = reach.value.most;
+      if (!(distance > most + slack || distance < reach.value.least - slack)) {
+        // The swept bound includes the error of every rotation. A single
+        // component in shared axes can prove a miss without those rotations.
+        if (!shared || distance <= slack) continue;
+        const gap = Math.max(Math.abs(local.x - other.local.x), Math.abs(local.y - other.local.y), Math.abs(local.z - other.local.z));
+        most = boundTranslations(rig, other.end, end);
+        if (!(gap > most + slack)) continue;
+      }
+      const reason: string = `At ${second} s, "${other.id}" and "${statement.id}" ask for places ${distance} m apart. The chain spans ${reach.value.least} to ${most} m, and the two tolerances together allow at most ${slack} m of difference.`;
       for (const one of [other.number, number])
         passes.tell(placeFinding(sourceOf(), one, stagingFinding({
           kind: "conflict", severity: "warning", segments: ["aim"], value: distance,
@@ -87,7 +102,7 @@ export function proveTargets(
         })), second);
       return true;
     }
-    places.push({ number, id: statement.id, inFrame, end, point, tolerance: hold.tolerance.distance });
+    places.push({ number, id: statement.id, inFrame, end, local, point, tolerance: hold.tolerance.distance });
   }
   return false;
 }
@@ -102,6 +117,7 @@ interface IPlace {
   readonly id: string;
   readonly inFrame: IAutoMovieResolvedFrameFixed;
   readonly end: IAutoMovieResolvedFrameFixed;
+  readonly local: IAutoMovieVector3;
   readonly point: IAutoMovieVector3;
   readonly tolerance: number;
 }

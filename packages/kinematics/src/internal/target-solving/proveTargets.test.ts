@@ -45,6 +45,26 @@ test("two places name both goals only beyond the reach of the whole chain and bo
   }
 });
 
+test("a slide extends a chain beyond the sum of its fixed translations in either direction", () => {
+  const rig = drawChain("arm", [{ length: 1 }, {
+    length: 1,
+    motion: { type: "axes", axes: [{
+      id: "along", motion: "slide", direction: { x: 0, y: 1, z: 0 }, range: { least: 0, most: 1 }, rest: 0,
+    }] },
+  }]);
+  const goals = [
+    wishFrame({ id: "startHere", of: onBody("arm", "base"), hold: { x: 0, y: 0, z: 0 } }),
+    wishFrame({ id: "endThere", of: onBody("arm", "tip"), hold: { x: 0, y: 2.5, z: 0 } }),
+  ];
+  for (const statements of [goals, [...goals].reverse()]) {
+    const question = askPose(stateBodies({ bodies: [{ rig }], statements }));
+    assert.equal(proveTargets({ passes: {
+      tell: (finding) => assert.fail(finding.reason),
+      boundReach: AutoMovieKinematicsReach.bound,
+    } }, question), false);
+  }
+});
+
 test("two scalar ranges must be separated even after both tolerances and name both sources", (): void => {
   for (const least of [1, 1.1, 2]) {
     const goals = [0, least].map((start, index) => goalOnValue({
