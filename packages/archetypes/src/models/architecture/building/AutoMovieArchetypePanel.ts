@@ -83,7 +83,11 @@ export namespace AutoMovieArchetypePanel {
     /** Rotational travel `[min, max]` in degrees. Default `[0, 110]`. */
     readonly range?: readonly [Measure, Measure];
 
-    /** Replaceable mounting frame exposing `mount`, `jamb`, `passage` and optional `guide`. */
+    /**
+     * Replaceable mounting frame exposing `mount`, `jamb`, `passage` and optional `guide`.
+     *
+     * Its `passage` site states both `width` along `+X` and `height` from its origin up.
+     */
     readonly frame?: IAutoMoviePart | IAutoMoviePartUse;
 
     /** Replaceable visible leaf exposing `hinge`, `push` and optional `guide`. */

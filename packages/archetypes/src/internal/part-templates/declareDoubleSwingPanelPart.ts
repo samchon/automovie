@@ -56,6 +56,7 @@ export function declareDoubleSwingPanelPart(
           width: openingWidth,
           depth: thickness,
         },
+        width: openingWidth,
         height: sum(bottomGap, leafHeight),
       },
     },

@@ -50,6 +50,7 @@ export function declarePivotPanelPart(
                   width: openingWidth,
                   depth: thickness,
                 },
+                width: openingWidth,
                 height: openingHeight,
               },
             },

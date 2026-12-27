@@ -37,6 +37,7 @@ export function declareSlidePanelPart(
           width: openingWidth,
           depth: thickness,
         },
+        width: openingWidth,
         height: openingHeight,
       },
     },
