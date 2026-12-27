@@ -21,6 +21,7 @@ import type { ISpanWork } from "./ISpanWork";
 import { askBefore } from "./askBefore";
 import { coversSpan } from "./coversSpan";
 import { cutSpans } from "./cutSpans";
+import { lookUntil } from "./lookUntil";
 import { mendableSpans } from "./mendableSpans";
 import { planSpans } from "./planSpans";
 import { readSpanReach } from "./readSpanReach";
@@ -45,6 +46,9 @@ import { solveSpan } from "./solveSpan";
  * Where a limit asks for more time whatever is corrected, it is asked for at the first look, and nothing is
  * solved at the old seconds.
  *
+ * Where a known cut calls something off, nothing is corrected behind what the way up to there still reads
+ * (`lookUntil`), because the next leg plans it anew.
+ *
  * @param step Number of the step. What earlier ones have finished is read and not moved.
  * @param targets The poses through which the movement was led.
  */
@@ -56,6 +60,7 @@ export function correctSpans(
   { growths, known, previous = null, distances = null, stretch = null }: IFrom,
 ): IAutoMovieStagingResult<ICorrected> {
   const ids: readonly string[] = timed.staging.bodies.map(({ id }) => id);
+  const until: number = lookUntil(timed, targets);
   const larger: IAutoMovieResolvedSpan[] = [];
   // A correction changes no mass, no run and no gap of the start, so each span reads the same in every round.
   const reaches: Map<IAutoMovieResolvedSpan, ISpanReach> = new Map();
@@ -70,7 +75,7 @@ export function correctSpans(
       step,
       last,
       [],
-      Infinity,
+      until,
       measured,
     );
     if (!looked.success) return looked;
