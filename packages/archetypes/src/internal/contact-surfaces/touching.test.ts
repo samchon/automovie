@@ -29,20 +29,6 @@ function pressed(joint: Joint): Joint {
   return only;
 }
 
-/** How far each corner of a flat face lies from the origin of its contact. */
-function reaches(surface: Site["surface"] | Joint["surface"]): readonly number[] {
-  assert.ok(surface?.type === "patch");
-  return surface.outline.map(({ x, z }) => Math.hypot(worth(x), worth(z)));
-}
-
-/** What a place on a circle is worth, which its author states by an angle in degrees. */
-function worth(value: IAutoMovieModelDeclaration.IBind<number, string>): number {
-  if (typeof value === "number") return value;
-  if ("operator" in value && value.operator === "*") return worth(value.left) * worth(value.right);
-  assert.ok("function" in value && (value.function === "cos" || value.function === "sin"));
-  return Math[value.function]((worth(value.of) * Math.PI) / 180);
-}
-
 test("a handle touches along its length with half its thickness about it", (): void => {
   const grip = { id: "grip", symmetry: "none", at, length: 0.12 } as const;
   assert.deepEqual(touched({ ...grip, aperture: 0.04 }).surface, { type: "span", length: 0.12, radius: 0.02 });
@@ -82,21 +68,20 @@ test("an opening stands on its lower edge, square to its way through", (): void 
   assert.ok(Math.abs(2 * (y * z + w * x) - 1) <= 1e-15);
 });
 
-test("a round face keeps its radius at every corner and a rim with a thickness is closed", (): void => {
-  const corners = reaches(touched({ id: "bore", at, radius: 0.03 }).surface);
-  assert.ok(corners.length > 2);
-  for (const corner of corners) assert.ok(Math.abs(corner - 0.03) <= 1e-15);
-  const { surface } = pressed({ ...moves, id: "rim", kind: "hinge", at, radius: 0.2, aperture: 0.03 });
-  assert.ok(surface?.type === "line");
-  assert.equal(surface.closed, true);
-  assert.equal(surface.radius, 0.015);
+test("a radius alone is a round face, and a rim takes its aperture as its thickness", (): void => {
+  assert.deepEqual(touched({ id: "bore", at, radius: 0.03 }).surface, { type: "round", radius: 0.03 });
+  assert.deepEqual(
+    pressed({ ...moves, id: "rim", kind: "hinge", at, radius: 0.2, aperture: 0.03 }).surface,
+    { type: "round", radius: 0.2, thickness: 0.03 },
+  );
 });
 
-test("a tread is a rectangle about its middle", (): void => {
-  assert.deepEqual(pressed({ ...moves, id: "foot", kind: "slider", at, width: 0.1, depth: 0.2 }).surface, {
-    type: "patch",
-    outline: [{ x: -0.05, z: -0.1 }, { x: 0.05, z: -0.1 }, { x: 0.05, z: 0.1 }, { x: -0.05, z: 0.1 }],
-  });
+test("a tread is a rectangle, and a joint without a size is taken at a point", (): void => {
+  assert.deepEqual(
+    pressed({ ...moves, id: "foot", kind: "slider", at, width: 0.1, depth: 0.2 }).surface,
+    { type: "rectangle", width: 0.1, depth: 0.2 },
+  );
+  assert.equal(pressed({ ...moves, id: "knob", kind: "hinge", at, radius: 0.2 }).surface, undefined);
 });
 
 test("a size that depends on a dimension stays an expression of it", (): void => {

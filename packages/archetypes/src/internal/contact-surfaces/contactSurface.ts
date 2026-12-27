@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../authored-measures/scaled";
-import { roundFace } from "./roundFace";
 
 /**
  * The surface at which a site touches, from the sizes its author states, in the
@@ -47,9 +46,7 @@ export function contactSurface(
     site.length ??
       (site.to === undefined ? undefined : { between: [site.at, site.to] });
   if (length === undefined)
-    return radius === undefined || !stated(radius)
-      ? {}
-      : { surface: roundFace(radius) };
+    return radius === undefined ? {} : { surface: { type: "round", radius } };
   if (radius !== undefined) return { surface: { type: "span", length, radius } };
   if (site.aperture === undefined)
     return "limb" in site.at ? {} : { surface: { type: "span", length } };

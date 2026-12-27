@@ -9,7 +9,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { roundFace } from "../contact-surfaces/roundFace";
 import type { IVesselInputs } from "./IVesselInputs";
 
 /**
@@ -105,9 +104,10 @@ export function declareVesselWell(
         materialPart: "floor",
         // The rim's arcs stand on the wall, not on the floor.
         cover: { clear: ["wall"] },
-        surface: roundFace<Dimension>(
-          difference<Dimension>(scaled(foot, radius), wall),
-        ),
+        surface: {
+          type: "round",
+          radius: difference<Dimension>(scaled(foot, radius), wall),
+        },
       },
     ],
     rests: rims.map(
