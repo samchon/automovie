@@ -2,6 +2,7 @@ import type { IAutoMovieResolvedPieces, IAutoMovieResolvedStaging, IAutoMovieSta
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { standCurve } from "../curve-writing/standCurve";
 import { movedPairs } from "./movedPairs";
 import { pairChanges } from "./pairChanges";
 
@@ -63,6 +64,32 @@ function compare(before: IStated, after: IStated) {
 }
 
 describe("Links that keep their way to each other", (): void => {
+  test("a slide changes the gap only after one branch leaves it", (): void => {
+    const links = [root, { parent: 0, first: 0, count: 1 }, { ...root, parent: 1 }, { ...root, parent: 1 }];
+    const rig = { ...staging, bodies: [{ rig: { links } }] } as unknown as IAutoMovieResolvedStaging;
+    const a = { body: 0, link: 2 };
+    const b = { body: 0, link: 3 };
+    const free = { start: 1, end: 2 };
+    const part = {
+      link: a.link,
+      place: standCurve("place", [0.5, 0, 0], free),
+      attitude: standCurve("attitude", [0, 0, 0, 1], free),
+    };
+    const slide = (offset: number, released: boolean): readonly IAutoMovieResolvedPieces[] => [{
+      body: 0, interval: WHOLE, holder: -1, place: null, attitude: null,
+      coordinates: [null], still: Float64Array.of(offset), parted: released ? [part] : [],
+    }];
+    for (const released of [false, true]) {
+      const before = slide(0, released);
+      const after = slide(0.4, released);
+      const changed = pairChanges(rig, before, after);
+      assert.equal(movedPairs(rig, before, after)(a, b), released);
+      assert.equal(changed(a, b, { start: 0, end: 1 }), null);
+      assert.deepEqual(changed(a, b, WHOLE), released ? free : null);
+      assert.deepEqual(changed(b, a, free), released ? free : null);
+    }
+  });
+
   test("what a table carries stays with it, wherever the table goes", (): void => {
     const { during, isMoved } = compare({}, { table: 2 });
     assert.equal(isMoved(table!, cup!), false);

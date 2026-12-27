@@ -35,38 +35,40 @@ export function pairChanges(
     changes ??= findChanges(before, after, bodies.length);
     let start: number = Infinity;
     let end: number = -Infinity;
-    const all = (): void => {
-      ({ start, end } = time);
-    };
-    const note = (seconds: readonly IAutoMovieMotionInterval[] = []): void => {
+    const note = (window: IAutoMovieMotionInterval, seconds: readonly IAutoMovieMotionInterval[] = []): void => {
       for (const one of seconds) {
-        if (time.start < time.end ? one.start >= time.end || one.end <= time.start : one.start > time.end || one.end < time.start)
+        if (window.start < window.end ? one.start >= window.end || one.end <= window.start : one.start > window.end || one.end < window.start)
           continue;
-        start = Math.min(start, Math.max(one.start, time.start));
-        end = Math.max(end, Math.min(one.end, time.end));
+        start = Math.min(start, Math.max(one.start, window.start));
+        end = Math.max(end, Math.min(one.end, window.end));
       }
     };
     /** Follow a link to a carrier of the same body, or with -1 through all holders. */
-    const follow = ({ body, link }: ILinkName, carrier: number, followed: readonly number[]): void => {
+    const follow = ({ body, link }: ILinkName, carrier: number, followed: readonly number[], window: IAutoMovieMotionInterval): void => {
       const own: IBodyChanges = changes![body]!;
       const { links } = bodies[body]!.rig;
+      const { holders, parted, isPlain }: IRoot = rootOf(body);
       for (let at: number = link; at !== carrier; at = links[at]!.parent) {
         const { count, first } = links[at]!;
-        for (let coordinate: number = first; coordinate < first + count; ++coordinate) note(own.coordinates[coordinate]);
+        for (let coordinate: number = first; coordinate < first + count; ++coordinate) note(window, own.coordinates[coordinate]);
+        // Once this branch comes off, the carrier moves the other branch relative to its world curve.
+        if (carrier >= 0)
+          for (const part of parted) {
+            if (part.link !== at) continue;
+            const from: number = Math.max(window.start, part.start);
+            const to: number = Math.min(window.end, part.end);
+            if (from < to || (from === to && window.start === window.end))
+              follow({ body, link: carrier }, -1, followed, { start: from, end: to });
+          }
       }
-      const { holders, isParted, isPlain }: IRoot = rootOf(body);
-      if (carrier >= 0) {
-        // A link that has come off has curves of its own, which stand among those of the root.
-        if (isParted) note(own.root);
-        return;
-      }
-      note(own.root);
-      if (!isPlain || followed.includes(body)) all();
-      else for (const holder of holders) follow(holder, -1, [...followed, body]);
+      if (carrier >= 0) return;
+      note(window, own.root);
+      if (!isPlain || followed.includes(body)) note(window, [window]);
+      else for (const holder of holders) follow(holder, -1, [...followed, body], window);
     };
     const carrier: number = a.body === b.body ? carrierOf(a.body, a.link, b.link) : -1;
-    follow(a, carrier, []);
-    follow(b, carrier, []);
+    follow(a, carrier, [], time);
+    follow(b, carrier, [], time);
     if (start > end) return null;
     return start === end ? time : { start, end };
   };
@@ -93,7 +95,10 @@ export function pairChanges(
           if (frame.type !== "fixed") isPlain = false;
           else if (frame.body >= 0 && frame.body !== body) holders.set(`${frame.body}/${frame.link}`, frame);
         }
-    const found: IRoot = { holders: [...holders.values()], isParted: own.some(({ parted = [] }) => parted.length > 0), isPlain };
+    const parted = own.flatMap(({ interval, parted = [] }) => parted.map(({ link, place }) => ({
+      link, start: Math.max(interval.start, place.times[0]!), end: interval.end,
+    })));
+    const found: IRoot = { holders: [...holders.values()], parted, isPlain };
     roots.set(body, found);
     return found;
   }
@@ -103,8 +108,8 @@ export function pairChanges(
 interface IRoot {
   readonly holders: readonly ILinkName[];
 
-  /** Whether a link comes off it. */
-  readonly isParted: boolean;
+  /** Times in either movement when a branch has its own world curve. */
+  readonly parted: readonly (IAutoMovieMotionInterval & { readonly link: number })[];
 
   /** Whether every holder is a place on a link. */
   readonly isPlain: boolean;
