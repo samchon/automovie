@@ -95,6 +95,19 @@ function draw(params: IAutoMovieHumanParameters): INeck {
   const surface: IHumanSurface = buildHumanSurface({ ...join, children: ["trunk", "head"] },
     { trunk: parts.trunk!.sketch, head: parts.head!.sketch });
   const skin = prepareHumanNeckSkin(surface);
+  // Only failed faces need the two diagonal choices of their original quad. A negative dot
+  // means that seating has turned a triangle past perpendicular to its original normal.
+  const seated = (rows: readonly (number | string)[], columns: readonly number[]): string => {
+    const [low, high] = rows;
+    if (typeof low !== "number" || typeof high !== "number" || low === high) return "";
+    const normals = (part: IHumanSkinSketch) => {
+      const [a, b, c, d] = [low, high].flatMap((r) => columns.map((j) => part.rows[r]![j]!));
+      return [[a!, b!, c!], [b!, d!, c!], [a!, b!, d!], [a!, d!, c!]].map(([p, q, r]) =>
+        V.cross(V.sub(q!, p!), V.sub(r!, p!)));
+    };
+    const before = normals(face.sketches.head!);
+    return ` seat normal dots (both diagonals, mm^4) ${normals(head).map((n, i) => V.dot(n, before[i]!)).join(",")}`;
+  };
   const describeFace = (index: number): string => {
     const { ids, points, sign } = skin.face(index);
     const corners = ids.map((id, i) => {
@@ -102,7 +115,8 @@ function draw(params: IAutoMovieHumanParameters): INeck {
       const row = surface.charts[2 * id]!;
       const turn = surface.charts[2 * id + 1]!;
       const source = parts[name]!.locate(row, turn);
-      return `${id} (${points[i]!.join(",")}) ${name} chart(${row},${turn}) rows ${source.rows} columns ${source.columns}`;
+      return `${id} (${points[i]!.join(",")}) ${name} chart(${row},${turn}) rows ${source.rows} columns ${source.columns}` +
+        (name === "head" ? seated(source.rows, source.columns) : "");
     });
     return `face ${index} S=${sign}: ${corners.join(" | ")}`;
   };
@@ -346,12 +360,13 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
     const crossing: string[] = [];
     for (let i = 0; i < skin.indices.length / 3; ++i) {
       const { points, sign } = skin.face(i);
+      if (sign > 0) continue;
       if (points.some(([, y]) => y < body.suprasternaleHeight || y > atlas![1])) {
-        if (points.some(([, y]) => y >= body.suprasternaleHeight) && points.some(([, y]) => y <= atlas![1]) && !(sign > 0))
+        if (points.some(([, y]) => y >= body.suprasternaleHeight) && points.some(([, y]) => y <= atlas![1]))
           crossing.push(describeFace(i));
         continue;
       }
-      if (!(sign > 0)) turned.push(`${points[0]![1] >= root![1] ? "over" : "under"} the root: ${describeFace(i)}`);
+      turned.push(`${points[0]![1] >= root![1] ? "over" : "under"} the root: ${describeFace(i)}`);
     }
     assert.deepEqual({ turned, crossing }, { turned: [], crossing: [] });
   });

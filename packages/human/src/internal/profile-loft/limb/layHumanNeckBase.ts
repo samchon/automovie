@@ -140,8 +140,18 @@ export function layHumanNeckBase(
   /** The straight way of the nape in the section of a place. */
   const behind = (place: number): number => cross(nape, V.sub(hollow, nape), place);
   const levels: Readonly<Record<IHumanLimbForm.Level, number>> = { suprasternale, sideNeck, cervicale };
+  // The clavicle rises from the notch and the muscles of the neck run past the side
+  // neck point. Carry their centres with those landmarks. Cervicale itself may lie
+  // below the side points, so only the neck's own section bounds the upper interval.
+  const high = form.stations[back + 1]!.place;
+  const carry = (place: number): number => {
+    if (place <= chest || place > high) return place;
+    if (place < from) return chest + (place - chest) * (suprasternale - chest) / (from - chest);
+    if (place <= to) return rise(place);
+    return sideNeck + (place - to) * (stem.place - sideNeck) / (high - to);
+  };
   const swellings: IHumanLimbForm["swellings"] = Object.fromEntries(Object.entries(form.swellings).map(([name, swelling]) =>
-    [name, swelling.level ? { ...swelling, place: levels[swelling.level] } : swelling]));
+    [name, { ...swelling, place: swelling.level ? levels[swelling.level] : carry(swelling.place) }]));
   // The person's neck girth is that of the trunk's own skin, so the trunk dives into the head above it alone, and only behind the
   // jaw. Where the neck is taped, the join would run round it as a ledge.
   // It dives as deep as the head's root in the trunk, and on up to its end. A shallow end would lie along the skin of a narrower head and stand out of it.

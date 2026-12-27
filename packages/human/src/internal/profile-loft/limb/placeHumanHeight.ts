@@ -13,8 +13,8 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  */
 export function placeHumanHeight(joints: readonly AutoMovieVector3Tuple[], height: number): number | null {
   const rises: number[] = joints.slice(1).map((joint, i) => joint[1] - joints[i]![1]);
-  const falls: boolean = rises[0]! < 0;
-  if (rises.some((rise) => (falls ? rise >= 0 : !(rise > 0)))) return null;
+  const direction: number = Math.sign(rises[0]!);
+  if (direction === 0 || rises.some((rise) => Math.sign(rise) !== direction)) return null;
   const middle = (bone: number): number => (joints[bone]![1] + joints[bone + 1]![1]) / 2;
   const last: number = rises.length - 1;
   let bone: number = 0;

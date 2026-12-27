@@ -97,3 +97,26 @@ test("a foot returns its own missed measures together with its sole and the adjo
   assert.ok(wide.leg.places?.includes(2));
   assert.equal(wide.sole.frame(1).origin[2], 150);
 });
+
+test("the open part used for hip readings has the complete leg's rows through its last station", () => {
+  const { draw, tube } = fixture();
+  const leg: IHumanLimbTube = {
+    ...tube, reach: { from: 0, root: 0, to: 2.2, depth: 0, upright: true },
+    frame: (p) => ({ ...tube.frame(2.6 - p), along: [0, -1, 0], side: [-1, 0, 0] }),
+    at: (p, turn) => tube.at(2.6 - p, 180 - turn),
+  };
+  const fitted = { tube: leg, tapes: [0.25, 0.6, 1, 2], clear: 5 };
+  // The cut at 210 mm is between the stations at 235 and 200 mm.
+  const part = draw.thigh(fitted, 210);
+  assert.ok(part);
+  assert.equal(part.places!.at(-1), 0.6);
+  const { leg: complete } = draw.foot(fitted, {
+    leftFoot: [0, 60, 0], leftToe2Proximal: [0, 20, 150], leftHalluxProximal: [-20, 20, 150], leftToe5Proximal: [45, 20, 150],
+  }, { toes: {}, foot: {
+    stations: [0, 1].map((place) => ({ place, girth: { ballOfFootCircumference: 1 }, ratio: 1, square: 0, side: 0, front: 0 })),
+    swellings: {}, reach: { from: 0, root: 0, to: 1, depth: 0 },
+  } });
+  assert.deepEqual(part.rows, complete.rows.slice(0, part.rows.length));
+  assert.deepEqual(part.places, complete.places!.slice(0, part.rows.length));
+  assert.deepEqual(part.start, complete.start);
+});

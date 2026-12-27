@@ -78,6 +78,9 @@ test("rounds the silhouette from neck to hips and keeps the limb pivots", (): vo
     modules.filter(({ bone }) => bone === "head"),
   );
   assert.equal(skull.length, 3);
+  // The brow lies 35% of the way to the crown 20 mm forward. Its reference ellipse
+  // preserves the area of a circle of radius 87 mm at 92% of that half breadth.
+  // (0.35 * 20 + 87 / 0.92) mm, in metres.
   near(skull[1]!.centre.z + skull[1]!.depth, 0.10156521739130435);
   assert.ok(skull[1]!.centre.z - skull[1]!.depth < -0.092);
   assert.ok(skull[2]!.depth < skull[1]!.depth);

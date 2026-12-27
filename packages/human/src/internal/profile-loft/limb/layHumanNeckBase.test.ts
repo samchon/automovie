@@ -85,6 +85,21 @@ describe("layHumanNeckBase", (): void => {
     assert.ok(Math.abs(before - front) < CALLIPER, `${before} for ${front}`);
   });
 
+  test("collar bone, hollow and neck muscle rise with the person's notch and side point", () => {
+    const { form, tube, body } = original();
+    const start = placeOf(form, "suprasternale");
+    const end = tube.placeOf([0, body.sideNeckPointHeight, 0])!;
+    assert.equal(form.swellings.notch!.place, start);
+    let last = start;
+    for (const name of ["clavicle", "clavicularHollow", "sternomastoid"]) {
+      const place = form.swellings[name]!.place;
+      assert.ok(place > last && place < end, name);
+      last = place;
+    }
+    assert.ok(form.swellings.larynx!.place > end);
+    assert.ok(form.swellings.larynx!.place < neckOf(form));
+  });
+
   test("falls back from the chest to the notch all the way and without a corner", (): void => {
     const { form, tube } = original();
     const [from, to]: [number, number] = [form.stations.find(({ section }) => section === "chest")!.place, placeOf(form, "suprasternale")];
