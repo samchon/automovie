@@ -21,44 +21,37 @@ import { turnBetween } from "./turnBetween";
  * piece, so the turn between two of its seconds is known up to a full circle. These turns are
  * added up, and the sum names the axis and the count.
  *
- * @param attitude Its curve, whose sign may change where two pieces meet.
+ * @param attitude Its curve or consecutive curves, whose sign may change where two pieces meet.
  * @param interval Seconds within the curve.
  * @returns The turns, with the axis in the axes of the curve, or `null` when the shortest one
  *   is what it makes.
  */
 export function turnsOver(
-  attitude: IAutoMovieStagedCurve,
+  attitude: IAutoMovieStagedCurve | readonly IAutoMovieStagedCurve[],
   { start, end }: IAutoMovieMotionInterval,
 ): IAutoMovieStagingAimFrame.ITurns | null {
-  const { times, coefficients } = attitude;
-  const readAt = (piece: number, second: number): IAutoMovieQuaternion => {
-    const [x, y, z, w] = [0, 1, 2, 3].map((component) =>
-      AutoMovieGeometryCubicPieceOperations.cubicValue(
-        coefficients,
-        16 * piece + 4 * component,
-        second - times[piece]!,
-      ),
-    ) as [number, number, number, number];
-    return AutoMovieGeometryQuaternion.normalize({ x, y, z, w });
-  };
-
+  if (!(start < end)) return null;
   let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   let first: IAutoMovieQuaternion | null = null;
   let last: IAutoMovieQuaternion | null = null;
-  for (let piece: number = 0; piece < times.length - 1; ++piece) {
-    const [from, to]: readonly [number, number] = [
-      Math.max(start, times[piece]!),
-      Math.min(end, times[piece + 1]!),
-    ];
-    if (to <= from) continue;
-    let before: IAutoMovieQuaternion = readAt(piece, from);
-    first ??= before;
-    for (let part: number = 1; part <= PARTS; ++part) {
-      last =
-        readAt(piece, part === PARTS ? to : from + (part / PARTS) * (to - from));
-      sum = AutoMovieGeometryVector3.add(sum, turnBetween(before, last));
-      before = last;
+  for (const curve of "times" in attitude ? [attitude] : attitude) {
+    const { times, repeats } = curve;
+    const count = repeats?.count ?? 1;
+    const { locateCurvePiece } = AutoMovieGeometryCubicPieceOperations;
+    const left = locateCurvePiece(times, start, "right", count);
+    const right = locateCurvePiece(times, end, "left", count);
+    const begin = times[left.piece]! + left.seconds;
+    const finish = times[right.piece]! + right.seconds;
+    if (left.pass === right.pass) {
+      accumulate(curve, begin, finish, 1);
+      continue;
     }
+    accumulate(curve, begin, times.at(-1)!, 1);
+    // An attitude has zero rise. Each complete interior pass contributes
+    // the same turn, even if its quaternion changes sign at the seam.
+    const middle = right.pass - left.pass - 1;
+    if (middle > 0) accumulate(curve, times[0]!, times.at(-1)!, middle);
+    accumulate(curve, times[0]!, finish, 1);
   }
   const size: number = AutoMovieGeometryVector3.length(sum);
   if (first === null || last === null || size <= Math.PI) return null;
@@ -68,6 +61,41 @@ export function turnsOver(
     (size - AutoMovieGeometryVector3.dot(short, axis)) / (2 * Math.PI),
   );
   return count === 0 ? null : { axis, count };
+
+  function accumulate(
+    curve: IAutoMovieStagedCurve,
+    start: number,
+    end: number,
+    copies: number,
+  ): void {
+    const { times, coefficients } = curve;
+    const readAt = (piece: number, second: number): IAutoMovieQuaternion => {
+      const [x, y, z, w] = [0, 1, 2, 3].map((component) =>
+        AutoMovieGeometryCubicPieceOperations.cubicValue(
+          coefficients,
+          16 * piece + 4 * component,
+          second - times[piece]!,
+        ),
+      ) as [number, number, number, number];
+      return AutoMovieGeometryQuaternion.normalize({ x, y, z, w });
+    };
+
+    for (let piece: number = 0; piece < times.length - 1; ++piece) {
+      const [from, to]: readonly [number, number] = [
+        Math.max(start, times[piece]!),
+        Math.min(end, times[piece + 1]!),
+      ];
+      if (to <= from) continue;
+      let before: IAutoMovieQuaternion = readAt(piece, from);
+      first ??= before;
+      for (let part: number = 1; part <= PARTS; ++part) {
+        last =
+          readAt(piece, part === PARTS ? to : from + (part / PARTS) * (to - from));
+        sum = AutoMovieGeometryVector3.add(sum, AutoMovieGeometryVector3.scale(turnBetween(before, last), copies));
+        before = last;
+      }
+    }
+  }
 }
 
 /** Parts of one piece whose turns are added up. A turn about one axis needs a single one. */

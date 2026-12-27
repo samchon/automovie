@@ -77,9 +77,17 @@ export function turnsOfFlight(
       last = { statement, second, turns: goal.aim.turns };
   }
   if (last === null) {
-    const attitude: IAutoMovieStagedCurve | null = pieces.find((one) => one.body === body && one.interval.start <= start && end <= one.interval.end)?.attitude ??
-      null;
-    return { success: true, value: attitude && turnsOver(attitude, interval) };
+    const attitudes: IAutoMovieStagedCurve[] = [];
+    let next = start;
+    const spans = pieces
+      .filter((one) => one.body === body && one.interval.start < end && start < one.interval.end)
+      .sort((a, b) => a.interval.start - b.interval.start);
+    for (const piece of spans) {
+      if (piece.interval.start > next || piece.attitude === null) return { success: true, value: null };
+      attitudes.push(piece.attitude);
+      next = piece.interval.end;
+    }
+    return { success: true, value: next < end ? null : turnsOver(attitudes, interval) };
   }
   const from: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
     start,

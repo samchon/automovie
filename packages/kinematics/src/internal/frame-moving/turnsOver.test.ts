@@ -1,9 +1,12 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { turnsOfFlight } from "../flight-timing/turnsOfFlight";
+import { createDrive } from "../test/trial/createDrive";
 import { near } from "../test/trial/near";
+import { withTimed } from "../test/trial/withTimed";
 import { turnsOver } from "./turnsOver";
 
 /**
@@ -26,13 +29,32 @@ const spin = (degrees: number, flips: boolean): IAutoMovieStagedCurve => {
         coefficients, 16 * piece + 4 * component, length,
         sign * value(from), sign * rate * change(from), sign * value(to), sign * rate * change(to),
       );
-    write(0, Math.sin, Math.cos);
-    write(3, Math.cos, (half) => -Math.sin(half));
+    write(0, AutoMovieGeometryMath.sin, AutoMovieGeometryMath.cos);
+    write(3, AutoMovieGeometryMath.cos, (half) => -AutoMovieGeometryMath.sin(half));
   }
   return { kind: "attitude", width: 4, times: Float64Array.from({ length: pieces + 1 }, (_, index) => index * length), coefficients };
 };
 
 describe("The whole turns that an attitude makes", (): void => {
+  test("compressed turns and neighbouring curves are counted before rounding", () => {
+    const one = spin(720, true);
+    const compressed = { ...one, repeats: { count: 3, rise: new Float64Array(4) } };
+    assert.equal(turnsOver(compressed, { start: 2, end: 6 })?.count, 4);
+    assert.equal(turnsOver(compressed, { start: 0.5, end: 5.5 })?.count, 5);
+    assert.equal(turnsOver(compressed, { start: 2, end: 2 }), null);
+    withTimed(createDrive([]), (timed) => {
+      const pieces = [2, 0].map((start) => ({
+        body: 1, holder: -1, interval: { start, end: start + 2 },
+        attitude: { ...one, times: one.times.map((time) => start + time) },
+        place: null, coordinates: [], still: new Float64Array(0),
+      }));
+      const answer = turnsOfFlight(timed, { pieces }, 1, { start: 0.5, end: 3.5 });
+      assert.ok(answer.success);
+      assert.equal(answer.value?.count, 3);
+      assert.equal(turnsOfFlight(timed, { pieces: pieces.slice(1) }, 1, { start: 0, end: 4 }).value, null);
+    });
+  });
+
   test("a turn of less than half a circle is the shortest one", (): void => {
     for (const degrees of [0, 100, -170]) assert.equal(turnsOver(spin(degrees, false), { start: 0, end: 2 }), null);
   });
