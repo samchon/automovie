@@ -1,7 +1,7 @@
-import { decomposeFiniteBinary64 } from "../binary64/binary64Operations/decomposeFiniteBinary64";
 import type { ILoftExactWitness } from "./ILoftExactWitness";
 import type { ILoftSolid } from "./ILoftSolid";
 import { exactLoftWitness } from "./exactLoftWitness";
+import { loftWitnessInReach } from "./loftWitnessInReach";
 import { sameLoftFeature } from "./sameLoftFeature";
 
 /**
@@ -29,12 +29,7 @@ export function compareLoftWitness(
   if (d - error > ceiling) return false;
   if (nearest < 0) {
     const candidate: ILoftExactWitness = exactLoftWitness(solid, k, x, y, z);
-    const { residual, denominator } = candidate;
-    const { significand, exponent } = decomposeFiniteBinary64(reach);
-    const square: bigint = significand * significand * denominator;
-    const inside: boolean = exponent <= 0
-      ? (residual << BigInt(-2 * exponent)) < square
-      : residual < (square << BigInt(2 * exponent));
+    const inside: boolean = loftWitnessInReach(candidate, reach);
     if (inside) winners[lane] = candidate;
     return inside;
   }

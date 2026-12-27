@@ -259,7 +259,7 @@ test("the added-join search skips a repeated surface and distant tools but reads
   const same: ILoftSkinNet = prepareLoftSkinNet(surface, repeated);
   assert.ok(reads > 0);
   reads = 0;
-  assert.deepEqual(findAddedLoftJoins(same, repeated, surface.positions), []);
+  assert.deepEqual(findAddedLoftJoins(same, repeated, surface.positions).added, []);
   assert.equal(reads, 0);
 
   const cut = (x: number): ILoftComposition => ({
@@ -272,14 +272,80 @@ test("the added-join search skips a repeated surface and distant tools but reads
   assert.ok(net.count > 0);
   assert.equal(net.crossings.length, 0);
   reads = 0;
-  assert.deepEqual(findAddedLoftJoins(net, before, skin.positions), []);
+  assert.deepEqual(findAddedLoftJoins(net, before, skin.positions).added, []);
   assert.equal(reads, 0);
-  assert.deepEqual(findAddedLoftJoins(net, cut(5), skin.positions), [["outer", "tool"]]);
+  assert.deepEqual(findAddedLoftJoins(net, cut(5), skin.positions).added, [["outer", "tool"]]);
   assert.ok(reads > 0);
   // Moving a patch to the cutter reaches outside the saved neighbourhood
   // even when every number defining both solids is unchanged.
   const moved: Float64Array = skin.positions.slice();
   moved.set([28, 0, 0], 0);
   const source: Float64Array = Float64Array.of(25);
-  assert.deepEqual(findAddedLoftJoins({ ...net, source }, before, moved, source.slice()), [["outer", "tool"]]);
+  const { added, addedWitnesses } = findAddedLoftJoins({ ...net, source }, before, moved, source.slice());
+  assert.deepEqual(added, [["outer", "tool"]]);
+  assert.equal(addedWitnesses.length, 1);
+  const first = addedWitnesses[0]!;
+  assert.deepEqual([first.vertex, first.owner, first.other], [0, 0, 1]);
+  assert.deepEqual([first.unchanged, first.near, first.joined], [true, false, false]);
+  assert.equal(first.originalReach, 4 * DETAIL + first.rise);
+  assert.ok(first.distance < first.reach);
+});
+
+test("an opposite edge alone cannot reach a tool but a later corner of the same pair can", () => {
+  const tool = part("tool", ball(3, [0, 25, 0]));
+  const tree: ILoftComposition = {
+    type: "difference", radius: 0, children: [part("outer", ball(5, [0, 0, 0])), tool],
+  };
+  const mesh = contourLoftComposition(tree);
+  const net = prepareLoftSkinNet(mesh, tree);
+  const offset = net.graph.incident[0]!;
+  const ends = Array.from(net.indices.subarray(offset, offset + 3)).filter((i) => i !== 0);
+  assert.equal(ends.length, 2);
+  // The tip is 22 units above vertex zero. The opposite edge spans 20.5
+  // across it but neither end is even 11 units from this vertex.
+  const positions = mesh.positions.map((v) => v / 1000);
+  positions.set([0, 0, 0], 0);
+  positions.set([-10.25, 0, 1], 3 * ends[0]!);
+  positions.set([10.25, 0, 1], 3 * ends[1]!);
+  const apart = findAddedLoftJoins(net, tree, positions);
+  assert.deepEqual(apart.added, []);
+  assert.deepEqual(apart.addedWitnesses, []);
+  assert.equal(apart.outsideWitnesses.length, 1);
+  const first = apart.outsideWitnesses[0]!;
+  assert.equal(first.vertex, 0);
+  assert.equal(first.distance, 22);
+  assert.equal(first.span, 20.5);
+  assert.equal(first.radius, Math.sqrt(10.25 * 10.25 + 1));
+  assert.ok(first.distance < first.span + first.gap + first.rise);
+  assert.ok(first.distance > first.reach);
+  for (const id of ends) positions[3 * id + 1] = 6;
+  const closer = findAddedLoftJoins(net, tree, positions);
+  assert.equal(closer.outsideWitnesses[0]!.vertex, 0);
+  assert.deepEqual(closer.added, [["outer", "tool"]]);
+  assert.equal(closer.addedWitnesses.length, 1);
+  assert.ok(ends.includes(closer.addedWitnesses[0]!.vertex));
+});
+
+test("a patch can leave its saved neighbourhood on an unchanged pair that already crossed", () => {
+  const tool = part("tool", ball(3, [0, 5, 0]));
+  const tree: ILoftComposition = {
+    type: "difference", radius: 0, children: [part("outer", ball(5, [0, 0, 0])), tool],
+  };
+  const mesh = contourLoftComposition(tree);
+  const net = prepareLoftSkinNet(mesh, tree);
+  assert.ok(net.crossings.length > 0);
+  const source = Float64Array.of(5);
+  const positions = mesh.positions.slice();
+  const vertex = net.owners.findIndex((owner, i) => owner === 0 && net.starts[i + 1]! - net.starts[i]! === 1);
+  assert.ok(vertex >= 0);
+  positions.set([0, 2, 0], 3 * vertex);
+  const moved = findAddedLoftJoins({ ...net, source }, tree, positions, source.slice());
+  assert.deepEqual(moved.added, [["outer", "tool"]]);
+  assert.equal(moved.addedWitnesses.length, 1);
+  const hit = moved.addedWitnesses[0]!;
+  assert.deepEqual([hit.unchanged, hit.near, hit.joined], [true, false, true]);
+  assert.deepEqual([hit.vertex, hit.owner, hit.other], [vertex, 0, 1]);
+  assert.equal(hit.distance, 0);
+  assert.equal(hit.originalReach, 4 * DETAIL + tool.solid.rise);
+  assert.ok(hit.triangle >= 0 && hit.triangle < tool.solid.triangles.length / 3);
 });

@@ -74,7 +74,22 @@ test("a new join is reported even when both parts already lay within the search 
   assert.equal(apart.incompatible, null);
   assert.equal(met.incompatible, null);
   assert.deepEqual(apart.added, []);
+  assert.deepEqual(apart.addedWitnesses, []);
   assert.deepEqual(met.added, [["front", "back"]]);
+  assert.equal(met.addedWitnesses.length, 1);
+  const hit: Assembly.IAddedJoin = met.addedWitnesses[0]!;
+  assert.equal(net.owners[hit.vertex], hit.owner);
+  assert.deepEqual([net.parts[hit.owner], net.parts[hit.other]].sort(), ["back", "front"]);
+  const saved = net.near.subarray(net.starts[hit.vertex]!, net.starts[hit.vertex + 1]!);
+  assert.equal(hit.near, saved.includes(hit.other));
+  assert.equal(hit.joined, false);
+  assert.equal(hit.unchanged, false);
+  assert.equal(hit.originalReach, null);
+  assert.equal(hit.width, 1);
+  assert.equal(hit.gap, Math.sqrt(3) * 1.5);
+  assert.ok(hit.radius > 0 && hit.radius <= hit.span);
+  assert.equal(hit.reach, hit.radius + (hit.width + hit.gap) + hit.rise);
+  assert.ok(hit.distance >= 0 && hit.distance < hit.reach);
   assert.deepEqual(met.lost, []);
 });
 

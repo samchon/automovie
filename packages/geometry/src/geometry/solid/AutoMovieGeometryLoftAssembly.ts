@@ -1,5 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { ILoftAddedJoin } from "../../internal/loft-net/ILoftAddedJoin";
 import type { ILoftSkinNet } from "../../internal/loft-net/ILoftSkinNet";
 import { carryLoftSkinNet } from "../../internal/loft-net/carryLoftSkinNet";
 import { findAddedLoftJoins } from "../../internal/loft-net/findAddedLoftJoins";
@@ -70,6 +71,9 @@ export namespace AutoMovieGeometryLoftAssembly {
     readonly view: ILoftFrame | null;
   };
 
+  /** Evidence for a possible join, with lengths in the coordinates of the sketches. */
+  export type IAddedJoin = ILoftAddedJoin;
+
   /** A changed layout has no correspondence. Otherwise report findings at the carried vertices. */
   export type ICarry = { readonly incompatible: readonly string[] } | {
     readonly incompatible: null;
@@ -81,6 +85,10 @@ export namespace AutoMovieGeometryLoftAssembly {
     readonly residual: { readonly distance: number; readonly vertex: number };
     /** Pairs with a possible new join outside the saved neighbourhood. */
     readonly added: readonly (readonly string[])[];
+    /** First reaching patch for each pair, in the order of `added`. */
+    readonly addedWitnesses: readonly IAddedJoin[];
+    /** First overly wide bound per pair. Another patch of the same pair can still reach. */
+    readonly outsideWitnesses: readonly IAddedJoin[];
     readonly lost: readonly (readonly string[])[];
   };
 
@@ -169,10 +177,10 @@ export namespace AutoMovieGeometryLoftAssembly {
     });
     if (incompatible.length) return { incompatible };
     const { positions, normals, charts, residual, lost } = carryLoftSkinNet(net, body);
-    const added = findAddedLoftJoins(net, body, positions, loftNetSource(tree, view));
+    const joins = findAddedLoftJoins(net, body, positions, loftNetSource(tree, view));
     turnBack(view, positions, normals);
     return {
-      incompatible: null, positions, normals, charts, residual, added,
+      incompatible: null, positions, normals, charts, residual, ...joins,
       turned: tellTurnedLoftTriangles(net.indices, positions, normals),
       lost: lost.map(({ on }) => on.map(({ part }) => net.parts[part]!)),
     };

@@ -10,6 +10,7 @@ import { chainLoftRims } from "./chainLoftRims";
 import { compileLoftWalks } from "./compileLoftWalks";
 import { leaveLoftStand } from "./leaveLoftStand";
 import { listLoftStands } from "./listLoftStands";
+import { loftNeighbourReach } from "./loftNeighbourReach";
 import { measureLoftJoins } from "./measureLoftJoins";
 import { meetLoftStands } from "./meetLoftStands";
 import { placeOnStand } from "./placeOnStand";
@@ -22,9 +23,6 @@ import { tellLoftLift } from "./tellLoftLift";
 import { tellLoftSides } from "./tellLoftSides";
 import { walkOnStand } from "./walkOnStand";
 import { windLoftOwners } from "./windLoftOwners";
-
-/** Widths of a join, and cells beside it, within which a vertex knows the other part. ESTIMATE: a carried crossing presses distances to half at most, and this leaves the half as wide as the join. Half of the cells is also wider than the gap of two `LOFT_ROOM` cells that skins facing each other fill. */
-const REACH = { widths: 3, cells: 4 } as const;
 
 /** Share of the finer cell within which a line comes out of a part, as in `carryLoftSkinNet.ts`. */
 const LANDED: number = 0.01;
@@ -48,8 +46,9 @@ export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symm
   const searches = stands.map(prepareStandSearch);
   const sizes: readonly number[] = stands.map(({ part: { solid: { bounds } } }) =>
     hypotBinary64(bounds[3]! - bounds[0]!, bounds[4]! - bounds[1]!, bounds[5]! - bounds[2]!));
-  const reachOf = (one: number, other: number): number => REACH.widths * widths[one]![other]! +
-    REACH.cells * Math.max(stands[one]!.part.solid.detail, stands[other]!.part.solid.detail);
+  const reachOf = (one: number, other: number): number => loftNeighbourReach(
+    widths[one]![other]!, Math.max(stands[one]!.part.solid.detail, stands[other]!.part.solid.detail),
+  );
 
   const heights: Float64Array = new Float64Array(count);
   const starts: Uint32Array = new Uint32Array(count + 1);
