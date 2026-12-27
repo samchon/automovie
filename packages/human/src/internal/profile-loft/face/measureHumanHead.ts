@@ -149,6 +149,7 @@ const TAPE: { readonly cheek: readonly [number, number]; readonly chin: readonly
  *
  * @param own Landmarks of the form in the person's girths.
  * @param eye Middle of the left eyeball, in millimetres: left, up and forward.
+ * @param right Middle of the right eyeball in the same frame.
  * @param joints Joints of the person's head by the same measures.
  * @param landmarks Landmarks of the person's midline in the frame of those joints.
  * @param neck Skin of the person's neck, in the frame of the eye.
@@ -156,7 +157,8 @@ const TAPE: { readonly cheek: readonly [number, number]; readonly chin: readonly
  * @returns The landmarks, the height of the line between the lips, the tip of the nose, and the notch over the tragus.
  */
 export function measureHumanHead(
-  own: ISites, eye: AutoMovieVector3Tuple, joints: IHumanSkeletonLaw.IHead, landmarks: IHumanHeadLandmarks,
+  own: Pick<ISites, "vertex" | "opisthocranion" | "eurion">, eye: AutoMovieVector3Tuple, right: AutoMovieVector3Tuple,
+  joints: IHumanSkeletonLaw.IHead, landmarks: IHumanHeadLandmarks,
   neck: IHumanNeck,
   measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity, notes: IAutoMovieConstructionDiagnostic[],
 ): {
@@ -207,11 +209,16 @@ export function measureHumanHead(
   ];
   const sex: 0 | 1 = measures.sex === "female" ? 0 : 1;
   const { face: { nose, mouth, intercanthalWidth, eyePair } } = head;
+  // A single reflected skull has one station per pair. Use the least-squares
+  // fit to both sides, keeping each lid and globe on its own eye.
+  const fissure: number = (eyePair.left.palpebralFissureLength + eyePair.right.palpebralFissureLength) / 2;
+  const pupil: number = (eye[0] - right[0]) / 2;
+  const orbit: number = (eye[2] + right[2]) / 2;
   const tragion: AutoMovieVector3Tuple = [humanBitragionBreadth(measures.sex, head) / 2, up, forward];
   /** A place of the face beside the midline, by its shares of the ways from the subnasale up to the eye and back to the tragion. */
   const cheek = (left: number, { rise, back }: IBeside, flat: number): AutoMovieVector3Tuple =>
     [left, subnasale[1] + rise * (eye[1] - subnasale[1]), subnasale[2] - flat * back[sex] * (subnasale[2] - forward)];
-  const cheekbone = (flat: number): AutoMovieVector3Tuple => cheek(intercanthalWidth / 2 + eyePair.left.palpebralFissureLength, BESIDE.cheekbone, flat);
+  const cheekbone = (flat: number): AutoMovieVector3Tuple => cheek(intercanthalWidth / 2 + fissure, BESIDE.cheekbone, flat);
   const alarBase = (flat: number): AutoMovieVector3Tuple => cheek(WING * nose.width / 2, BESIDE.alarBase, flat);
   /**
    * The border runs straight from the angle to the height of the menton when it is seen from the side. The menton is the lowest place
@@ -235,13 +242,23 @@ export function measureHumanHead(
   };
   // A tape from ear to ear says how full the skin is under it. It is stretched, and beside its places the face is flat.
   const taped = (
-    arc: number | undefined, usual: number, [least, most]: readonly [number, number], line: (part: number) => readonly AutoMovieVector3Tuple[],
+    name: "bitragionMentonArc" | "bitragionSubnasaleArc", usual: number, [least, most]: readonly [number, number], line: (part: number) => readonly AutoMovieVector3Tuple[],
   ): number => {
+    const arc: number | undefined = head[name];
     if (arc === undefined) return usual;
     const longer = (part: number): number =>
       line(part).reduce(({ last, sum }, next) => ({ last: next, sum: sum + 2 * V.norm(V.sub(next, last)) }), { last: tragion, sum: -arc }).sum;
-    // The tape is shorter over a flatter face.
-    return longer(least) <= 0 ? least : longer(most) >= 0 ? most : AutoMovieGeometryMath.bracketedRoot(longer, least, most, TAPE.exact);
+    const first: number = longer(least);
+    if (first === 0) return least;
+    const last: number = longer(most);
+    if (last === 0) return most;
+    if ((first < 0) !== (last < 0)) return AutoMovieGeometryMath.bracketedRoot(longer, least, most, TAPE.exact);
+    const start: boolean = Math.abs(first) <= Math.abs(last);
+    notes.push({
+      node: "head", contract: name,
+      detail: `The two limits miss the requested ${arc} mm by ${first} and ${last} mm. Kept the closer limit.`,
+    });
+    return start ? least : most;
   };
   const [, zygionUp, zygionAhead] = put(landmarks.zygion);
   const zygion: AutoMovieVector3Tuple = [head.faceWidth / 2, zygionUp, zygionAhead];
@@ -253,10 +270,10 @@ export function measureHumanHead(
   const zygofrontale: AutoMovieVector3Tuple = brow(ORBIT[sex], landmarks.zygofrontale);
   /** The ridge of the brow, as many times as far aside as the pupil, at a share of the way up from there to the glabella. */
   const ridge = (aside: number, share: number): AutoMovieVector3Tuple => {
-    const outward: number = aside * eye[0] / zygofrontale[0];
-    return [aside * eye[0], eye[1] + share * (glabella[1] - eye[1]), glabella[2] + outward * outward * (zygofrontale[2] - glabella[2])];
+    const outward: number = aside * pupil / zygofrontale[0];
+    return [aside * pupil, eye[1] + share * (glabella[1] - eye[1]), glabella[2] + outward * outward * (zygofrontale[2] - glabella[2])];
   };
-  const power: number = taped(head.bitragionMentonArc, CHIN[sex], TAPE.chin, (part) => [border(3, part), border(4, part), menton]);
+  const power: number = taped("bitragionMentonArc", CHIN[sex], TAPE.chin, (part) => [border(3, part), border(4, part), menton]);
   const mouthSide: AutoMovieVector3Tuple = [mouth.width / 2, stomionPoint[1], subnasale[2] - MOUTH[sex] * (subnasale[2] - forward)];
   const lipSide = (flat: number): AutoMovieVector3Tuple => between(alarBase(flat), mouthSide, LIP);
   /**
@@ -277,7 +294,7 @@ export function measureHumanHead(
   const share: number = AutoMovieGeometryMath.clamp(over(bone) / (over(bone) - over(soft)), 0, 1);
   // The held places round it all move by the same share, so the skin there goes as far as the cheekbone does.
   const off: AutoMovieVector3Tuple = V.scale(V.sub(soft, bone), share);
-  const flat: number = taped(head.bitragionSubnasaleArc, 1, TAPE.cheek, (part) =>
+  const flat: number = taped("bitragionSubnasaleArc", 1, TAPE.cheek, (part) =>
     [[zygion[0], zygion[1] - over(zygion), zygion[2]], V.add(cheekbone(part), off), subnasale]);
   // The inner edge of the orbit runs straight down into the cheek.
   const noseRoot: AutoMovieVector3Tuple = [ROOT.aside * intercanthalWidth, sellion[1], sellion[2] - ROOT.back[sex] * head.length];
@@ -293,8 +310,8 @@ export function measureHumanHead(
     pogonion, menton, cervical,
     zygion,
     frontotemporale: brow(1, landmarks.frontotemporale), zygofrontale, supraorbitale: ridge(1, BROW), superciliare: ridge(1, 1), browHead: ridge(...HEAD),
-    orbitSide: [intercanthalWidth / 2 + (1 + EDGE) * eyePair.left.palpebralFissureLength, eye[1], eye[2]],
-    orbitale: cheek(eye[0], BESIDE.orbitale, 1), subpupil: cheek(eye[0], BESIDE.subpupil, flat), cheekbone: cheekbone(flat), alarBase: alarBase(flat),
+    orbitSide: [intercanthalWidth / 2 + (1 + EDGE) * fissure, eye[1], orbit],
+    orbitale: cheek(pupil, BESIDE.orbitale, 1), subpupil: cheek(pupil, BESIDE.subpupil, flat), cheekbone: cheekbone(flat), alarBase: alarBase(flat),
     lipSide: between(lipSide(flat), buccal, ...PAST), lipFront: lipFront(lipSide(flat)), jowl: between(mouthSide, jawMiddle, JOWL),
     // Held here, no dent lies between the base of the wing and the place under the pupil.
     cheekFront: between(alarBase(flat), buccal, ...CHEEK),

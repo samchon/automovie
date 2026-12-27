@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
-import { test } from "vitest";
+import { beforeAll, test } from "vitest";
 
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
@@ -22,34 +22,50 @@ import { layHumanFace } from "./layHumanFace";
 type Name = "averageWoman" | "averageMan" | "heavyMan";
 type Laid = ReturnType<typeof layHumanFace>;
 
-// Three fixed people in this file. Retain each drawing only for its own
-// measurements, and build the joined net only for the two depth profiles.
-const people: Partial<Record<Name, Laid>> = {};
-const noses: Partial<Record<Name, ReturnType<typeof readHumanNose>>> = {};
-const profiles: Partial<Record<Name, ReturnType<typeof depth>>> = {};
+// Each test subject owns one drawing for this suite. Its two depth
+// measurements share the same surface, prepared only when requested.
+function subject(name: Name) {
+  let drawing: Laid | undefined;
+  let nose: ReturnType<typeof readHumanNose> | undefined;
+  let surface: ReturnType<typeof prepareDepth> | undefined;
+  function face(): Laid {
+    if (drawing) return drawing;
+    const { params } = HUMAN_TEST_PEOPLE[name];
+    const measures = humanBodyAnatomyResolve(params);
+    const joints = humanCanonicalJointsOf(params);
+    const identity = humanHeadAnatomyResolve(params, measures);
+    drawing = layHumanFace(joints, measures, identity, layHumanTestNeck(joints, measures, identity), []);
+    return drawing;
+  }
+  const read = (): ReturnType<typeof readHumanNose> => nose ??= readHumanNose(face());
+  return { face, read, depth: () => surface ??= prepareDepth(face(), read()) };
+}
+
+let subjects: Readonly<Record<Name, ReturnType<typeof subject>>> | undefined;
+beforeAll(() => {
+  subjects = {
+    averageWoman: subject("averageWoman"),
+    averageMan: subject("averageMan"),
+    heavyMan: subject("heavyMan"),
+  };
+  return () => { subjects = undefined; };
+});
 
 function noseOf(name: Name): ReturnType<typeof readHumanNose> {
-  return noses[name] ??= readHumanNose(lay(name));
+  return subjects![name].read();
 }
 
 function lay(name: Name): Laid {
-  if (people[name]) return people[name];
-  const { params } = HUMAN_TEST_PEOPLE[name];
-  const measures: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(params);
-  const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(params);
-  const identity: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(params, measures);
-  const face = layHumanFace(joints, measures, identity, layHumanTestNeck(joints, measures, identity), []);
-  people[name] = face;
-  return face;
+  return subjects![name].face();
+}
+
+function depth(name: Name): (left: number, up: number) => number {
+  return subjects![name].depth();
 }
 
 /** The foremost skin of the face with its nose, over and ahead of the subnasale, in the joined skin. */
-function depth(name: Name): (left: number, up: number) => number {
-  const known = profiles[name];
-  if (known) return known;
-  const face = lay(name);
+function prepareDepth(face: Laid, { node, sketches }: ReturnType<typeof readHumanNose>): (left: number, up: number) => number {
   const { subnasale } = face.head.landmarks;
-  const { node, sketches } = noseOf(name);
   const { positions, indices } = buildHumanSurface(node, sketches);
   // Metres forward, up and right.
   const faces: AutoMovieVector3Tuple[][] = [];
@@ -70,7 +86,6 @@ function depth(name: Name): (left: number, up: number) => number {
     }
     return foremost;
   };
-  profiles[name] = at;
   return at;
 }
 
@@ -352,8 +367,13 @@ test.each(["averageWoman", "averageMan"] as const)("the head of %s lies on the n
   // Both are one skin there. Where one stands out of the other their join carries it as a ripple.
   const found: string[] = [-60, -45, -30, -15, 0, 15, 30, 37, 45, 52, 60, 75].flatMap((turn): string[] => {
     // At the side the skin leaves the neck over the last 28 parts of a hundred of the way up to the angle of the jaw, and before that in the fold where the neck ends.
-    const leave: number = Math.min(0.72 * 1.42, borderHumanJaw(turn).place - 0.12);
-    const apart = Array.from({ length: 24 }, (_, i) => 0.2 + (leave - 0.2) * i / 23).flatMap((place): { readonly place: number; readonly far: number }[] => {
+    const { place, throatward } = borderHumanJaw(turn);
+    const leave: number = Math.min(0.72 * 1.42, place - 0.12);
+    // Keep every original station from the gonion (1.42) to the cervical
+    // point (1) as well as the stations on the new departure line.
+    const original: number = 0.72 * (1.42 + throatward * (1 - 1.42));
+    const samples = (end: number): number[] => Array.from({ length: 24 }, (_, i) => 0.2 + (end - 0.2) * i / 23);
+    const apart = [...new Set([...samples(original), ...samples(leave)])].flatMap((place): { readonly place: number; readonly far: number }[] => {
       const point: AutoMovieVector3Tuple = at(place, turn);
       const over = (up: number): number => neck.at(up, turn)[1] - point[1];
       if (over(0) > 0) return [];

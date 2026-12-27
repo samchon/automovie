@@ -137,7 +137,7 @@ export function layHumanHead(
   const sitesOn = (at: IHumanLimbTube["at"]): ISites =>
     Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks).map(([name, { place, direction }]) => [name, at(place, direction)])) as ISites;
   const { goals, stomion, pronasale, tragion } = measureHumanHead(
-    sitesOn(skin), eye, skeleton, points, neck, measures, head, notes,
+    sitesOn(skin), eye, readHumanJoint(joints, "rightEye"), skeleton, points, neck, measures, head, notes,
   );
   const closed: ReturnType<typeof closeHumanHead> = closeHumanHead(skin, back, { tragion, gonion: goals.gonion!, menton: goals.menton!, cervical: goals.cervical! });
   const tube: IHumanLimbTube = { ...sections, at: closed((point) => point) };
