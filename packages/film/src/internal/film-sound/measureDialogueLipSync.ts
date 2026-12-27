@@ -1,11 +1,14 @@
-import { AutoMovieFilmLipSync, AutoMovieFilmSound } from "@automovie/film";
 import type {
   IAutoMovieDialogueLipSync,
   IAutoMovieMixFilmSound,
 } from "@automovie/interface";
 
+import { AutoMovieFilmLipSync } from "../../sound/AutoMovieFilmLipSync";
+import type { AutoMovieFilmSound } from "../../sound/AutoMovieFilmSound";
+import { lipSyncWindowFrames } from "../lip-sync/lipSyncWindowFrames";
+import { measureLipSyncLag } from "../lip-sync/measureLipSyncLag";
+import { dialogueFrameLevels } from "../sound-mixing/dialogueFrameLevels";
 import type { IBoundSpeaker } from "./IBoundSpeaker";
-import type { IMeasureDialogueLipSyncProps } from "./IMeasureDialogueLipSyncProps";
 import { bindDialogueSpeakers } from "./bindDialogueSpeakers";
 
 /**
@@ -22,9 +25,9 @@ import { bindDialogueSpeakers } from "./bindDialogueSpeakers";
  *   nobody is bound to.
  */
 export function measureDialogueLipSync(
-  { lines, speakers, plan, drawn }: IMeasureDialogueLipSyncProps,
+  { lines, speakers, plan, drawn }: AutoMovieFilmSound.IMeasureDialogueLipSyncProps,
 ): IAutoMovieDialogueLipSync[] {
-  const reach: number = AutoMovieFilmSound.lipSyncWindowFrames(
+  const reach: number = lipSyncWindowFrames(
     plan.fps,
     AutoMovieFilmLipSync.windowSeconds,
   );
@@ -35,7 +38,7 @@ export function measureDialogueLipSync(
       const bound: readonly IBoundSpeaker[] = bindDialogueSpeakers(line, speakers);
       if (bound.length === 0)
         return [{ line: line.id, actor: null, status: "unmeasured", reason: "speaker-not-bound" }];
-      const levels: Float64Array = AutoMovieFilmSound.dialogueFrameLevels(plan, line, samples);
+      const levels: Float64Array = dialogueFrameLevels(plan, line, samples);
       return bound.map((
         { binding, startFrame, endFrame },
       ): IAutoMovieDialogueLipSync => {
@@ -60,7 +63,7 @@ export function measureDialogueLipSync(
               line: line.id,
               actor,
               status: "measured",
-              ...AutoMovieFilmSound.measureLipSyncLag({
+              ...measureLipSyncLag({
                 channel,
                 level,
                 fps: plan.fps,

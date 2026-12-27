@@ -6,15 +6,15 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
-import { measureDialogueLipSync } from "./measureDialogueLipSync";
+import { AutoMovieFilmSound } from "../../sound/AutoMovieFilmSound";
+import { createLineReceipt } from "../test/engine/audio/createLineReceipt";
 
 /** Frame 0 silent, frame 1 full scale: 2,000 samples per frame at 24 fps. */
 const SAMPLES: Float32Array = new Float32Array(4000).fill(0).fill(1, 2000);
 
 const LINE: IAutoMovieMixFilmSound.ILine = {
   line: { id: "l", text: "hello", language: "en", speaker: "ann", startFrame: 0, endFrame: 2 },
-  receipt: createDialogueReceiptFixture({ line: "l", text: "hello", samples: SAMPLES, sampleRate: 48_000 }).receipt,
+  receipt: createLineReceipt("l", SAMPLES),
   samples: SAMPLES,
 };
 
@@ -22,7 +22,7 @@ function measure(
   speakers: readonly IAutoMovieDialogueSpeakerBinding[],
   drawn: readonly (readonly (number | null)[] | undefined)[],
 ): IAutoMovieDialogueLipSync[] {
-  return measureDialogueLipSync({
+  return AutoMovieFilmSound.measureDialogueLipSync({
     lines: [LINE], speakers, plan: { fps: 24, sampleRate: 48_000, totalFrames: 4 }, drawn,
   });
 }
