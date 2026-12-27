@@ -30,7 +30,7 @@ import type { IPlayedStaging } from "./IPlayedStaging";
 import { continueStaging } from "./continueStaging";
 import { playStagingMotion } from "./playStagingMotion";
 import { resolveDemand } from "./resolveDemand";
-import { stagingNeedsDrawn } from "./stagingNeedsDrawn";
+import { drawnBodies } from "./stagingNeedsDrawn";
 
 /**
  * Compile one staging into its playable motion and deferred report basis,
@@ -63,12 +63,19 @@ export function compileStagingMotion(props: {
   const stagingInput: IAutoMovieStaging = resolvedDemand.applyToStaging(
     props.staging,
   );
-  const drawn: boolean = stagingNeedsDrawn(stagingInput);
+  const drawn = drawnBodies(stagingInput);
+  // A shared declaration gives every occurrence the same rig, including its offsets.
+  const references = new Set<string>();
+  const key = ({ target, id, scope }: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>): string =>
+    JSON.stringify([target, id, (scope ?? []).map((one) => [one.type, one.id])]);
+  if (drawn && drawn.size)
+    for (const { id, rig } of stagingInput.bodies)
+      if (drawn.has(id) && rig.type !== "rig") references.add(key(rig));
   const declared: ReturnType<typeof AutoMovieKinematicsStagingOpening.read> =
     AutoMovieKinematicsStagingOpening.read({
       ...props,
       staging: stagingInput,
-      rig: (reference) => props.rig(reference, { drawn }),
+      rig: (reference) => props.rig(reference, { drawn: drawn === null || (references.size > 0 && references.has(key(reference))) }),
     });
   if (declared.value === null)
     return answer(AutoMovieKinematicsFindingPlacing.read(declared), null);

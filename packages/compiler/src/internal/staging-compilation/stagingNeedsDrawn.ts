@@ -12,28 +12,31 @@ import type {
  * present, rig reading may skip scene mesh tessellation (`rigReading.drawn`).
  */
 export function stagingNeedsDrawn(staging: IAutoMovieStaging): boolean {
-  if (staging.clearance !== null) return true;
-  return hasClearMeeting(staging.statements);
+  const drawn = drawnBodies(staging);
+  return drawn === null || drawn.size !== 0;
 }
 
-function hasClearMeeting(
-  statements: readonly IAutoMovieStagingStatement[],
-): boolean {
-  for (const statement of statements) {
-    if (statement.type === "meeting" && statement.law.type === "clear")
-      return true;
-    if (statement.type === "group" && hasClearMeeting(statement.statements))
-      return true;
-    if (
-      statement.type === "choice" &&
-      statement.groups.some((group) => hasClearMeeting(group.statements))
-    )
-      return true;
-    if (
-      statement.type === "cycle" &&
-      statement.members.some((member) => hasClearMeeting(member.statements))
-    )
-      return true;
+/** Body ids whose scene can affect a gap, or null when no body can be ruled out. */
+export function drawnBodies(staging: IAutoMovieStaging): ReadonlySet<string> | null {
+  if (staging.clearance !== null) return null;
+  const bodies = new Set<string>();
+  let carries = false;
+  let follows = false;
+  function all(statements: readonly IAutoMovieStagingStatement[]): boolean {
+    for (const statement of statements) {
+      if (statement.type === "relation") carries = true;
+      if (statement.type === "meeting" && statement.law.type === "clear") {
+        for (const side of [statement.a, statement.b]) {
+          // An omitted list names the complement of the other side.
+          if (!side.bodies.length) return true;
+          for (const id of side.bodies) bodies.add(id);
+          if (side.carried !== false) follows = true;
+        }
+      } else if (statement.type === "group" && all(statement.statements)) return true;
+      else if (statement.type === "choice" && statement.groups.some((one) => all(one.statements))) return true;
+      else if (statement.type === "cycle" && statement.members.some((one) => all(one.statements))) return true;
+    }
+    return false;
   }
-  return false;
+  return all(staging.statements) || (carries && follows) ? null : bodies;
 }

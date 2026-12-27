@@ -28,6 +28,7 @@ import { readFigureRig } from "../rig-reading/readFigureRig";
 import { DECLARATION_KINDS } from "../session/DECLARATION_KINDS";
 import type { IServiceHost } from "../session/IServiceHost";
 import { recordStagingReport } from "../staging-compilation/recordStagingReport";
+import { registerPasses } from "../staging-compilation/registerPasses";
 import { registerStaging } from "../staging-compilation/registerStaging";
 import { tellWorn } from "../staging-compilation/tellWorn";
 import type { ISkinInput } from "../staging-skins/ISkinInput";
@@ -44,10 +45,12 @@ export function installStaging(
   { database, identity }: IServiceHost,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const records = AutoMovieCompilerRecording.create({ registry });
+  const passes = registerPasses(records);
   const { compile, motion, loads, prepareLoads } = registerStaging({
     records,
     rig: AutoMovieCompilerRigReading.install({
       records,
+      admit: (context, rig) => passes(context).admitRig(rig.id, { rig }),
       readers: RIG_READERS,
       resolveReader: (target) =>
         DECLARATION_KINDS.has(target) ? undefined : (readFigureRig as IRigReader),
@@ -60,9 +63,9 @@ export function installStaging(
           compilation: { motion: played.motion, report: undefined as never },
           timed: played.timed,
         },
-        (dressing, body) => isWornBy(context, dressing, body),
+        isWornBy(context),
       ),
-  });
+  }, passes);
   const { compile: ask, report: askReport } = recordStagingReport(
     records,
     recordCompilation(records, compile),

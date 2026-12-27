@@ -5,7 +5,7 @@ import { test } from "vitest";
 import { createBarrierStaging } from "../test/createBarrierStaging";
 import { atMoment } from "../test/trial/atMoment";
 import { spanOf } from "../test/trial/spanOf";
-import { stagingNeedsDrawn } from "./stagingNeedsDrawn";
+import { drawnBodies, stagingNeedsDrawn } from "./stagingNeedsDrawn";
 
 test("the drawn surface is read where a distance is kept to it, however deep the statement stands", (): void => {
   const plain: IAutoMovieStaging = createBarrierStaging();
@@ -23,6 +23,14 @@ test("the drawn surface is read where a distance is kept to it, however deep the
       until: { type: "moment", at: atMoment("open"), pass: "finished" }, members: [{ phase: 0, statements: [one] }],
     }),
   ];
+  for (const place of places) {
+    const statement = place(meeting("clear"));
+    assert.deepEqual(drawnBodies({ ...plain, statements: [statement] }), new Set(["ball", "barrier"]));
+  }
+  assert.equal(drawnBodies({ ...plain, statements: [{
+    type: "meeting", id: "apart", during: spanOf(atMoment("closed")),
+    a: { bodies: ["ball"] }, b: { bodies: [] }, law: { type: "clear" },
+  }] }), null);
   // Two solids meet by their own surfaces, so that law reads nothing drawn.
   for (const law of ["clear", "solid"] as const)
     assert.deepEqual(places.map((place) => stagingNeedsDrawn({ ...plain, statements: [...plain.statements, place(meeting(law))] })), places.map(() => law === "clear"));

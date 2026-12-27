@@ -36,33 +36,49 @@ export function resolveDemand(demand?: IAutoMovieStagingDemand): resolveDemand.I
   ): AutoMovieKinematicsMotionDemand.IDemand | null {
     const asked: readonly IAutoMovieStagingDemand.IOutput[] | undefined = demand?.outputs;
     if (asked === undefined) return null;
+    // Only the complete ordered request without masks is the unrestricted demand.
+    if (asked.length === staging.bodies.length && asked.length > 0 &&
+      asked.every((one, i) => one.links === undefined && one.channels === undefined &&
+        one.body === staging.bodies[i]!.id) &&
+      new Set(asked.map((one) => one.body)).size === asked.length) return null;
     const outputs: AutoMovieKinematicsMotionDemand.IOutput[] = [];
+    const bodies = new Map<string, number>();
+    if (asked.length)
+      for (const [index, { id }] of staging.bodies.entries())
+        if (!bodies.has(id)) bodies.set(id, index);
+    const byLink = new Map<number, Map<string, number>>();
+    const byChannel = new Map<number, Map<string, number[]>>();
     for (const one of asked) {
-      const bodyIndex: number = staging.bodies.findIndex(
-        ({ id }) => id === one.body,
-      );
-      if (bodyIndex < 0) continue;
+      const bodyIndex = bodies.get(one.body);
+      if (bodyIndex === undefined) continue;
       const body = staging.bodies[bodyIndex]!;
-      const links: Int32Array | null = one.links === undefined
-        ? null
-        : Int32Array.from(
-            one.links.flatMap((id) => {
-              const index: number = body.rig.links.findIndex(
-                (link) => link.id === id,
-              );
-              return index >= 0 ? [index] : [];
-            }),
-          );
-      const channels: Int32Array | null = one.channels === undefined
-        ? null
-        : Int32Array.from(
-            one.channels.flatMap((name) =>
-              body.rig.coordinates.flatMap((coord, index) => {
-                const label: string = coord.axis === null ? coord.of : `${coord.of}.${coord.axis}`;
-                return coord.of === name || label === name ? [index] : [];
-              }),
-            ),
-          );
+      let links: Int32Array | null = null;
+      if (one.links !== undefined) {
+        let names = byLink.get(bodyIndex);
+        if (!names && one.links.length) {
+          names = new Map();
+          for (const [index, { id }] of body.rig.links.entries())
+            if (!names.has(id)) names.set(id, index);
+          byLink.set(bodyIndex, names);
+        }
+        links = Int32Array.from(one.links.flatMap((id) => names?.get(id) ?? []));
+      }
+      let channels: Int32Array | null = null;
+      if (one.channels !== undefined) {
+        let names = byChannel.get(bodyIndex);
+        if (!names && one.channels.length) {
+          names = new Map();
+          for (const [index, { of, axis }] of body.rig.coordinates.entries()) {
+            for (const label of axis === null ? [of] : [of, `${of}.${axis}`]) {
+              const indices = names.get(label);
+              if (indices) indices.push(index);
+              else names.set(label, [index]);
+            }
+          }
+          byChannel.set(bodyIndex, names);
+        }
+        channels = Int32Array.from(one.channels.flatMap((name) => names?.get(name) ?? []));
+      }
       outputs.push({
         body: bodyIndex,
         links,

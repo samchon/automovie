@@ -43,6 +43,25 @@ describe("What a consumer asks of a staging", (): void => {
     for (const channel of ["hinge", "hinge.lift"]) assert.ok(needed({ body: "barrier", links: [], channels: [channel] }).hinge, channel);
     for (const nothing of [{ body: "barrier", links: ["roof"], channels: ["hinge.slide"] }, { body: "nobody" }])
       assert.deepEqual(needed(nothing), { bodies: [], hinge: false });
+    const all = opened.staging.bodies.map(({ id }) => ({ body: id }));
+    const trace = (outputs: readonly IAutoMovieStagingDemand.IOutput[]) =>
+      resolveDemand({ outputs }).trace(opened.staging, opened.reads);
+    assert.equal(trace(all), null);
+    for (const outputs of [[...all].reverse(), [all[0]!, all[0]!], [{ ...all[0]!, links: [] }, all[1]!], []])
+      assert.notEqual(trace(outputs), null);
+    for (const count of [8, 16]) {
+      let reads = 0;
+      const rig = opened.staging.bodies[BARRIER]!.rig;
+      const body = { ...opened.staging.bodies[BARRIER]!, rig: {
+        ...rig,
+        links: rig.links.map((link) => ({ ...link, get id() { ++reads; return link.id; } })),
+      } };
+      const outputs = Array.from({ length: count }, () => ({ body: "barrier", links: ["bar", "post", "missing"] }));
+      const staging = { ...opened.staging, bodies: [opened.staging.bodies[SLEDGE]!, body] };
+      const got = resolveDemand({ outputs }).trace(staging, opened.reads);
+      assert.deepEqual(got, trace(outputs));
+      assert.equal(reads, rig.links.length);
+    }
     assert.equal(resolveDemand({}).trace(opened.staging, opened.reads), null);
   });
 });

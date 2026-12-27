@@ -26,6 +26,8 @@ import { rigFinding } from "../internal/rig-reading/rigFinding";
 import { DECLARATION_KINDS } from "../internal/session/DECLARATION_KINDS";
 import { createSession } from "../internal/session/createSession";
 import { productionServices } from "../internal/session/productionServices";
+import { atMoment } from "../internal/test/trial/atMoment";
+import { spanOf } from "../internal/test/trial/spanOf";
 import { createAdult } from "../internal/test/createAdult";
 import { stillFilm } from "../internal/test/stillFilm";
 import type { IAutoMovieCompilerGenerator } from "../session";
@@ -424,6 +426,31 @@ describe("The rig of a declaration", (): void => {
           baseStaging("with-clear", { margin: 0.01 }),
         ]).success,
       );
+      const models = ["one", "two", "three"].map((id) => ({ ...crate, id }));
+      const base = baseStaging("paired", null);
+      const paired = (b: string) => ({
+        ...base,
+        bodies: models.map(({ id }, index) => ({
+          ...base.bodies[0]!, id, rig: { ...ref, id },
+          start: { ...base.bodies[0]!.start, place: { position: { x: 2 * index, y: 0, z: 0 }, rotation: still } },
+        })),
+        statements: [{ type: "instant" as const, id: "begin", at: { type: "second" as const, second: 0 } }, ...base.statements, {
+          type: "meeting" as const, id: "pair", during: spanOf(atMoment("begin")),
+          a: { bodies: ["one"] }, b: { bodies: [b] }, law: { type: "clear" as const },
+        }],
+      });
+      for (const model of models) assert.ok(compiler.update(model).success);
+      assert.ok(compiler.update(paired("two")).success);
+      executed.length = 0;
+      const first = compiler.staging.motion({ staging: "paired" });
+      assert.ok(first.success);
+      assert.deepEqual(first.value.bodies.map(({ id }) => id), ["one", "two", "three"]);
+      assert.equal(executed.filter((n) => n === "rigReading.drawn").length, 2);
+      executed.length = 0;
+      assert.ok(compiler.update(paired("three")).success);
+      assert.ok(compiler.staging.motion({ staging: "paired" }).success);
+      assert.equal(executed.filter((n) => n === "rigReading.drawn").length, 1);
+      executed.length = 0;
       // Without clearance across two bodies sharing `crate`: 0 drawn computations.
       assert.ok(compiler.staging.motion({ staging: "no-clear" }).success);
       assert.equal(executed.filter((n) => n === "rigReading.drawn" || n === "rigReading.withDrawn").length, 0);
