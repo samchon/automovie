@@ -7,6 +7,7 @@ import type { ILooseGrip } from "./ILooseGrip";
 import type { ILoosePass } from "./ILoosePass";
 import type { ILooseSwing } from "./ILooseSwing";
 import type { ILooseSystem } from "./ILooseSystem";
+import { readEnd } from "./readEnd";
 import { readMade } from "./readMade";
 import { spotEnd } from "./spotEnd";
 import { turnEndSite } from "./turnEndSite";
@@ -43,6 +44,7 @@ export function gripEnd(
   }
   if (made) {
     const { place: middle, parts } = known ?? readMade(
+      readEnd,
       one,
       { made, own: at },
       places,

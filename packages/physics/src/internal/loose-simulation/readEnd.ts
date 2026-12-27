@@ -33,7 +33,7 @@ export function readEnd(
   const end: ILooseEnd = spotEnd(given, second);
   const { points, weights, mover, rigid, own: at, site, made } = end;
   if (made)
-    return readMade(one, { made, own: at }, places, states, second);
+    return readMade(readEnd, one, { made, own: at }, places, states, second);
   if (mover >= 0 || rigid >= 0) {
     const frame: Float64Array = readSeat(one, end, states, second);
     return {

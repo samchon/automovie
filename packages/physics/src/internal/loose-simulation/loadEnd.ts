@@ -4,6 +4,7 @@ import type { ILooseEndParts } from "./ILooseEndParts";
 import type { ILooseEndReading } from "./ILooseEndReading";
 import type { ILooseLoad } from "./ILooseLoad";
 import { passPush } from "./passPush";
+import { readEnd } from "./readEnd";
 import { readMade } from "./readMade";
 import { spotEnd } from "./spotEnd";
 import { turnEndSite } from "./turnEndSite";
@@ -31,6 +32,7 @@ export function loadEnd(
   const { statement, force, moment, point } = push;
   if (made) {
     const { place, parts } = known ?? readMade(
+      readEnd,
       one,
       { made, own },
       places,

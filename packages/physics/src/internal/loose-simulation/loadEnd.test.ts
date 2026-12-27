@@ -74,7 +74,9 @@ describe("An end that is made of others", (): void => {
       };
       const [step, now]: [number, Float64Array] = [1e-4, statesAt(draft, 0)];
       const [before, after]: readonly ILooseEndReading[] = [-step, step].map((at) => readEnd(one, end, empty, statesAt(draft, at), 0));
-      const { place } = readEnd(one, end, empty, now, 0);
+      const known = readEnd(one, end, empty, now, 0);
+      const { place } = known;
+      assert.equal(known.parts!.inner[1]!.parts!.inner.length, 2);
       const goes: number[] = place.map((_, axis) => (after.place[axis] - before.place[axis]) / (2 * step));
       const [[a, b, c, d], [x, y, z, w]] = [readFrameTurn(before.frame!), readFrameTurn(after.frame!)];
       const change: IAutoMovieQuaternion = Q.multiply({ x, y, z, w }, { x: -a, y: -b, z: -c, w: d });
@@ -92,6 +94,7 @@ describe("An end that is made of others", (): void => {
       assert.ok(Math.abs(grips - wanted) < 1e-6, `grips ${number}: ${grips} instead of ${wanted}`);
 
       const loads = loadEnd(one, end, { statement: 1, force: list(force), moment: list(moment), point: spot }, empty, now, 0);
+      assert.deepEqual(loadEnd(one, end, { statement: 1, force: list(force), moment: list(moment), point: spot }, empty, now, 0, known), loads);
       const work: number = loads.reduce((sum, { rigid, force: push, moment: turns = [0, 0, 0], point }) => {
         const arm: IAutoMovieVector3 = V.subtract({ x: point[0], y: point[1], z: point[2] }, draft.places[rigid]);
         return sum + dot(push, list(V.add(draft.speeds[rigid], V.cross(draft.spins[rigid], arm)))) + dot(turns, list(draft.spins[rigid]));

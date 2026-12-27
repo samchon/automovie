@@ -7,6 +7,7 @@ import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseState } from "./ILooseState";
 import { leavesOf } from "./leavesOf";
+import { readEnd } from "./readEnd";
 import { readMade } from "./readMade";
 import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
@@ -74,7 +75,7 @@ export function carrySpeeds(
     if (end.made) {
       // The mean by the shares of what carries it, told at the origin of the world.
       const mean: Float64Array = new Float64Array(FRAME);
-      const { parts: { shares } } = readMade(moving, { made: end.made, own: end.own }, state.places, rigids, second);
+      const { parts: { shares } } = readMade(readEnd, moving, { made: end.made, own: end.own }, state.places, rigids, second);
       for (const [member, { end: own }] of end.made.members.entries()) {
         const weight: number = shares[member];
         if (weight === 0) continue;

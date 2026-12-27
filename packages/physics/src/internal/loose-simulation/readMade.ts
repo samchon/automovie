@@ -8,7 +8,6 @@ import type { ILooseEndMade } from "./ILooseEndMade";
 import type { ILooseEndParts } from "./ILooseEndParts";
 import type { ILooseEndReading } from "./ILooseEndReading";
 import type { ILooseReader } from "./ILooseReader";
-import { readEnd } from "./readEnd";
 import { squared } from "./squared";
 import { tellDoubt } from "./tellDoubt";
 
@@ -24,6 +23,7 @@ const SELF: Float64Array = Float64Array.from({ length: 36 }, (_, k) => (k % 7 ==
  * upright direction, or from a member that carries nothing, bears its part of the moment there.
  */
 export function readMade(
+  readMember: (one: ILooseReader, end: ILooseEnd, places: Float64Array, states: Float64Array, second: number) => ILooseEndReading,
   one: ILooseReader,
   { made: { statement, members, rule }, own }: Pick<ILooseEnd, "own"> & { readonly made: ILooseEndMade },
   places: Float64Array,
@@ -31,7 +31,7 @@ export function readMade(
   second: number,
 ): ILooseEndReading & { readonly parts: ILooseEndParts } {
   const inner: readonly ILooseEndReading[] = members.map(({ end }) =>
-    readEnd(one, end, places, states, second),
+    readMember(one, end, places, states, second),
   );
   const { value, shares, doubt }: Rule.IRuledFrame = rule.place(
     inner.map(({ place: [x, y, z], frame }, member) => {
