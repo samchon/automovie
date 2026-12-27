@@ -66,6 +66,13 @@ describe("AutoMovieKinematicsStagingNaming", (): void => {
       period: { prefers: 1 },
       members: [{ phase: 0, statements: [{ type: "instant", id: "step" }] }],
     };
+    const second = { ...cycleStmt, until: { type: "passes" as const, count: 3 } };
+    const choice: IAutoMovieStagingStatement = {
+      type: "choice", id: "choose", at: { type: "instant", id: "start" },
+      groups: [{ id: "left", statements: [cycleStmt] }, { id: "right", statements: [second] }],
+    };
+    for (const [side, expected] of [["left", cycleStmt], ["right", second], ["missing", null]] as const)
+      assert.equal(AutoMovieKinematicsStagingNaming.cycleAt([choice], { path: ["choose", side, "gait"], passes: [] }), expected);
     const grouped: readonly IAutoMovieStagingStatement[] = [
       { type: "instant", id: "start", at: { type: "second", second: 0 } },
       { type: "group", id: "outer", statements: [cycleStmt] },

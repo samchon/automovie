@@ -12,44 +12,38 @@ export function locateStatement(
   statements: readonly IAutoMovieStagingStatement[],
   address: IAutoMovieStagingAddress,
 ): readonly (string | number)[] {
-  let lists: readonly IList[] = [{ at: ["statements"], statements }];
-  let found: readonly (string | number)[] = [];
-  for (const id of address.path) {
-    const list: IList | undefined = lists.find((one) =>
-      one.statements.some((statement) => statement.id === id),
-    );
-    if (list === undefined) return found;
-    const index: number = list.statements.findIndex(
-      (statement) => statement.id === id,
-    );
-    found = [...list.at, index];
-    lists = insideOf(list.statements[index]!, found);
+  return findDeclaration(statements, address).at;
+}
+
+/** Consume a choice's group name before looking inside that group. Passes share one declaration. */
+export function findDeclaration(
+  statements: readonly IAutoMovieStagingStatement[],
+  { path }: IAutoMovieStagingAddress,
+): { readonly at: readonly (string | number)[]; readonly node?: IAutoMovieStagingStatement } {
+  const at: (string | number)[] = [];
+  let lists: readonly (readonly IAutoMovieStagingStatement[])[] = [statements];
+  let node: IAutoMovieStagingStatement | undefined;
+  for (let i: number = 0; i < path.length; ++i) {
+    let item: number = -1;
+    let member: number = 0;
+    for (; member < lists.length; ++member) {
+      item = lists[member]!.findIndex((one) => one.id === path[i]);
+      if (item >= 0) break;
+    }
+    if (item < 0) return { at };
+    if (node?.type === "cycle") at.push("members", member);
+    at.push("statements", item);
+    node = lists[member]![item]!;
+    if (i + 1 === path.length) return { node, at };
+    if (node.type === "group") lists = [node.statements];
+    else if (node.type === "cycle") lists = node.members.map((one) => one.statements);
+    else if (node.type === "choice") {
+      ++i;
+      const group: number = node.groups.findIndex((one) => one.id === path[i]);
+      if (group === -1) return { at };
+      at.push("groups", group);
+      lists = [node.groups[group]!.statements];
+    } else return { at };
   }
-  return found;
-}
-
-/** A list of statements with its place in the staging. */
-interface IList {
-  readonly at: readonly (string | number)[];
-  readonly statements: readonly IAutoMovieStagingStatement[];
-}
-
-/** The lists that a statement holds. */
-function insideOf(
-  statement: IAutoMovieStagingStatement,
-  at: readonly (string | number)[],
-): readonly IList[] {
-  if (statement.type === "group")
-    return [{ at: [...at, "statements"], statements: statement.statements }];
-  if (statement.type === "cycle")
-    return statement.members.map((member, index) => ({
-      at: [...at, "members", index, "statements"],
-      statements: member.statements,
-    }));
-  if (statement.type === "choice")
-    return statement.groups.map((group, index) => ({
-      at: [...at, "groups", index, "statements"],
-      statements: group.statements,
-    }));
-  return [];
+  return { at };
 }
