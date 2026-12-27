@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieKinematicsMeetingTime } from "../../services/AutoMovieKinematicsMeetingTime";
 import { stagedFinding } from "../staged-motion/stagedFinding";
+import { coverDistance } from "./coverDistance";
 import { isUnbounded } from "./isUnbounded";
 import { joinCovers } from "./joinCovers";
 import { missedMeeting } from "./missedMeeting";
@@ -76,10 +77,15 @@ export function findMeeting(
       gap <= joinCovers(goers.filter(({ leaves }) => leaves < second), second + tolerance / 4, recedes);
     if (left <= 0 || atEnd) {
       // Where what is covered jumps, no line leads there and the reading itself is the answer.
-      const jumps: boolean = before !== null && goers.some(({ leaves, wants }) =>
-        wants?.power === 0 && before!.second < leaves + wants.seconds &&
-        second >= leaves + wants.seconds,
-      );
+      const jumps: boolean = before !== null && goers.some((goer) => {
+        const { leaves, wants } = goer;
+        // The reading at departure includes a waiting mover. Just after
+        // departure it must attain the arrival speed before it can meet.
+        if (before!.second === leaves && coverDistance(goer, 0, recedes).distance === -Infinity)
+          return true;
+        return wants?.power === 0 && before!.second < leaves + wants.seconds &&
+          second >= leaves + wants.seconds;
+      });
       // The change of gap may overflow, including when the speed is not yet attainable.
       const change = before === null ? 0 : before.left - left;
       const met: number = before === null || atEnd || jumps || change === Infinity

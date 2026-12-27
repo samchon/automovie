@@ -59,6 +59,19 @@ const ask = <Value>(
   });
 
 describe("A contact at a second that nobody states", (): void => {
+  test("two equal keys ask for the same meeting as the number itself", () => {
+    const statements = chases(3);
+    const goal = statements[1]!;
+    assert.ok(goal.type === "goal" && goal.aim.type === "frame");
+    const x = { type: "held" as const, value: { keys: [
+      { at: atMoment("begin"), value: 0 }, { at: atMoment("end"), value: 0 },
+    ] } };
+    const keyed = { ...goal, aim: { ...goal.aim, hold: { ...goal.aim.hold, x } } };
+    const constant = ask(statements, (answer) => answer);
+    assert.ok(constant.success && constant.value !== null && constant.value.bound.least > 0);
+    assert.deepEqual(ask([statements[0]!, keyed], (answer) => answer), constant);
+  });
+
   test("it comes when the way in the wanted time is as long as the way to where the target is then", (): void => {
     ask(chases(3), (answer, cartAt) => {
       assert.ok(answer.success && answer.value !== null);
