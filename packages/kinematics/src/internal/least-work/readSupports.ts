@@ -14,7 +14,6 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
-import { isOneSecond } from "../curve-writing/isOneSecond";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { sameContent } from "../frame-reading/sameContent";
 import type { IReserveReader } from "../mass-movement/IReserveReader";
@@ -25,7 +24,6 @@ import { rigidFrameLink } from "../way-playing/rigidFrameLink";
 import type { IBearingGroup } from "./IBearingGroup";
 import type { IFinding } from "./IFinding";
 import type { IFindings } from "./IFindings";
-import type { IMovementPart } from "./IMovementPart";
 import type { IPreparedCheck } from "./IPreparedCheck";
 import type { IRequirement } from "./IRequirement";
 import type { ISampled } from "./ISampled";
@@ -35,6 +33,7 @@ import { contactChanges } from "./contactChanges";
 import type { keepAnswers } from "./keepAnswers";
 import { limitOf } from "./limitOf";
 import { movingBodies } from "./movingBodies";
+import { partsWithin } from "./partsWithin";
 import type { prepareHeldReads } from "./prepareHeldReads";
 import { pushedIntervals } from "./pushedIntervals";
 import { searchFaults } from "./searchFaults";
@@ -366,26 +365,6 @@ function pathsOfRoots(
     const carried: ReturnType<typeof rigidFrameLink> = rigidFrameLink(frames[0]!, schedule.seconds, start);
     return carried !== null && carried.link === 0 && bodies.includes(carried.body) ? [{ type: "statement", statement: address }] : [];
   });
-}
-
-/**
- * Take the parts that lie in a time, cut at its ends. One second alone is a part without a length.
- *
- * Two seconds that name one instant are one. A cubic between them turns the rounding of its places and rates
- * into a force without a bound, so such a part tells nothing. A rate that changes over it is a jump.
- */
-function partsWithin(
-  parts: readonly IMovementPart[],
-  { start, end }: IAutoMovieMotionInterval,
-): readonly IMovementPart[] {
-  if (start === end) return [{ start, end, still: true }];
-  return parts
-    .map((one) => ({
-      start: Math.max(one.start, start),
-      end: Math.min(one.end, end),
-      still: one.still,
-    }))
-    .filter((one) => !isOneSecond(one.start, one.end));
 }
 
 /** Divide a time into the parts in which something pushes and those in which nothing does. */

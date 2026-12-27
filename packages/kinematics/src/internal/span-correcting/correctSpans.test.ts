@@ -1,8 +1,10 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { AutoMovieKinematicsBaseChecking as Checking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { standCurve } from "../curve-writing/standCurve";
+import { sampleStatement } from "../least-work/sampleStatement";
 import type { IMovement } from "../leg-solving/IMovement";
 import { checkMovement } from "../leg-solving/checkMovement";
 import { playSteps } from "../leg-solving/playSteps";
@@ -39,6 +41,22 @@ test("work across support corrections leaves independent frame answers alone", (
   });
   const history: { props: Checking.IProps; checked: Checking.IChecked }[] = [];
   const visits: number[] = [];
+  const goals = ["reach", "stay"].map((name) => {
+    const number = timed.staging.statements.findIndex(({ address }) => address.path.at(-1) === name);
+    assert.ok(number >= 0, name);
+    return { name, number, key: `${number}//` };
+  });
+  // Even a look that forgot to ask a goal would have no violations or missing readings.
+  const atMiddle = ({ answers }: Checking.IChecked, key: string): Checking.IAnswer => {
+    const found = answers.requirements.filter(({ asked }) =>
+      asked?.name === key || asked?.name.startsWith(`${key}#`));
+    assert.deepEqual(found.map(({ asked }) => asked?.name), [key]);
+    const one = found[0]!;
+    assert.deepEqual(one.asked!.interval, { start: 1, end: 1 });
+    assert.deepEqual(one.parts, [{ start: 1, end: 1, faults: [], missing: null }]);
+    assert.deepEqual([one.violations, one.untested], [[], []]);
+    return one;
+  };
   const checkBase: typeof timed.passes.checkBase = (unit, props) => {
     const answer = timed.passes.checkBase(unit, props);
     const checked = acceptStaged(answer);
@@ -54,9 +72,10 @@ test("work across support corrections leaves independent frame answers alone", (
         ...props, last: { ...old.props, checked: old.checked },
       }));
       assert.deepEqual(warm, cold);
-      visits.push(warm.answers.requirements.filter((one, i) =>
-        one === old.checked.answers.requirements[i] && one !== checked.answers.requirements[i] &&
-        /^\d+\//.test(one.asked?.name ?? "")).length);
+      visits.push(goals.filter(({ key }) => {
+        const one = atMiddle(warm, key);
+        return one === atMiddle(old.checked, key) && one !== atMiddle(checked, key);
+      }).length);
     }
     history.push({ props, checked });
     return answer;
@@ -65,26 +84,34 @@ test("work across support corrections leaves independent frame answers alone", (
     durations: [], limits: new Map(), wanted: [], counts: new Map(),
   }, null);
   assert.equal(played.type, "played");
-  /** What a look answered of a statement. */
-  const answerOf = ({ answers }: Checking.IChecked, name: string) => {
-    const number = timed.staging.statements.findIndex(({ address }) => address.path.at(-1) === name);
-    return answers.requirements.findIndex(({ asked }) => asked?.name.startsWith(`${number}/`) === true);
-  };
-  const stayed = played.checked.answers.requirements[answerOf(played.checked, "stay")]!;
-  assert.deepEqual([stayed.violations.length, stayed.untested.length], [0, 0]);
   assert.ok(visits.length > 0, `Checks: ${history.length}, steps: ${timed.steps.length}`);
   assert.ok(visits.every((count) => count === 0), JSON.stringify({ visits, steps: timed.steps.length }));
   // The second step can write a new curve even when its goal stays at rest.
   // Check the inputs of both goals independently of the reuse decision.
   const first = history[0]!;
   const second = history[1]!;
-  for (const [body, name] of ["reach", "stay"].entries()) {
-    const index = answerOf(first.checked, name);
+  for (const [body, { name, number, key }] of goals.entries()) {
+    const previous = atMiddle(first.checked, key);
+    const next = atMiddle(second.checked, key);
+    const index = first.checked.answers.requirements.indexOf(previous);
     assert.ok(index >= 0, name);
+    assert.equal(second.checked.answers.requirements[index], next);
+    assert.deepEqual(atMiddle(played.checked, key), next);
+    for (const { props } of [first, second]) {
+      const sample = sampleStatement(props, { number, wanted: null, bounds: new Map(), rolled: null }, 1, "left");
+      if (typeof sample === "string") assert.fail(sample);
+      assert.deepEqual(sample.rows.map(({ part }) => part), ["x", "y", "z"]);
+      const target = body === 0 ? [0.5, 0, 0.5] : [2, 0, 1];
+      const error = AutoMovieGeometryMath.hypot(
+        sample.rows[0]!.value - target[0]!,
+        sample.rows[1]!.value - target[1]!,
+        sample.rows[2]!.value - target[2]!,
+      );
+      assert.ok(error <= TRIAL_SETTING.tolerance.distance, `${name} missed by ${error} m`);
+      assert.ok(sample.weight <= 1, name);
+    }
     const before = first.props.pieces.filter((one) => one.body === body);
     const after = second.props.pieces.filter((one) => one.body === body);
-    const previous = first.checked.answers.requirements[index];
-    const next = second.checked.answers.requirements[index];
     if (body === 0) {
       assert.deepEqual(before, after);
       assert.equal(next, previous);

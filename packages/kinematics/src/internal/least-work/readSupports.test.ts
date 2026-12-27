@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
   IAutoMovieResolvedRig,
@@ -19,7 +20,9 @@ import { atMoment } from "../test/trial/atMoment";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import type { IFindings } from "./IFindings";
+import type { IMovementPart } from "./IMovementPart";
 import { keepAnswers } from "./keepAnswers";
+import { partsWithin } from "./partsWithin";
 import { prepareHeldReads } from "./prepareHeldReads";
 import { readSupports } from "./readSupports";
 
@@ -60,23 +63,32 @@ test("an unsupported phase keeps the positions of four answers with one empty re
   assert.equal(found[0]!.violations.length + found[0]!.untested.length, 0);
 });
 
+const push: IAutoMovieStagingStatement = {
+  type: "influence", id: "push", when: spanOf(atMoment("land"), atMoment("release")),
+  law: { type: "force", at: onBody("load0"), in: TRIAL_WORLD, force: { x: 5, y: 0, z: 0 } },
+};
+
 test("support answers distinguish an unknown force from a known zero in either edit order", (): void => {
-  const unknown: Checking.IProps = checkInput(1, [seat, {
-    type: "influence", id: "push", when: spanOf(atMoment("land"), atMoment("release")),
-    law: { type: "force", at: onBody("load0"), in: TRIAL_WORLD, force: { x: 5, y: 0, z: 0 } },
-  }]);
+  const unknown: Checking.IProps = checkInput(1, [seat, push]);
   const zero: Checking.IProps = {
     ...unknown, forces: [{ phase: 1, bodies: Int32Array.of(1), applied: [] }],
   };
   const pending: Checking.IChecked = acceptStaged(Checking.check(unknown));
   const held: Checking.IChecked = acceptStaged(Checking.check(zero));
   assert.deepEqual(pending.answers.supports.map((one: IFindings): number => one.untested.length), [0, 1, 0]);
+  assert.deepEqual(pending.answers.supports[1]!.untested.map(({ interval }) => interval), [{ start: 1, end: 2 }]);
   assert.deepEqual(held.answers.supports.map(stands), [false, true, false]);
+  assert.deepEqual(held.answers.supports.map(({ parts }) => parts ?? []), [
+    [], [{ start: 1, end: 2, faults: [], missing: null }], [],
+  ]);
+  assert.equal(held.answers.supports[1]!.asked?.name, "1/1");
+  assert.deepEqual(held.answers.supports[1]!.asked?.interval, { start: 1, end: 2 });
   for (const [input, expected] of [[unknown, pending], [zero, held]] as const)
     for (const [previous, checked] of [[unknown, pending], [zero, held]] as const) {
       const next: Checking.IChecked = acceptStaged(Checking.check({ ...input, last: { ...previous, checked } }));
       assert.deepEqual(next, expected);
       if (input === previous) assert.equal(next.answers.supports[1], checked.answers.supports[1]);
+      else assert.notEqual(next.answers.supports[1], checked.answers.supports[1]);
     }
 });
 
@@ -135,9 +147,56 @@ test("a balance of another play stands only where both plays had one answer to i
   }
 });
 
+test.each([32, 64])("a balance near the end of %d parts reads only the overlapping motion", (count): void => {
+  let ends: number = 0;
+  const visited: number[] = [];
+  const parts: IMovementPart[] = Array.from({ length: count }, (_, start) => ({
+    start,
+    get end(): number { ++ends; return start + 1; },
+    get still(): boolean { visited.push(start); return start % 2 === 0; },
+  }));
+  const cut: number = count - 2;
+  assert.deepEqual(partsWithin(parts, { start: cut - 0.25, end: cut + 1 }), [
+    { start: cut - 0.25, end: cut, still: false },
+    { start: cut, end: cut + 1, still: true },
+  ]);
+  assert.deepEqual(visited, [cut - 1, cut]);
+  // One initial bound, five or six bisections and the two clipped ends.
+  assert.ok(ends <= (count === 32 ? 8 : 9), String(ends));
+});
+
+test("support answers stay within the request even when a load slips just outside it", (): void => {
+  const unknown: Checking.IProps = swayed(0.02, push);
+  const zero: Checking.IProps = { ...unknown, forces: [{ phase: 1, bodies: Int32Array.of(1), applied: [] }] };
+  for (const input of [zero, unknown]) {
+    const before: Checking.ILast = { ...input, checked: acceptStaged(Checking.check(input)) };
+    for (const [start, end, slips] of [
+      [1, 1.2, false], [1, 1.4, false], [1.6, 2, false], [1, 1, false], [2, 2, false],
+      [1.4, 1.4, true], [1.5, 1.5, true], [1.6, 1.6, false],
+      [1.5 - Number.EPSILON, 1.5 - Number.EPSILON, true],
+      [1.5 + Number.EPSILON, 1.5 + Number.EPSILON, true],
+    ] as const) {
+      const interval = { start, end };
+      const now: Checking.IProps = { ...input, interval };
+      const checked: Checking.IChecked = acceptStaged(Checking.check(now));
+      const found: IFindings = checked.answers.supports[1]!;
+      assert.deepEqual(found.untested.map((one) => one.interval), input === unknown ? [interval] : []);
+      assert.deepEqual(found.parts!.map(({ start, end }) => ({ start, end })), input === zero ? [interval] : []);
+      assert.deepEqual(found.violations.map((one) => [one.interval, one.worst, one.remains.value]),
+        input === zero && slips ? [[interval, start, -Infinity]] : []);
+      for (const last of [before, { ...now, checked }]) {
+        const again: Checking.IProps = { ...now, last };
+        assert.deepEqual(acceptStaged(readSupports(again, keepAnswers(again), prepareHeldReads(again)))[1], found);
+      }
+      const back: Checking.IProps = { ...input, last: { ...now, checked } };
+      assert.deepEqual(acceptStaged(readSupports(back, keepAnswers(back), prepareHeldReads(back)))[1], before.checked.answers.supports[1]);
+    }
+  }
+});
+
 /** A load on a floor that goes aside between 1.4 and 1.6 s by twice a way, and back. */
-function swayed(way: number): Checking.IProps {
-  const input: Checking.IProps = checkInput(1, [seat]);
+function swayed(way: number, ...forces: IAutoMovieStagingStatement[]): Checking.IProps {
+  const input: Checking.IProps = checkInput(1, [seat, ...forces]);
   return {
     ...input, pieces: input.pieces.map((one) => {
       if (one.body !== 1) return one;
@@ -160,7 +219,8 @@ test.each([1e-14, 1e-12])("a time of %d s, over which a place changes by roundin
   const pieces = input.pieces.map((one): Checking.IProps["pieces"][number] => {
     if (one.body !== 1) return one;
     const [x, y, z]: readonly number[] = Array.from({ length: 3 }, (_, axis) => one.place!.coefficients[4 * axis]!);
-    const [bend, back]: readonly number[] = [(3 * step!) / length ** 2, (-2 * step!) / length ** 3];
+    const bend: number = (3 * step!) / (length * length);
+    const back: number = (-2 * step!) / AutoMovieGeometryMath.pow(length, 3);
     return { ...one, place: {
       kind: "place", width: 3, times: Float64Array.of(0, cut!, cut! + length, 4),
       coefficients: Float64Array.of(
