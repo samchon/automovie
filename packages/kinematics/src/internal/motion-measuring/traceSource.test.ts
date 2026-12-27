@@ -3,6 +3,9 @@ import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/in
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsMotionMeasuring } from "../../services/AutoMovieKinematicsMotionMeasuring";
+import { askBoom } from "../test/askBoom";
+import { writeBoom } from "../test/writeBoom";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
@@ -53,6 +56,55 @@ describe("The curve of a measure", (): void => {
     const { curve } = traceSource(sourceOf((second) => (second < 1 ? 2 : 5), [1]), null, { start: 0, end: 3 }, TOLERANCE, SHORTEST);
     assert.deepEqual([...curve!.times], [0, 1, 3]);
     assert.ok(Math.abs(read(curve, 1, "left") - 2) < 1e-6 && Math.abs(read(curve, 1, "right") - 5) < 1e-6);
+  });
+
+  test("an internal gap takes the nearer endpoint across all its missing spans", () => {
+    for (const cuts of [[1, 2], [1, 1.1, 1.25, 2], [1, 1.5, 2]]) {
+      const source = sourceOf((second) => second < 1 ? 2 : second < 2 ? null : 5, cuts);
+      const { curve, open } = traceSource(source, null, { start: 0, end: 3 }, TOLERANCE, SHORTEST);
+      assert.ok(curve);
+      assert.deepEqual([...curve.times], [0, 1, 1.5, 2, 3]);
+      assert.deepEqual(open, cuts.slice(1).map((end, index) => ({
+        interval: { start: cuts[index]!, end }, missing: "a scale",
+      })));
+      for (const [second, side, expected] of [
+        [1.9, "right", 5], [1.5, "left", 2], [1.5, "right", 5],
+        [1.1, "left", 2], [1, "right", 2], [2, "left", 5],
+      ] as const)
+        assert.ok(Math.abs(read(curve, second, side) - expected) <= 1e-12);
+    }
+    const sloped = sourceOf((second) => second < 1 ? 2 * second : second < 2 ? null : 3 + second, [1, 2]);
+    const { curve } = traceSource(sloped, null, { start: 0, end: 3 }, TOLERANCE, SHORTEST);
+    assert.ok(Math.abs(read(curve, 1.25) - 2) < 1e-6);
+    assert.ok(Math.abs(read(curve, 1.75) - 5) < 1e-6);
+  });
+
+  test("the trace of a missing boom names the gap and holds the nearer angle", () => {
+    // The boom rises from -20 to 25 degrees in three seconds along a parabola.
+    // Its last angle at 1 s is 5 degrees and its next at 2 s is 20.
+    const { staging, schedule, motion } = writeBoom(25);
+    const answer = AutoMovieKinematicsMotionMeasuring.trace({
+      staging, schedule, interval: { start: 0, end: 3 }, tolerance: 1e-6, measure: 0,
+      statement: askBoom(staging, {
+        type: "within",
+        measure: { type: "coordinate", coordinate: { body: "excavator", of: "boom" } },
+        within: { most: 40 }, tolerance: 0.01,
+      }),
+      motion: {
+        ...motion,
+        bodies: motion.bodies.map((body) => body.id === "excavator"
+          ? { ...body, exists: [{ start: 0, end: 1 }, { start: 2, end: 6 }] }
+          : body),
+      },
+    });
+    assert.ok(answer.success);
+    assert.deepEqual(answer.warnings?.map(({ severity, kind, segments, value }) =>
+      [severity, kind, segments, value]), [["warning", "missing", ["measure"], 0]]);
+    assert.match(answer.warnings![0]!.reason, /Between 1 and 2 s.*body excavator/);
+    const { values } = answer.value;
+    assert.ok(Math.abs(read(values, 1.5, "left") - 5) < 1e-9);
+    assert.ok(Math.abs(read(values, 1.5, "right") - 20) < 1e-9);
+    assert.ok(Math.abs(read(values, 1.9) - 20) < 1e-9);
   });
 
   test("what is not known keeps the nearest value and is named", (): void => {

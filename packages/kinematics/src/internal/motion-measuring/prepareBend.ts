@@ -8,10 +8,10 @@ import type { ITrackEnd } from "./ITrackEnd";
 /**
  * Prepare the second rates of a track, which has readings of its values and first rates alone.
  *
- * They are those of the cubic through the readings at the second and at one beside it. The one beside
- * it never lies behind a cut, because the curves bend there.
+ * Differentiate the quadratic through three rates on the requested side of a cut.
+ * A distant origin can round the displacement away even when the rate is exact.
  *
- * @param shortest Greatest number of seconds between both readings.
+ * @param shortest Greatest time span of the readings, in seconds.
  */
 export function prepareBend(
   track: ITrack,
@@ -35,21 +35,31 @@ export function prepareBend(
     const to: ITrackEnd | IMeasureOpen = track.read(end, "left");
     if ("type" in to) return to;
     const seconds: number = end - start;
+    const middle: number = start + seconds / 2;
+    const inside: ITrackEnd | IMeasureOpen | null = middle > start && middle < end
+      ? track.read(middle, "right")
+      : null;
+    if (inside && "type" in inside) return inside;
+    // The rounded middle need not be equidistant from both ends. Adjacent
+    // representable seconds give only the slope through their two rates.
+    const left: number = middle - start;
+    const right: number = end - middle;
     const bend = (
       a: Float64Array,
-      aRate: Float64Array,
+      mid: Float64Array | undefined,
       b: Float64Array,
-      bRate: Float64Array,
     ): Float64Array =>
       a.map((value, index) => {
-        const mean: number = (6 * (b[index]! - value)) / seconds;
+        if (!mid) return (b[index]! - value) / seconds;
+        const first: number = (mid[index]! - value) / left;
+        const last: number = (b[index]! - mid[index]!) / right;
         return second === start
-          ? (mean - 4 * aRate[index]! - 2 * bRate[index]!) / seconds
-          : (2 * aRate[index]! + 4 * bRate[index]! - mean) / seconds;
+          ? first - (last - first) * (left / seconds)
+          : last + (last - first) * (right / seconds);
       });
     return {
-      place: bend(from.place, from.placeRate, to.place, to.placeRate),
-      axes: bend(from.axes, from.axesRate, to.axes, to.axesRate),
+      place: bend(from.placeRate, inside?.placeRate, to.placeRate),
+      axes: bend(from.axesRate, inside?.axesRate, to.axesRate),
     };
   };
   return (second, side) => {

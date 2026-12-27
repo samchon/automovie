@@ -138,20 +138,36 @@ export function traceSource(
   for (const [index, to] of borders.slice(1).entries())
     visit(borders[index]!, to, undefined, undefined);
 
-  const first: Float64Array | null | undefined = pieces.find(
-    ({ cubic }) => cubic !== null,
-  )?.cubic;
-  if (!first) return { curve: null, error, open };
-  let value: number = first[0]!;
-  const cubics: readonly number[] = pieces.flatMap(
-    ({ start: from, cubic }, index): readonly number[] => {
-      if (cubic === null) return [value, 0, 0, 0];
-      value = cubicValue(cubic, 0, (pieces[index + 1]?.start ?? end) - from);
-      return [...cubic];
-    },
-  );
+  const times: number[] = [];
+  const cubics: number[] = [];
+  let previous: number | undefined;
+  for (let i = 0; i < pieces.length;) {
+    const { start: from, cubic } = pieces[i]!;
+    if (cubic !== null) {
+      times.push(from);
+      cubics.push(...cubic);
+      ++i;
+      previous = cubicValue(cubic, 0, (pieces[i]?.start ?? end) - from);
+      continue;
+    }
+    // Several observations can describe one gap. Keep their findings but
+    // choose the nearest known endpoint across the entire gap.
+    while (i < pieces.length && pieces[i]!.cubic === null) ++i;
+    const next: IPiece | undefined = pieces[i];
+    if (previous === undefined && !next) return { curve: null, error, open };
+    const after: number = next ? next.cubic![0]! : previous!;
+    const until: number = next?.start ?? end;
+    const middle: number = from + (until - from) / 2;
+    times.push(from);
+    if (previous !== undefined && !Object.is(previous, after) && middle > from && middle < until) {
+      cubics.push(previous, 0, 0, 0);
+      times.push(middle);
+    }
+    cubics.push(after, 0, 0, 0);
+  }
+  times.push(end);
   return {
-    curve: scalarPieces([...pieces.map((one) => one.start), end], cubics),
+    curve: scalarPieces(times, cubics),
     error,
     open,
   };
@@ -165,7 +181,7 @@ interface ITraced {
   /** Greatest difference that was found, in the unit of the measure. */
   readonly error: number;
 
-  /** Spans without a value. The curve keeps the last one there, or the first one that comes. */
+  /** Spans without a value. The curve takes the nearest known value on each side of a gap. */
   readonly open: readonly { readonly interval: IAutoMovieMotionInterval; readonly missing: string }[];
 }
 
