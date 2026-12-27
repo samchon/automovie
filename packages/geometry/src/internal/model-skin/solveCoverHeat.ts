@@ -57,38 +57,55 @@ export function solveCoverHeat(
     const last: Float64Array = new Float64Array(channels);
     for (let k: number = 0; k < answer.length; ++k)
       last[k % channels] = Math.max(last[k % channels]!, Math.abs(answer[k]!));
-    const open: Set<number> = new Set(last.keys());
-    while (open.size > 0) {
-      const step: Float64Array = solveSparseLdl(factor, miss(load, answer, channels), channels);
-      for (const c of open) {
+    // The answer stays in its original order. Only residuals and corrections are
+    // packed, in the same order, so the first failing channel remains the first.
+    const open: number[] = Array.from(last.keys());
+    while (open.length > 0) {
+      const width = open.length;
+      const step = solveSparseLdl(factor, miss(load, answer, channels, open), width);
+      let next = 0;
+      for (let j = 0; j < width; ++j) {
+        const c = open[j]!;
         let moved: number = 0;
         let greatest: number = 0;
-        for (let k: number = c; k < answer.length; k += channels) {
-          moved = Math.max(moved, Math.abs(step[k]!));
-          answer[k]! += step[k]!;
+        for (let k = c, p = j; k < answer.length; k += channels, p += width) {
+          moved = Math.max(moved, Math.abs(step[p]!));
+          answer[k]! += step[p]!;
           greatest = Math.max(greatest, Math.abs(answer[k]!));
         }
-        if (moved <= NEAR * greatest) open.delete(c);
-        else if (moved <= last[c]! / 2) last[c] = moved;
-        else throw new RangeError(`The heat of a cover does not settle: a correction of ${moved} follows ${last[c]}`);
+        if (moved <= NEAR * greatest) continue;
+        if (!(moved <= last[c]! / 2))
+          throw new RangeError(`The heat of a cover does not settle: a correction of ${moved} follows ${last[c]}`);
+        last[c] = moved;
+        open[next++] = c;
       }
+      open.length = next;
     }
     return block.map((_, c) => Float64Array.from({ length: n }, (_, i) => answer[i * channels + c]!));
   }
 
   /** What each row still lacks of its load. */
-  function miss(load: Float64Array, answer: Float64Array, channels: number): Float64Array {
-    const out: Float64Array = new Float64Array(load.length);
-    for (let i: number = 0, k: number = 0; i < n; ++i)
-      for (let c: number = 0; c < channels; ++c, ++k) out[k] = load[k]! - heats[i]! * answer[k]!;
+  function miss(
+    load: Float64Array, answer: Float64Array, channels: number, open: readonly number[],
+  ): Float64Array {
+    const width = open.length;
+    const out = new Float64Array(n * width);
+    for (let i = 0, k = 0; i < n; ++i)
+      for (let j = 0; j < width; ++j, ++k) {
+        const p = width === channels ? k : i * channels + open[j]!;
+        out[k] = load[p]! - heats[i]! * answer[p]!;
+      }
     for (let e: number = 0; e < ties.length; ++e) {
       const a: number = from[e]! * channels;
       const b: number = to[e]! * channels;
       const tie: number = ties[e]!;
-      for (let c: number = 0; c < channels; ++c) {
+      const left = from[e]! * width;
+      const right = to[e]! * width;
+      for (let j = 0; j < width; ++j) {
+        const c = width === channels ? j : open[j]!;
         const flow: number = tie * (answer[a + c]! - answer[b + c]!);
-        out[a + c]! += flow;
-        out[b + c]! -= flow;
+        out[left + j]! += flow;
+        out[right + j]! -= flow;
       }
     }
     return out;

@@ -47,6 +47,39 @@ function screenedPathSystem(
 }
 
 describe("solveCoverHeat", (): void => {
+  test("a closed heat column takes no later correction beside a stiff one", () => {
+    const n = 24;
+    const edges: IQuadraticEdge[] = Array.from({ length: n - 1 }, (_, i) =>
+      ({ row: i, column: i + 1, value: i === 11 ? -1e13 / 3 : -1 }));
+    const stiff = new Float64Array(n);
+    stiff[11] = stiff[12] = 1;
+    const zero = new Float64Array(n);
+    function solve(loads: Float64Array[]) {
+      let reads = 0;
+      const heats = new Proxy(new Float64Array(n).fill(0.25), {
+        get(target, key) {
+          if (key === "0") ++reads;
+          if (key === "slice") return target.slice.bind(target);
+          return Reflect.get(target, key, target);
+        },
+      });
+      const answers = solveCoverHeat(heats, edges, loads);
+      return { answers, reads };
+    }
+    const single = solve([stiff]);
+    assert.ok(single.reads > 1);
+    assert.equal(solve([zero]).reads, 1);
+    for (const count of [2, 8, 9]) {
+      const loads = Array.from({ length: count }, (_, i) => i % 3 === 1 ? stiff : zero);
+      const { reads, answers } = solve(loads);
+      const expected = loads.map((load) => load === stiff ? single.answers[0]! : zero);
+      for (const [k, column] of answers.entries())
+        column.forEach((value, i) => assert.ok(Object.is(value, expected[k]![i])));
+      const active = loads.filter((load) => load === stiff).length;
+      assert.equal(reads, count + active * (single.reads - 1));
+    }
+  });
+
   test("two corners share heat by the closed form, however thin the triangle between them", (): void => {
     // (k + 1) x - k y = 1 and (k + 1) y - k x = 0 give x = (k + 1) / (2 k + 1) and y = k / (2 k + 1).
     for (const k of [0, 1, 1e3, 1e7]) {

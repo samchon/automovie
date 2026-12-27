@@ -18,6 +18,7 @@ import { boxCorners } from "../vectors/vector3";
 export function strapDepth(
   bars: readonly IModelForm[], width: number, thickness: number, bodies: readonly ISurfaceGapBody[], gap: number,
 ): number {
+  if (!bodies.length) return 0;
   const here = { position: { x: 0, y: 0, z: 0 }, rotation: identity() };
   const found: ISurfaceGap = createSurfaceGap();
   let depth: number = 0;
@@ -35,10 +36,9 @@ export function strapDepth(
         ),
       ],
     }).value!;
+    const work = createSurfaceGapWorkspace([...bodies, bar]);
     for (const body of bodies)
-      if (
-        readSurfaceGap(body, here, bar, here, gap, createSurfaceGapWorkspace([body, bar]), found)
-      )
+      if (readSurfaceGap(body, here, bar, here, gap, work, found))
         depth = Math.max(depth, gap - found.distance);
   }
   return depth;

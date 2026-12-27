@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { convexForm } from "../model-form/convexForm";
+import { drawnForm } from "../model-form/drawnForm";
 import { modelForms } from "../model-form/modelForms";
 import { identity } from "../rigid-transforms/transform/identity";
 import { oneSidedArea } from "./oneSidedArea";
@@ -25,6 +26,23 @@ function scatter(shape: IAutoMovieModelShape, rule: IAutoMovieModelShapePattern.
 }
 
 const petal: IAutoMovieModelShape = { type: "sheet", outline: [{ x: -0.1, y: 0 }, { x: 0.1, y: 0 }, { x: 0, y: 0.5 }] };
+
+test("a horizontal triangle keeps its normals and refuses a bend without height", () => {
+  const triangle = drawnForm({
+    positions: [0, 0, 0, 0, 0, 1, 1, 0, 0], indices: [0, 1, 2],
+    normals: [0, 1, 0, 0, 1, 0, 0, 1, 0], uvs: null, skin: null,
+  });
+  const make = (bend: number) => scatteredForm("flat", {
+    type: "scatter", seed: 3, vary: { bend }, place: {
+      type: "rosette", at: { part: null }, count: 1,
+      divergence: 0, radius: { inner: 0, outer: 0 }, pitch: { inner: 0, outer: 0 },
+    },
+  }, [triangle], () => { throw new Error("No supporting part"); }, identity);
+  const { geometry } = make(0);
+  assert.ok(geometry.type === "mesh");
+  assert.deepEqual(geometry.mesh.normals, [0, 1, 0, 0, 1, 0, 0, 1, 0]);
+  assert.throws(() => make(1e-13), /height/);
+});
 
 test("any element stands round an axis at the divergence, distance and pitch of the rosette", (): void => {
   const { positions } = scatter(petal, { type: "scatter", seed: 3, place: { type: "rosette", at: { part: null }, count: 4,
