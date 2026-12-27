@@ -11,14 +11,14 @@ import type { IAutoMovieSoundRoom } from "./IAutoMovieSoundRoom";
  * Deterministic semantic sound input on one film clock: the dialogue, cues,
  * events and room tone a mix renders.
  *
- * `AutoMovieRenderAudio.mixFilmSound` derives it from a film's sound list.
+ * `AutoMovieFilmSound.mixFilm` derives it from a film's sound list.
  */
 export interface IAutoMovieProductionSoundPlan {
   /** Sound-plan schema. */
   version: 1;
 
   /**
-   * Digest of the inputs the plan was derived from: for `mixFilmSound`, the
+   * Digest of the inputs the plan was derived from: for `mixFilm`, the
    * film's sound list with its line and asset digests.
    */
   inputFingerprint: string;

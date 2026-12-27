@@ -17,15 +17,13 @@ export namespace IAutoMovieMixFilmSound {
    * A film's sound list, its clock, and the host that reads the files the list
    * names.
    *
-   * Render's `mixFilmSound` reads every line's WAVE file and receipt
-   * and every cue's asset through `read`, admits each receipt against its
-   * bytes, decodes every file at 48 kHz, builds the sound plan on this clock
-   * with the given events and mixes it with
-   * `AutoMovieFilmSound.renderProductionSound`, levelling each line to the
-   * dialogue target of `loudness`; `AutoMovieFilmSound.masterProductionSound`
-   * then brings the mix to the integrated target under the true-peak ceiling. It
-   * refuses a line too quiet to level, a master that misses the tolerance, duplicate line or cue ids, a file `read` cannot supply, naming
-   * its path, and every refusal of admission, decoding, planning and mixing.
+   * Render's `mixFilmSound` reads the WAVE file and receipt of every line and the
+   * asset of every cue through `read`, decodes them at 48 kHz and stores the
+   * finished WAVE file. In between, `AutoMovieFilmSound.mixFilm` plans the sound
+   * on this clock with the given events, places the lines, levels each to the
+   * dialogue target of `loudness`, mixes them, and masters the mix to the
+   * integrated target under the true-peak ceiling. What cannot be heard is left
+   * out, and an error beside the mix tells it.
    */
   export interface IProps {
     /** The film's sound list. */
@@ -107,8 +105,8 @@ export namespace IAutoMovieMixFilmSound {
   }
 
   /**
-   * One adopted line as render's `admitFilmDialogue` admits and places
-   * it, which the mix and the lip-sync measure share.
+   * One adopted line on the film clock, which the mix and the lip-sync measure
+   * share.
    */
   export interface ILine {
     /** The line in the sound plan, over its speech span. */
