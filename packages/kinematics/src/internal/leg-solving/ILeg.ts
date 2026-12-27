@@ -14,7 +14,7 @@ export interface ILeg {
   /** The second at which it begins. Negative infinity for the first one, which begins with the staging. */
   readonly second: number;
 
-  /** The key of the moment that ended the leg before, or `null` at the begin of the staging. */
+  /** The key of the preceding end, or `null` at the staging start or before its unnamed changes are marked. */
   readonly by: string | null;
 
   /** What was decided so far about choices and cycles. */
@@ -28,6 +28,12 @@ export interface ILeg {
 
   /** Changes of the locks that hold only while something is true, in order of time. */
   readonly locks: readonly ILockChange[];
+
+  /**
+   * The seconds at which bodies that met on the way have ended a leg, in order of time. No statement names them. Absent,
+   * none has.
+   */
+  readonly meets?: readonly number[];
 
   /** What the ties of the rigs remember. Absent, no tie can change, or it is the first leg and not read yet. */
   readonly ties?: ILegTies;
