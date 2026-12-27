@@ -3,6 +3,12 @@ import { inflateRawSync } from "node:zlib";
 import type { IMotionRow } from "../IMotionRow.ts";
 import { digest } from "./digest.ts";
 
+interface IReport {
+  readonly value?: {
+    readonly statements?: readonly { answers?: { part: string | null }[] }[];
+  } | null;
+}
+
 interface IWitness {
   readonly answer: string;
   readonly order?: readonly string[];
@@ -11,24 +17,33 @@ interface IWitness {
 
 /** Locate a failed equality without treating different amounts of work as failures. */
 export function compareSessions(base: IMotionRow, head: IMotionRow): readonly string[] {
-  if (!base.trace || !head.trace) return [];
-  if (base.outputHash === head.outputHash && base.readerHash === head.readerHash &&
-    base.retainedReaderHash === head.retainedReaderHash) return [];
-  const before = unpack(base.trace);
-  const after = unpack(head.trace);
+  const faults: string[] = [];
+  const pair = (field: "trace" | "closed") => {
+    const left = base[field] as { witness?: string } | undefined;
+    const right = head[field] as { witness?: string } | undefined;
+    const present = [left?.witness !== undefined, right?.witness !== undefined];
+    if (present[0] !== present[1]) faults.push(field + ".witness present " + JSON.stringify(present));
+    return left?.witness === undefined || right?.witness === undefined ? null : [left.witness, right.witness] as const;
+  };
+  const trace = pair("trace");
+  const closed = pair("closed");
+  if (!trace || (base.outputHash === head.outputHash && base.readerHash === head.readerHash &&
+    base.retainedReaderHash === head.retainedReaderHash)) return faults;
+  const before = unpack(trace[0]);
+  const after = unpack(trace[1]);
   const former = JSON.parse(before.answer);
   const latter = JSON.parse(after.answer);
   const first = change(former, latter, "answer");
-  const faults = first ? [first] : [];
+  if (first) faults.push(first);
   const detail = change(former, latter, "answer", true);
   if (detail && detail !== first) faults.push(detail);
   if (base.input.scene === "slides-held" || base.input.scene === "slides-report") {
-    const rates = (answer: typeof former) => {
-      const statements = (answer?.result ?? answer)?.value?.statements;
-      if (!Array.isArray(statements?.[4]?.answers)) return null;
-      const keys = statements[4].answers as { part: string | null }[];
+    const rates = (answer: IReport & { result?: IReport }) => {
+      const statement = (answer?.result ?? answer)?.value?.statements?.[4];
+      if (!statement?.answers) return null;
+      const keys = statement.answers;
       const rate = (row: typeof keys[number]) => row.part === "lower.rate" || row.part === "upper.rate";
-      statements[4].answers = keys.filter((row) => !rate(row));
+      statement.answers = keys.filter((row) => !rate(row));
       return keys.filter(rate);
     };
     const left = rates(former);
@@ -37,9 +52,9 @@ export function compareSessions(base: IMotionRow, head: IMotionRow): readonly st
   }
   const order = change(before.order, after.order, "order");
   if (order) faults.push(order);
-  if (base.closed && head.closed) {
-    const closed = change(unpack(base.closed).events, unpack(head.closed).events, "closed");
-    if (closed) faults.push(closed);
+  if (closed) {
+    const final = change(unpack(closed[0]).events, unpack(closed[1]).events, "closed");
+    if (final) faults.push(final);
   }
   for (const kind of new Set([...Object.keys(before.events), ...Object.keys(after.events)])) {
     const left = before.events[kind] ?? [];
@@ -57,9 +72,9 @@ export function compareSessions(base: IMotionRow, head: IMotionRow): readonly st
     const pose = (record: typeof old) => record?.props?.near ?? record?.near ??
       record?.answer?.value?.pose ?? record?.solved?.pose ?? record?.pose;
     const difference = change(pose(old), pose(next), path + ".pose");
-    const context = (one: IWitness, event: typeof old) => {
+    const context = (one: IWitness, event: { ordinal?: number } | undefined) => {
       const index = kind === "pose-work" ? i : event?.ordinal;
-      return typeof index === "number" ? sourceOf(one, index) : null;
+      return index === undefined ? null : sourceOf(one, index);
     };
     faults.push(JSON.stringify({
       first, ...(difference && { pose: difference }),
@@ -138,8 +153,8 @@ function sourceOf(witness: IWitness, index: number) {
   };
 }
 
-function unpack(trace: unknown): IWitness {
-  const bytes = Buffer.from((trace as { witness: string }).witness, "base64");
+function unpack(witness: string): IWitness {
+  const bytes = Buffer.from(witness, "base64");
   return JSON.parse(inflateRawSync(bytes).toString("utf8"));
 }
 

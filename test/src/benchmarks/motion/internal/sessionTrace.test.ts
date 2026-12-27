@@ -49,6 +49,14 @@ test("the console description leaves the answer, scores and full recorded observ
   assert.equal(verdict.status, "fault");
   assert.ok(verdict.faults.includes("outputHash differs"));
   assert.ok(verdict.faults.includes("answer.curves[0].times[1] [1,2]"));
+  const partial = { ...before, trace: { scores: [1] }, closed: before.trace };
+  const partialView = describeWitness(partial);
+  assert.equal(partialView.trace, partial.trace);
+  assert.deepEqual(compareSessions(partial, before), ["trace.witness present [false,true]", "closed.witness present [true,false]"]);
+  assert.deepEqual(compareSessions(before, partial), ["trace.witness present [true,false]", "closed.witness present [false,true]"]);
+  const missing = compareSessions({ ...before, closed: before.trace }, after);
+  assert.equal(missing[0], "closed.witness present [true,false]");
+  assert.ok(missing.includes("answer.curves[0].times[1] [1,2]"));
 });
 
 test("a reader difference alone still identifies the first side and value after an edit or a missing end", () => {
