@@ -18,7 +18,7 @@ test("reports a range finding when solid offsets or bounding reach overflow bina
     solids: [far],
     centerOfMass: vector(-1e308, 0, 0),
   });
-  assert.equal(offsetOverflow.success, false);
+  assert.ok(!offsetOverflow.success);
   assert.equal(offsetOverflow.value, null);
   assert.equal(offsetOverflow.errors[0]!.kind, "range");
 
@@ -32,7 +32,7 @@ test("reports a range finding when solid offsets or bounding reach overflow bina
     ],
     centerOfMass: vector(),
   });
-  assert.equal(cornerOverflow.success, false);
+  assert.ok(!cornerOverflow.success);
   assert.equal(cornerOverflow.value, null);
   assert.equal(cornerOverflow.errors[0]!.kind, "range");
 });
@@ -51,6 +51,6 @@ test("normalizes an extreme finite starting quaternion without overflow", (): vo
     centerOfMass: vector(),
     rotation: { x: 0, y: 0, z: 0, w: 1e200 },
   });
-  assert.equal(result.success, true);
+  assert.ok(result.success);
   assert.ok(Math.abs(result.value.pose.position.y - 0.5) <= 1e-11);
 });
