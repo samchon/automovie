@@ -3,7 +3,9 @@ import { nclose } from "@automovie/config";
 import type {
   IAutoMovieColor,
   IAutoMovieCompilerSharedStore,
+  IAutoMovieConstructionLoft,
   IAutoMovieMaterial,
+  IAutoMovieModel,
   IAutoMovieModelDeclaration,
   IAutoMoviePartModel,
   IAutoMoviePartPort,
@@ -176,6 +178,91 @@ function cartPart(id: string, width: number, grip: "deck" | "tray" = "deck"): IA
         },
         ports: { grip: { use: grip, name: "grip" }, rim: { use: "left", name: "rim" } },
         controls: { tray: { joint: "lift" } },
+      },
+    },
+  };
+}
+
+/** A round bar 0.1 m high, drawn as a loft whose end `join` can be sewn to another bar. */
+function barPart(id: string, end: "first" | "last", top: number = 0.05): IAutoMoviePartModel {
+  type Section = IAutoMovieConstructionLoft["loops"][number]["sections"][number];
+  const ring = (station: number, radius: number): Section => ({
+    station,
+    outline: [
+      { point: [radius, 0], mark: "east" },
+      { point: [0, radius], mark: "north" },
+      { point: [-radius, 0], mark: "west" },
+      { point: [0, -radius], mark: "south" },
+    ],
+  });
+  const profile: IAutoMovieConstructionLoft = {
+    type: "loft",
+    name: id,
+    axis: { type: "level", origin: null },
+    loops: [{ name: "outer", sections: [ring(0, 0.05), ring(0.1, top)] }],
+  };
+  return {
+    type: "part-model",
+    id,
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "tube", stations: [{ y: 0, outer: 0.05 }, { y: 0.1, outer: 0.05 }] },
+          material: "steel",
+          weight: { type: "measured", kg: 1 },
+        },
+        ports: { bottom: framePort(0, 0), top: framePort(0, 0.1) },
+        drawing: profile,
+        boundaries: {
+          join: {
+            feature: "drawing",
+            profile,
+            loop: "outer",
+            end,
+            strip: 0,
+            cap: "remove",
+            material: "steel",
+            uv: "continuous",
+          },
+        },
+      },
+    },
+  };
+}
+
+/** A lower bar alone, or with an upper bar on it that a tangent seam sews to it. */
+function postPart(sewn: boolean): IAutoMoviePartModel {
+  const bar = (id: string): IAutoMoviePartUse => ({
+    part: { type: "reference", target: "part-model", id },
+    detail: "high",
+  });
+  return {
+    type: "part-model",
+    id: "post",
+    root: {
+      part: {
+        type: "assembly",
+        base: "lower",
+        uses: { lower: bar("lower"), ...(sewn && { upper: bar("upper") }) },
+        joins: sewn
+          ? {
+              stack: {
+                type: "fixed",
+                from: { use: "lower", name: "top" },
+                to: { use: "upper", name: "bottom" },
+              },
+            }
+          : {},
+        ...(sewn && {
+          seams: [
+            {
+              a: { use: "lower", name: "join" },
+              b: { use: "upper", name: "join" },
+              policy: { continuity: "G1", distance: 0, angle: 1 },
+            },
+          ],
+        }),
       },
     },
   };
@@ -697,6 +784,85 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
       assert.deepEqual([row(4), row(8)], [1, 1]);
     } finally {
       compiler.close();
+      fresh.close();
+    }
+  });
+
+  test("sews and parts a seam neighbour without redoing the bar beside it", (): void => {
+    const executes: string[] = [];
+    const session = createSession(
+      {
+        observe(event) {
+          if (event.type === "execute") executes.push(event.name);
+        },
+      },
+      productionServices,
+    );
+    const { parts } = session.open("");
+    const fresh = new AutoMovieCompiler({ capacity: 0 });
+    const compiled = (): number =>
+      executes.splice(0).filter((name) => name === "partModel.compile").length;
+    const submit = (model: IAutoMoviePartModel): void => {
+      for (const owner of [parts, fresh.parts]) assert.ok(owner.update(model).success);
+    };
+    /** Faces of each bar that lie in the plane where the bars meet, 0.1 m up. */
+    const caps = (model: IAutoMovieModel): readonly number[] =>
+      model.parts.map(({ geometry, transform }) => {
+        assert.ok(geometry.type === "mesh");
+        const { indices, positions } = geometry.mesh;
+        const at = (corner: number): number => indices?.[corner] ?? corner;
+        // Positions have single precision.
+        const level = (corner: number): boolean =>
+          nclose(positions[3 * at(corner) + 1]! + (transform?.translation.y ?? 0), 0.1, 1e-7);
+        const corners: number = indices?.length ?? positions.length / 3;
+        let count: number = 0;
+        for (let i: number = 0; i < corners; i += 3)
+          if (level(i) && level(i + 1) && level(i + 2)) ++count;
+        return count;
+      });
+    const look = () => {
+      const warm = parts.appearance("post");
+      assert.deepEqual(warm, fresh.parts.appearance("post"));
+      return warm;
+    };
+    try {
+      const all = [barPart("lower", "last"), barPart("upper", "first"), postPart(false)];
+      for (const owner of [parts, fresh.parts]) assert.ok(owner.replace(all).success);
+      const alone = look();
+      assert.ok(alone.success, JSON.stringify(alone));
+      assert.equal(compiled(), 2);
+      const [capped] = caps(alone.value);
+      assert.ok(capped! > 0);
+
+      // The neighbour takes the end away on both sides. Only it and what holds the two are compiled.
+      submit(postPart(true));
+      const sewn = look();
+      assert.ok(sewn.success, JSON.stringify(sewn));
+      assert.deepEqual(caps(sewn.value), [0, 0]);
+      assert.equal(compiled(), 2);
+
+      // A neighbour that widens at once is no tangent one, so both keep the ends they had.
+      submit(barPart("upper", "first", 0.15));
+      const bent = look();
+      assert.ok(!bent.success && bent.value !== null);
+      assert.ok(bent.errors.some(({ path }) => path.includes("seams")), JSON.stringify(bent.errors));
+      assert.equal(caps(bent.value)[0], capped);
+      assert.equal(compiled(), 2);
+      submit(barPart("upper", "first"));
+      assert.deepEqual(look(), sewn);
+
+      // Taking the neighbour away and putting it back holds no more than doing so once.
+      const held: number[] = [];
+      for (let i: number = 0; i < 4; ++i) {
+        submit(postPart(false));
+        assert.deepEqual(look(), alone);
+        submit(postPart(true));
+        assert.deepEqual(look(), sewn);
+        held.push(session.database.memory().retained);
+      }
+      assert.deepEqual(held, held.map(() => held[0]));
+    } finally {
+      session.database.close();
       fresh.close();
     }
   });
