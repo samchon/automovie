@@ -19,12 +19,14 @@ export function keepTouches(props: {
   readonly tolerance: number;
 }): readonly IFoundTouch[] {
   const { touches, before, after, count, tolerance } = props;
+  if (before === after || touches.length === 0) return touches;
   let first: number = Infinity;
   for (let moment: number = 0; moment < count; ++moment) {
     const [old, now]: readonly [number, number] = [before[moment]!, after[moment]!];
     if (old !== now && Math.abs(old - now) > tolerance)
       first = Math.min(first, old, now);
   }
+  if (first === Infinity) return touches;
   const kept: readonly IFoundTouch[] = touches.flatMap((touch) => {
     if (touch.moment === null && touch.second > first) return [];
     return touch.until !== null && touch.until > first

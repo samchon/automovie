@@ -7,12 +7,41 @@ import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { bindPasses } from "../internal/test/bindPasses";
 import { readStaged } from "../internal/test/readStaged";
+import { TRIAL_ORIGIN } from "../internal/test/trial/TRIAL_ORIGIN";
 import { AutoMovieKinematicsMovementWriting } from "./AutoMovieKinematicsMovementWriting";
 import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
 import { AutoMovieKinematicsTimeSetting } from "./AutoMovieKinematicsTimeSetting";
 import { AutoMovieKinematicsTouchFinding } from "./AutoMovieKinematicsTouchFinding";
 
 describe("AutoMovieKinematicsTouchFinding", (): void => {
+  test("a moved moment keeps the preceding contacts in order and reopens their later releases", (): void => {
+    const on = (body: number) => ({ type: "fixed" as const, body, link: 0, site: -1, transform: TRIAL_ORIGIN });
+    const touch = (second: number, until: number | null, moment: string | null = null): AutoMovieKinematicsTouchFinding.IFoundTouch =>
+      ({ meeting: "meets", second, until, moment, a: on(0), b: on(1) });
+    const early = touch(1, null);
+    const crossing = touch(1.5, 2.5);
+    const boundary = touch(2, 2);
+    const late = touch(3, 3.5);
+    const goal = touch(3, null, "hits");
+    const touches = [early, crossing, boundary, late, goal];
+    const keep = (from: number, to: number) => AutoMovieKinematicsTouchFinding.keep({
+      touches, before: Float64Array.of(0, 4, from, 9), after: Float64Array.of(0, 4, to), count: 3, tolerance: 0.001,
+    });
+    let visits = 0;
+    Object.defineProperty(touches, 0, { get() { ++visits; return early; } });
+    for (const to of [2, 2.0005, 1.9995]) assert.equal(keep(2, to), touches);
+    assert.equal(visits, 0);
+    assert.equal(keep(5, 6), touches);
+    for (const [from, to] of [[2, 2.5], [2.5, 2], [2, 6]] as const) {
+      const kept = keep(from, to);
+      assert.deepEqual(kept, [early, { ...crossing, until: null }, boundary, goal]);
+      assert.equal(kept[0], early);
+      assert.equal(kept[2], boundary);
+      assert.equal(kept[3], goal);
+      assert.equal(crossing.until, 2.5);
+    }
+  });
+
   test("count, keep, drop, lay, and find behave deterministically across unrelated stagings and time scales", (): void => {
     const passes = bindPasses();
     const emptyLeg = {
