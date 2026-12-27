@@ -154,6 +154,9 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
 
     /** Pairs that count however far they are, with the gap that was asked for last. */
     readonly named: readonly INamed[];
+
+    /** Bodies whose alternative poses must be checked before distance can exclude a global pair. */
+    readonly alternate?: ReadonlySet<number>;
   }
 
   /** A pair that was found too near before. */
@@ -172,9 +175,9 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
     /**
      * List the pairs that a pose at one second has to hear.
      *
-     * Beside those that are named these are all whose links are no farther from each other than
-     * they are large, by the balls around them. A pose that goes farther than that is found by
-     * `measure` behind it, and the pair is then named.
+     * Beside the named pairs and global pairs involving an alternate pose, these are all whose links
+     * are no farther from each other than they are large, by the balls around them. A pose that goes farther
+     * than that is found by `measure` behind it, and the pair is then named.
      *
      * A pair of links counts once. Where solids of one link keep unlike gaps, the least one counts
      * for the link, so that nothing is held off that may come near. `measure` tells them apart.

@@ -10,7 +10,7 @@ import type { ITravelSlice } from "./ITravelSlice";
  */
 export function pairsNear(
   { prepared, staging }: AutoMovieKinematicsClearanceMeasuring.IMovement,
-  { named, second, side }: AutoMovieKinematicsClearanceMeasuring.IAt,
+  { named, second, side, alternate }: AutoMovieKinematicsClearanceMeasuring.IAt,
   slice: ITravelSlice | undefined,
 ): AutoMovieKinematicsClearanceMeasuring.IReading {
   const { bodies, first } = prepared;
@@ -45,7 +45,9 @@ export function pairsNear(
     const { a, b, gap } = pair;
     if (!placeBall(a) || !placeBall(b)) continue;
     const own: number | undefined = asked.size === 0 ? undefined : asked.get(numberPair(a, b));
-    if (own === undefined) {
+    // The base bounds do not bound the placement in a candidate pose.
+    const probe = entry.statement === null && (alternate?.has(owners[a]!) || alternate?.has(owners[b]!));
+    if (own === undefined && !probe) {
       const dx: number = balls[4 * a]! - balls[4 * b]!;
       const dy: number = balls[4 * a + 1]! - balls[4 * b + 1]!;
       const dz: number = balls[4 * a + 2]! - balls[4 * b + 2]!;

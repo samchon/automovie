@@ -64,7 +64,7 @@ export function solidsAt(
     )
       explicitStatements.add(number);
   }
-  return (second, side, open) => {
+  return (second, side, open, alternate) => {
     const moves: ReadonlySet<number> = new Set(
       open.filter(({ root, coordinates }) => root || coordinates.length > 0).map(
         ({ body }) => body,
@@ -123,7 +123,7 @@ export function solidsAt(
     const named: AutoMovieKinematicsClearanceMeasuring.INamed[] = gaps.filter(isNow);
     for (const { pair } of extra)
       named.push({ a: linkOf(pair.a), b: linkOf(pair.b), gap: -Infinity });
-    const { findings, ...base } = reader.at({ second, side, named });
+    const { findings, ...base } = reader.at({ second, side, named, ...(alternate?.size && { alternate }) });
     for (const finding of findings) passes.tell(finding, second);
     // A touch that lasts states on which side the pair stays. Its shapes alone would part it on the nearer one.
     const kept: readonly (readonly [number, number])[] = (timed.touches ?? []).flatMap((
@@ -268,4 +268,5 @@ type SolidsAt = (
   second: number,
   side: AutoMovieCompilerSide,
   open: readonly IAutoMovieResolvedPart.IUnknown[],
+  alternate?: ReadonlySet<number>,
 ) => IPoseSolids | null;

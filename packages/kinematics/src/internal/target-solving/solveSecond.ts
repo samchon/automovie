@@ -286,7 +286,7 @@ export function solveSecond(
     props.guess === undefined ? null : standLocked(props.guess, locked);
   const solids: IPoseSolids | null = (
     props.solids ?? solidsAt(timed, pieces, [])
-  )(second, side, openForOrder);
+  )(second, side, openForOrder, carriedHolders.size ? new Set(carriedHolders.keys()) : undefined);
   const rows: Int32Array = carriedRows(
     passes,
     staging,

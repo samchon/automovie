@@ -22,6 +22,7 @@ import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { withTimed } from "../test/trial/withTimed";
+import { solidsAt } from "./solidsAt";
 import { solveSecond } from "./solveSecond";
 
 test("a named end moves only the connected joints while the support stays", (): void => {
@@ -550,6 +551,19 @@ test.each([4, 8])("a carried payload probes only the paired links of %i obstacle
   const pose = (x: number) => ({ bodies: timed.staging.bodies.map((_, body) => ({
     body, root: root(body < 2 ? x : body), values: new Float64Array(), velocity: null, rates: null,
   })) });
+  // The path alone keeps every post far away. The alternative pose
+  // can bring the payload up to a post without changing the gap law.
+  const read = solidsAt(timed, pieces, []);
+  const moving = [{ body: 1, root: true, coordinates: new Int32Array() }];
+  assert.equal(read(1, "left", moving), null);
+  const alternate = read(1, "left", moving, new Set([1]));
+  assert.ok(alternate);
+  assert.equal(alternate.solids.pairs.length, count);
+  for (const { pair, statement } of alternate.solids.pairs) {
+    assert.equal(statement, null);
+    assert.equal(pair.gap, 0.01);
+  }
+  assert.equal(read(1, "left", moving), null);
   for (const [start, guess] of [[0, 0], [0, 1.9], [1.9, 0]] as const) {
     const sweeps: number[] = [];
     const ordered: number[][] = [];
