@@ -1,8 +1,9 @@
-import type { IAutoMovieCompilerFilm } from "@automovie/interface";
+import type { IAutoMovieCompilerFilm, IAutoMovieLoudnessMeter } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { audioStarts } from "./audioStarts";
+import { filmTransport } from "./filmTransport";
 import { playback } from "./playback";
 
 const clock: IAutoMovieCompilerFilm.ITransport = {
@@ -27,6 +28,20 @@ test("keeps an off-grid origin, wraps and stops exactly at the closing limit", (
   assert.deepEqual(playback(clock, 4).value, {
     second: 4, wrapped: false, side: "left", next: { ...clock, second: 4, playing: false },
   });
+});
+
+test("offers the loudness meter and the lip-sync limits of the film", (): void => {
+  const { createLoudnessMeter, lipSyncLimits } = filmTransport();
+  assert.deepEqual(lipSyncLimits, { leadMilliseconds: -45, lagMilliseconds: 125 });
+  assert.ok(createLoudnessMeter !== undefined);
+  // EBU Tech 3341 case 1: a tone of 1 kHz with peaks at -23 dBFS on two channels reads -23 LUFS.
+  const rate: number = 48_000;
+  const peak: number = 0.0707945784;
+  const tone: Float32Array = Float32Array.from({ length: 2 * rate }, (_, index: number): number =>
+    peak * Math.sin(2 * Math.PI * 1_000 * Math.floor(index / 2) / rate));
+  const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(2, rate);
+  meter.push(tone);
+  assert.ok(Math.abs(meter.measure().integratedLufs! + 23) <= 0.1);
 });
 
 test("uses source seconds and wall delay independently for every cue", (): void => {
