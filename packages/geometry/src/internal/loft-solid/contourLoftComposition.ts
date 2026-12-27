@@ -21,6 +21,7 @@ import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
 import { reflectLoftFrame } from "./reflectLoftFrame";
+import { splitLoftFaces } from "./splitLoftFaces";
 import { thinLoftCreases } from "./thinLoftCreases";
 import { unfoldLoftFaces } from "./unfoldLoftFaces";
 
@@ -1033,11 +1034,6 @@ export function contourLoftComposition(
         (a, b) => (Math.abs(b.weight) > Math.abs(a.weight) ? b : a),
       ),
   );
-  const turned: readonly (readonly number[])[] = findTurnedLoftFaces({
-    positions,
-    normals,
-    faces,
-  });
   for (const { part, reading } of shaped) own(placeOf(part), reading);
   // A reflected vertex lies at the same place of the reflected part. A part
   // that is its own reflection has another place there.
@@ -1075,54 +1071,16 @@ export function contourLoftComposition(
     });
   }
 
-  // A quad splits where its two triangles face the surface best.
-  const facing = (a: number, b: number, c: number): number => {
-    const oa: number = 3 * a;
-    const ob: number = 3 * b;
-    const oc: number = 3 * c;
-    const ux: number = positions[ob]! - positions[oa]!;
-    const uy: number = positions[ob + 1]! - positions[oa + 1]!;
-    const uz: number = positions[ob + 2]! - positions[oa + 2]!;
-    const vx: number = positions[oc]! - positions[oa]!;
-    const vy: number = positions[oc + 1]! - positions[oa + 1]!;
-    const vz: number = positions[oc + 2]! - positions[oa + 2]!;
-    const wx: number = uy * vz - uz * vy;
-    const wy: number = uz * vx - ux * vz;
-    const wz: number = ux * vy - uy * vx;
-    const size: number = hypotBinary64(wx, wy, wz) || Infinity;
-    const da: number = (wx * normals[oa]! + wy * normals[oa + 1]! + wz * normals[oa + 2]!) / size;
-    const db: number = (wx * normals[ob]! + wy * normals[ob + 1]! + wz * normals[ob + 2]!) / size;
-    const dc: number = (wx * normals[oc]! + wy * normals[oc + 1]! + wz * normals[oc + 2]!) / size;
-    return Math.min(1, da, db, dc);
-  };
-  // Two quads along one line of the octree may lie between the same two cells.
-  // Only one of them splits from the one cell to the other.
-  const splits: Set<number> = new Set();
-  const split = (a: number, b: number): number => Math.min(a, b) * total +
-    Math.max(a, b);
+  const { indices: split, turned } = splitLoftFaces({ positions, normals, faces });
   const indices: number[] = [];
-  for (
-    const [a, b, c, d] of
-    faces as [number, number, number, number | undefined][]
-  ) {
+  let next: number = 0;
+  for (const face of faces) {
     const made: number = indices.length;
-    if (d === undefined) indices.push(a, b, c);
-    else {
-      const [one, two] = [split(a, c), split(b, d)];
-      const better: boolean =
-        Math.min(facing(a, b, c), facing(a, c, d)) >=
-          Math.min(facing(b, c, d), facing(b, d, a));
-      const first: boolean = better ? !splits.has(one) : splits.has(two);
-      splits.add(first ? one : two);
-      if (first) indices.push(a, b, c, a, c, d);
-      else indices.push(b, c, d, b, d, a);
-    }
+    for (const end: number = next + 3 * (face.length - 2); next < end; ++next) indices.push(split[next]!);
     // A face across the plane is its own reflection. Every other one has a
     // reflection, which turns the other way.
-    if (symmetric && Math.max(a, b, c, d ?? 0) < count)
-      for (let i = indices.length -
-        1; i >= made; --i)
-        indices.push(indices[i]! + count);
+    if (symmetric && Math.max(...face) < count)
+      for (let i: number = indices.length - 1; i >= made; --i) indices.push(indices[i]! + count);
   }
   return {
     positions: Float64Array.from(positions),
