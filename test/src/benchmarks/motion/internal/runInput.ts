@@ -1,5 +1,6 @@
 import type { IMotionRow } from "../IMotionRow.ts";
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
+import { InputFailure } from "./InputFailure.ts";
 import { countWork } from "./countWork.ts";
 import type { planInputs } from "./planInputs.ts";
 
@@ -71,21 +72,4 @@ export async function runInput<Source>(
         fault(new Error(`The count ${name} never fired`), row.case);
   }
   return counter?.read();
-}
-
-/** A stopped input has a history, but none of its incomplete measurements count. */
-export class InputFailure extends Error {
-  public readonly progress: {
-    readonly phase: "setup" | "request" | "teardown" | "report";
-    readonly case?: string;
-    readonly reached: readonly string[];
-    readonly reported: readonly (string | undefined)[];
-    readonly unreached: readonly (string | undefined)[];
-    readonly totalWork?: Readonly<Record<string, number>>;
-  };
-
-  public constructor(error: unknown, progress: InputFailure["progress"]) {
-    super(error instanceof Error ? error.message : String(error), { cause: error });
-    this.progress = progress;
-  }
 }

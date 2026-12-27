@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import type { IMotionRow } from "../../../../test/src/benchmarks/motion/IMotionRow.ts";
 import type { IMotionWorkload } from "../../../../test/src/benchmarks/motion/IMotionWorkload.ts";
+import { InputFailure } from "../../../../test/src/benchmarks/motion/internal/InputFailure.ts";
 import { compareRows } from "../../../../test/src/benchmarks/motion/internal/compareRows.ts";
 import { expandOverlay } from "../../../../test/src/benchmarks/motion/internal/expandOverlay.ts";
 import { groupCases } from "../../../../test/src/benchmarks/motion/internal/groupCases.ts";
@@ -12,7 +13,7 @@ import { markCast } from "../../../../test/src/benchmarks/motion/internal/markCa
 import { markWorkload } from "../../../../test/src/benchmarks/motion/internal/markWorkload.ts";
 import { numbersOf } from "../../../../test/src/benchmarks/motion/internal/numbersOf.ts";
 import { planInputs } from "../../../../test/src/benchmarks/motion/internal/planInputs.ts";
-import { InputFailure, runInput } from "../../../../test/src/benchmarks/motion/internal/runInput.ts";
+import { runInput } from "../../../../test/src/benchmarks/motion/internal/runInput.ts";
 import { summarizeCpuProfile } from "../../../../test/src/benchmarks/motion/internal/summarizeCpuProfile.ts";
 
 test("only counted garment fits and explicitly counted cast corrections mark their bundles", async () => {

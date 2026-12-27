@@ -105,7 +105,8 @@ async function prepareInputs(
   const { planInputs } = await import("./internal/planInputs.ts");
   const { expandOverlay } = await import("./internal/expandOverlay.ts");
   const { measure } = await import("./internal/measure.ts");
-  const { runInput, InputFailure } = await import("./internal/runInput.ts");
+  const { InputFailure } = await import("./internal/InputFailure.ts");
+  const { runInput } = await import("./internal/runInput.ts");
   const inputs = planInputs(workload, chosen);
   const target: string = nodeTarget(path.join(benchmarkRoot, "test"));
   const expanded = await expandOverlay(workload.name === "reach"

@@ -16,7 +16,8 @@ export function groupCases(
     label: string | undefined,
     expected: boolean,
   ): groupCases.ICase => {
-    const key = JSON.stringify([Object.keys(input).sort().map((name) => [name, input[name]]), label]);
+    const names = Object.keys(input).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+    const key = JSON.stringify([names.map((name) => [name, input[name]]), label]);
     const known = cases.get(key);
     if (known) return known;
     const found: groupCases.ICase = {

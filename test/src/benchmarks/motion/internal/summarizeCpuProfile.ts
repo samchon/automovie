@@ -131,6 +131,7 @@ function listStages(
         case "solveSecond": belowKnot = true; break;
         case "checkMovement": belowCheck = true; break;
         case "measureClearances": inClearance.add(node.id); break;
+        case undefined: break;
       }
       const { functionName: name, url, lineNumber } = at.callFrame;
       const key: string = JSON.stringify([name, url, lineNumber]);
