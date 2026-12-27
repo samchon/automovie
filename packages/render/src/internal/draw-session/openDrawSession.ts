@@ -2,13 +2,16 @@ import type { IAutoMovieDrawDescription } from "@automovie/interface";
 
 import type { AutoMovieRenderDrawSession } from "../../draw/AutoMovieRenderDrawSession";
 import type { IAutoMovieRenderDrawPageRequest } from "../../draw/IAutoMovieRenderDrawPageRequest";
+import type { ISymbolSlot } from "../scene-assembly/ISymbolSlot";
+import { createSymbolSlot } from "../scene-assembly/createSymbolSlot";
 import { DRAW_GLOBALS } from "./DRAW_GLOBALS";
 import type { IDrawSession } from "./IDrawSession";
 import { boundDrawTask } from "./boundDrawTask";
 import { observeDrawActivity } from "./observeDrawActivity";
 
-/** Monotonic session counter keeping binary frame transfer keys unique per server. */
-let NEXT_SESSION_ID: number = 0;
+/** Per-transport monotonic session counter keeping binary transfer keys unique per server. */
+const TRANSPORT_SESSION_COUNTERS: ISymbolSlot<object, number> =
+  createSymbolSlot("automovieDrawSessionCounter");
 
 /**
  * Inject the props, load the draw page, wait for its draw function and
@@ -93,10 +96,15 @@ export async function openDrawSession(
     answered: Promise.resolve(),
     ...(props.frameTransport === undefined
       ? {}
-      : {
-          frameTransport: props.frameTransport,
-          sessionId: ++NEXT_SESSION_ID,
-          transferSequence: 0,
-        }),
+      : (() => {
+          const nextId: number =
+            (TRANSPORT_SESSION_COUNTERS.get(props.frameTransport) ?? 0) + 1;
+          TRANSPORT_SESSION_COUNTERS.set(props.frameTransport, nextId);
+          return {
+            frameTransport: props.frameTransport,
+            sessionId: nextId,
+            transferSequence: 0,
+          };
+        })()),
   };
 }

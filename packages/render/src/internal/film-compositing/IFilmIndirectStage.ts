@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 
+import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
 import type { IFilmIndirectTargets } from "./IFilmIndirectTargets";
 import type { IFilmProbeBake } from "./IFilmProbeBake";
 
@@ -70,6 +71,9 @@ export interface IFilmIndirectStage {
    * Incomplete preparation releases all partially rebound materials.
    */
   readonly normalVariants: Map<string, THREE.MeshNormalMaterial>;
+
+  /** Per-stage vertex deformation identity table keying `normalVariants`. */
+  readonly deformationIds: Map<IVertexDeformation, number>;
 
   /** The last layer binding, used to retire variants absent twice in a row. */
   lastNormalVariants: Set<THREE.MeshNormalMaterial>;

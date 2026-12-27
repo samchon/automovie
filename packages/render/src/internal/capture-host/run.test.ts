@@ -519,20 +519,21 @@ describe("run", (): void => {
     };
     const inner: Draw = four([]).draw;
     const gates: Map<string, () => void> = new Map();
+    const arrived: Map<string, () => void> = new Map();
+    const waitForDraw = (name: string): Promise<void> =>
+      gates.has(name)
+        ? Promise.resolve()
+        : new Promise<void>((resolve: () => void): void => {
+            arrived.set(name, resolve);
+          });
     const draw: Draw = async (cell: IAutoMovieCaptureCell): Promise<IAutoMovieCaptureDrawing> => {
       events.push(`draw ${cell.name}`);
       await new Promise<void>((resolve: () => void): void => {
         gates.set(cell.name, resolve);
+        arrived.get(cell.name)?.();
       });
       return inner(cell);
     };
-    /**
-     * Let the run go as far as its draws allow.
-     *
-     * The memory storage only resolves promises, and the PNG encode and the
-     * hashes are synchronous on Node, so the run's work up to its next draw
-     * is microtasks, which all run before one macrotask turn ends.
-     */
     async function settle(): Promise<void> {
       await new Promise<void>((resolve: () => void): void => {
         setImmediate(resolve);
@@ -540,9 +541,11 @@ describe("run", (): void => {
     }
 
     const running: Promise<IAutoMovieCaptureCompleteRecord> = capture({ ...four([]), draw }, storage);
+    await waitForDraw(CELLS[2]);
     await settle();
     assert.deepEqual(events, CELLS.slice(0, 3).map((name: string): string => `draw ${name}`));
     gates.get(CELLS[0])!();
+    await waitForDraw(CELLS[3]);
     await settle();
     assert.deepEqual(events.slice(3), [`write ${CELLS[0]}`, `draw ${CELLS[3]}`]);
     for (const name of CELLS.slice(1)) gates.get(name)!();
@@ -553,10 +556,17 @@ describe("run", (): void => {
 
   test("asks for no draw once a write fails, and settles the draws in flight before it rejects", async (): Promise<void> => {
     const memory: createCaptureMemory.IMemory = createCaptureMemory();
+    let releaseInFlight!: () => void;
+    const inFlightGate: Promise<void> = new Promise<void>((resolve: () => void): void => {
+      releaseInFlight = resolve;
+    });
     const storage: IAutoMovieCaptureStorage = {
       ...memory.storage,
       writeFile: async (path: string, data: Uint8Array | string): Promise<void> => {
-        if (path === `${ROOT}/${CELLS[0]}.png`) throw new Error("full");
+        if (path === `${ROOT}/${CELLS[0]}.png`) {
+          setImmediate(releaseInFlight);
+          throw new Error("full");
+        }
         await memory.storage.writeFile(path, data);
       },
     };
@@ -565,12 +575,9 @@ describe("run", (): void => {
     const draw: Draw = async (cell: IAutoMovieCaptureCell): Promise<IAutoMovieCaptureDrawing> => {
       events.push(`draw ${cell.name}`);
       const drawing: IAutoMovieCaptureDrawing = await inner(cell);
-      // The run reaches the failed write in microtasks, so a later cell that
-      // waits one macrotask turn is still drawing when the write fails.
-      if (cell.index !== 0)
-        await new Promise<void>((resolve: () => void): void => {
-          setImmediate(resolve);
-        });
+      // Keep the lookahead draws in flight until the first write fails, then
+      // let them finish so the test proves run waits for them before rejecting.
+      if (cell.index !== 0) await inFlightGate;
       events.push(`settled ${cell.name}`);
       return drawing;
     };

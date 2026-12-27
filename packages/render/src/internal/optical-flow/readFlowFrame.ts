@@ -63,6 +63,7 @@ export function readFlowFrame(props: {
       listFlowSurfaces(state.topologies, scene, camera, side * FLOW_TEXTURE_SIZE);
     drawFlowVertices(
       state.places,
+      state.deformationIds,
       targets.vertices,
       renderer,
       camera,

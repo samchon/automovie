@@ -16,13 +16,17 @@ export function prepareGuideSlots<Color extends string | number>(
   make: (color: Color) => THREE.Material,
 ): (mesh: THREE.Mesh, color: Color) => THREE.Material | THREE.Material[] {
   const materials: Map<string, THREE.Material> = new Map();
+  const deformationIds: Map<IVertexDeformation, number> = new Map();
   return (
     mesh: THREE.Mesh,
     color: Color,
   ): THREE.Material | THREE.Material[] => {
     const deformations: readonly IVertexDeformation[] =
       readVertexDeformations(mesh);
-    const identity: string = identifyVertexDeformations(deformations);
+    const identity: string = identifyVertexDeformations(
+      deformations,
+      deformationIds,
+    );
     function slot(source: THREE.Material): THREE.Material {
       const coverage: string = source.alphaTest > 0
         ? String(source.id)
