@@ -290,11 +290,14 @@ export namespace AutoMovieMotionHandling {
       /** The direction, in the axes of both guides, along which the tool goes in and the thing with it. */
       readonly along: keyof IAutoMovieDirections;
 
-      /** Where both are when the tool meets the thing. */
-      readonly meets: IRam.IDepth;
+      /** Value of the thing along the passage before the tool meets it. */
+      readonly waits: number;
 
-      /** Where both are at `home`. */
-      readonly left: IRam.IDepth;
+      /** Value of the thing along the passage after the tool leaves it at `home`. */
+      readonly stays: number;
+
+      /** Both depths of the tool and the thing along the passage, with the tool's value strictly rising. */
+      readonly rows: readonly [IRam.IDepth, IRam.IDepth];
 
       /** Until when the passage guides it. `null`, to the end of the staging. */
       readonly holds: IAutoMovieInstantReference | null;
@@ -324,15 +327,15 @@ export namespace AutoMovieMotionHandling {
         comes("contact", at("begin"), arrives), comes("home", at("contact"), home.arrives), follows("leaves", at("home"), dwell), comes("end", at("leaves"), out.arrives),
       ],
       lasting: [
-        ...(pushes === null ? [] : [inPassage("stays", during(at("home"), pushes.holds), pushes, { type: "held", value: pushes.left.thing })]),
+        ...(pushes === null ? [] : [inPassage("stays", during(at("home"), pushes.holds), pushes, { type: "held", value: pushes.stays })]),
         ...borne(stance, at("end")),
       ],
       way: [
         joined("guides", during(at("contact"), at("end")), guide.a, guide.b, { ...guide, begin: approached(guide.begin, at("begin")) }),
         ...(pushes === null ? [] : [
-          inPassage("waits", during(at("begin"), at("contact")), pushes, { type: "held", value: pushes.meets.thing }),
+          inPassage("waits", during(at("begin"), at("contact")), pushes, { type: "held", value: pushes.waits }),
           inPassage("rides", during(at("contact"), at("home")), pushes, { type: "open" }),
-          followed("driven", during(at("contact"), at("home")), { relation: "rides", direction: pushes.along }, { type: "direction", relation: "guides", direction: pushes.along }, risen(pushes)),
+          followed("driven", during(at("contact"), at("home")), { relation: "rides", direction: pushes.along }, { type: "direction", relation: "guides", direction: pushes.along }, pushes.rows.map(({ tool, thing }: IRam.IDepth): IFollowed => ({ at: tool, value: thing }))),
         ]),
         brought("goes", location, at("contact"), { ...home, arrives: at("home") }, at("leaves")),
         brought("returns", location, at("leaves"), { ...out, arrives: at("end") }),
@@ -356,12 +359,16 @@ export namespace AutoMovieMotionHandling {
     readonly by: IAutoMovieStagingCouplingMember;
 
     /**
-     * Where the thing is at values of that member, straight between two rows and as in the
-     * outer one beyond it.
-     *
-     * @minItems 2
+     * What the thing holds against `into` while it rides. Leave every direction listed in `tracks`
+     * open, state a constant direction as held, and omit directions that stay 0.
      */
-    readonly way: readonly [IFeed.IRow, IFeed.IRow, ...IFeed.IRow[]];
+    readonly hold: IAutoMovieDirections;
+
+    /**
+     * Directions that follow the member, each with at least two rows whose `at` rises strictly,
+     * straight between two rows and as in the outer one beyond it.
+     */
+    readonly tracks: Readonly<Partial<Record<keyof IAutoMovieDirections, readonly [IFeed.IRow, IFeed.IRow, ...IFeed.IRow[]]>>>;
 
     /** When the member takes it, counted from the begin. */
     readonly takes: AutoMovieMotionWhen;
@@ -373,16 +380,13 @@ export namespace AutoMovieMotionHandling {
     readonly lasts: AutoMovieMotionWhen | null;
   }
   export namespace IFeed {
-    /** The place of the thing at one value of the member. */
+    /** The value of one direction at one value of the member. */
     export interface IRow {
-      /** The value, metres or degrees. It rises from row to row. */
+      /** The value of the member, metres or degrees. It rises strictly from row to row. */
       readonly at: number;
 
-      /**
-       * Metres and degrees from `into`. A direction that one row alone states keeps its value,
-       * and one that none states stays 0.
-       */
-      readonly place: Readonly<Partial<Record<keyof IAutoMovieDirections, number>>>;
+      /** Value of the coupled direction from `into`, metres or degrees. */
+      readonly value: number;
     }
   }
 
@@ -399,31 +403,18 @@ export namespace AutoMovieMotionHandling {
    */
   export function feed(props: IFeed): IAutoMovieStagingGroup {
     return act(props, (
-      { thing, rest, into, by, way, takes, arrives, lasts: stays },
+      { thing, rest, into, by, hold, tracks, takes, arrives, lasts: stays },
     ) => {
       const { moments, end } = lasts("home", stays);
-      const moves = DIRECTIONS.map((direction) => ({
-        direction,
-        rows: way.flatMap(({ at: value, place }: IFeed.IRow) => {
-          const there: number | undefined = place[direction];
-          return there === undefined ? [] : [{ at: value, value: there }];
-        }),
-      }));
-      const hold: IAutoMovieDirections = Object.fromEntries(
-        moves.flatMap(({ direction, rows: [first, ...more] }) =>
-          first === undefined
-            ? []
-            : [[direction, more.length === 0 ? { type: "held", value: first.value } : { type: "open" }]]),
-      );
       return {
         moments: [comes("takes", at("begin"), takes), comes("home", at("takes"), arrives), ...moments],
         way: [
           ...(rest === null ? [] : [joined("waits", during(at("begin"), at("takes")), rest, thing, { lead: 1 })]),
           joined("rides", during(at("takes"), at("home")), into, thing, { hold, lead: 1 }),
-          ...moves.filter(({ rows }) => rows.length > 1).map((
-            { direction, rows },
-          ): StatementDraft =>
-            followed(`by ${direction}`, during(at("takes"), at("home")), { relation: "rides", direction }, by, rows)),
+          ...Object.entries(tracks).flatMap(([direction, rows]): readonly StatementDraft[] =>
+            rows === undefined
+              ? []
+              : [followed(`by ${direction}`, during(at("takes"), at("home")), { relation: "rides", direction: direction as keyof IAutoMovieDirections }, by, rows)]),
           ...(stays === 0 ? [] : [joined("stays", during(at("home"), end), into, thing, { hold: keptFrom(at("home")), lead: 1 })]),
         ],
       };
@@ -681,23 +672,6 @@ export namespace AutoMovieMotionHandling {
       lead: 1,
     });
   }
-
-  /** Both depths of the tool with those of the thing, the lower one of the tool first. */
-  function risen({ meets, left }: IRam.IPushed): readonly IFollowed[] {
-    return (meets.tool < left.tool ? [meets, left] : [left, meets]).map(
-      ({ tool, thing }: IRam.IDepth): IFollowed => ({ at: tool, value: thing }),
-    );
-  }
-
-  /** The directions between two frames. */
-  const DIRECTIONS: readonly (keyof IAutoMovieDirections)[] = [
-    "x",
-    "y",
-    "z",
-    "turnX",
-    "turnY",
-    "turnZ",
-  ];
 
   /** The place that a thing leaves. */
   function leaving({ clear, b, ...bears }: IRest): IAutoMovieMotionJoin {

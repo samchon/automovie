@@ -6,6 +6,7 @@ import type {
   IAutoMovieInstantReference,
   IAutoMovieNumberSum,
   IAutoMovieStagingGroup,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IShown } from "../../../internal/expression/IShown";
@@ -188,8 +189,11 @@ export namespace AutoMovieMotionSign {
     /** Seconds in which the hand goes back, or `null` to stay. */
     readonly back: number | null;
 
-    /** Angular tolerances in degrees for the pointing aim and (when pointing with the palm) its upward roll. */
-    readonly within: { readonly aim: number; readonly palmUp?: number };
+    /** Angular tolerance in degrees for the pointing aim. */
+    readonly within: { readonly aim: number };
+
+    /** World-aligned offset and angular tolerance in degrees for turning an open palm upright, required when `with` is `"palm"`. */
+    readonly palmUp?: { readonly shift: IAutoMovieVector3; readonly within: number };
 
     /** When the hand was where it goes back to. The begin when absent. */
     readonly stood?: IAutoMovieInstantReference;
@@ -201,7 +205,7 @@ export namespace AutoMovieMotionSign {
    * @returns The act with the moments `begin`, `stroke0`, `left0` and `end`.
    */
   export function point(
-    { body, toward, side, with: by, arrives, lasts: stays, back, within, stood, ...start }: IPoint,
+    { body, toward, side, with: by, arrives, lasts: stays, back, within, palmUp, stood, ...start }: IPoint,
   ): IAutoMovieStagingGroup {
     const palm: boolean = by === "palm";
     return AutoMovieMotionGesture.gesture({
@@ -217,7 +221,7 @@ export namespace AutoMovieMotionSign {
       aims: [
         { frame: onPart(body, `${side}${palm ? "Palm" : by === "thumb" ? "ThumbTip" : "IndexTip"}`), axis: palm ? AHEAD : UP, toward, within: within.aim, arrives },
         // An open palm is turned up, as far as the arm allows.
-        ...(palm ? [{ frame: onPart(body, `${side}Palm`), axis: UP, toward: shifted({ type: "aligned", place: onPart(body, `${side}Palm`), attitude: { type: "world" } }, { y: 1 }), within: within.palmUp!, arrives }] : []),
+        ...(palm ? [{ frame: onPart(body, `${side}Palm`), axis: UP, toward: shifted({ type: "aligned", place: onPart(body, `${side}Palm`), attitude: { type: "world" } }, palmUp!.shift), within: palmUp!.within, arrives }] : []),
       ],
       returns: back === null ? [] : [grip.home({ body, side, stood: stood ?? start.from, arrives: back })],
     });

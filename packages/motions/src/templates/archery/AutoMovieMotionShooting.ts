@@ -1,6 +1,5 @@
 import type {
   IAutoMovieCoordinateReference,
-  IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
@@ -113,7 +112,7 @@ export namespace AutoMovieMotionShooting {
             b,
             join.lead === 0
               ? { ...join, begin: approached(join.begin, at("begin")) }
-              : { ...join, hold: heldAtContact(join.hold), begin: undefined },
+              : { ...join, begin: undefined },
           )),
         ...borne(stance, at("end")),
       ],
@@ -305,22 +304,4 @@ export namespace AutoMovieMotionShooting {
       };
     });
   }
-}
-
-const DIRECTIONS = ["x", "y", "z", "turnX", "turnY", "turnZ"] as const;
-
-/** Keep every held direction of a draw join at its `contact` pose so `draws` begins as `meets` left it. */
-function heldAtContact(
-  hold: IAutoMovieDirections | undefined,
-): IAutoMovieDirections {
-  const kept = { type: "kept" as const, at: at("contact") };
-  return Object.fromEntries(
-    DIRECTIONS.map((name) => {
-      const direction = hold?.[name];
-      return [
-        name,
-        direction === undefined || direction.type === "held" ? kept : direction,
-      ];
-    }),
-  );
 }

@@ -157,7 +157,12 @@ function cycles(sights: IAutoMovieVector3): readonly IAutoMovieStagingStatement[
     // goes up the ramp, and it is in line with the barrel before its nose enters.
     AutoMovieMotionHandling.feed({
       id: "next is fed", location: here(), from: STAGE_START, thing: onPart("next"), rest: shifted(CHAMBER, { y: slide.rack, z: -under }), into: CHAMBER, by,
-      way: [{ at: 0, place: { y: 0 } }, { at: CASE.length, place: { z: 0, turnX: 0 } }, { at: 0.03, place: { z: -0.01, turnX: -25 } }, { at: slide.rack, place: { y: slide.rack, z: -under, turnX: 0 } }],
+      hold: { y: { type: "open" }, z: { type: "open" }, turnX: { type: "open" } },
+      tracks: {
+        y: [{ at: 0, value: 0 }, { at: slide.rack, value: slide.rack }],
+        z: [{ at: CASE.length, value: 0 }, { at: 0.03, value: -0.01 }, { at: slide.rack, value: -under }],
+        turnX: [{ at: CASE.length, value: 0 }, { at: 0.03, value: -25 }, { at: slide.rack, value: 0 }],
+      },
       takes: opens, arrives: shuts, lasts: null,
     }),
     seen.apart(onPart("spent"), onPart("gun", "ejection"), "soon", { least: 0.03 }), seen.apart(onPart("next"), CHAMBER, "fires/end", { most: 0.002 }),
@@ -169,7 +174,7 @@ function drawnOut(gun: string, length: number, by: IAutoMovieStagingCouplingMemb
   const chamber: IAutoMovieFrameOffset = chamberOf(gun, length);
   return AutoMovieMotionHandling.feed({
     id: "case is drawn", location: here(), from: STAGE_START, thing: onPart("spent"), rest: chamber, into: shifted(chamber, { y: stroke }), by,
-    way: [{ at: 0, place: { y: -stroke } }, { at: stroke, place: { y: 0 } }], takes, arrives, lasts: 0,
+    hold: { y: { type: "open" } }, tracks: { y: [{ at: 0, value: -stroke }, { at: stroke, value: 0 }] }, takes, arrives, lasts: 0,
   });
 }
 
@@ -208,13 +213,18 @@ function boltWorked(): IStagedCase {
           flies({ id: "case flies", thing: onPart("spent"), in: onPart("rifle", "chamber"), from: at("bolt works/key3"), places: [[-0.1, stroke, 0.1, 0.12], [-0.35, stroke + 0.05, -0.15, 0.35], [-0.6, stroke + 0.1, diameter / 2 - RIFLE.height, 0.6]] }),
           AutoMovieMotionHandling.feed({
             id: "first is fed", location: here(), from: STAGE_START, thing: onPart("first"), rest: well(upper), into: chamber, by,
-            way: [{ at: 0, place: { y: 0 } }, { at: length, place: { z: 0, turnX: 0 } }, { at: 0.08, place: { z: -0.002, turnX: -10 } }, { at: stroke, place: { y: stroke, z: -upper, turnX: 0 } }],
+            hold: { y: { type: "open" }, z: { type: "open" }, turnX: { type: "open" } },
+            tracks: {
+              y: [{ at: 0, value: 0 }, { at: stroke, value: stroke }],
+              z: [{ at: length, value: 0 }, { at: 0.08, value: -0.002 }, { at: stroke, value: -upper }],
+              turnX: [{ at: length, value: 0 }, { at: 0.08, value: -10 }, { at: stroke, value: 0 }],
+            },
             takes: first, arrives: last, lasts: null,
           }),
           // The spring of the magazine presses it up behind the one that leaves.
           AutoMovieMotionHandling.feed({
             id: "second rises", location: here(), from: STAGE_START, thing: onPart("second"), rest: well(lower), into: well(upper), by,
-            way: [{ at: 0.03, place: { z: 0 } }, { at: length, place: { z: upper - lower } }], takes: first, arrives: last, lasts: null,
+            hold: { z: { type: "open" } }, tracks: { z: [{ at: 0.03, value: 0 }, { at: length, value: upper - lower }] }, takes: first, arrives: last, lasts: null,
           }),
           seen.moved(onPart("spent"), "bolt works/key2", "bolt works/key3", { least: stroke - 0.005 }, AXES.back),
           seen.apart(onPart("spent"), onPart("rifle", "chamber"), "bolt works/end", { least: 0.3 }),

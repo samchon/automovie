@@ -63,7 +63,7 @@ describe("Signs by their names", (): void => {
 
   test("pointing with an open palm aims world-up via an aligned palm frame", (): void => {
     const group = AutoMovieMotionSign.point({
-      ...START, id: "points", with: "palm", toward: { type: "body", body: "target" }, arrives: 0.5, lasts: 0.5, back: 0.5, within: { aim: 3, palmUp: 45 },
+      ...START, id: "points", with: "palm", toward: { type: "body", body: "target" }, arrives: 0.5, lasts: 0.5, back: 0.5, within: { aim: 3 }, palmUp: { shift: { x: 0, y: 1, z: 0 }, within: 45 },
     });
     const goal = findStatement(group, "way/aims1/way/points", "goal");
     assert.ok(goal.aim.type === "measure");
@@ -73,7 +73,7 @@ describe("Signs by their names", (): void => {
       type: "offset",
       from: { type: "aligned", place: onPart("a", "rightPalm"), attitude: { type: "world" } },
       by: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      shift: { y: 1 },
+      shift: { x: 0, y: 1, z: 0 },
     });
   });
 
@@ -235,7 +235,7 @@ describe("Signs by their names", (): void => {
   test.each([["index", "rightIndexTip"], ["gun", "rightIndexTip"], ["thumb", "rightThumbTip"], ["palm", "rightPalm"]] as const)("pointing with the %s aims its own end at the place", (by, end): void => {
     const target = worldAt({ x: 0.4, y: 1.4, z: 2 });
     const points = AutoMovieMotionSign.point({
-      ...START, id: "points", with: by, toward: target, arrives: 0.4, lasts: 0.4, back: null, within: by === "palm" ? { aim: 4, palmUp: 45 } : { aim: 4 },
+      ...START, id: "points", with: by, toward: target, arrives: 0.4, lasts: 0.4, back: null, within: { aim: 4 }, ...(by === "palm" ? { palmUp: { shift: { x: 0, y: 1, z: 0 }, within: 45 } } : {}),
     });
     const { aim } = findStatement(points, "way/aims0/way/points", "goal");
     assert.ok(aim.type === "measure" && aim.measure.type === "angle" && aim.measure.b.type === "aimed");

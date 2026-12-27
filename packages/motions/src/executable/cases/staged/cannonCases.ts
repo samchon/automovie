@@ -241,7 +241,8 @@ function sponges(duty: IDuty): IDoes {
 /** The staff is turned end for end about the right hand, and its other end drives the shot. */
 function rams(duty: IDuty, turns: IAutoMovieDirections = {}, holds: IAutoMovieInstantReference | null = null): IDoes {
   return strokes(duty, "rammer", {
-    guide: { a: MUZZLE, b: facing(ROUND), hold: turns }, along: "y", meets: { tool: SHOT - LOADED, thing: -LOADED }, left: { tool: -DEPTH, thing: -DEPTH - SHOT }, holds,
+    guide: { a: MUZZLE, b: facing(ROUND), hold: turns }, along: "y", waits: -LOADED, stays: -DEPTH - SHOT,
+    rows: [{ tool: -DEPTH, thing: -DEPTH - SHOT }, { tool: SHOT - LOADED, thing: -LOADED }], holds,
   });
 }
 
