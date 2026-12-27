@@ -349,6 +349,109 @@ describe("AutoMovieEvidenceConfig public surface", (): void => {
         },
       ]);
 
+      // Any described layer marked realized drives composition claims, even with a leftover docs/body/screenplay folder.
+      write(root, "docs/drama/shooting/001-open.md", "# Open\n\n## Shot {#s1}\n");
+      write(root, "docs/body/screenplay/stale.md", "# Stale\n\n## Old {#old}\n");
+      const realizedCustomLayer: IEvidenceConfig = AutoMovieEvidenceConfig.create({
+        location: root,
+        engineering: "disabled",
+        narrative: {
+          mode: "layers",
+          layers: [
+            { name: "bible", root: "docs/bible" },
+            {
+              name: "shooting-script",
+              root: "docs/drama/shooting",
+              cites: [{ layer: "bible" }],
+              realized: true,
+            },
+          ],
+        },
+        development: { composition: "evidence", catalog: "disabled" },
+      });
+      assert.deepEqual(findClaim(realizedCustomLayer, "scenes")?.reference, [
+        {
+          type: "markdown",
+          root: "docs",
+          files: ["contracts/development/composition.md"],
+          symbol: "h2",
+          checklist: true,
+        },
+        {
+          type: "markdown",
+          files: [
+            "docs/drama/shooting/**/*.md",
+            "!docs/drama/shooting/**/index.md",
+          ],
+          symbol: ["h2", "h3"],
+        },
+      ]);
+      assert.deepEqual(findClaim(realizedCustomLayer, "films")?.reference, [
+        {
+          type: "markdown",
+          root: "docs",
+          files: ["contracts/development/films.md"],
+          symbol: "h2",
+          checklist: true,
+        },
+        {
+          type: "markdown",
+          files: [
+            "docs/drama/shooting/**/*.md",
+            "!docs/drama/shooting/**/index.md",
+          ],
+          symbol: "file",
+        },
+      ]);
+
+      // Explicitly opting a screenplay layer out with realized: false leaves composition without a screenplay citation.
+      const optedOutScreenplay: IEvidenceConfig = AutoMovieEvidenceConfig.create({
+        location: root,
+        engineering: "disabled",
+        narrative: {
+          mode: "layers",
+          layers: [
+            { name: "screenplay", root: "docs/drama/script", realized: false },
+          ],
+        },
+        development: { composition: "evidence", catalog: "disabled" },
+      });
+      assert.deepEqual(findClaim(optedOutScreenplay, "scenes")?.reference, [
+        {
+          type: "markdown",
+          root: "docs",
+          files: ["contracts/development/composition.md"],
+          symbol: "h2",
+          checklist: true,
+        },
+      ]);
+      assert.deepEqual(findClaim(optedOutScreenplay, "films")?.reference, [
+        {
+          type: "markdown",
+          root: "docs",
+          files: ["contracts/development/films.md"],
+          symbol: "h2",
+          checklist: true,
+        },
+      ]);
+
+      // Marking more than one layer as realized is refused.
+      assert.throws(
+        () =>
+          AutoMovieEvidenceConfig.create({
+            location: root,
+            engineering: "disabled",
+            narrative: {
+              mode: "layers",
+              layers: [
+                { name: "shooting-script", realized: true },
+                { name: "boards", realized: true },
+              ],
+            },
+          }),
+        /At most one layer may be marked realized/u,
+      );
+
       // Invalid sources are refused through AutoMovieEvidenceConfig.create.
       assert.throws(
         () =>

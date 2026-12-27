@@ -40,6 +40,7 @@ export const STORY_ROUTES: Readonly<
       files: [...UNIT_FILES],
       hosts: ["**/*"],
       partitioned: true,
+      realized: true,
       cites: [
         // One scene file realizes one script scene. Its sections have no such
         // parent of their own.
@@ -56,6 +57,7 @@ export const STORY_ROUTES: Readonly<
       name: "screenplay",
       files: [...UNIT_FILES],
       hosts: ["**/*"],
+      realized: true,
       cites: [{ layer: "brief", hosts: "h2" }],
       duties: createScreenplayDuties(),
       instructions: "every",

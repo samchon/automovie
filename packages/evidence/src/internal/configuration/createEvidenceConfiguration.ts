@@ -63,7 +63,7 @@ export function createEvidenceConfiguration(
       stages: { ...stages, catalog: cataloged ? "evidence" : "disabled" },
       sources: resolveSources(story, sources ?? []),
       root,
-      screenplay: resolveScreenplayReference(props.location, narrative, story),
+      screenplay: resolveRealizedReference(props.location, narrative, story),
       fixedScreenplay:
         narrative?.mode === "none" && narrative.screenplay === "fixed",
       instructions:
@@ -109,26 +109,33 @@ function assertRootStages(props: IAutoMovieEvidenceConfigProps): void {
 }
 
 /**
- * Resolve the screenplay reference for composition claims.
+ * Resolve the realized story layer reference for composition claims.
  *
- * Described layers use their own `screenplay` layer when present, or fall back
- * to `docs/body/screenplay` only when files exist there, avoiding a hardcoded
- * missing screenplay path on custom layer layouts.
+ * Described layers select the layer marked `realized` (with `"screenplay"`
+ * resolved as the backward-compatible default in `createLayerStory`), or fall
+ * back to `docs/body/screenplay` only when no layer explicitly opted out and
+ * files exist there, avoiding a hardcoded missing path on custom layer layouts.
  */
-function resolveScreenplayReference(
+function resolveRealizedReference(
   location: string,
   narrative: IAutoMovieEvidenceConfigProps["narrative"],
   story: IStory | undefined,
 ): Omit<IEvidenceMarkdownReference, "symbol"> | null | undefined {
   if (narrative?.mode !== "layers" || story === undefined) return undefined;
-  const screenplay: IStoryLayer | undefined = story.layers.find(
-    (layer: IStoryLayer): boolean => layer.name === "screenplay",
+  const realized: IStoryLayer | undefined = story.layers.find(
+    (layer: IStoryLayer): boolean => layer.realized === true,
   );
-  if (screenplay !== undefined)
+  if (realized !== undefined)
     return {
       type: "markdown",
-      ...locateLayer(story, screenplay, screenplay.files),
+      ...locateLayer(story, realized, realized.files),
     };
+  if (
+    story.layers.some(
+      (layer: IStoryLayer): boolean => layer.realized === false,
+    )
+  )
+    return null;
   return selectFiles(path.join(location, BODY_ROOT, "screenplay"), ["**/*.md"])
     .length > 0
     ? undefined
