@@ -11,6 +11,69 @@ import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
 import { wishFrame } from "../test/wishFrame";
+import { holdPose } from "./holdPose";
+import { rateOfPose } from "./rateOfPose";
+import { readState } from "./readState";
+import { stateProblem } from "./stateProblem";
+
+test("a hinge may arrive at a stop from inside and leave it only toward the inside", (): void => {
+  const zero = { x: 0, y: 0, z: 0 };
+  for (const side of ["left", "right"] as const) for (const sign of [-1, 1]) {
+    const range = sign > 0 ? { least: 0, most: 150 } : { least: -150, most: 0 };
+    const rig = drawChain("leg", [{ length: 0.5, freedom: { range } }]);
+    const stated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [] });
+    for (const rate of [-750, 750]) {
+      const near = { bodies: stated.pose.bodies.map((one) => ({
+        ...one, velocity: { linear: zero, angular: zero }, rates: Float64Array.of(rate),
+      })) };
+      const problem = stateProblem(askPose(stated, { near, side }));
+      const state = readState(problem, near);
+      const held = holdPose(problem, state);
+      const expected = (side === "left" ? -1 : 1) * sign * rate > 0 ? rate : 0;
+      for (const rests of [true, false]) {
+        const answer = rateOfPose(problem, state, held, rests);
+        const actual = answer.pose.bodies[0]!.rates![0]!;
+        assert.ok(Math.abs(actual - expected) < 1e-9, `${side} ${sign} ${rate} at rest ${rests}: ${actual}`);
+        assert.deepEqual(answer.answers, []);
+        assert.ok(answer.settled);
+      }
+    }
+  }
+});
+
+test("only a passing line or a broken bound needs the rate program for two free turns", (): void => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const rig = drawChain("leg", [{ length: 0.5 }, { length: 0.5 }]);
+  const stated = stateBodies({ bodies: [{ rig, fixed: true }], statements: [] });
+  const near = { bodies: stated.pose.bodies.map((one) => ({
+    ...one, velocity: { linear: zero, angular: zero }, rates: Float64Array.of(-20, 10),
+  })) };
+  for (const [passes, least, expected, count] of [
+    [false, -30, [-20, 10], 0], [false, -18, [-18, 10], 4], [true, -30, [-15, 15], 4],
+  ] as const) {
+    const problem = stateProblem(askPose(stated, {
+      near, passing: passes ? Int32Array.of(0) : Int32Array.of(),
+      rates: { least: Float64Array.of(least, -Infinity), most: Float64Array.of(Infinity, Infinity) },
+    }));
+    const state = readState(problem, near);
+    let reads = 0;
+    const box = {
+      ...state.box,
+      get limits() { ++reads; return state.box.limits; },
+      lines: [{
+        terms: [[0, 1], [1, 1]], room: 0,
+        limit: { type: "limit", body: "leg", part: "combined", field: "range", limit: { value: 0, unit: "deg" } },
+      }] as const,
+    };
+    const noted = { ...state, box };
+    const hold = holdPose(problem, noted);
+    const answer = rateOfPose(problem, noted, hold, true);
+    assert.equal(reads, count);
+    assert.deepEqual(answer, rateOfPose(problem, noted, hold, false));
+    const rates = answer.pose.bodies[0]!.rates!;
+    assert.ok(rates.every((rate, index) => Math.abs(rate - expected[index]!) < 1e-9), rates.join(" "));
+  }
+});
 
 test("bounds of rates change nothing while the rates keep them, and else another joint takes over the rest", (): void => {
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

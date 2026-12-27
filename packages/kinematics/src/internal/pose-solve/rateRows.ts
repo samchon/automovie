@@ -1,6 +1,7 @@
 import type { IAutoMovieStagingOpponent } from "@automovie/interface";
 
 import { AT_BOUND } from "./AT_BOUND";
+import { AT_LIMIT } from "./AT_LIMIT";
 import type { IPoseHold } from "./IPoseHold";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
@@ -9,11 +10,9 @@ import type { IRateRow } from "./IRateRow";
 import type { ISpeedRow } from "./ISpeedRow";
 import { asksPlaceAlone } from "./asksPlaceAlone";
 import { onlyArrives } from "./onlyArrives";
+import { passesLine } from "./passesLine";
 import { rowError } from "./rowError";
 import { sharpnessOf } from "./sharpnessOf";
-
-/** Room of a limit of several unknowns below which it is reached. */
-const REACHED: number = 1e-6;
 
 /**
  * State what the rates have to keep at a finished pose, by the ranks.
@@ -55,22 +54,26 @@ export function rateRows(
   const asked: (readonly IRateRow[])[] = [[
     ...freedoms.map((_: IPoseProblem.IFreedom, unknown: number): IRateRow => {
       const side: number = pressed[unknown]!;
+      // On arrival an increasing coordinate may meet its upper bound, and a decreasing one its lower.
       const [below, above] = [box.limits[unknown]!, box.limits[count + unknown]!];
+      const behind = side === 0 && arrives ? [above, below] as const
+        : [side > 0 ? above : below, side < 0 ? below : above] as const;
       return {
-        change: unit(unknown), weight: 1, sharpness: 0, statement: -1, speed: null, behind: [side > 0 ? above : below, side < 0 ? below : above],
-        least: side !== 0 || atLeast[unknown] === 1 ? 0 : -Infinity, most: side !== 0 || atMost[unknown] === 1 ? 0 : Infinity,
+        change: unit(unknown), weight: 1, sharpness: 0, statement: -1, speed: null, behind,
+        least: side !== 0 || (arrives ? atMost : atLeast)[unknown] === 1 ? 0 : -Infinity,
+        most: side !== 0 || (arrives ? atLeast : atMost)[unknown] === 1 ? 0 : Infinity,
       };
     }),
-    ...box.lines.filter(({ room }) => room <= REACHED).map((
-      { terms, limit },
-    ): IRateRow => {
-      const passes: boolean = limit?.field !== "speed" && terms.every((
-        [unknown],
-      ) => props.passing?.includes(bodies[freedoms[unknown]!.body]!.body) === true);
+    ...box.lines.filter(({ room }) => room <= AT_LIMIT).map((line): IRateRow => {
+      const { terms, limit } = line;
+      const passes: boolean = passesLine(problem, line);
       const change: Float64Array = new Float64Array(count);
       for (const [unknown, share] of terms)
         change[unknown] = change[unknown]! + share;
-      return { change, least: passes ? 0 : -Infinity, most: 0, weight: 1, sharpness: 0, statement: -1, speed: null, behind: [null, limit] };
+      return {
+        change, least: passes || arrives ? 0 : -Infinity, most: arrives && !passes ? Infinity : 0,
+        weight: 1, sharpness: 0, statement: -1, speed: null, behind: arrives ? [limit, null] : [null, limit],
+      };
     }),
   ]];
   for (const [index, { phase, rank }] of ranks.entries()) {

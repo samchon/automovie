@@ -12,6 +12,26 @@ import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
 import { wishFrame } from "../test/wishFrame";
+import { stateProblem } from "./stateProblem";
+import { yieldRates } from "./yieldRates";
+
+test("a height row with a minute independent turn gives way even where its Gram pivot vanishes", (): void => {
+  const rig = drawChain("leg", [{ length: 0.375 }, { length: 0.5 }]);
+  const { freedoms } = stateProblem(askPose(stateBodies({ bodies: [{ rig, fixed: true }], statements: [] })));
+  const first = { change: Float64Array.of(1000, 0), sharpness: 0 };
+  const give = (slope: number) => yieldRates(
+    freedoms, [[first], [{ change: Float64Array.of(1000, slope), sharpness: 400 }]],
+    null, null, Float64Array.of(1, 1), Uint8Array.of(1, 1),
+  );
+  // With the first rate fixed the second row changes by slope alone. Its damping
+  // squared is the difference between 400 and the square of that slope.
+  for (const slope of [0.001, -0.001, 1]) {
+    const soft = give(slope);
+    assert.ok(soft && soft[0] === 0 && Math.abs(soft[1]! - Math.sqrt(400 - slope * slope)) < 1e-9);
+  }
+  assert.equal(give(0), null);
+  assert.equal(give(30), null);
+});
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const DEGREE: number = Math.PI / 180;

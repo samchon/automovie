@@ -1,3 +1,4 @@
+import { RANKED_LIMITS } from "../ranked-program/RANKED_LIMITS";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IRateRow } from "./IRateRow";
 import { prepareBalance } from "./prepareBalance";
@@ -56,7 +57,19 @@ export function yieldRates(
       const now: ReturnType<typeof prepareBalance> = balanceOf(last);
       for (const [index, { sharpness }] of rows.entries()) {
         const place: number = first + index;
-        if (sharpness === 0 || soft[place] !== 0 || now.repeats[place] === 1) continue;
+        if (sharpness === 0 || soft[place] !== 0) continue;
+        if (now.repeats[place] === 1) {
+          // The ranked solve works on slopes. Squaring them in the Gram matrix can hide
+          // the last independent direction of a nearly straight chain.
+          if (balance === null) {
+            const give = remainingSlope(changes, last, place, now, weights, free, freedoms, sharpness);
+            if (give > 0) {
+              soft[place] = give;
+              weak = true;
+            }
+          }
+          continue;
+        }
         const loads: Float64Array = now.load(Float64Array.from({ length: last }, (_, other: number): number => (other === place ? 1 : 0)));
         const step: Float64Array = now.pull(loads);
         const turn: number = freedoms.reduce((most: number, { kind }, unknown: number): number =>
@@ -73,4 +86,38 @@ export function yieldRates(
     first = last;
   }
   return more ? soft : null;
+}
+
+/**
+ * Project the pull of one row off the independent rows, without subtracting squared lengths.
+ * If the remainder is d and its weighted square is e, the step for one tolerance is d/e
+ * and its load is 1/e. The extra columns of softened rows have unit cost and zero initial pull.
+ */
+function remainingSlope(
+  changes: readonly Float64Array[],
+  last: number,
+  place: number,
+  balance: ReturnType<typeof prepareBalance>,
+  weights: Float64Array,
+  free: Uint8Array,
+  freedoms: IPoseProblem["freedoms"],
+  sharpness: number,
+): number {
+  const row = changes[place]!;
+  const pull = row.map((share, u) => free[u] === 1 ? share / weights[u]! : 0);
+  const along = (change: Float64Array): number =>
+    change.reduce((sum, share, u) => sum + share * pull[u]!, 0);
+  const size = along(row);
+  if (size === 0) return 0;
+  const held = balance.pull(balance.load(Float64Array.from({ length: last }, (_, i) => along(changes[i]!))));
+  let square = 0;
+  let turn = 0;
+  for (let u = 0; u < held.length; ++u) {
+    const amount = (pull[u] ?? 0) - held[u]!;
+    square += amount * amount * (weights[u] ?? 1);
+    const kind = freedoms[u]?.kind;
+    if (kind === "turn" || kind === "spin") turn = Math.max(turn, Math.abs(amount));
+  }
+  if (square <= RANKED_LIMITS.implied * RANKED_LIMITS.implied * size) return 0;
+  return Math.sqrt(Math.max(0, turn * turn * sharpness / square - square));
 }

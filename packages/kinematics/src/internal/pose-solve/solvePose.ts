@@ -68,6 +68,7 @@ export function solvePose(
       stopped,
       eased: eased && rated.settled,
       ...(rated.yields.length === 0 ? {} : { yields: Int32Array.from(rated.yields) }),
+      ...(rated.freeRates === undefined ? {} : { freeRates: rated.freeRates }),
     },
     [...problem.findings, ...state.findings],
   );
