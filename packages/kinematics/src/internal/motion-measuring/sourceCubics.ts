@@ -1,6 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { AutoMovieStagingUnit } from "@automovie/interface";
 
+import { cubicDerivative } from "../least-work/cubicDerivative";
+import { cubicLevels } from "../least-work/cubicLevels";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureSource } from "./IMeasureSource";
 
@@ -30,6 +32,8 @@ export function sourceCubics(
       samples: null,
       state: null,
     }) as const;
+  const apart = (curve: Float64Array, bound: Float64Array): Float64Array =>
+    cubicDerivative(curve, order).map((value, index) => value - bound[index]!);
   return {
     unit,
     cuts,
@@ -49,14 +53,14 @@ export function sourceCubics(
     less: (start, end, bound) => {
       const curve: Float64Array | IMeasureOpen = cubic(start);
       if (!(curve instanceof Float64Array)) return [-Infinity, Infinity];
-      const own: Float64Array =
-        order === 0
-          ? curve
-          : order === 1
-            ? Float64Array.of(curve[1]!, 2 * curve[2]!, 3 * curve[3]!, 0)
-            : Float64Array.of(2 * curve[2]!, 6 * curve[3]!, 0, 0);
-      const { least, greatest } = cubicRange(own.map((value, index) => value - bound[index]!), 0, 0, end - start);
+      const { least, greatest } = cubicRange(apart(curve, bound), 0, 0, end - start);
       return [least, greatest];
+    },
+    passes: (start, end, bound, difference) => {
+      const curve: Float64Array | IMeasureOpen = cubic(start);
+      return curve instanceof Float64Array
+        ? cubicLevels(apart(curve, bound), end - start, difference).map((second) => start + second)
+        : [];
     },
   };
 }

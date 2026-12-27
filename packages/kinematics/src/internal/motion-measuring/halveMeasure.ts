@@ -6,6 +6,7 @@ import type { IMeasureRange } from "./IMeasureRange";
 import type { IMeasureSource } from "./IMeasureSource";
 import type { IMeasureSpan } from "./IMeasureSpan";
 import { compareSpan } from "./compareSpan";
+import { cutAtBounds } from "./cutAtBounds";
 import { endsAgree } from "./endsAgree";
 
 /**
@@ -24,6 +25,8 @@ import { endsAgree } from "./endsAgree";
  * one cut report it together, retaining the refined observations. They still prove no range.
  *
  * @param shortest Seconds below which nothing is halved.
+ * @param every Whether the question has to hold at every second, so that a cubic is cut where it
+ * passes the bounds instead of being halved toward its passages.
  */
 export function halveMeasure(
   source: IMeasureSource,
@@ -31,6 +34,7 @@ export function halveMeasure(
   question: IMeasureQuestion | null,
   resolution: number,
   shortest: number,
+  every: boolean = false,
 ): readonly IMeasureSpan[] {
   const { start, end } = interval;
   const cuts: ReadonlySet<number> = new Set([
@@ -55,6 +59,16 @@ export function halveMeasure(
       source.enclose(from, to, before),
       question,
     );
+    const parts: readonly IMeasureSpan[] | null =
+      every && question !== null && span.value.type === "range" && span.keeps === null && from < to
+        ? cutAtBounds(source, from, to, question)
+        : null;
+    if (parts !== null) {
+      found.push(...parts);
+      before = span.value.type === "range" ? span.value : null;
+      run = null;
+      return;
+    }
     const middle: number = from + (to - from) / 2;
     if (
       to - from > shortest &&
