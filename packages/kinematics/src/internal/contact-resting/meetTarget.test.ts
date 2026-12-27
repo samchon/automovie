@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRig,
   IAutoMovieStagingGoal,
@@ -63,8 +64,8 @@ describe("A contact at a second that nobody states", (): void => {
       assert.ok(answer.success && answer.value !== null);
       const { least } = answer.value.bound;
       // The box stands 1 m beside the way of the cart.
-      near(3 * least, Math.hypot(1, cartAt(least)), 0.01, "the way of the box");
-      assert.ok(3 * (least - 0.05) < Math.hypot(1, cartAt(least - 0.05)));
+      near(3 * least, AutoMovieGeometryMath.hypot(1, cartAt(least)), 0.01, "the way of the box");
+      assert.ok(3 * (least - 0.05) < AutoMovieGeometryMath.hypot(1, cartAt(least - 0.05)));
     });
   });
 
@@ -92,7 +93,8 @@ describe("A contact at a second that nobody states", (): void => {
     ask(chases(0.1), (answer) => {
       assert.ok(!answer.success && answer.value !== null);
       assert.deepEqual(answer.errors.map(({ kind, segments }) => [kind, segments]), [["missed", ["statements", 5]]]);
-      assert.ok(Number.isFinite(answer.value.bound.least));
+      // The search returns its closest attempt during the four-second drive.
+      assert.ok(answer.value.bound.least >= 0 && answer.value.bound.least <= 4);
     });
   });
 
@@ -196,5 +198,39 @@ test("a stated elapsed time still governs a meeting when its departure clock flo
       assert.equal(elapsed, duration, details);
       assert.deepEqual(errors, [], details);
     }
+  }
+});
+
+
+test("the search reads a still target once beyond the opening and follows a moving target", () => {
+  for (const moving of [false, true]) {
+    const drive = createDrive(chases(3));
+    const statements = drive.statements.filter((one) => moving || one.id !== "drives");
+    withTimed({ ...drive, statements }, (timed) => {
+      const laid = layBase(timed);
+      assert.ok(laid.success);
+      const contact = openContact(timed, timed.staging.statements.length - 1);
+      const step = timed.steps.findIndex(({ stretches }) =>
+        stretches.some(({ body }) => timed.staging.bodies[body]!.id === "box"));
+      const cart = timed.staging.bodies.findIndex(({ id }) => id === "cart");
+      let frames = 0;
+      const answer = meetTarget({ ...timed, passes: {
+        ...timed.passes,
+        placeFrames: (props) => {
+          const [frame] = props.frames;
+          if (props.frames.length === 1 && frame?.type === "fixed" && frame.body === cart) ++frames;
+          return timed.passes.placeFrames(props);
+        },
+      } }, laid.value, step, contact, []);
+      assert.ok(answer.success && answer.value !== null);
+      if (moving) {
+        assert.ok(frames > 2);
+        assert.ok(answer.value.bound.least > 1 / 3);
+      } else {
+        // A single target read at the beginning is distinct from the one shared thereafter.
+        assert.equal(frames, 2);
+        near(answer.value.bound.least, 1 / 3, timed.staging.staging.tolerance.time, "one metre at 3 m/s");
+      }
+    });
   }
 });

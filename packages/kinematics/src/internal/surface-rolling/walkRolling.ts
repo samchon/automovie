@@ -32,13 +32,14 @@ const TURN: number = 1 / 16;
 const SETTLES: number = 4;
 
 /**
- * Walk a stretch in which the same relations roll a body, by the mean of the rates at both ends
- * of each step.
+ * Walk a stretch in which the same relations roll a body. A heading needs the direction
+ * at both ends. Without one, sample at the start and two thirds of the way through.
  *
  * What trails follows its lead by {@link lagBehind}. Without a trail it heads along the way,
  * forward or backward, whichever is nearer. While its lead stands it turns on to the next way,
  * and at a begin with `ready` it stands ready for it.
  *
+ * @reference [Ralston's second-order rule](https://mooseframework.inl.gov/falcon/source/timeintegrators/Ralston.html)
  * @param props.cuts Seconds at which the movement is not smooth, with both ends, rising.
  * @param props.slow Speed of a lead below which it counts as standing, metres per second.
  */
@@ -133,6 +134,13 @@ export function walkRolling({
     for (let round: number = 0; round < SETTLES; ++round) {
       const { angle, change }: IRollHeading = here.headings[heading]!;
       const turn: number = align(wanted - angle);
+      const own = here.values;
+      if (turn === 0 && here.headings.every(({ coordinate: axis }) => {
+        if (axis < 0) return true;
+        const value = state[ROLL_COORDINATES + axis]! + own[axis]!;
+        const { least, most } = rig.coordinates[axis]!;
+        return value >= least && value <= most;
+      })) break;
       state = state.slice();
       change!.forEach((rate: number, index: number): void => {
         state[ROLL_COORDINATES + index]! += rate * turn;
@@ -203,42 +211,66 @@ export function walkRolling({
       const rawEnd: number = parts === 1 ? to : second + (to - second) / parts;
       const end: number = rawEnd > second && rawEnd <= to ? rawEnd : to;
       const length: number = end - second;
-      const guess: Float64Array = before.move(
-        headings.map(
-          (_, heading: number): number =>
-            turnOver(heading, null, length)[0] / length,
-        ),
-      );
-      const near: State = advance(state, spinOf(state, guess), guess, length);
-      const there: IRollLook | string = look(end, "left", near);
-      if (typeof there === "string") return there;
-      const turned = headings.map((_, heading: number) =>
-        turnOver(heading, there.headings[heading]!, length),
-      );
-      if (missing !== null) return missing;
-      const turns: readonly number[] = turned.map(
-        ([turn]): number => turn / length,
-      );
-      bends = turned.map(([, bend]): number => bend / length);
-      const [first, last]: readonly [Float64Array, Float64Array] = [
-        before.move(turns),
-        there.move(turns),
-      ];
-      state = advance(
-        state,
-        AutoMovieGeometryVector3.scale(
+      if (headings.length === 0) {
+        // The weighted times have first and second moments 1/2 and 1/3.
+        // Thus a wheel on a straight cubic rolls the exact distance in each step.
+        const at = second + (2 * length) / 3;
+        const inside = second < at && at < end;
+        const first = spinOf(state, still);
+        const near = advance(state, first, still, inside ? (2 * length) / 3 : length);
+        const there = look(inside ? at : end, "left", near);
+        if (typeof there === "string") return there;
+        const last = there.move([]);
+        const later = spinOf(near, last);
+        // Adjacent representable seconds admit only the two ends.
+        const weight = inside ? 3 / 4 : 1 / 2;
+        state = advance(
+          state,
           AutoMovieGeometryVector3.add(
-            spinOf(state, first),
-            spinOf(near, last),
+            AutoMovieGeometryVector3.scale(first, 1 - weight),
+            AutoMovieGeometryVector3.scale(later, weight),
           ),
-          1 / 2,
-        ),
-        first.map(
-          (rate: number, slot: number): number => (rate + last[slot]!) / 2,
-        ),
-        length,
-      );
-      bound(there);
+          still.map((rate, slot) => (1 - weight) * rate + weight * last[slot]!),
+          length,
+        );
+      } else {
+        const guess: Float64Array = before.move(
+          headings.map(
+            (_, heading: number): number =>
+              turnOver(heading, null, length)[0] / length,
+          ),
+        );
+        const near: State = advance(state, spinOf(state, guess), guess, length);
+        const there: IRollLook | string = look(end, "left", near);
+        if (typeof there === "string") return there;
+        const turned = headings.map((_, heading: number) =>
+          turnOver(heading, there.headings[heading]!, length),
+        );
+        if (missing !== null) return missing;
+        const turns: readonly number[] = turned.map(
+          ([turn]): number => turn / length,
+        );
+        bends = turned.map(([, bend]): number => bend / length);
+        const [first, last]: readonly [Float64Array, Float64Array] = [
+          before.move(turns),
+          there.move(turns),
+        ];
+        state = advance(
+          state,
+          AutoMovieGeometryVector3.scale(
+            AutoMovieGeometryVector3.add(
+              spinOf(state, first),
+              spinOf(near, last),
+            ),
+            1 / 2,
+          ),
+          first.map(
+            (rate: number, slot: number): number => (rate + last[slot]!) / 2,
+          ),
+          length,
+        );
+        bound(there);
+      }
 
       second = end;
       const isCut: boolean = ends && end === to;

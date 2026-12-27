@@ -17,10 +17,10 @@ import type { AutoMovieKinematicsSurfaceRolling } from "../../services/AutoMovie
 import type { IPlaceState } from "../least-work/IPlaceState";
 import { coordinateName } from "../least-work/coordinateName";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
-import { curveKnots } from "../least-work/curveKnots";
 import { placeSeenFrom } from "../least-work/placeSeenFrom";
 import { readCoordinate } from "../least-work/readCoordinate";
 import { readKnot } from "../least-work/readKnot";
+import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { refuseWay } from "../path-laying/refuseWay";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
@@ -80,9 +80,15 @@ export function rollBody({
   const entries: readonly IAutoMovieResolvedPieces[] = pieces.filter(
     (one): boolean => one.body === body,
   );
-  const end: number = Math.max(
-    ...entries.map(({ interval }): number => interval.end),
-  );
+  let begin = Infinity;
+  let end = -Infinity;
+  const edges = new Set<number>();
+  for (const { interval } of entries) {
+    begin = Math.min(begin, interval.start);
+    end = Math.max(end, interval.end);
+    edges.add(interval.start);
+    edges.add(interval.end);
+  }
   const leads = asked.flatMap(
     ({ statement, interval: own, coordinates, shifts, turns, pivot }) => {
       const roller: IRoller | string | null = readRoller(staging, statement);
@@ -108,19 +114,22 @@ export function rollBody({
   const movesRoot: boolean = leads.some(
     ({ lead }): boolean => lead.shifts || lead.turns,
   );
-  const begin: number = Math.min(
-    ...entries.map(({ interval }): number => interval.start),
-  );
+
   const worked: IWorked[] = [];
   let state: Float64Array = new Float64Array(
     ROLL_COORDINATES + rig.coordinates.length,
   );
   state[6] = 1;
-  const isTaken = (coordinate: number, second: number): boolean =>
-    taken.some(
-      (one): boolean =>
-        one.coordinate === coordinate && one.second === second,
-    );
+  const changes = new Map<number, Map<number, boolean>>();
+  for (const { coordinate, second, goesOn } of taken) {
+    let at = changes.get(second);
+    if (at === undefined) {
+      at = new Map();
+      changes.set(second, at);
+    }
+    // All statements taking over the same axis must continue it.
+    at.set(coordinate, goesOn === true && at.get(coordinate) !== false);
+  }
   /** Every coordinate that rolling moves. */
   const led: Set<number> = new Set();
   /** Those of them that no statement has taken over since. */
@@ -133,8 +142,9 @@ export function rollBody({
   for (const { interval, leads: active } of listRollSections(
     leads,
     end,
-    taken.map(({ second }): number => second),
+    [...changes.keys()],
   )) {
+    const changed = changes.get(interval.start);
     const last: IWorked | undefined = worked.at(-1);
     const open: ReadonlySet<number> = new Set(
       active.flatMap(({ coordinates }): readonly number[] => coordinates),
@@ -142,13 +152,8 @@ export function rollBody({
     const runs: Map<number, number> = new Map();
     for (const coordinate of [...running, ...carried]) {
       const { least, most } = rig.coordinates[coordinate]!;
-      if (isTaken(coordinate, interval.start)) {
-        const goesOn: boolean = taken.every(
-          (one): boolean =>
-            one.coordinate !== coordinate ||
-            one.second !== interval.start ||
-            one.goesOn === true,
-        );
+      const goesOn = changed?.get(coordinate);
+      if (goesOn !== undefined) {
         if (!goesOn) giveBack(coordinate, interval.start);
         running.delete(coordinate);
         if (goesOn) carried.add(coordinate);
@@ -178,21 +183,17 @@ export function rollBody({
       if (typeof own === "string") return stop(own);
       own.forEach((second: number): unknown => cuts.add(second));
     }
-    for (const entry of entries)
-      for (const second of [
-        entry.interval.start,
-        entry.interval.end,
-        ...[
-          entry.place,
-          entry.attitude,
-          ...entry.coordinates.filter((_, coordinate: number): boolean =>
-            led.has(coordinate),
-          ),
-        ].flatMap((curve): number[] =>
-          curve === null ? [] : curveKnots(curve),
-        ),
-      ])
-        if (second > interval.start && second < interval.end) cuts.add(second);
+    const addCut = (second: number): void => {
+      if (second > interval.start && second < interval.end) cuts.add(second);
+    };
+    edges.forEach(addCut);
+    for (const entry of entries) {
+      const curves = [entry.place, entry.attitude];
+      for (const coordinate of led) curves.push(entry.coordinates[coordinate] ?? null);
+      for (const curve of curves)
+        if (curve !== null)
+          listCurveKnots(curve, interval.start, interval.end, false).forEach(addCut);
+    }
 
     const first: IRollingLead | undefined =
       active.find(({ shifts, turns }): boolean => shifts || turns) ??
@@ -214,17 +215,12 @@ export function rollBody({
       const isOther: boolean =
         last.section.anchor !== section.anchor ||
         last.section.pivot !== section.pivot;
-      const fault: string | null = isTaken(-1, interval.start)
+      const fault: string | null = changed?.has(-1)
         ? giveBackRoot(last, look, interval.start)
         : isOther
           ? restate(last, section, look, interval.start)
           : null;
       if (fault !== null) return stop(fault);
-    }
-    const mustSplit: Set<number> = new Set([interval.start, interval.end, ...jumps]);
-    for (const entry of entries) {
-      mustSplit.add(entry.interval.start);
-      mustSplit.add(entry.interval.end);
     }
     const isEntrySmooth = (second: number): boolean => {
       const entry = entries.find(
@@ -259,7 +255,7 @@ export function rollBody({
       cuts: [...cuts].sort((a: number, b: number): number => a - b),
       slow: distance / (interval.end - interval.start),
       ready: interval.start <= begin,
-      mustSplit,
+      mustSplit: edges,
       isEntrySmooth,
     });
     if (typeof walked === "string") return stop(walked);
@@ -288,7 +284,7 @@ export function rollBody({
       led,
       movesRoot,
       jumps,
-      reach: Math.max(distance, ...worked.map(({ walked }) => walked.reach)),
+      reach: worked.reduce((far, { walked }) => Math.max(far, walked.reach), distance),
     });
   return typeof corrections === "string"
     ? stop(corrections)

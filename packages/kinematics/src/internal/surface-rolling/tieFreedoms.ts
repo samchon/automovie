@@ -44,10 +44,17 @@ export function tieFreedoms(
       ...slopes.map(({ leader, growing }) => [leader, -growing] as const),
     ]);
   }
-  for (const { coordinates, shares } of rig.shares)
-    if (shares !== null)
-      for (let slot: number = 1; slot < coordinates.length; ++slot)
-        tie([[coordinates[slot]!, shares[0]!], [coordinates[0]!, -shares[slot]!]]);
+  for (const { coordinates, shares } of rig.shares) {
+    if (shares === null) continue;
+    // A part with no share is fixed. Tie the others to the largest share,
+    // even when that coordinate has been taken over by a statement.
+    let base = 0;
+    for (let slot = 1; slot < coordinates.length; ++slot)
+      if (shares[slot]! > shares[base]!) base = slot;
+    for (let slot = 0; slot < coordinates.length; ++slot)
+      if (slot !== base)
+        tie([[coordinates[slot]!, shares[base]!], [coordinates[base]!, -shares[slot]!]]);
+  }
 
   // Each condition gives one coordinate by the others.
   const given: Map<number, Float64Array> = new Map();

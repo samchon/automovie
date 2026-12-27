@@ -29,6 +29,7 @@ const plan = (props: {
   readonly wheels?: Parameters<typeof createCartRig>[1];
   readonly added: readonly IAutoMovieStagingStatement[];
   readonly fixed?: boolean;
+  readonly prepared?: () => void;
 }) => withTimed({
   ...TRIAL_SETTING, id: "rolls", end: atMoment("end"),
   bodies: [
@@ -37,7 +38,16 @@ const plan = (props: {
     placeBody("board", createCartRig("board", [{ id: "own" }]), { place: { position: { x: 0, y: 0.5, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
   ],
   statements: [momentAt("begin", 0), momentAt("half", 2), momentAt("end", 4), ...props.added],
-}, leadsOfRolling);
+}, (timed) => leadsOfRolling({
+  ...timed,
+  passes: {
+    ...timed.passes,
+    prepareSurfaces: (staging) => {
+      props.prepared?.();
+      return timed.passes.prepareSurfaces(staging);
+    },
+  },
+}));
 
 const touch = (id: string, tread: string, during: IAutoMovieStagingInterval = whole, flat: IAutoMovieFrameReference = onBody("ground", "floor")): IAutoMovieStagingStatement => ({
   type: "relation", id, during, a: flat, b: onBody("cart", tread), meet: "surfaces", hold: FREE,
@@ -124,7 +134,13 @@ describe("What leads and what follows where something rolls", (): void => {
   });
 
   test("without a touch nothing rolls", (): void => {
-    assert.deepEqual(plan({ added: [root()] }), { layers: [], led: [], written: [] });
+    let calls = 0;
+    const prepared = () => { ++calls; };
+    assert.deepEqual(plan({ added: [root()], prepared }), { layers: [], led: [], written: [] });
+    assert.equal(calls, 0);
+    const rolling = plan({ added: [root(), touch("rolls", "rearTread")], prepared });
+    assert.ok(rolling.layers.length > 0);
+    assert.equal(calls, 1);
     assert.equal(GROUND, 0);
   });
 });
