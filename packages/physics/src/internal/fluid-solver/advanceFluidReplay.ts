@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieFluidDomain } from "@automovie/interface";
 
 import type { IFluidAxis } from "./IFluidAxis";
@@ -27,6 +28,12 @@ export function advanceFluidReplay(
   const dx: number = domain.grid.cellX;
   const dz: number = domain.grid.cellZ;
   const area: number = dx * dz;
+  // A cell volume cannot be advanced when the cell area underflows or overflows.
+  if (area === 0 || AutoMovieGeometryMath.overflowsBinary64(area)) {
+    const held = replay.step;
+    replay.step = Infinity;
+    return held;
+  }
   const dt: number = domain.solver.fixedStepDuration;
   const bed = domain.bed;
   const strideX: number = columns + 1;
@@ -77,7 +84,8 @@ export function advanceFluidReplay(
       if (active(source.start, source.end, time) === false) continue;
       const idx: number = source.row * columns + source.column;
       const next: number = sourceCell[idx]! + source.flowRate * dt;
-      if (!Number.isFinite(next)) return index;
+      // The sum of taps at this cell can overflow.
+      if (AutoMovieGeometryMath.overflowsBinary64(next)) return index;
       sourceCell[idx] = next;
     }
     for (const drain of drains) {
@@ -85,7 +93,8 @@ export function advanceFluidReplay(
       const cell: number = drain.row * columns + drain.column;
       if (bed[cell]! + depth[cell]! <= drain.sillLevel) continue;
       const next: number = drainCell[cell]! + drain.flowRate * dt;
-      if (!Number.isFinite(next)) return index;
+      // The sum of drains at this cell can overflow.
+      if (AutoMovieGeometryMath.overflowsBinary64(next)) return index;
       drainCell[cell] = next;
     }
 
@@ -107,9 +116,9 @@ export function advanceFluidReplay(
         if (fzS < 0) outgoing -= fzS;
         if (fzN > 0) outgoing += fzN;
         const held: number = depth[cell]! * area;
-        if (!Number.isFinite(outgoing) || !Number.isFinite(held)) return index;
+        // Check the flux sum and cell volume for overflow before division.
+        if (AutoMovieGeometryMath.overflowsBinary64(outgoing) || AutoMovieGeometryMath.overflowsBinary64(held)) return index;
         const factor: number = outgoing > held ? held / outgoing : 1;
-        if (!Number.isFinite(factor)) return index;
         scale[cell] = factor;
       }
     }
@@ -130,7 +139,8 @@ export function advanceFluidReplay(
       drainCell[cell]! *= scale[cell]!;
       nextDrainVolume += drainCell[cell]!;
       nextSourceVolume += sourceCell[cell]!;
-      if (!Number.isFinite(nextDrainVolume) || !Number.isFinite(nextSourceVolume))
+      // Detect overflow of either cumulative ledger.
+      if (AutoMovieGeometryMath.overflowsBinary64(nextDrainVolume) || AutoMovieGeometryMath.overflowsBinary64(nextSourceVolume))
         return index;
     }
     for (let row: number = 0; row < rows; ++row) {
@@ -138,12 +148,14 @@ export function advanceFluidReplay(
       // and a ghost is dry, so a boundary flux is either zero or outward.
       nextOutflowVolume -= fluxX[row * strideX]!;
       nextOutflowVolume += fluxX[row * strideX + columns]!;
-      if (!Number.isFinite(nextOutflowVolume)) return index;
+      // Outward boundary fluxes can overflow the accumulated outflow.
+      if (AutoMovieGeometryMath.overflowsBinary64(nextOutflowVolume)) return index;
     }
     for (let column: number = 0; column < columns; ++column) {
       nextOutflowVolume -= fluxZ[column]!;
       nextOutflowVolume += fluxZ[rows * columns + column]!;
-      if (!Number.isFinite(nextOutflowVolume)) return index;
+      // The other two edges can overflow the same ledger.
+      if (AutoMovieGeometryMath.overflowsBinary64(nextOutflowVolume)) return index;
     }
     unchanged &&= Object.is(nextDrainVolume, replay.drainVolume) &&
       Object.is(nextSourceVolume, replay.sourceVolume) && Object.is(nextOutflowVolume, replay.outflowVolume);
@@ -165,12 +177,16 @@ export function advanceFluidReplay(
         // that arbitrary rounded inputs or the whole solve remain symmetric.
         const netX: number = fluxX[westFace]! - fluxX[westFace + 1]!;
         const netZ: number = fluxZ[southFace]! - fluxZ[southFace + columns]!;
+        // Overflow in the net inflow must stop the step before updating the depth.
+        if (AutoMovieGeometryMath.overflowsBinary64(netX) || AutoMovieGeometryMath.overflowsBinary64(netZ)) return index;
         const net: number = netX + netZ + (sourceCell[cell]! - drainCell[cell]!);
         const updated: number = (depth[cell]! * area + net) / area;
-        if (!Number.isFinite(updated)) return index;
+        // The volume update or conversion to depth can overflow.
+        if (AutoMovieGeometryMath.overflowsBinary64(updated)) return index;
         const nextDepth: number = updated > 0 ? updated : 0;
         totalVolume += nextDepth * area;
-        if (!Number.isFinite(totalVolume)) return index;
+        // The sum across cells can overflow even when each depth fits.
+        if (AutoMovieGeometryMath.overflowsBinary64(totalVolume)) return index;
         unchanged &&= Object.is(nextDepth, depth[cell]);
         depth[cell] = nextDepth;
       }

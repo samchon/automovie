@@ -3,15 +3,12 @@ import type {
   IAutoMovieFluidState,
 } from "@automovie/interface";
 
-import { AutoMoviePhysicsStepHistoryOperations } from "../../operations/AutoMoviePhysicsStepHistoryOperations";
-import { STEP_HISTORY_BYTES } from "../step-history/STEP_HISTORY_BYTES";
-import type { IFluidCheckpoint } from "./IFluidCheckpoint";
+import type { AutoMoviePhysicsStepHistoryOperations } from "../../operations/AutoMoviePhysicsStepHistoryOperations";
 import type { IFluidReplay } from "./IFluidReplay";
 import { advanceFluidReplay } from "./advanceFluidReplay";
+import { prepareFluidHistory } from "./prepareFluidHistory";
 
 type IStepHistory = AutoMoviePhysicsStepHistoryOperations.IStepHistory;
-type IStepStore = AutoMoviePhysicsStepHistoryOperations.IStepStore;
-const prepareStepStore = AutoMoviePhysicsStepHistoryOperations.prepareStepStore;
 
 /** One solved step, kept so that no read solves it again. */
 interface IBakedFluidStep {
@@ -34,7 +31,7 @@ interface IBakedFluidStep {
  * zero gives the authored state, and one between two steps the earlier of them.
  *
  * Storage uses a unit-invariant byte budget (`STEP_HISTORY_BYTES`, 64 MiB):
- * when `(maxSteps + 1) * stateBytes <= STEP_HISTORY_BYTES`, every solved step is
+ * when the state arrays, total volume and three ledgers fit for all steps, each is
  * kept; beyond that byte budget, replay transparently
  * falls back to checkpointed `prepareStepStore`, returning the bit-identical
  * `IAutoMovieFluidState` for every reachable step `0..last`, independent of
@@ -54,7 +51,6 @@ export function prepareFluidDomainReplay(
   const area: number = domain.grid.cellX * domain.grid.cellZ;
   const faceX: number = (columns + 1) * rows;
   const faceZ: number = columns * (rows + 1);
-  const stateBytes: number = (cells + faceX + faceZ + 3) * 8;
   const initial = Float64Array.from(domain.depth);
   const replay: IFluidReplay = {
     step: 0,
@@ -67,10 +63,6 @@ export function prepareFluidDomainReplay(
     drainVolume: 0,
     outflowVolume: 0,
   };
-  const customHistory: boolean =
-    history.stride !== undefined ||
-    history.bytes !== undefined ||
-    history.steps !== undefined;
   const maxSteps: number = domain.solver.maxSteps;
   const measureVolume = (): number => {
     let volume: number = 0;
@@ -80,7 +72,8 @@ export function prepareFluidDomainReplay(
   };
   const initialVolume: number = measureVolume();
   replay.volume = initialVolume;
-  if (!customHistory && (maxSteps + 1) * stateBytes <= STEP_HISTORY_BYTES) {
+  const seek = prepareFluidHistory(domain, replay, initial, initialVolume, history);
+  if (seek === null) {
     const baked: IBakedFluidStep[] = [
       {
         depth: initial,
@@ -130,61 +123,8 @@ export function prepareFluidDomainReplay(
       };
     };
   }
-  const store: IStepStore = prepareStepStore<IFluidCheckpoint>(
-    `fluid domain "${domain.id}"`,
-    maxSteps,
-    // The depths, both face velocities and the three volume ledgers.
-    stateBytes,
-    history,
-    {
-      get step(): number {
-        return replay.step;
-      },
-      reset: (): void => {
-        replay.depth.set(initial);
-        replay.volume = initialVolume;
-        replay.velocityX.fill(0);
-        replay.velocityZ.fill(0);
-        replay.sourceVolume = 0;
-        replay.drainVolume = 0;
-        replay.outflowVolume = 0;
-        replay.step = 0;
-      },
-      save: (into: IFluidCheckpoint | undefined): IFluidCheckpoint => {
-        if (into === undefined)
-          return {
-            depth: replay.depth.slice(),
-            velocityX: replay.velocityX.slice(),
-            velocityZ: replay.velocityZ.slice(),
-            sourceVolume: replay.sourceVolume,
-            drainVolume: replay.drainVolume,
-            outflowVolume: replay.outflowVolume,
-          };
-        copyFluidCheckpoint(replay, into);
-        return into;
-      },
-      load: (state: IFluidCheckpoint, step: number): void => {
-        copyFluidCheckpoint(state, replay);
-        replay.volume = null;
-        replay.step = step;
-      },
-    },
-  );
-
-  /** The last step that can be reached, as far as it is known. */
-  let last: number = maxSteps;
-  function seek(to: number): void {
-    store.seek(to, (next: number): void => {
-      const reached: number = advanceFluidReplay(domain, replay, next);
-      if (reached < next) last = reached;
-    });
-  }
-
   return (step: number): IAutoMovieFluidState => {
-    seek(step > 0 ? Math.min(Math.floor(step), last) : 0);
-    // An overflow on the way leaves no state, so the last one before it is set again.
-    if (replay.step > last) seek(last);
-    const ticks: number = replay.step;
+    const ticks: number = seek(step > 0 ? Math.floor(step) : 0);
     return {
       domain: domain.id,
       step: ticks,
@@ -198,17 +138,4 @@ export function prepareFluidDomainReplay(
       outflowVolume: replay.outflowVolume,
     };
   };
-}
-
-/** Copy the carried state between a replay and a kept state. */
-function copyFluidCheckpoint(
-  from: IFluidCheckpoint,
-  into: IFluidCheckpoint,
-): void {
-  into.depth.set(from.depth);
-  into.velocityX.set(from.velocityX);
-  into.velocityZ.set(from.velocityZ);
-  into.sourceVolume = from.sourceVolume;
-  into.drainVolume = from.drainVolume;
-  into.outflowVolume = from.outflowVolume;
 }

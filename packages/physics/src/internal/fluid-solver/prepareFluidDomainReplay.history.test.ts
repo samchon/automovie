@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieFluidDomain, IAutoMovieFluidState } from "@automovie/interface";
 
+import { STEP_HISTORY_BYTES } from "../step-history/STEP_HISTORY_BYTES";
+import type { IFluidReplay } from "./IFluidReplay";
 import { prepareFluidDomainReplay } from "./prepareFluidDomainReplay";
+import { prepareFluidHistory } from "./prepareFluidHistory";
 
 /** One cubic metre in a cell of 1 m that runs out over its east edge, with a drain in the first step and a tap in the second. */
 const basin: IAutoMovieFluidDomain = {
@@ -38,8 +41,8 @@ const HAND: readonly (readonly [speed: number, depth: number])[] = [
   [0, 1],
   [1, 5 / 8],
   [13 / 8, 159 / 256],
-  [575 / 256, 71_391 / 2 ** 18],
-  [660_191 / 2 ** 18, 27_727_193_535 / 2 ** 38],
+  [575 / 256, 71_391 / 262_144],
+  [660_191 / 262_144, 27_727_193_535 / 274_877_906_944],
 ];
 
 /** The state of a step by the hand calculation. What ran out is what else is missing of the volume. */
@@ -63,6 +66,69 @@ function counted(work: { advances: number }): IAutoMovieFluidDomain {
   });
   return { ...basin, sources };
 }
+
+test("the last baked state fits its volume, and checkpoints stop at the first still step", () => {
+  let copies = 0;
+  const replay: IFluidReplay = {
+    depth: Float64Array.of(1), step: 0, stationary: Infinity, volume: 1,
+    velocityX: new Float64Array(2), velocityZ: new Float64Array(2),
+    drainVolume: 0, sourceVolume: 0, outflowVolume: 0,
+  };
+  const initial = replay.depth.slice();
+  Object.defineProperty(replay.depth, "slice", {
+    get() { ++copies; return Float64Array.prototype.slice; },
+  });
+  // One cell, four faces and four volume values take 72 bytes, including at step zero.
+  const fits = Math.floor(STEP_HISTORY_BYTES / 72);
+  const states = (n: number) => ({ ...basin, solver: { ...basin.solver, maxSteps: n - 1 } });
+  assert.equal(prepareFluidHistory(states(fits), replay, initial, 1, {}), null);
+  const seek = prepareFluidHistory(states(fits + 1), replay, initial, 1, {});
+  assert.ok(seek);
+  assert.equal(seek(0), 0);
+  assert.equal(replay.work, undefined);
+  assert.equal(seek(2), 2);
+  assert.equal(replay.depth[0], 159 / 256);
+  assert.equal(copies, 1);
+  assert.equal(seek(1), 1);
+  assert.equal(replay.depth[0], 5 / 8);
+
+  const closed = {
+    ...states(101), sources: [], drains: [], boundaries: { ...basin.boundaries, xMax: "wall" as const },
+  };
+  replay.depth.set(initial);
+  replay.velocityX.fill(0);
+  replay.step = 0;
+  replay.drainVolume = replay.sourceVolume = replay.outflowVolume = 0;
+  replay.volume = 1;
+  const still = prepareFluidHistory(closed, replay, initial, 1, { stride: 7 });
+  assert.ok(still);
+  copies = 0;
+  for (const step of [100, 0, 67, 1, 100]) {
+    assert.equal(still(step), step);
+    assert.equal(replay.step, 0);
+    assert.equal(replay.volume, 1);
+  }
+  assert.equal(copies, 0);
+});
+
+test("overflow restores the last complete volume and ledgers on both clocks", () => {
+  const source = { ...basin.sources[0]!, start: 0.25, end: 1, flowRate: Number.MAX_VALUE };
+  const domain = {
+    ...basin, boundaries: { ...basin.boundaries, xMax: "wall" as const },
+    sources: Array.from({ length: 5 }, (_, index) => ({ ...source, id: String(index) })),
+    drains: [],
+  };
+  for (const history of [{}, { stride: 2 }]) {
+    const read = prepareFluidDomainReplay(domain, history);
+    for (const step of [4, 0, 1, 2, Infinity]) {
+      const result = read(step);
+      const ticks = Math.min(step, 1);
+      assert.deepEqual(result, { ...expected(0), step: ticks, time: ticks / 4 });
+      result.depth[0] = 4;
+      result.velocityX[0] = 1;
+    }
+  }
+});
 
 test("a closed level basin repeats one complete update, including across a seek", (): void => {
   for (const history of [{}, { stride: 7 }]) {
