@@ -106,6 +106,11 @@ const FITS: readonly IAutoMovieModelConstraint<Dimension>[] = [
     maximum: 0,
     reason: "The body stands between its stem and its neck.",
   },
+  {
+    terms: { height: 1, wall: -2, handleLoop: -1, handleDiameter: -1 },
+    minimum: 0,
+    reason: "Both ends of the handle's loop meet the wall.",
+  },
 ];
 
 /** The sizes a law, a model or a limit of their own settles. */
