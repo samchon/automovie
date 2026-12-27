@@ -3,8 +3,8 @@ import type {
   IAutoMovieMeshSelfCrossingOptions,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMeshCrossingQuery } from "../../geometry/intersection/AutoMovieGeometryMeshCrossingQuery";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
 import type { IRegionContactAccumulator } from "./IRegionContactAccumulator";
 import type { IRegionContactFace } from "./IRegionContactFace";
 import type { IRegionContactFaceEvidence } from "./IRegionContactFaceEvidence";
@@ -53,7 +53,7 @@ export function prepareMeshRegionContact(
   const contact: (
     positions: ArrayLike<number>,
     options?: IAutoMovieMeshSelfCrossingOptions,
-  ) => IAutoMovieMeshSelfContact = prepareMeshSelfContact(
+  ) => IAutoMovieMeshSelfContact = AutoMovieGeometryMeshCrossingQuery.prepareSelf(
     {
       positions: Array.from(surface.positions),
       normals: null,
@@ -175,7 +175,6 @@ export function prepareMeshRegionContact(
     indices,
     triangleRegions,
     measure: (positions: ArrayLike<number>): IRegionContactMeasurement => {
-      const start: number = performance.now();
       if (positions.length !== 3 * vertexCount)
         throw new Error("Region contact needs the prepared surface's vertex count.");
       const pairs: Map<number, IRegionContactAccumulator> = new Map();
@@ -273,7 +272,6 @@ export function prepareMeshRegionContact(
         );
       return {
         pairs: measured,
-        milliseconds: performance.now() - start,
         inspect: (triangle: number): IRegionContactFaceEvidence =>
           inspectRegionContactFace(topology, positions, triangle),
       };

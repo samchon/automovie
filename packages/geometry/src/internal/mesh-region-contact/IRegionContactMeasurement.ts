@@ -9,9 +9,6 @@ export interface IRegionContactMeasurement {
    */
   pairs: IRegionContactPair[];
 
-  /** Wall-clock time the measurement took, milliseconds. */
-  milliseconds: number;
-
   /** Read local edge evidence while the measured position buffer is immutable. */
   inspect(triangle: number): IRegionContactFaceEvidence;
 }

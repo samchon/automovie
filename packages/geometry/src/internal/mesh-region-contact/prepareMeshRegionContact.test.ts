@@ -14,6 +14,20 @@ import { prepareMeshRegionContact } from "./prepareMeshRegionContact";
 const MARGIN: number = 0.001;
 
 describe("prepareMeshRegionContact", (): void => {
+  it("measures a fixed pose repeatedly without including a clock in its contact evidence", (): void => {
+    const surface = join([
+      { region: 0, ...sheet(1, 1, 0, false) },
+      { region: 1, ...sheet(1, 1, MARGIN / 2, true) },
+    ]);
+    const query = prepareMeshRegionContact(surface, MARGIN);
+    const first = query.measure(surface.positions);
+    assert.equal("milliseconds" in first, false);
+    assert.equal(first.pairs.length, 1);
+    assert.equal(first.pairs[0]!.contactArea, 1);
+    assert.equal(first.pairs[0]!.crossings, 0);
+    assert.deepEqual(query.measure(surface.positions).pairs, first.pairs);
+  });
+
   it("keeps an exterior tip out of a closed edge and vertex in either face order", (): void => {
     const unit: number = 1 / 256;
     const readings: (IRegionContactPocket | null)[] = [];
@@ -371,7 +385,7 @@ describe("prepareMeshRegionContact", (): void => {
     const surface: IMeshRegionSurface = join([
       { region: 0, ...sheet(1, 1, 0, false) },
     ]);
-    for (const index of [0.5, 0x100000000, NaN])
+    for (const index of [0.5, 0x100000000, -1])
       assert.throws(
         (): IMeshRegionContact => prepareMeshRegionContact({
           ...surface,
