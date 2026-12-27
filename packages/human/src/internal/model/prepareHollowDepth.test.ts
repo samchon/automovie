@@ -59,3 +59,25 @@ test("a bulge, a flat and too few points have no hollow", (): void => {
   assert.equal(prepareHollowDepth(box)([1, 0.2, 0.2, 1, 0.8, 0.2, 1, 0.2, 0.8]), 0);
   assert.equal(prepareHollowDepth([0, 0, 0, 1, 0, 0])(wall(0.08)), 0);
 });
+
+test("a high point between sampled directions carries cloth past the old support limit", () => {
+  for (const count of [1024, 1025, 2050]) for (const scale of [1, 0.1]) {
+    const vertices: number[] = [];
+    for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1])
+      vertices.push(scale * x, scale * y, scale * z);
+    vertices.push(0, 1.04 * scale, 0);
+    while (vertices.length < 3 * count) vertices.push(0, 0, 0);
+    let reads = 0;
+    const points = vertices.map((_, i) => i);
+    for (const i of points.keys())
+      Object.defineProperty(points, i, { get() { ++reads; return vertices[i]!; } });
+    const depth = prepareHollowDepth(points);
+    // The first corner is directly under the peak and the normal is +Y.
+    const face = [0, 0.99, 0, 0, 0.99, 0.01, 0.01, 0.99, 0].map((v) => v * scale);
+    assert.ok(Math.abs(depth(face) - 0.05 * scale) < 1e-12);
+    assert.equal(depth([...face.slice(0, 3), ...face.slice(0, 6)]), 0);
+    assert.equal(reads, 3 * count);
+  }
+  const flat = prepareHollowDepth([0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1]);
+  assert.equal(flat([0, -1, 0, 0, -1, 1, 1, -1, 0]), 0);
+});

@@ -46,9 +46,11 @@ export function bindHumanAttachment(
 ): IHumanAttachmentPart {
   const skin: IAutoMovieMeshSkin | null = body.skin;
   if (skin === null) throw new Error("Hair needs a skinned body.");
-  const current: Float64Array = Float64Array.from(
-    body.positions,
-  );
+  // Keep body indices for the sampler, but read only its declared vertices.
+  const owned = new Set(Array.from(attachment.vertices));
+  const current: { length: number; [index: number]: number } = { length: body.positions.length };
+  for (const vertex of owned)
+    for (let k = 3 * vertex; k < 3 * vertex + 3; ++k) current[k] = body.positions[k]!;
   const { draw }: IHumanAttachment = attachment;
   attachment.write(current);
   const positions: Float32Array = draw.positions.slice();
@@ -103,7 +105,6 @@ export function bindHumanAttachment(
         probeOf(attachment.roots, positions, bound, stride),
       );
   const shapes: Map<string, IShape> = new Map();
-  const owned: Set<number> = new Set(Array.from(attachment.vertices));
   const sources: readonly IAutoMovieMeshMorphTarget[] = body.targets ?? [];
   for (const target of sources) {
     if (poses.has(target.name)) continue;
@@ -233,29 +234,21 @@ export function bindHumanAttachment(
         probe[p0 + 10]! - oy,
         probe[p0 + 11]! - oz,
       ];
+      const solve = AutoMovieGeometrySolidVector.prepareSolve3(x, y, z);
+      // A collapsed frame cannot take any vertex of this root back to rest.
+      if (solve === null) {
+        if (!lost.includes(name)) lost.push(name);
+        vertex += root.count;
+        continue;
+      }
       for (const end: number = vertex + root.count; vertex < end; ++vertex) {
         const v3: number = 3 * vertex;
-        const place: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.solve3(
-          x,
-          y,
-          z,
-          [
-            drawnPositions[v3]! - ox,
-            drawnPositions[v3 + 1]! - oy,
-            drawnPositions[v3 + 2]! - oz,
-          ],
-        );
-        const normal: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.solve3(
-          x,
-          y,
-          z,
-          [drawnNormals[v3]!, drawnNormals[v3 + 1]!, drawnNormals[v3 + 2]!],
-        );
-        // Skin without a thickness has no way back to rest, so the hair adds nothing there.
-        if (place === null || normal === null) {
-          if (!lost.includes(name)) lost.push(name);
-          continue;
-        }
+        const place = solve([
+          drawnPositions[v3]! - ox,
+          drawnPositions[v3 + 1]! - oy,
+          drawnPositions[v3 + 2]! - oz,
+        ]);
+        const normal = solve([drawnNormals[v3]!, drawnNormals[v3 + 1]!, drawnNormals[v3 + 2]!]);
         const invSize: number = 1 / AutoMovieGeometryMath.hypot(normal[0], normal[1], normal[2]);
         let h0: number = ax + place[0] - positions[v3]!;
         let h1: number = ay + place[1] - positions[v3 + 1]!;
