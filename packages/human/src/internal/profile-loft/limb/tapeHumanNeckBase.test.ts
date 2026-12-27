@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { findHumanNeckSide } from "./findHumanNeckSide";
 import { tapeHumanNeckBase } from "./tapeHumanNeckBase";
 
 const RADIUS: number = 50;
@@ -34,6 +35,19 @@ function near(drawn: number, expected: number): void {
 }
 
 describe("tapeHumanNeckBase", (): void => {
+  test("the base rests across the flat while the upright tape starts on the outermost point", () => {
+    const at = (place: number, turn: number): AutoMovieVector3Tuple =>
+      [50 - Math.abs(turn) / (turn < 0 ? 12 : 24), place - turn / 4, turn];
+    const places = { cervicale: SIDE, sideNeck: SIDE, ...BETWEEN };
+    const side = findHumanNeckSide.locate(at, places)!;
+    assert.equal(side.turn, 0);
+    assert.deepEqual(side.point, at(side.place, side.turn));
+    assert.ok(Math.abs(side.point[1] - SIDE) < 1e-3);
+    // At 49.5 mm the two edges are 6 mm behind and 12 mm ahead.
+    const { middle } = tapeHumanNeckBase(at, places);
+    assert.ok(Math.abs(middle[2] - 3) < 1e-3);
+  });
+
   test("goes level round a neck whose points lie at one height", (): void => {
     near(lengthOf(neck(), { cervicale: SIDE, sideNeck: SIDE, ...BETWEEN }), 2 * Math.PI * RADIUS);
   });

@@ -63,7 +63,10 @@ export function layHumanTrunk(
     }
     if (bust && Math.abs(bust.drawn - body.sideNeckToBustPoint!) > BUST) miss("sideNeckToBustPoint", bust.place, body.sideNeckToBustPoint!, bust.drawn);
     notes.push(...told);
-    return { form: laid, way, neck: { at: (place, direction) => tube.at(joint + place, direction) }, tube };
+    return {
+      form: laid, way, neck: { at: (place, direction) => tube.at(joint + place, direction) }, tube,
+      ...(bust && { bust: { turn: bust.turn, side: { place: bust.side.place, turn: bust.side.turn } } }),
+    };
   }
 }
 

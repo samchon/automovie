@@ -178,20 +178,29 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
       place > tube.reach.root && place < HUMAN_ANKLE_REACH.from && tube.frame(place).origin[1] < low);
     if (end === undefined) return null;
     const rows: AutoMovieVector3Tuple[][] = [];
-    const places = placeAcross(tube, ROUND, step, [tube.reach.from, end], tapes, (place, row) => {
+    const places = placeHumanSketches.across(tube, ROUND, step, [tube.reach.from, end], tapes, (place, row) => {
       rows.push(row.map((point, k) => buryHumanEnd(tube, place, ROUND[k]!, point)));
     });
     return { detail, half: tube.girdle, rows, places, start: dome(rows[0]!, rows[1]!) };
   };
-  const torso: IDrawing["torso"] = ({ tube: trunk, form: trunkForm }, leg, right) => {
+  const torso: IDrawing["torso"] = ({ tube: trunk, form: trunkForm, bust }, leg, right) => {
     // A straight line between two sketches would cut off the tapes of the waist, the chest and the breasts, and the angles in which
     // the throat meets the breastbone and the nape the back.
     const held: number[] = [
-      ...trunkForm.stations.flatMap(({ place, corner, section }) => (corner || section ? [place] : [])), ...(trunkForm.breast ? [trunkForm.breast.place] : []),
+      ...trunkForm.stations.flatMap(({ place, corner, section, level }) => (corner || section || level === "sideNeck" ? [place] : [])),
+      ...(trunkForm.breast ? [trunkForm.breast.place] : []),
+      ...(bust ? [bust.side.place] : []),
+      ...(trunk.reach.tip === undefined ? [] : [trunk.reach.tip]),
     ].sort((a, b) => a - b);
     // The end of the trunk lies in both thighs. An end narrower than the gap between them would hang there as a blade along their sides.
     const width: number = leg ? Math.max(detail, FLOOR * Math.min(leg.tube.girdle, (right ?? leg).tube.girdle)) : 0;
-    return drawTrunk(trunk, detail, step, undefined, held, leg ? leg.clear + width : 0, right && right.clear + width);
+    const sketch = drawTrunk(trunk, detail, step, undefined, held, leg ? leg.clear + width : 0, right && right.clear + width, bust);
+    // The median changes course at the notch. A single spline through the
+    // breastbone and the straight throat dips behind both just above it.
+    const notch = trunkForm.stations.find(({ corner }) => corner === "front");
+    const row = notch ? sketch.places!.indexOf(notch.place) : -1;
+    return row > 0 && row + 1 < sketch.rows.length
+      ? { ...sketch, turns: [{ row, points: [sketch.rows[row]!.length / 2] }] } : sketch;
   };
   const back: IDrawing["back"] = (torso, notes) => {
     // The heights, sagittal posture and section sizes also constrain the back tape.
@@ -267,6 +276,34 @@ function backArc(trunk: ISketch, waist: number, neck: number): number {
   return length;
 }
 
+/** Keep the tips of a fitted tape and a chord on either side of each.
+ * Split the local five-degree interval without doubling every outline.
+ */
+function trunkTurns(bust: IHumanTrunk["bust"]): number[] {
+  const step = 180 / (HALF - 1);
+  const turns = Array.from({ length: HALF }, (_, i) => -90 + step * i);
+  if (!bust) return turns;
+  for (const turn of [bust.side.turn, bust.turn]) {
+    const i = turns.findIndex((one) => one >= turn);
+    if (i <= 0 || turn === 90) continue;
+    const nearest = turn - turns[i - 1]! < turns[i]! - turn ? i - 1 : i;
+    let at = i;
+    if (Math.abs(turns[nearest]! - turn) < step / 4) {
+      if (turns[nearest] === 0 || Math.abs(turns[nearest]!) === 90) at = nearest;
+      else {
+        turns[nearest] = turn;
+        at = nearest;
+      }
+    } else turns.splice(i, 0, turn);
+    const peak = turns[at]!;
+    const upper = turns[at + 1];
+    const lower = turns[at - 1];
+    if (upper !== undefined && upper - peak > step / 2) turns.splice(at + 1, 0, (peak + upper) / 2);
+    if (lower !== undefined && peak - lower > step / 2) turns.splice(at, 0, (peak + lower) / 2);
+  }
+  return turns;
+}
+
 /**
  * @param range Places between which the trunk is drawn. Without it the whole trunk is.
  * @param held Places from the hip upwards at which the whole trunk has a sketch of its own.
@@ -274,21 +311,22 @@ function backArc(trunk: ISketch, waist: number, neck: number): number {
  */
 function drawTrunk(
   trunk: IHumanLimbTube, detail: number, step: number, range?: readonly [number, number], held: readonly number[] = [], floor: number = 0, other: number = floor,
+  bust?: IHumanTrunk["bust"],
 ): ISketch {
-  const turns: number[] = Array.from({ length: HALF }, (_, i) => -90 + 180 * i / (HALF - 1));
+  const turns = trunkTurns(bust);
   const { from, to, root } = trunk.reach;
   const rows: AutoMovieVector3Tuple[][] = [];
   const keep = (place: number, raw: AutoMovieVector3Tuple[]): void => {
     const half = (width: number): AutoMovieVector3Tuple[] => raw.map((point, i) => {
       const [x, y, z] = buryHumanEnd(trunk, place, turns[i]!, point, KEPT.trunk, place < root ? width : 0);
-      return [i === 0 || i === HALF - 1 ? 0 : x, y, z];
+      return [i === 0 || i === turns.length - 1 ? 0 : x, y, z];
     });
     const left = half(floor);
     const right = place < root && other !== floor ? half(other) : left;
     rows.push([...left, ...right.slice(1, -1).reverse().map(([x, y, z]): AutoMovieVector3Tuple => [-x, y, z])]);
   };
   const places = range ? placeHumanSketches(trunk, turns, step, range, keep)
-    : placeAcross(trunk, turns, step, [from, to], [root, ...held], keep);
+    : placeHumanSketches.across(trunk, turns, step, [from, to], [root, ...held], keep);
   // The floor closes at the crotch.
   const crotch: number | undefined = range ? undefined : trunk.reach.round?.[0]?.to;
   return {
@@ -324,28 +362,12 @@ function drawLimb(
   return { detail, rows, places, start: dome(rows[0]!, rows[1]!), end: dome(rows.at(-1)!, rows.at(-2)!) };
 }
 
-/**
- * Places of the sketches with one on each tape. The straight line between two sketches passes a
- * section that is greater or less than both, and the tape there would not be the one that was fitted.
- */
-function placeAcross(
-  tube: IHumanLimbTube, turns: readonly number[], step: number, [from, to]: readonly [number, number], tapes: readonly number[],
-  keep: (place: number, row: AutoMovieVector3Tuple[]) => void,
-): number[] {
-  const ends: number[] = [from, ...tapes.filter((place) => place > from && place < to), to];
-  let last: AutoMovieVector3Tuple[] | undefined;
-  return [from, ...ends.slice(1).flatMap((end, i) => placeHumanSketches(tube, turns, step, [ends[i]!, end], (place, row) => {
-    if (row !== last) keep(place, row);
-    last = row;
-  }, last).slice(1))];
-}
-
 /** Draw the leg, which begins under the trunk's skin, into that of the foot. */
 function drawLeg(
   leg: IHumanLimbTube, tapes: readonly number[], ankle: IHumanLimbTube, sole: IHumanLimbTube, detail: number, step: number,
 ): ISketch & { rows: AutoMovieVector3Tuple[][] } {
   const rows: AutoMovieVector3Tuple[][] = [];
-  const places = placeAcross(leg, ROUND, step, [leg.reach.from, ankle.reach.to], tapes, (place, row) => {
+  const places = placeHumanSketches.across(leg, ROUND, step, [leg.reach.from, ankle.reach.to], tapes, (place, row) => {
     rows.push(row.map((point, k) => place < ankle.reach.from
       ? buryHumanEnd(leg, place, ROUND[k]!, point) : layHumanLimbOnTrunk(ankle, sole, place, ROUND[k]!)));
   });

@@ -201,12 +201,15 @@ function landmarks({ joints, stated, sketches, notes }: ReturnType<typeof draw>)
   const top = V.add(joints.leftUpperArm!, V.scale(V.unit(delta)!, joints.leftUpperArm![1] - stated.axillaHeight));
   // Integrate the back of the trunk only where it crosses this interval.
   let back = 0;
+  let statedBack = 0;
   for (let i = 1; i < trunk.rows.length; ++i) {
     const a = trunk.rows[i - 1]![0]!;
     const b = trunk.rows[i]![0]!;
     const above = Math.min(Math.max(a[1], b[1]), stated.cervicaleHeight);
     const below = Math.max(Math.min(a[1], b[1]), waist.y);
     if (above > below) back += V.norm(V.sub(b, a)) * (above - below) / Math.abs(b[1] - a[1]);
+    const low = Math.max(Math.min(a[1], b[1]), stated.waistHeight);
+    if (above > low && a[1] !== b[1]) statedBack += V.norm(V.sub(b, a)) * (above - low) / Math.abs(b[1] - a[1]);
   }
   const observed = {
     highHipCircumference: highHip,
@@ -234,6 +237,7 @@ function landmarks({ joints, stated, sketches, notes }: ReturnType<typeof draw>)
   });
   assert.deepEqual(misses, [], [
     JSON.stringify(misses), `stature ${stated.stature}, seat ${seat}, crotch ${joints.leftFoot![1] + stated.inseam}, waist stated at ${stated.waistHeight}`,
+    `back to stated height ${statedBack} mm, to waist at ${waist.y} mm: ${back} mm, requested ${stated.backNeckToWaist} mm`,
     `hips at ${joints.hips}, neck at ${joints.neck}, hip joint at ${joints.leftUpperLeg}, knee at ${joints.leftLowerLeg}, ankle at ${joints.leftFoot}`,
     "girth, breadth, depth and hindmost skin from the furrow to the waist", ...course,
   ].join("\n"));
@@ -252,11 +256,15 @@ function crossings({ joints, stated, sketches, notes, chin }: ReturnType<typeof 
     { sketch: sketches.foot!, owner: "leg.left.foot" },
   ];
   const tapes: string[] = [];
+  const sections = new Map<string, string>();
   const errors = compareHumanSketchMeasures(stated, notes, (flip) => readHumanSkinMeasures({
-    ...triangulateHumanSketches(parts, flip), joints, stated, chin, separateTrunk: true,
+    ...triangulateHumanSketches(parts, flip), joints, stated, chin, sections, separateTrunk: true,
     onBust: (height, face, owner, length) => tapes.push(`flip=${flip} y=${height} face=${face} ${owner} length=${length} mm`),
   }));
-  assert.deepEqual(errors, [], errors.length ? [...errors, ...tapes].join("\n") : undefined);
+  assert.deepEqual(errors, [], errors.length ? [
+    ...errors, ...tapes, ...notes.map(({ node, detail }) => `fit ${node} ${detail}`),
+    ...Array.from(sections, ([key, value]) => `cut ${key} ${value}`),
+  ].join("\n") : undefined);
 }
 
 test.each(PEOPLE)(

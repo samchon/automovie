@@ -78,6 +78,7 @@ export function sketchHumanFoot(
     parts[`${name}Nail`] = nail;
   }
   // The leg passes onto the foot. Were the foot to pass onto the leg too, a groove would run round the ankle between them.
-  parts.foot = { ...drawHumanTube(foot, turns, footStep, footDetail), half: ankle.girdle };
+  const tapes = footForm.stations.flatMap(({ place, calipers }) => calipers ? [place] : []);
+  parts.foot = { ...drawHumanTube(foot, turns, footStep, footDetail, foot.at, tapes), half: ankle.girdle };
   return { sole: foot, parts };
 }

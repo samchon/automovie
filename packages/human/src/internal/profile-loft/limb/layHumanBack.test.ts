@@ -72,6 +72,18 @@ describe("layHumanBack", (): void => {
       assert.ok(Math.abs(angle(y + 35) - angle(y)) <= 10, `turn over ${y} mm`);
   });
 
+  test("a short back keeps its tape while the hollow opens out at the waist", () => {
+    const rise = 220;
+    const spine = frameHumanLimb([[0, 0, 0], [0, rise, 0]], [0, 0, 1]);
+    const tape = 227;
+    const back = layHumanBack(spine, 0, [0, rise, 0], { sex: "female", backNeckToWaist: tape, waistHeight: 0 });
+    const line = Array.from({ length: rise + 1 }, (_, y): AutoMovieVector3Tuple => [0, y, back(y / rise)!]);
+    assert.ok(Math.abs(lengthOf(line) - tape) <= READ);
+    const tilt = (y: number): number => AutoMovieGeometryMath.atan2(line[y + 1]![2] - line[y]![2], 1) * 180 / Math.PI;
+    assert.ok(tilt(0) < 0);
+    for (let y = 0; y + 35 < rise; ++y) assert.ok(Math.abs(tilt(y + 35) - tilt(y)) <= 10, `turn over ${y} mm`);
+  });
+
   test("stands out farther with a longer tape", (): void => {
     const [near, far]: number[] = [TAPE, TAPE + 10].map((tape) => Math.min(...course(lay(tape)).map(([, , z]) => z)));
     assert.ok(far! < near! - READ, `${far} behind ${near}`);

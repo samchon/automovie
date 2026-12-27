@@ -97,6 +97,18 @@ test("the thigh has the section of the fold at its tape and its own skin farther
   }
 });
 
+test("the front shares its tangent across an unevenly spaced seat, fold and free thigh", () => {
+  const low = 0.6;
+  const skin = layHumanThigh(own, trunk, fold, [SEAT, TAPE, low], () => CLEAR);
+  const front = (place: number): number => skin.at(place, 90)[2];
+  const before = (front(TAPE) - front(SEAT)) / (TAPE - SEAT);
+  const after = (front(low) - front(TAPE)) / (low - TAPE);
+  const tangent = (before * (low - TAPE) + after * (TAPE - SEAT)) / (low - SEAT);
+  // The tangent is in mm per bone. A millimetre per bone is 1/400 of the run.
+  assert.ok(Math.abs((front(TAPE + 1e-5) - front(TAPE)) / 1e-5 - tangent) < 1);
+  assert.deepEqual(skin.at(low, 90), own.at(low, 90));
+});
+
 test("the skin runs through the seat, the tape and the end of the fold without an edge", (): void => {
   const step: number = 1e-3;
   for (const place of [SEAT, TAPE, FREE]) for (const turn of TURNS) {

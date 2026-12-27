@@ -72,8 +72,32 @@ export function layHumanThigh(
     more.set(turn, own);
     return own;
   };
-  const between = (place: number, turn: number): AutoMovieVector3Tuple =>
-    V.add(place === tape ? atTape(turn) : thigh.at(place, turn), V.scale(moreAt(turn), 1 - U.smoothstepBetween(0, 1, (place - tape) / (free - tape))));
+  // The fold holds the back only. At the front a zero derivative of the
+  // displacement would impose the free thigh's slope on the hip. Use the
+  // tangent of the parabola through the three fitted front points instead.
+  const span = free - tape;
+  const run = tape - seat;
+  let correction: number | undefined;
+  const frontSlope = (): number => {
+    const top = half(seat, 90)[2];
+    const front = meet(90)[2];
+    const bottom = thigh.at(free, 90)[2];
+    const slope = ((front - top) / run * span + (bottom - front) / span * run) / (run + span);
+    return slope - (thigh.at(tape + NEAR, 90)[2] - atTape(90)[2]) / NEAR;
+  };
+  const between = (place: number, turn: number): AutoMovieVector3Tuple => {
+    const t = (place - tape) / span;
+    const point = V.add(place === tape ? atTape(turn) : thigh.at(place, turn), V.scale(moreAt(turn), 1 - U.smoothstepBetween(0, 1, t)));
+    if (place <= tape || run <= 0) return point;
+    const depth = atTape(90)[2] - atTape(0)[2];
+    const ahead = atTape(turn)[2] - atTape(0)[2];
+    if (ahead <= 0 || depth <= 0) return point;
+    // The Hermite tangent term vanishes at both tapes and leaves the free
+    // slope intact. Its square weight meets the sides with zero slope too.
+    const share = Math.min(1, ahead / depth);
+    correction ??= frontSlope();
+    return [point[0], point[1], point[2] + correction * (place - tape) * (1 - t) * (1 - t) * share * share];
+  };
   let level: number | undefined;
   let past: number = 0;
   let inmost: number = 0;

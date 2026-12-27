@@ -57,9 +57,10 @@ test.each(INPUTS.filter(([name]) => !MEASURED.has(name)))("the sections of %s ha
   const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(params);
   const stated: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
   const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(params, stated);
-  const { sketches } = sketchHumanSkin(joints, stated, head);
+  const { sketches, notes } = sketchHumanSkin(joints, stated, head);
+  const sections = new Map<string, string>();
   const read: ReturnType<typeof readHumanSkinMeasures> =
-    readHumanSkinMeasures({ ...stackHumanSketches(sketches), joints, stated, chin: floorHumanChin(joints.leftEye!, stated, head) });
+    readHumanSkinMeasures({ ...stackHumanSketches(sketches), joints, stated, sections, chin: floorHumanChin(joints.leftEye!, stated, head) });
   const wrong: string[] = (Object.keys(stated) as (keyof typeof stated)[]).flatMap((key) => {
     const asked = stated[key];
     if (key === "sex" || JOINED.has(key) || typeof asked !== "number") return [];
@@ -71,5 +72,8 @@ test.each(INPUTS.filter(([name]) => !MEASURED.has(name)))("the sections of %s ha
       ? [`${key}: ${asked.toFixed(1)} asked, ${value.toFixed(1)} read`]
       : [];
   });
-  assert.deepEqual(wrong, []);
+  assert.deepEqual(wrong, [], wrong.length ? [
+    ...wrong, ...notes.map(({ node, detail }) => `fit ${node} ${detail}`),
+    ...Array.from(sections, ([name, value]) => `cut ${name} ${value}`),
+  ].join("\n") : undefined);
 });

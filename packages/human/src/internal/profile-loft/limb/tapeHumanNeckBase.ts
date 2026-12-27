@@ -33,7 +33,7 @@ export function tapeHumanNeckBase(
   },
 ): { readonly girth: number | null; readonly missing?: number; readonly back: AutoMovieVector3Tuple; readonly middle: AutoMovieVector3Tuple } {
   const back: AutoMovieVector3Tuple = at(cervicale, -90);
-  const side: AutoMovieVector3Tuple = findHumanNeckSide(at, { sideNeck, low, high }, [0, sideNeck, back[2]]);
+  const side: AutoMovieVector3Tuple = findHumanNeckSide.locate(at, { sideNeck, low, high }, true)?.point ?? [0, sideNeck, back[2]];
   const way: AutoMovieVector3Tuple = [0, side[1] - back[1], side[2] - back[2]];
   const reach: number = V.norm(way);
   const middle: AutoMovieVector3Tuple = [0, side[1], side[2]];
@@ -49,6 +49,7 @@ export function tapeHumanNeckBase(
     if (Math.abs(V.dot(normal, V.sub(point, back))) > PLANE) return { girth: null, back, middle, missing: turn };
     if (point[0] > side[0]) continue;
     const along: number = V.dot(way, V.sub(point, back)) / reach;
+    if (along < 0) continue;
     points.push([point[0], along], [-point[0], along]);
   }
   return { girth: tapeHumanPoints(points), back, middle };

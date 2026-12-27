@@ -52,6 +52,29 @@ test("swapping the two clearances reflects the floor and leaves the central seam
   }
 });
 
+test("both tape ends survive between regular rows and columns and the notch alone breaks the front spline", () => {
+  const { draw, trunk, tube } = fixture();
+  const station = { girth: {}, ratio: 1, square: 0, side: 0, front: 0 };
+  const form: IHumanLimbForm = { ...trunk.form, stations: [
+    { ...station, place: 0.03, section: "chest" }, { ...station, place: 0.08, corner: "front" },
+    { ...station, place: 0.13, level: "sideNeck" },
+  ] };
+  for (const turn of [42, 45, 46]) {
+    const side = { place: 0.137, turn: -8 };
+    const { rows, places, turns } = draw.torso({ ...trunk, form, bust: { turn, side } });
+    assert.ok(places && places.includes(0.13));
+    assert.ok(places.every((p, i) => !i || p > places[i - 1]!));
+    assert.deepEqual(turns, [{ row: places.indexOf(0.08), points: [rows[0]!.length / 2] }]);
+    for (const mark of [side, { place: 0.03, turn }]) {
+      const row = rows[places.indexOf(mark.place)]!;
+      const [x, y, z] = tube.at(mark.place, mark.turn);
+      const at = row.findIndex(([left, , fore]) => left === x && fore === z);
+      assert.deepEqual(row[at], [x, y, z]);
+      assert.deepEqual(row[row.length - at], [-x, y, z]);
+    }
+  }
+});
+
 test("an upright thigh stops at its first complete station below the cut, without a foot or cap", (): void => {
   const { draw, tube, reads } = fixture();
   const leg = { tube: { ...tube, frame: (p: number) => tube.frame(-p),

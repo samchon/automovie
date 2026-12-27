@@ -1,7 +1,28 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { drawHumanTube } from "./drawHumanTube";
 import { placeHumanSketches } from "./placeHumanSketches";
+
+test("the foot keeps each fitted caliper between steps without redrawing its row", (): void => {
+  const reads: number[] = [];
+  const tube: Parameters<typeof drawHumanTube>[0] = {
+    reach: { from: -0.42, to: 1.17, root: -0.42, depth: 0 },
+    at(place, turn) {
+      reads.push(place);
+      return [turn, place * 100, place === 0.94 ? 1 : 0];
+    },
+  };
+  const turns = [0, 90, 180, 270];
+  const tapes = [-0.043, 0.94];
+  const { places, rows } = drawHumanTube(tube, turns, 9, 2.8, tube.at, tapes);
+  assert.ok(places && places.length === rows.length);
+  for (const tape of tapes) {
+    assert.equal(reads.filter((place) => place === tape).length, turns.length);
+    assert.equal(rows[places.indexOf(tape)]![0]![1], tape * 100);
+  }
+  assert.equal(rows[places.indexOf(0.94)]![0]![2], 1);
+});
 
 test("a sketch chosen just before a long step uses the section already drawn there", (): void => {
   const turns: number[] = [0, 90, 180, 270];

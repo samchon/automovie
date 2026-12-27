@@ -39,6 +39,18 @@ test("the inward crossing lies between the skin and its bone even beyond the out
 });
 
 
+test("an ankle beyond the heel reaches the first skin inside its end plane", (): void => {
+  const ankle = cylinder(0, 40);
+  for (const heel of [cylinder(-16, 24), cylinder(5, 3)]) {
+    const clipped: IHumanLimbTube = { ...heel, placeOf: ([x]) => x > 12 ? null : 1 };
+    const point = layHumanLimbOnTrunk(ankle, clipped, 1, 0);
+    assert.ok(Math.abs(point[0] - 8) < 1e-4);
+    assert.ok(Math.abs(clipped.over(point, 1)) < 1e-4);
+  }
+  assert.equal(gapToHumanSkin({ ...cylinder(0, 24), placeOf: ([x]) => x > 12 ? null : 1 },
+    [40, 0, 1], [1, 0, 0], 40), null);
+});
+
 test("the palm and heel meet the first side even when the ray passes out again", (): void => {
   for (const [center, radius, reach, entry] of [[0, 6, 18, -4], [5, 3, 10, -2], [8, 1, 10, -1]] as const) {
     const tube = cylinder(center, radius);

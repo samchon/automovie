@@ -7,22 +7,44 @@ import type { IHumanLimbTube } from "./IHumanLimbTube";
  * Way from a point to the skin of a tube, or null if it is farther than `reach`.
  *
  * @param way Unit direction in which the skin is looked for, forth and back.
- * @param initial Signed height already measured at the start, in millimetres.
+ * @param initial Signed height already measured at the start, in millimetres, or null beyond an end.
  */
 export function gapToHumanSkin(
   tube: IHumanLimbTube, point: AutoMovieVector3Tuple, way: AutoMovieVector3Tuple, reach: number,
-  initial?: number,
+  initial?: number | null,
 ): number | null {
   const over = (step: number): number | null => {
     const at: AutoMovieVector3Tuple = V.add(point, V.scale(way, step));
     const place: number | null = tube.placeOf(at);
     return place === null ? null : tube.over(at, place);
   };
-  const start: number | null = initial ?? over(0);
-  if (start === null || start === 0) return start;
-  let [low, high]: [number, number] = [0, -Math.sign(start) * reach];
+  let start: number | null = initial === undefined ? over(0) : initial;
+  if (start === 0) return start;
   if (reach <= 0) return null;
+  let low = 0;
+  let high = start === null || start > 0 ? -reach : reach;
   let far = over(high);
+  if (start === null) {
+    // The back of the ankle can start beyond the end of the heel. Clip the
+    // ray towards the bone to the first section on which a height exists.
+    // Crossing the end plane alone does not establish a skin contact.
+    if (far === null) return null;
+    let outside = low;
+    low = high;
+    start = far;
+    for (let i = 0; i < ROUNDS && outside - low > ON; ++i) {
+      const step = (outside + low) / 2;
+      const at = over(step);
+      if (at === null) outside = step;
+      else {
+        low = step;
+        start = at;
+        if (at > 0 && far < 0) break;
+      }
+    }
+    if (Math.abs(start) < ON) return low;
+    if (start < 0) return null;
+  }
   if (far === null) {
     // The line can leave the tube through its end after meeting the skin.
     // Retain the last measured point unless a crossing brackets it sooner.
@@ -43,7 +65,7 @@ export function gapToHumanSkin(
   if (start > 0 && far >= 0) {
     // On a convex section a chord may enter and leave between two
     // exterior ends. Bracket the entry against the low point, not the exit.
-    const middle = high / 2;
+    const middle = (low + high) / 2;
     const depth = over(middle);
     if (depth === null) return null;
     if (depth <= 0) {
@@ -53,8 +75,9 @@ export function gapToHumanSkin(
     // A zero at the middle can be the exit. Search the part before it
     // for an interior point, keeping that zero if it only grazes the skin.
     if (depth >= 0) {
+      const height = start;
       const least = AutoMovieGeometryMath.bracketedMinimum(
-        (step) => step === middle ? depth : over(step) ?? start, high, 0, ON, ROUNDS,
+        (step) => step === middle ? depth : over(step) ?? height, high, low, ON, ROUNDS,
       );
       if (least.value <= 0) {
         high = least.at;

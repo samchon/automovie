@@ -11,6 +11,22 @@ type Frame = ReturnType<typeof frameHumanLimb>;
 type Point = AutoMovieVector3Tuple;
 
 /**
+ * A waist, chest and notch specify depths, not three extrema. Among curves
+ * through them the parabola has the least possible peak second derivative
+ * by the mean value theorem for second divided differences. In particular
+ * a nearly level first chord need not leave the whole bend above the chest.
+ */
+function breastbone(points: readonly Point[]): (height: number) => number {
+  const [, low, belly] = points[0]!;
+  const [, middle, chest] = points[1]!;
+  const [, high, notch] = points[2]!;
+  const first = (chest - belly) / (middle - low);
+  const next = (notch - chest) / (high - middle);
+  const bend = (next - first) / (high - low);
+  return (y) => belly + (y - low) * (first + (y - middle) * bend);
+}
+
+/**
  * Carry the trunk's medians between their measured sections in the standing frame.
  *
  * A section tilts and its centre moves with the spine. A straight interpolation of its local radius
@@ -46,8 +62,9 @@ export function guideHumanTrunk(
     const knots = places.filter((place) => from <= place && place < corner);
     const points = [...knots.map(landmark), base];
     const heights = points.map((p) => p[1]);
-    const lower = knots.length && heights.every((y, i) => !i || y > heights[i - 1]!)
-      ? lineHumanStations(heights, points.map((p) => p[2])) : undefined;
+    const ordered = knots.length > 0 && heights.every((y, i) => !i || y > heights[i - 1]!);
+    const lower = !ordered ? undefined : sign > 0 && points.length === 3
+      ? breastbone(points) : lineHumanStations(heights, points.map((p) => p[2]));
     let last: number | undefined;
     let lift: number = 0;
     const offset = (place: number): number => {

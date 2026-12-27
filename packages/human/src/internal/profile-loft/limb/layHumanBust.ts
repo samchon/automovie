@@ -20,6 +20,9 @@ const STILL: number = 1e-5;
 
 /** The bust of a laid trunk. */
 interface IBust {
+  /** The two ends of the upright tape in the drawing's coordinates. */
+  readonly turn: number;
+  readonly side: { readonly place: number; readonly turn: number };
   /** Its place. */
   readonly place: number;
   /** Tape from the side neck point over the laid skin to the bust point, in millimetres. */
@@ -68,8 +71,9 @@ export function layHumanBust(
   if (turn === null) return absent(`The chest does not meet half the stated width of ${bustPointWidth} mm.`);
   const apex: AutoMovieVector3Tuple = at(from, turn);
   if (Math.abs(apex[0] - bustPointWidth / 2) > LEVEL) return absent(`The chest reached x=${apex[0]} mm for width ${bustPointWidth} mm.`);
-  const neck: AutoMovieVector3Tuple = findHumanNeckSide(at, { sideNeck: sideNeckPointHeight, low, high: reach.tip }, [0, sideNeckPointHeight, 0]);
-  if (neck[0] === 0) return absent(`No side neck point at ${sideNeckPointHeight} mm.`);
+  const side = findHumanNeckSide.locate(at, { sideNeck: sideNeckPointHeight, low, high: reach.tip });
+  if (!side) return absent(`No side neck point at ${sideNeckPointHeight} mm.`);
+  const neck = side.point;
   const [across, down, ahead]: AutoMovieVector3Tuple = V.sub(apex, neck);
   // The whole base of the breast lies between the waist and the notch.
   const [lowest, highest]: [number, number] = [waist + breast.fold, notch - breast.upper];
@@ -113,10 +117,10 @@ export function layHumanBust(
     return tapeHumanPoints([[0, 0], [out, deep], ...over]) - Math.sqrt(out * out + deep * deep);
   };
   const drawn: number = tape(0);
-  if (Math.abs(drawn - asked) <= TAPE) return { place: from, drawn, next: null };
+  if (Math.abs(drawn - asked) <= TAPE) return { place: from, drawn, turn, side, next: null };
   // What lies below the waist stays, and the notch lies on the person already.
   const move = (bust: number | null): IBust => ({
-    place: from, drawn, next: bust === null || Math.abs(bust - from) < STILL ? null : carryHumanForm(form, [0, waist, from, notch], [0, waist, bust, notch]),
+    place: from, drawn, turn, side, next: bust === null || Math.abs(bust - from) < STILL ? null : carryHumanForm(form, [0, waist, from, notch], [0, waist, bust, notch]),
   });
   // The higher the bust, the shorter its tape.
   if (earlier && (drawn - earlier.drawn) * (from - earlier.place) < 0)

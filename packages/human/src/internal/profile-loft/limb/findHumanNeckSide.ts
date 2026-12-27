@@ -8,6 +8,15 @@ const TURN: number = 3;
 /** The height is met this closely, in millimetres. */
 const LEVEL: number = 1e-3;
 const ROUNDS: number = 30;
+/** Half a millimetre of lateral relief is indistinguishable under the neck tape. */
+const FLAT: number = 0.5;
+
+type Range = { readonly sideNeck: number; readonly low: number; readonly high: number };
+interface ISide {
+  readonly point: AutoMovieVector3Tuple;
+  readonly place: number;
+  readonly turn: number;
+}
 
 /**
  * Left side neck point: the skin farthest to the side at its height.
@@ -18,22 +27,52 @@ const ROUNDS: number = 30;
  * @param otherwise What stands where no skin of the left side has that height.
  */
 export function findHumanNeckSide(
-  at: IHumanLimbTube["at"], { sideNeck, low, high }: { readonly sideNeck: number; readonly low: number; readonly high: number },
+  at: IHumanLimbTube["at"], range: Range,
   otherwise: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
-  const read = (turn: number): AutoMovieVector3Tuple | null => {
-    const level: number | null = AutoMovieGeometryIllinois.root((place) => at(place, turn)[1] - sideNeck, low, high, LEVEL, ROUNDS);
-    return level === null ? null : at(level, turn);
-  };
-  let [side, best]: [AutoMovieVector3Tuple, number | null] = [otherwise, null];
-  for (let turn: number = TURN - 90; turn < 90; turn += TURN) {
-    const point: AutoMovieVector3Tuple | null = read(turn);
-    if (point && point[0] > side[0]) [side, best] = [point, turn];
+  const side = findHumanNeckSide.locate(at, range);
+  return side && side.point[0] > otherwise[0] ? side.point : otherwise;
+}
+
+export namespace findHumanNeckSide {
+  /** Keep the actual section and direction so the drawing can carry the start of the bust tape. */
+  export function locate(at: IHumanLimbTube["at"], { sideNeck, low, high }: Range, base = false): ISide | undefined {
+    const read = (turn: number): ISide | undefined => {
+      const place = AutoMovieGeometryIllinois.root((p) => at(p, turn)[1] - sideNeck, low, high, LEVEL, ROUNDS);
+      return place === null ? undefined : { place, turn, point: at(place, turn) };
+    };
+    const samples: (ISide | undefined)[] = [];
+    let best: ISide | undefined;
+    let index = 0;
+    for (let turn = TURN - 90; turn < 90; turn += TURN) {
+      const one = read(turn);
+      if (one && one.point[0] > (best?.point[0] ?? 0)) {
+        best = one;
+        index = samples.length;
+      }
+      samples.push(one);
+    }
+    if (!best) return undefined;
+    const before = index ? samples[index - 1] : read(-90);
+    const after = index + 1 < samples.length ? samples[index + 1] : read(90);
+    if (!before || !after) return best;
+    const bend = before.point[0] - 2 * best.point[0] + after.point[0];
+    const refined = bend < 0 ? read(best.turn + TURN * (before.point[0] - after.point[0]) / (2 * bend)) : undefined;
+    const top = refined && refined.point[0] > best.point[0] ? refined : best;
+    if (!base) return top;
+    // The base tape rests across the flat, whereas the bust tape starts at
+    // the outermost point. Reuse the height intersections on either side.
+    const inner = top.point[0] - FLAT;
+    let back = Infinity;
+    let front = -Infinity;
+    for (let i = 1; i < samples.length; ++i) {
+      const a = samples[i - 1]?.point;
+      const b = samples[i]?.point;
+      if (!a || !b || (a[0] < inner) === (b[0] < inner)) continue;
+      const z = a[2] + (b[2] - a[2]) * (inner - a[0]) / (b[0] - a[0]);
+      back = Math.min(back, z);
+      front = Math.max(front, z);
+    }
+    return front > back ? { ...top, point: [top.point[0], sideNeck, (back + front) / 2] } : top;
   }
-  if (best === null) return side;
-  // The side is so flat that the nearest trial may lie some millimetres before or behind its farthest point, and the tape's plane turns with it.
-  const [before, after]: (AutoMovieVector3Tuple | null)[] = [read(best - TURN), read(best + TURN)];
-  if (!before || !after) return side;
-  const bend: number = before[0] - 2 * side[0] + after[0];
-  return bend < 0 ? read(best + TURN * (before[0] - after[0]) / (2 * bend)) ?? side : side;
 }

@@ -13,14 +13,17 @@ import { placeHumanSketches } from "./placeHumanSketches";
  * @param turns Directions of the points of each sketch, in degrees.
  * @param lay Skin where the tube passes into another part. Without it the tube has its own.
  * @param step Two sketches lie this far apart at most, in millimetres.
+ * @param tapes Ordered places whose measured sections must survive the drawing.
  */
 export function drawHumanTube(
-  tube: IHumanLimbTube, turns: readonly number[], step: number, detail: number,
-  lay: IHumanLimbTube["at"] = tube.at,
+  tube: Pick<IHumanLimbTube, "reach" | "at">, turns: readonly number[], step: number, detail: number,
+  lay: IHumanLimbTube["at"] = tube.at, tapes: readonly number[] = [],
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const { from, to } = tube.reach;
-  const places: readonly number[] = placeHumanSketches(tube, turns, step, [from + CLOSE, to - CLOSE]);
-  const rows: AutoMovieVector3Tuple[][] = places.map((place) => turns.map((turn) => lay(place, turn)));
+  const rows: AutoMovieVector3Tuple[][] = [];
+  const places = placeHumanSketches.across(tube, turns, step, [from + CLOSE, to - CLOSE], tapes, (place, row) => {
+    rows.push(lay === tube.at ? row : turns.map((turn) => lay(place, turn)));
+  });
   const close = (place: number): AutoMovieVector3Tuple =>
     V.scale(
       turns.reduce<AutoMovieVector3Tuple>(
