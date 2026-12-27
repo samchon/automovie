@@ -6,6 +6,7 @@
  * `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts src/internal/test/skin-rig/tellHumanThighs.ts <digest> [person]`
  * from packages/human. The digest names an archive under `node_modules/.cache/automovie/archive/skin`. No picture is drawn.
  */
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieHumanPreparedSkin, IAutoMovieHumanSkinInstance, IAutoMovieVector3 } from "@automovie/interface";
 import { readFileSync } from "node:fs";
 
@@ -75,7 +76,7 @@ function main([digest, person = "averageMan"]: readonly string[]): void {
       let [best, least]: [number, number] = [-1, 8];
       for (let v: number = 0; v < bound.length / 3; ++v) {
         if (bound[3 * v + 2]! > 0 || bound[3 * v + 2]! < -0.06 || normals![3 * v + 2]! < 0.3) continue;
-        const off: number = Math.hypot(1000 * posed[3 * v]! - ahead, 1000 * posed[3 * v + 1]! - height);
+        const off: number = AutoMovieGeometryMath.hypot(1000 * posed[3 * v]! - ahead, 1000 * posed[3 * v + 1]! - height);
         if (off < least) [best, least] = [v, off];
       }
       return best < 0 ? `${ahead} -` : `${ahead} ${(-1000 * bound[3 * best + 2]!).toFixed(1)} > ${(-1000 * posed[3 * best + 2]!).toFixed(1)} ${normals![3 * best + 2]!.toFixed(2)}`;
