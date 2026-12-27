@@ -1,8 +1,19 @@
-import type { IAutoMovieMotionInterval } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { holdOf } from "../contact-resting/holdOf";
 import { holdsPlace } from "../contact-resting/holdsPlace";
 import { placesRootAlone } from "../contact-resting/placesRootAlone";
 import { holderLink } from "../frame-owners/holderLink";
+import { standingFrame } from "../least-work/standingFrame";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRootSection } from "../root-carrying/IRootSection";
@@ -93,8 +104,9 @@ function unanchored(
  * A relation that fixes all six directions of a root-rigid link against a stationary frame pins the
  * root completely. A translational-only hold that leaves turns open still pins the root when it is
  * the body's carrying holder and either explicitly leads the body or rides an articulated link of a
- * fixed body — not a stationary support contact (where turning moves the centre of mass over the
- * contact, handled by `leadsOfContacts`) and not an unstated contact with another unfixed body.
+ * fixed body. A stationary support pins it too where only the turn about the line of the weight stays
+ * open. A support with another open turn does not, because the weight then moves the centre of mass over
+ * the contact, as `leadsOfContacts` writes it. Nor does an unstated contact with another unfixed body.
  *
  * Two relations that say equally much can ask for different places, and then neither counts.
  */
@@ -137,14 +149,49 @@ function isPinned(
       (isStationary(index) || isCarriedPin(index)),
   );
   if (whole.length > 0) return whole.length === 1;
-  if (carried === null) return false;
   const pins: Int32Array = relations.filter(
     (index: number): boolean =>
       holdsPlace(staging, body, index) &&
       (isStationary(index) || isCarriedPin(index)),
   );
-  return pins.length === 1 && isCarriedPin(pins[0]!);
+  return pins.length === 1 &&
+    (isCarriedPin(pins[0]!) || turnsUpright(staging, body, pins[0]!));
 }
+
+/**
+ * Whether a relation that holds a place against a frame that stands leaves a body no other turn than
+ * the one about the line of its weight, about which that weight has no moment.
+ */
+function turnsUpright(
+  staging: ITimed["staging"],
+  body: number,
+  relation: number,
+): boolean {
+  const { gravity } = staging.staging;
+  const pull: number = V.length(gravity);
+  const other: IAutoMovieResolvedFrame | undefined = staging.statements[relation]!.frames
+    .slice(0, 2)
+    .find((frame) => frame.type === "fixed" && frame.body !== body);
+  const stands: IAutoMovieRigidTransform | null = other === undefined
+    ? null
+    : standingFrame(staging, other);
+  if (stands === null || pull === 0) return false;
+  const hold: ReturnType<typeof holdOf> = holdOf(staging, relation);
+  // While the two other turns are held at 0, both frames share the axis of the third one.
+  const free = (["turnX", "turnY", "turnZ"] as const).filter((name) => {
+    const turn: (typeof hold)[typeof name] = hold[name];
+    return turn !== undefined && (turn.type !== "held" || turn.value !== 0);
+  });
+  if (free.length !== 1) return false;
+  const axis: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+    stands.rotation,
+    { x: Number(free[0] === "turnX"), y: Number(free[0] === "turnY"), z: Number(free[0] === "turnZ") },
+  );
+  return V.length(V.cross(axis, gravity)) <= LEANING * pull;
+}
+
+/** Sine of the angle by which an axis may lean and still count as upright. The weight then has a millionth of its moment about it. */
+const LEANING: number = 1e-6;
 
 /**
  * The times in which a thing without joints is led to a contact that states its approach.

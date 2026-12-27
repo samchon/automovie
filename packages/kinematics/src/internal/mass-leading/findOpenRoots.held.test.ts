@@ -19,6 +19,7 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import { turnBy } from "../test/trial/turnBy";
 import { findOpenRoots } from "./findOpenRoots";
 
 const LOOSE: IAutoMovieDirections = {
@@ -132,6 +133,40 @@ test("a root pin to a free body does not count as known just because a holder ca
     findOpenRoots(timeStaging(staging)).filter(({ body }) => body === 1).map(({ interval }) => interval),
     [{ start: 0, end: 1 }],
   );
+});
+
+test("a support that stands pins a root whose only free turn is about the line of its weight", (): void => {
+  const open = (hold: IAutoMovieDirections, rotation = TRIAL_ORIGIN.rotation, down = "y", swapped: boolean = false) => {
+    const post = createBlockRig({
+      id: "post", half: { x: 0.1, y: 0.5, z: 0.1 }, mass: null, sites: [{ id: "top", frame: { ...TRIAL_ORIGIN, rotation } }],
+    });
+    const [a, b] = swapped
+      ? [onBody("slider", "grip"), onBody("post", "top")]
+      : [onBody("post", "top"), onBody("slider", "grip")];
+    return findOpenRoots(timeStaging({
+      ...TRIAL_SETTING, id: "pivot", end: atMoment("end"),
+      gravity: { x: 0, y: 0, z: 0, [down]: -9.80665 },
+      bodies: [placeBody("post", post, {}, true), placeBody("slider", createSlider(1))],
+      statements: [momentAt("begin", 0), momentAt("end", 1), {
+        type: "relation", id: "pivot", meet: "frames", during: spanOf(atMoment("begin")), a, b, hold,
+      }],
+    })).filter(({ body }) => body === 1).map(({ interval }) => interval);
+  };
+  const free = [{ start: 0, end: 1 }];
+  const level = TRIAL_ORIGIN.rotation;
+  const turnY: IAutoMovieDirections = { turnY: { type: "open" } };
+  for (const swapped of [false, true]) {
+    assert.deepEqual(open(turnY, level, "y", swapped), [], "an upright pivot");
+    assert.deepEqual(open({ turnZ: { type: "open" } }, turnBy("x", 90), "y", swapped), [], "a frame that lies, and its axis stands");
+    assert.deepEqual(open({ turnZ: { type: "open" } }, level, "z", swapped), [], "another way down");
+    assert.deepEqual(open(turnY, level, "z", swapped), free, "a level pivot under another weight");
+    assert.deepEqual(open(turnY, turnBy("x", 1), "y", swapped), free, "a pivot that leans");
+    assert.deepEqual(open({ turnX: { type: "open" } }, level, "y", swapped), free, "a hinge under the weight");
+    assert.deepEqual(open({ ...turnY, turnX: { type: "open" } }, level, "y", swapped), free, "a second free turn");
+    assert.deepEqual(open({ ...turnY, x: { type: "open" } }, level, "y", swapped), free, "a side that stays open");
+  }
+  assert.deepEqual(open({ turnY: { type: "bounded", least: -15, most: 15 } }), [], "a range about the weight");
+  assert.deepEqual(open({ ...turnY, turnX: { type: "held", value: 20 } }), free, "a turn that is held aslant");
 });
 
 test("a stationary open-turn support contact or an unstated touch with a standing body keeps the root mass-led", (): void => {
