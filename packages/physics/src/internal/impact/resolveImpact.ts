@@ -74,25 +74,30 @@ export function resolveImpact(
     return { source, row: 3 * index, axes: spanTouch(source.normal) };
   });
 
-  const prepared: readonly (IImpactBody | null)[] = bodies.map((
-    body,
-    index,
-  ) => {
-    const met = (
-      { body: one, answers }: AutoMoviePhysicsImpact.ISide,
-    ): boolean => one === index && answers;
-    const asked: boolean = pushes.some(({ on }) => met(on))
-      || [...props.touches.filter(({ response }) => response), ...joins].some((
-        { a, b },
-      ) => met(a) || met(b));
+  const asked = new Uint8Array(bodies.length);
+  const ask = ({ body, answers }: AutoMoviePhysicsImpact.ISide): void => {
+    if (answers && body >= 0) asked[body] = 1;
+  };
+  for (const { on } of pushes) ask(on);
+  for (const { response, a, b } of props.touches)
+    if (response) {
+      ask(a);
+      ask(b);
+    }
+  for (const { a, b } of joins) {
+    ask(a);
+    ask(b);
+  }
+  const prepared: readonly (IImpactBody | null)[] = bodies.map((body, index) => {
+    if (!asked[index]) return null;
     const moves: boolean = body.root === "answers" || body.freedoms.some((
       { state },
     ) => state !== "stiff");
-    return asked && moves ? prepareImpactBody(body, index, origin, told) : null;
+    return moves ? prepareImpactBody(body, index, origin, told) : null;
   });
 
   const [rows, free] = writeImpactRows(
-    { ...props, touches: touches.map(({ source }) => source) },
+    props,
     prepared,
     touches,
     origin,
@@ -174,10 +179,15 @@ export function resolveImpact(
     for (const [row, amount] of own.entries()) amounts[indices[row]!] = amount;
     const lost: number = findLoosenedJoin(whole, wanted, own);
     if (lost >= 0 && (loosened < 0 || held[lost]! < loosened)) loosened = held[lost]!;
-    for (const touch of met)
+    // Prepared contacts keep row order, omitting rows that cannot answer.
+    let next: number = 0;
+    for (const touch of met) {
+      const contact = contacts[next];
+      const mobility: number = contact?.row === touch.row ? contacts[next++]!.normal : 0;
       touched[indices[touch.row]! / 3] = readImpactTouch(
-        touch, system, -before[touch.row]!, contacts.find(({ row }) => row === touch.row)?.normal ?? 0, own,
+        touch, system, -before[touch.row]!, mobility, own,
       );
+    }
   }
   told.push(...contactFindings.flat(), ...unsettled);
   // Work and final velocities accumulate in the original row order.

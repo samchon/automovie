@@ -115,6 +115,31 @@ describe("Speeds after an impact", (): void => {
     return moved;
   };
 
+  test("separate bounces inspect their responses linearly and apply only their own push", (): void => {
+    for (const count of [16, 32])
+      for (const pushed of [false, true]) {
+        let reads: number = 0;
+        const bodies = Array.from({ length: count }, (_, body) =>
+          ({ ...ball(2, V.create(0, -2), V.create(0, 0.1)), body }));
+        const touches = bodies.map(({ body }) => ({
+          ...touch(side(-1), side(body), zero, null),
+          get response() { ++reads; return answer(0.5); },
+        }));
+        const pushes = pushed
+          ? bodies.map(({ body }) => ({ on: side(body), point: zero, impulse: V.create(0, 2), moment: null }))
+          : [];
+        const found = resolve({ bodies, touches, pushes });
+        assert.ok(reads > 0 && reads <= 8 * count, String(reads));
+        const speed: number = pushed ? 1 : 2;
+        for (const { body } of bodies) {
+          near(found.bodies[body].linear.y, speed / 2, 1e-12);
+          near(found.touches[body].impulse.y, 3 * speed, 1e-12);
+          near(found.touches[body].speed, speed, 1e-12);
+        }
+        near(found.lost, count * (4 - speed * speed / 4), 1e-10);
+      }
+  });
+
   test("a spinning ball leaves the ground with its share of the speed and what friction takes", (): void => {
     for (let index: number = 0; index < 200; ++index) {
       const { between, direction } = draws(1, index);
