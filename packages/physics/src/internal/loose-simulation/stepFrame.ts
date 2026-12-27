@@ -53,8 +53,8 @@ const KEPT: number = 4;
 /** Maximum impact-localization splits allowed within one nominal substep to bound Zeno/chatter cascades. */
 const MAX_STRIKE_SPLITS: number = 8;
 
-/** Halvings allowed to settle a step or locate a release within it. */
-const MAX_UNSETTLED_SPLITS: number = 4;
+/** Halvings allowed to locate a crossing or a release within a step. */
+const MAX_EVENT_SPLITS: number = 4;
 
 /** Derive substep count for `[start, end]` from physical CFL, contact/constraint activity, and tolerance. */
 function chooseStepCount(
@@ -69,10 +69,18 @@ function chooseStepCount(
   const { meshes, cords, rigids, holds, distance, props: { gravity } } = one;
   // Resolve a possible tear or a changing axis within the requested clock tolerance.
   const changing: boolean = !turnsEvenly(one, from, start, end);
-  const critical: boolean = changing ||
+  // Rolling resistance couples the normal force to a moment. A joint or
+  // a common load can likewise transfer a correction between free links.
+  // Choose their clock before solving so residuals cannot change time.
+  const coupled = rigids.length > 1 && (
+    one.joints.some(({ off }) => off === null) ||
+    span.system.holds.some((node) => node >= 0) ||
+    span.outside.some((reader) => reader !== null)
+  );
+  const critical: boolean = changing || coupled ||
     cords.some(({ cord }) => cord.breaks !== undefined) ||
     span.outside.some((reader) => reader?.limits.length) ||
-    (rigids.length > 0 && span.meets.some(({ rule }) => rule.layers.length > 0));
+    (rigids.length > 0 && span.meets.some(({ rule }) => rule.layers.length > 0 || rule.rolling > 0));
   const maxRate: number = critical
     ? Math.max(MAX_STEPS[meshes ? "meshes" : "strung"], Math.min(MAX_STEPS.meshes, 1 / one.time))
     : MAX_STEPS[meshes ? "meshes" : cords.length > 0 ? "strung" : "rigid"];
@@ -160,7 +168,7 @@ export function stepFrame(
   const { distance, meshes } = whole;
   const count: number = chooseStepCount(whole, given, from, start, end, settles);
   /** Length of the step in which a joint or a hold parts. */
-  const finest: number = Math.max(whole.time, (end - start) / (count * (1 << MAX_UNSETTLED_SPLITS)));
+  const finest: number = Math.max(whole.time, (end - start) / (count * (1 << MAX_EVENT_SPLITS)));
   /** Steps from one stored state to the next. */
   const stride: number = meshes ? Math.max(1, Math.floor(count / KEPT)) : 1;
   const steps: ILooseStep[] = [];
@@ -320,11 +328,10 @@ export function stepFrame(
           : long;
         if (strikes && read && read.second < stop) ++strikeSplits;
         const crosses: boolean = span.weave.crosses.size > 0;
-        // The coarser rigid clock is valid only when the constraints settle
-        // and the sweep rules out a missed contact. Keep the state before the
-        // step for each retry. Cord crossings have their own split below.
+        // A swept crossing can need a shorter step. A position residual
+        // alone is reported below and never advances a different clock.
         while (!strikes && read && !one.meshes && one.cords.length === 0 &&
-          (read.left > distance || read.way > 1) && splitInTurn < MAX_UNSETTLED_SPLITS) {
+          read.way > 1 && splitInTurn < MAX_EVENT_SPLITS) {
           const part: ILooseStep | null = stepLoose(one, span, state, begin, (begin + read.second) / 2, false, budget);
           if (!part || part.hits.some((hit) => hit.strikes)) break;
           read = part;
@@ -339,7 +346,7 @@ export function stepFrame(
       }
       // Split a substep where thin or fast cords would cross between two instants so writeLaps catches the touch.
       if (
-        splitInTurn < 4 &&
+        splitInTurn < MAX_EVENT_SPLITS &&
         !strikes &&
         read &&
         read.way > 1 &&

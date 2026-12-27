@@ -212,6 +212,31 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     assert.ok(cf2 !== null);
     assert.equal(cf2.steps.length, 4, "4 nominal 240 Hz turns on steady constrained rigid");
 
+    // The first box supports a second one. Their clock is fixed by the
+    // coupling before solving, even at rest and under different loads.
+    for (const y of [0, -9.81]) {
+      const hold = constrained.props.holds[0]!;
+      const pair = prepareLoose(createFindingReport("coupled"), {
+        ...constrained.props,
+        bodies: [constrained.props.bodies[0]!, {
+          ...constrained.props.bodies[0]!, body: 1, rig: makeBoxRig("second", 2),
+        }],
+        holds: [hold, {
+          ...hold, statement: 2, b: { type: "link", body: 1, link: 0, at: { position: zero, rotation: still } },
+        }],
+        gravity: { ...zero, y },
+      });
+      const initial = createState(pair, layStart(pair, 0), 0, pair.rest);
+      const span = prepareSpan(pair, 0, 2 * frameDt, initial);
+      const first = stepFrame(pair, span, initial, 0, frameDt, false, { left: 1e9 });
+      assert.ok(first);
+      const next = stepFrame(pair, span, first.state, frameDt, 2 * frameDt, false, { left: 1e9 });
+      assert.ok(next);
+      assert.equal(next.steps.length, 16);
+      for (const body of [0, 1])
+        assert.ok(Math.abs(next.state.rigids[body * STATE + 1]!) <= pair.distance);
+    }
+
     // 3. Mesh frame -> 16 nominal turns (960 Hz).
     const meshCase = prepareLoose(createFindingReport("guardC-mesh"), {
       bodies: [{
