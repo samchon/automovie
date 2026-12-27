@@ -40,7 +40,7 @@ export function tiedToLocked(
         const open = leaders.filter((leader) => room.leaders.some((one) => one.leader === leader && one.way > 0));
         if (open.length === 0) all.add(follower);
         if (open.length !== 1 || !all.has(follower)) continue;
-        const [leader] = open as readonly [number];
+        const leader = open[0]!;
         const { unit, least, most } = rig.coordinates[leader]!;
         const step: number = unit === "deg"
           ? tolerance.angle
