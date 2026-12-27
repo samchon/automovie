@@ -529,7 +529,7 @@ test("the added-join search skips a repeated surface and distant tools but reads
   assert.ok(first.distance < first.reach);
 });
 
-test("an opposite edge alone cannot reach a tool but a later corner of the same pair can", () => {
+test("a tool within the length of an edge is no join until a face comes to it", () => {
   const tool = part("tool", ball(3, [0, 25, 0]));
   const tree: ILoftComposition = {
     type: "difference", radius: 0, children: [part("outer", ball(5, [0, 0, 0])), tool],
@@ -556,8 +556,15 @@ test("an opposite edge alone cannot reach a tool but a later corner of the same 
   assert.equal(first.radius, Math.sqrt(10.25 * 10.25 + 1));
   assert.ok(first.distance < first.span + first.gap + first.rise);
   assert.ok(first.distance > first.reach);
+  // Each end now stands 18.6 units from the tool, within the 20.5 units of its edge, but no face comes closer than 16.
   for (const id of ends) positions[3 * id + 1] = 6;
   const source = Float64Array.of(25);
+  const below = findAddedLoftJoins({ ...net, source }, tree, positions, source.slice(), mesh.positions);
+  assert.deepEqual(below.added, []);
+  assert.deepEqual(below.addedWitnesses, []);
+  assert.equal(below.outsideWitnesses.length, 1);
+  // At last the middle of the edge between them comes to 1.1 units from it, while all corners stay eight away.
+  for (const id of ends) positions[3 * id + 1] = 21;
   const closer = findAddedLoftJoins({ ...net, source }, tree, positions, source.slice(), mesh.positions);
   for (const hit of [...closer.addedWitnesses, ...closer.outsideWitnesses]) {
     assert.ok(hit.original);
@@ -565,10 +572,25 @@ test("an opposite edge alone cannot reach a tool but a later corner of the same 
     assert.ok(hit.original.radius < hit.radius);
     assert.equal(hit.original.reach, hit.original.radius + (hit.width + hit.gap) + hit.rise);
   }
-  assert.equal(closer.outsideWitnesses[0]!.vertex, 0);
   assert.deepEqual(closer.added, [["outer", "tool"]]);
   assert.equal(closer.addedWitnesses.length, 1);
-  assert.ok(ends.includes(closer.addedWitnesses[0]!.vertex));
+  const { face, width, gap, rise } = closer.addedWitnesses[0]!;
+  assert.ok(face && face.distance < width + gap + rise);
+  assert.ok(ends.some((id) => net.indices.subarray(face.offset, face.offset + 3).includes(id)));
+  assert.ok(Math.abs(face.at[0]) < 5 && face.at[1] > 18, `${face.at}`);
+});
+
+test("two balls that keep three cells between them are no new join, and those that come within a cell are", () => {
+  const tree = (radius: number, apart: number): ILoftComposition =>
+    union(1, part("one", ball(radius, [0, 0, 0])), part("other", ball(radius, [10 + apart, 0, 0])));
+  const before = tree(5, 3);
+  const mesh = contourLoftComposition(before);
+  const net = prepareLoftSkinNet(mesh, before);
+  assert.equal(net.crossings.length, 0);
+  // A thousandth more changes the sketches, so the saved neighbourhood proves nothing.
+  const [same, near] = [tree(5.005, 3), tree(5.005, 0.5)];
+  assert.deepEqual(findAddedLoftJoins(net, same, carryLoftSkinNet(net, same).positions).added, []);
+  assert.deepEqual(findAddedLoftJoins(net, near, carryLoftSkinNet(net, near).positions).added, [["one", "other"]]);
 });
 
 test("a patch can leave its saved neighbourhood on an unchanged pair that already crossed", () => {

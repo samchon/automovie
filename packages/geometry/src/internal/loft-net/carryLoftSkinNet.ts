@@ -46,6 +46,8 @@ export function carryLoftSkinNet(
   readonly normals: Float64Array;
   readonly charts: Float64Array;
   readonly residual: { readonly distance: number; readonly vertex: number };
+  /** A vertex of every face that the shifts press or bend beyond what it may, before its vertices land. */
+  readonly pressed: readonly number[];
   readonly lost: readonly ILoftSkinNet.ICrossing[];
 } {
   const { indices, count, owners, heights, starts, near, places, thin, crossings, rims } = net;
@@ -284,7 +286,7 @@ export function carryLoftSkinNet(
       ++holds[3 * id + 2]!;
     }
     if (ahead === null && !asked.some((value) => value !== 0))
-      return { shifts: asked, left };
+      return { shifts: asked, pressed: [], left };
     for (let id = 0; id < count; ++id) {
       const sum = sums[id]!;
       if (sum) {
@@ -298,14 +300,14 @@ export function carryLoftSkinNet(
       indices, owners, positions, girths, count, graph,
       ways: (id) => slides[owners[id]!]!.ways(alongOf(id), feet[id]!.turn),
     });
-    const shifts = spread({
+    const answer = spread({
       least: LANDED * unit,
       start: ahead,
       wishes: asked,
       holds,
       weights: sums,
     });
-    return { shifts, left };
+    return { ...answer, left };
   };
   // A place where three parts meet moves along the crossings that end in it. Those of two
   // parts are looked for where its shift has carried them, so they do not crowd before it.
@@ -473,8 +475,8 @@ export function carryLoftSkinNet(
   }
   const met = meeting.length
     ? settle(meeting, first)
-    : { shifts: new Float64Array(2 * count), left: [] };
-  const { shifts, left: lost } = meeting.length === crossings.length
+    : { shifts: new Float64Array(2 * count), pressed: [], left: [] };
+  const { shifts, pressed, left: lost } = meeting.length === crossings.length
     ? met
     : pass(crossings, met.shifts);
 
@@ -502,7 +504,7 @@ export function carryLoftSkinNet(
   const land = (
     id: number,
     from: Readonly<Vector>,
-  ): { readonly point: Vector; readonly normal: Vector; readonly accept: () => void } => {
+  ): { readonly point: Vector; readonly normal: Vector; readonly landed: boolean; readonly accept: () => void } => {
     // A vertex past the plane would turn the faces across it over. A hundredth of a cell is not seen.
     const hold = ([x, y, z]: Readonly<Vector>): Vector => [
       total > count ? Math.max(x, LANDED * unit) : x,
@@ -558,7 +560,7 @@ export function carryLoftSkinNet(
       charts[2 * id + 1] = owner.turn;
       misses[id] = left;
     };
-    return { point: last, normal, accept };
+    return { point: last, normal, landed: left < LANDED * unit, accept };
   };
   for (let id: number = 0; id < count; ++id) {
     const foot = feet[id]!;
@@ -636,7 +638,7 @@ export function carryLoftSkinNet(
     charts[2 * mirror] = place.station;
     charts[2 * mirror + 1] = place.turn;
   }
-  return { positions, normals, charts, residual: { distance, vertex }, lost };
+  return { positions, normals, charts, residual: { distance, vertex }, pressed, lost };
 }
 
 /** Share of the finest cell within which a vertex lies on the skin. */
@@ -663,6 +665,8 @@ type Vector = [number, number, number];
 /** Shifts of the vertices, and the crossings that are not found from there. */
 interface IShifted {
   readonly shifts: Float64Array;
+  /** A vertex of every face that stays pressed or bent too far. */
+  readonly pressed: readonly number[];
   readonly left: readonly ILoftSkinNet.ICrossing[];
 }
 

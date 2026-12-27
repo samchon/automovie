@@ -12,12 +12,19 @@ import type { ILoftAddedJoin } from "./ILoftAddedJoin";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import { loftNeighbourReach } from "./loftNeighbourReach";
 import { measureLoftJoins } from "./measureLoftJoins";
+import { reachLoftFace } from "./reachLoftFace";
+
+/** Share of the gap that a face may come closer unseen. ESTIMATE: the gap allows for two cells, and what is left of it still parts two skins. */
+const FINE: number = 0.1;
 
 /**
- * Report pairs for which a moved patch can reach a skin outside its saved neighbourhood.
+ * Report pairs for which a moved patch reaches a skin outside its saved neighbourhood.
  * The longest edge bounds all three corners for the broad search. At a hit
- * only the two edges from the tested corner determine how far its face extends.
+ * only the two edges from the tested corner determine how far its face extends,
+ * and then the faces themselves are read.
  * A hit is a reason to contour again, not proof that the two surfaces intersect.
+ * Skins closer than the width of their join blend, and those farther apart lie
+ * closer than the cells can part.
  */
 export function findAddedLoftJoins(
   net: ILoftSkinNet & { readonly source?: Float64Array }, tree: ILoftComposition, positions: Float64Array,
@@ -120,6 +127,24 @@ export function findAddedLoftJoins(
         return;
       const crossed = joined.has(pair);
       let rejected = outside.has(pair);
+      // A face is read once for a pair, from the first of its corners that comes near.
+      const clear = new Set<number>();
+      const reachFaces = (id: number): NonNullable<ILoftAddedJoin["face"]> | null => {
+        for (let k = net.graph.starts[id]!; k < net.graph.starts[id + 1]!; ++k) {
+          const offset = net.graph.incident[k]!;
+          if (clear.has(offset)) continue;
+          clear.add(offset);
+          const cornerOf = (j: number) => {
+            const i = 3 * indices[offset + j]!;
+            return enterLoftFrame(part.frame, positions[i]!, positions[i + 1]!, positions[i + 2]!);
+          };
+          const near = reachLoftFace(
+            part, [cornerOf(0), cornerOf(1), cornerOf(2)], allowance + rise, FINE * gap,
+          );
+          if (near) return { ...near, offset, at: leaveLoftFrame(part.frame, ...near.at) };
+        }
+        return null;
+      };
       for (const id of ids) {
         const span = spans[id]!;
         const limit = span + allowance;
@@ -139,24 +164,26 @@ export function findAddedLoftJoins(
         const reach = radius + allowance + rise;
         const distance = hit[0]! > 0 && hit[0]! < Infinity ? Math.sqrt(hit[0]!)
           : projectLoftTriangleExact(part.solid, triangle, ...point, undefined, true);
+        // The nearest triangle to the same centre wins for either radius.
+        // Compare its exact distance to the open bound without a second search.
+        const far = !rejected && reach < band
+          && !loftWitnessInReach(exactLoftWitness(part.solid, triangle, ...point), reach);
+        const face = far ? null : reachFaces(id);
+        if (!face && rejected) continue;
         const witness: ILoftAddedJoin = {
           vertex: id, owner: one, other, triangle, radius, span, width, gap, rise, reach, distance,
           near: !unchanged && !crossed && knowsPart(near, starts, id, other), joined: crossed, unchanged,
           originalReach: unchanged ? loftNeighbourReach(width, cell) + rise : null,
           ...(unchanged && cut ? { original: measureCut(net, cut, view, part, id, allowance) } : {}),
         };
-        // The nearest triangle to the same centre wins for either radius.
-        // Compare its exact distance to the open bound without a second search.
-        if (
-          !rejected && reach < band && !loftWitnessInReach(exactLoftWitness(part.solid, triangle, ...point), reach)
-        ) {
+        if (!face) {
           rejected = true;
           outside.add(pair);
           outsideWitnesses.push(witness);
           continue;
         }
         found.add(pair);
-        addedWitnesses.push(witness);
+        addedWitnesses.push({ ...witness, face });
         added.push([parts[Math.min(one, other)]!, parts[Math.max(one, other)]!]);
         break;
       }

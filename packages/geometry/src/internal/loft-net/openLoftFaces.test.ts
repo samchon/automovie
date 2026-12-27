@@ -12,7 +12,7 @@ const { cos, sin } = AutoMovieGeometryMath;
 const INDICES: Uint32Array = Uint32Array.from(Array.from({ length: 6 }, (_, i) => [0, 1 + i, 1 + (i + 1) % 6]).flat());
 
 /** Forms of the six faces after opening them, with their middle vertex at a height over the way to one of the others. */
-function open(share: number, thin: { faces: Uint32Array; forms: Float64Array }): { moved: boolean; forms: number[] } {
+function open(share: number, thin: { faces: Uint32Array; forms: Float64Array }, landed: boolean = true): { moved: boolean; forms: number[] } {
   const positions: Float64Array = Float64Array.from([
     share, 0, 0, ...Array.from({ length: 6 }, (_, i) => [cos(Math.PI * i / 3), sin(Math.PI * i / 3), 0]).flat(),
   ]);
@@ -22,7 +22,7 @@ function open(share: number, thin: { faces: Uint32Array; forms: Float64Array }):
   openLoftFaces({
     graph: prepareLoftGraph(INDICES, new Int32Array(7), 7),
     indices: INDICES, positions, normals, count: 7, thin,
-    land: (id, [x, y]) => ({ point: id === 0 ? [x, y, 0] : [rim[3 * id]!, rim[3 * id + 1]!, 0], normal: [0, 0, 1] }),
+    land: (id, [x, y]) => ({ landed, point: id === 0 ? [x, y, 0] : [rim[3 * id]!, rim[3 * id + 1]!, 0], normal: [0, 0, 1] }),
   });
   return { moved: positions[0] !== share, forms: Array.from({ length: 6 }, (_, f) => rateLoftFace(INDICES, positions, normals, 3 * f)) };
 }
@@ -44,10 +44,11 @@ test("the two raised corners of a rim decide which side of their edge faces out"
     land: (id, [x, y]) => {
       if (id === 0) {
         ++trials;
-        return { point: [x, y, 0], normal: [0, 0, 1] };
+        return { landed: true, point: [x, y, 0], normal: [0, 0, 1] };
       }
       const k = 3 * id;
       return {
+        landed: true,
         point: [fixed[k]!, fixed[k + 1]!, fixed[k + 2]!],
         normal: [normals[k]!, normals[k + 1]!, normals[k + 2]!],
       };
@@ -79,15 +80,16 @@ test("a fold closer than a quarter of the tangent step leaves room to open a fac
       if (id !== 0) {
         const k: number = 3 * id;
         return {
+          landed: true,
           point: [fixed[k]!, fixed[k + 1]!, fixed[k + 2]!],
           normal: [normals[k]!, normals[k + 1]!, normals[k + 2]!],
         };
       }
-      if (y <= crease) return { point: [x, y, 0], normal: [0, 0, 1], accept: () => { accepted = y; } };
+      if (y <= crease) return { landed: true, point: [x, y, 0], normal: [0, 0, 1], accept: () => { accepted = y; } };
       crossed = true;
       // Orthogonal projection onto the slope with tangent (0,3,4).
       const t: number = (3 * (y - crease) + 4 * z) / 25;
-      return { point: [x, crease + 3 * t, 4 * t], normal: [0, -0.8, 0.6] };
+      return { landed: true, point: [x, crease + 3 * t, 4 * t], normal: [0, -0.8, 0.6] };
     },
   });
   assert.ok(crossed && trials.every((n) => n <= 8 * 3));
@@ -116,7 +118,8 @@ test("a tilted shading normal cannot steal clearance from the narrower outward f
       ++trials;
       const k = id * 3;
       return {
-        point: id ? [fixed[k]!, fixed[k + 1]!, 0] : [x, y, 0],
+        landed: true,
+        point: id ?[fixed[k]!, fixed[k + 1]!, 0] : [x, y, 0],
         normal: [normals[k]!, normals[k + 1]!, normals[k + 2]!],
       };
     },
@@ -141,10 +144,11 @@ test("intersecting tangents on a smooth sphere leave a sound midpoint to sample"
     indices, positions, normals, count: 5, thin: NONE,
     land(id, [x, y, z]) {
       const k = 3 * id;
-      if (id) return { point: [fixed[k]!, fixed[k + 1]!, fixed[k + 2]!], normal: [0, 0, 1] };
+      if (id) return { landed: true, point:[fixed[k]!, fixed[k + 1]!, fixed[k + 2]!], normal: [0, 0, 1] };
       const length = Math.sqrt(x * x + y * y + (z + 1) * (z + 1));
       const i = steps.push(y) - 1;
       return {
+        landed: true,
         point: [x / length, y / length, (z + 1) / length - 1],
         normal: [x / length, y / length, (z + 1) / length],
         accept: () => { if (first < 0) first = i; },
@@ -163,6 +167,10 @@ test("a vertex close to its neighbour goes to the middle, and one that has turne
     assert.ok(moved);
     for (const form of forms) assert.ok(form > 0.8, `${form} from ${share}`);
   }
+});
+
+test("a move that does not reach the skin is refused, however far it opens the faces", (): void => {
+  for (const share of [0.9, 1.5]) assert.equal(open(share, NONE, false).moved, false);
 });
 
 test("faces that are open stay as they are", (): void => {
@@ -189,6 +197,7 @@ test("a carried vertex leaves the inward notch where its neighbours average to t
     graph: prepareLoftGraph(indices, new Int32Array(count), count),
     indices, positions, normals, count, thin: NONE,
     land: (id, [x, y]) => ({
+      landed: true,
       point: id === 0 ? [x, y, 0] : [fixed[3 * id]!, fixed[3 * id + 1]!, 0],
       normal: [0, 0, 1],
       accept: () => { if (id === 0) accepted.set([x, y, 0]); },

@@ -4,7 +4,13 @@ import type { prepareLoftGraph } from "./prepareLoftGraph";
 import { rateLoftFace } from "./rateLoftFace";
 
 type Vector = readonly [number, number, number];
-type Landing = { readonly point: Vector; readonly normal: Vector; readonly accept?: () => void };
+type Landing = {
+  readonly point: Vector;
+  readonly normal: Vector;
+  /** Whether the point has reached the skin. */
+  readonly landed: boolean;
+  readonly accept?: () => void;
+};
 
 /** Most rounds. Each opens faces that the one before has made room for. */
 const ROUNDS: number = 8;
@@ -25,7 +31,7 @@ const KEPT: number = 2 / 3;
  *
  * @param count Vertices that can move. Any others are their reflections across x = 0, in the same order.
  * @param thin Faces that are thin in the net already, and how much. They stay while they keep most of their form.
- * @param land Bring a vertex from a place onto the skin, and tell the place and the normal there.
+ * @param land Bring a vertex from a place onto the skin, and tell the place, the normal there and whether it lies on the skin. A place that does not is never taken.
  */
 export function openLoftFaces({ indices, positions, normals, count, thin, land, graph, observe }: {
   /** Observe the existing solves and projections without another landing. A null direction means no solution. */
@@ -127,7 +133,7 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
         read(positions, id),
         read(normals, id),
       ];
-      let best: Landing = { point, normal };
+      let best: Pick<Landing, "point" | "normal" | "accept"> = { point, normal };
       let share: number = 1;
       for (let trial: number = 0; trial < TRIES; ++trial) {
         const landed = land(id, [
@@ -138,7 +144,8 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
         put(id, landed.point, landed.normal);
         const now: number = worstOf(id, turned);
         observe?.(round, id, trial, way, share, worst, now, landed);
-        if (now > worst) [worst, best, opened] = [now, landed, true];
+        // Off the skin a vertex could open any face, and the mesh would leave the body there.
+        if (landed.landed && now > worst) [worst, best, opened] = [now, landed, true];
         // Tangents to a smooth surface also intersect. Keep the midpoint
         // trial before restricting the last probe to the near side of a
         // possible fold where (point + t way - landed)·n vanishes.

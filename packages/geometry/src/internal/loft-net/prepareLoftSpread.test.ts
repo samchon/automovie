@@ -17,16 +17,19 @@ const INDICES: Uint32Array = Uint32Array.from(Array.from({ length: (SIDE - 1) * 
 }).flat());
 
 /** Shifts along the owner that these vertices of the net end up with, where some wish for one, and some leave that way free. */
-function spread(
+const spread = (...request: Parameters<typeof answer>): number[] => answer(...request).shifts;
+
+/** Those shifts, and a vertex of every face that stays pressed. */
+function answer(
   wished: Readonly<Record<number, readonly [shift: number, weight: number]>>, owners: Int32Array = new Int32Array(COUNT), free: readonly number[] = [],
-): number[] {
+): { shifts: number[]; pressed: readonly number[] } {
   const wishes: Float64Array = new Float64Array(2 * COUNT);
   const weights: Float64Array = new Float64Array(COUNT);
   for (const [id, [shift, weight]] of Object.entries(wished)) {
     wishes[2 * Number(id)] = shift;
     weights[Number(id)] = weight;
   }
-  const shifts: Float64Array = prepareLoftSpread({
+  const { shifts, pressed } = prepareLoftSpread({
     indices: INDICES, owners, count: COUNT, girths: new Float64Array(COUNT).fill(1),
     ways: Float64Array.from({ length: 6 * COUNT }, (_, i) => [1, 0, 0, 0, 0, 1][i % 6]!),
     positions: Float64Array.from({ length: 3 * COUNT }, (_, i) => [Math.floor(i / 3 / SIDE), 0, Math.floor(i / 3) % SIDE][i % 3]!),
@@ -35,7 +38,7 @@ function spread(
     holds: Float64Array.from({ length: 3 * COUNT }, (_, i) => [free.includes(Math.floor(i / 3)) ? 0 : 1, 0, 1][i % 3]!),
   });
   for (let i: number = 0; i < shifts.length; ++i) if (i % 2) assert.equal(shifts[i], 0);
-  return Array.from({ length: COUNT }, (_, id) => shifts[2 * id]!);
+  return { shifts: Array.from({ length: COUNT }, (_, id) => shifts[2 * id]!), pressed };
 }
 
 /** Least size of a face after the shifts over its size before, which is negative where it is turned over. */
@@ -91,6 +94,20 @@ test("a row that grows to four times its length gets there, for its faces only b
   assert.ok(smallest(shifts) >= 0.5 - 1e-3, `${smallest(shifts)}`);
 });
 
+test("a row that firm places push past the next one is told, and one that has room is not", (): void => {
+  // The rows at the middle and beside it are fixed, two edges apart, with a free row between them.
+  const pushed = (shift: number): Record<number, [number, number]> => Object.fromEntries(
+    Array.from({ length: SIDE }, (_, z) => [[at(MIDDLE - 1, z), [shift, Infinity]], [at(MIDDLE + 1, z), [0, Infinity]]]).flat(),
+  );
+  const [past, near] = [answer(pushed(3)), answer(pushed(0.5))];
+  for (const { shifts } of [past, near]) for (let z: number = 0; z < SIDE; ++z) assert.equal(shifts[at(MIDDLE + 1, z)], 0);
+  assert.ok(smallest(past.shifts) < 0);
+  assert.ok(past.pressed.length > 0);
+  for (const id of past.pressed) assert.ok(Math.abs(Math.floor(id / SIDE) - MIDDLE) <= 1, `${id}`);
+  assert.ok(smallest(near.shifts) >= 0.5 - 1e-3);
+  assert.deepEqual(near.pressed, []);
+});
+
 test("a weak wish gives way to the firm ones beside it, and a part without a wish stays", (): void => {
   const owners: Int32Array = Int32Array.from({ length: COUNT }, (_, id) => (id < SIDE ? 1 : 0));
   const wished = Object.fromEntries(Array.from({ length: SIDE }, (_, z) => [at(MIDDLE, z), z === MIDDLE ? [3, 1e-3] : [1, 1]])) as Record<number, [number, number]>;
@@ -112,12 +129,12 @@ test("an unmatched diagonal across the mirror pulls both ends with equal energy"
   for (const way of [0, 1]) for (const source of [0, 1]) {
     const wishes = new Float64Array(4);
     wishes[2 * source + way] = 0.25;
-    const answer = solve({
+    const { shifts } = solve({
       wishes, holds: new Float64Array([1, 0, 1, 1, 0, 1]),
       weights: new Float64Array([0.01, 0.01]), least: 0, start: null,
     });
-    const a = answer[way]!;
-    const b = answer[2 + way]!;
+    const a = shifts[way]!;
+    const b = shifts[2 + way]!;
     // Unit springs and a reach of 1/4. Along, two half edges pull as
     // one. Round, the two signs cancel, and the edge to the twin
     // contributes (2a)^2 / 2 in addition to the two girth ratios.
@@ -125,8 +142,8 @@ test("an unmatched diagonal across the mirror pulls both ends with equal energy"
     const right = (1 + 16 / 3) * b + edge * (way ? b / 2 : b - a);
     assert.ok(Math.abs(left - wishes[way]!) < 1e-12);
     assert.ok(Math.abs(right - wishes[2 + way]!) < 1e-12);
-    assert.equal(answer[1 - way], 0);
-    assert.equal(answer[3 - way], 0);
+    assert.equal(shifts[1 - way], 0);
+    assert.equal(shifts[3 - way], 0);
   }
 });
 
@@ -147,12 +164,12 @@ test("only a component with a moving wish reads directions, once over successive
   };
   request.holds[0] = 1;
   request.holds[9] = 1;
-  assert.deepEqual(solve(request), new Float64Array(12));
+  assert.deepEqual(solve(request).shifts, new Float64Array(12));
   assert.deepEqual(read, []);
   request.wishes[0] = 0.125;
-  const first = solve(request);
+  const first = solve(request).shifts;
   assert.ok(first[0]! > first[2]! && first[2]! > 0);
   assert.deepEqual(first.slice(6), new Float64Array(6));
-  assert.deepEqual(solve(request), first);
+  assert.deepEqual(solve(request).shifts, first);
   assert.deepEqual(read.sort(), [0, 1, 2]);
 });

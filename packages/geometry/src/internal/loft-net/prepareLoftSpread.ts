@@ -61,7 +61,11 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
   readonly least: number;
   /** Shifts near the ones that are looked for, or null for none. */
   readonly start: Float64Array | null;
-}) => Float64Array {
+}) => {
+  readonly shifts: Float64Array;
+  /** A vertex of every face that stays pressed or bent beyond what it may, since its corners are firm or the stiffening came to its end. */
+  readonly pressed: readonly number[];
+} {
   const isTurned = (id: number): boolean => id >= count &&
     owners[id] === owners[id %
     count];
@@ -149,7 +153,8 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       1] !== 0)
       && (greatest.get(owners[id]!) ?? 0) > least;
     const shifts = new Float64Array(2 * count);
-    if (!blocks.some(({ ids }) => ids.some(moves))) return shifts;
+    const pressed: number[] = [];
+    if (!blocks.some(({ ids }) => ids.some(moves))) return { shifts, pressed };
     const given = new Float64Array(2 * count);
     const pulls: Float64Array = new Float64Array(columns.length);
     /** For each vertex its own pull along, the one shared by both ways, and that round, and the inverse of the three. */
@@ -404,19 +409,22 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         && (corners[3 * f + 2]! < 0 || isFirm(corners[3 * f + 2]! % count));
       for (let round: number = 0;; ++round) {
         solve();
-        if (round === ROUNDS) break;
         let steep: boolean = false;
+        const left: number[] = [];
         for (const f of parts) {
-          const most: number = fixed(f) ? 0 : STIFFEST;
-          if (stiffs[f]! >= most) continue;
           const change: number = changeOf(f);
           // A face without a size changes nothing where its vertices go alike.
           if (!(change > 1)) continue;
+          left.push(corners[3 * f]!);
+          const most: number = fixed(f) ? 0 : STIFFEST;
+          if (stiffs[f]! >= most) continue;
           steep = true;
           const over: number = change / EASED;
           stiffs[f] = Math.min(most, stiffs[f]! * over * over);
         }
-        if (!steep) break;
+        if (steep && round < ROUNDS) continue;
+        pressed.push(...left);
+        break;
       }
       for (const id of moved)
         if (
@@ -425,7 +433,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       )
         shifts.fill(0, 2 * id, 2 * id + 2);
     }
-    return shifts;
+    return { shifts, pressed };
   };
 }
 
