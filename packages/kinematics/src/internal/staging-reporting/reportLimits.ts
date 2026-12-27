@@ -31,7 +31,8 @@ const PAIRED: ReadonlySet<string> = new Set(["clearance", "margin"]);
  * Only what is exceeded, not decided or not tested is told, in order of body, part and time.
  *
  * @param checked What the work before could not test and what it found missed. A limit that is
- * read here has its own answer, and only the others are told from there.
+ * read here has its own answer, so only the others are told from there, and a miss where the reading
+ * decided nothing.
  * @param effort Whether the report is asked for the strength of each coordinate. If not, nothing
  * is told of it, also not that it could not be tested.
  */
@@ -68,14 +69,6 @@ export function reportLimits(
       ...carrierLimits(basis, number, stated),
       ...loadLimits(context, number, stated, effort),
     ];
-    const handed: readonly IAutoMovieStagingReportLimit[] = checked.flatMap((
-      { of, answer },
-    ) =>
-      of.type === "limit" && of.body === body.id && !PAIRED.has(of.field) && (effort || of.field !== "strength") && !asked.some((
-        { field, part },
-      ) => part === of.part && field === of.field)
-        ? [{ limit: of, answer }]
-        : []);
     const read: readonly IAutoMovieStagingReportLimit[] = asked.flatMap((
       { any, ask, cuts, direction, field, kept, limit, part, without },
     ) => kept
@@ -83,9 +76,16 @@ export function reportLimits(
       : times
         .flatMap((one) => withoutTimes(one, without))
         .flatMap((one) => cutSeconds([], one, cuts).flatMap((end, index, all) => index === 0 ? [] : [{ start: all[index - 1]!, end }]))
-        .flatMap((interval) => answerSources(direction, ask(interval), any, interval, "right", time))
+        .flatMap((interval) => answerSources(direction, ask(interval), any, interval, "right", time, true))
         .filter(({ outcome }) => outcome.type !== "met")
         .map((answer): IAutoMovieStagingReportLimit => ({ limit: { type: "limit", body: body.id, part, field, limit }, answer })));
+    const handed: readonly IAutoMovieStagingReportLimit[] = checked.flatMap(({ of, answer }) => {
+      if (of.type !== "limit" || of.body !== body.id || PAIRED.has(of.field) || (!effort && of.field === "strength")) return [];
+      const isOwn = ({ field, part }: { readonly field: string; readonly part: string }): boolean => part === of.part && field === of.field;
+      const isOpen = answer.outcome.type === "nearest" && read.some(({ limit, answer: { interval, outcome } }) =>
+        isOwn(limit) && outcome.type === "undecided" && interval.start <= answer.interval.end && answer.interval.start <= interval.end);
+      return isOpen || !asked.some(isOwn) ? [{ limit: of, answer }] : [];
+    });
     return [...read, ...handed].sort((a, b) =>
       compareTexts(a.limit.part, b.limit.part) || a.answer.interval.start - b.answer.interval.start || compareTexts(a.limit.field, b.limit.field));
   });

@@ -7,8 +7,8 @@ import { walkMisses } from "./walkMisses";
 /**
  * Find where a leaf is missed most over some spans.
  *
- * What is returned was read at its second. The true peak is greater by at most a quarter of
- * the tolerance, or lies in a span that is as short as the tolerance of time.
+ * What is returned was read at its second, or in a span around it that is as short as the tolerance
+ * of time. The true peak is greater by at most a quarter of the tolerance, or lies unread in such a span.
  *
  * @param before What is known of the span before the first one.
  */
@@ -24,9 +24,10 @@ export function findWorst(
     if (part.miss.first > miss) [miss, second] = [part.miss.first, start];
     if (part.miss.last > miss) [miss, second] = [part.miss.last, end];
     if (part.by === "samples") by = "samples";
-    return part.miss.most <= miss + 0.25 || part.missing !== null || end - start <= shortest
-      ? "go"
-      : "halve";
+    if (part.miss.most <= miss + 0.25 || part.missing !== null) return "go";
+    if (end - start > shortest) return "halve";
+    if (part.reached > miss) [miss, second] = [part.reached, start + (end - start) / 2];
+    return "go";
   });
   return { miss, second, by };
 }

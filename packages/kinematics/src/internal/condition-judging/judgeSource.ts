@@ -1,5 +1,6 @@
 import type { AutoMovieCompilerSide } from "@automovie/interface";
 
+import type { IEnclosed } from "../motion-measuring/IEnclosed";
 import type { IMeasureQuestion } from "../motion-measuring/IMeasureQuestion";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import type { IMeasureSpan } from "../motion-measuring/IMeasureSpan";
@@ -16,9 +17,12 @@ import { missSpan } from "./missSpan";
  * A span that is still open at the tolerance of time and that lies beside a false one is
  * false too, so the border of an answer is wrong by that time at most and never in favour of
  * what is asked.
+ *
+ * What is asked of every second is false where one value misses it, however short that is. So
+ * nothing stays open there but a bound that no value was found to reach.
  */
 export function judgeSource(
-  { source, question, resolution, measure, cost, follows, side, time }: IAskedSource,
+  { source, question, resolution, measure, cost, follows, side, time, every = false }: IAskedSource,
 ): IJudgedLeaf {
   const holds: boolean = question.tolerance > 0;
   const tolerance: number = Math.abs(question.tolerance);
@@ -30,10 +34,15 @@ export function judgeSource(
   const write = (span: IMeasureSpan): ILeafPart => {
     const { interval, value } = span;
     if (value.type === "open")
-      return { interval, miss: { least: 0, most: Infinity, first: Infinity, last: Infinity }, by: "proof", missing: value.missing, value: null };
+      return { interval, miss: { least: 0, most: Infinity, first: Infinity, last: Infinity }, reached: 0, by: "proof", missing: value.missing, value: null };
+    const miss: IEnclosed = missSpan(span, holds, half, tolerance);
     return {
       interval,
-      miss: missSpan(span, holds, half, tolerance),
+      miss,
+      // A cubic takes both ends of its range, and samples are values themselves.
+      reached: holds && (source.less !== undefined || value.samples !== null)
+        ? miss.most
+        : Math.max(miss.first, miss.last),
       by: value.by,
       missing: null,
       value,
@@ -51,8 +60,13 @@ export function judgeSource(
     cost,
     follows,
     ask: (interval) => {
-      const parts: readonly ILeafPart[] = spanMeasure(source, interval, side, question, resolution, time).map(
-        write,
+      const parts: readonly ILeafPart[] = spanMeasure(source, interval, side, question, resolution, time, every).map(
+        (span) => {
+          const part: ILeafPart = write(span);
+          return every && part.missing === null && part.reached > 1 && answerMiss(part.miss) === null
+            ? { ...part, miss: { ...part.miss, least: part.reached } }
+            : part;
+        },
       );
       for (let i: number = 0; i < parts.length; ++i) {
         const part: ILeafPart = parts[i]!;
@@ -103,6 +117,9 @@ interface IAskedSource {
 
   /** The tolerance of time, below which nothing is halved. */
   readonly time: number;
+
+  /** Whether it is asked of every second instead of when it is true. Absent, it is not. */
+  readonly every?: boolean;
 }
 
 function settleBorders(

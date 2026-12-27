@@ -27,6 +27,7 @@ export function judgeTimes(
     return {
       interval: { start, end },
       miss: { least: miss, most: miss, first: miss, last: miss },
+      reached: miss,
       by: "proof",
       missing: null,
       value: null,

@@ -30,6 +30,7 @@ function makeLeaf(enclose: (start: number, end: number) => IEnclosed): IJudgedLe
     enclose: (start, end): ILeafPart => ({
       interval: { start, end },
       miss: enclose(start, end),
+      reached: 0,
       by: "proof",
       missing: null,
       value: null,
@@ -150,6 +151,7 @@ describe("First-true second search (findFirst)", (): void => {
         return {
           interval: { start: a, end: b },
           miss: { first: val, last: val, least: 0.1, most: val },
+          reached: val,
           by: "proof",
           missing: null,
           value: { type: "range", by: "proof", samples: null, state: null, first: a, last: b, least: a, most: b },

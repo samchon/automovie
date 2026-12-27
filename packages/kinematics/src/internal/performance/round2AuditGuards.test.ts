@@ -83,6 +83,7 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
         return {
           interval: { start, end },
           miss: { first: a, last: b, least, most: 0.75 },
+          reached: Math.max(a, b),
           by: "proof",
           missing: null,
           value: null,
@@ -105,6 +106,7 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
           return {
             interval: { start, end },
             miss: { first: 0.75, last: 0.75, least: 0, most: 0.75 },
+            reached: 0.75,
             by: "proof",
             missing: null,
             value: null,

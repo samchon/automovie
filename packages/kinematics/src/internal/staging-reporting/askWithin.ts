@@ -10,8 +10,8 @@ const ROUNDING: number = 1 / AutoMovieGeometryMath.pow(2, 32);
 /**
  * Ask whether a measure stays between two numbers.
  *
- * A limit without a tolerance is met by a motion that goes right along it, so what rounding
- * can add is let through.
+ * A limit is met by a motion that goes right along the end of its tolerance, so what rounding can
+ * add there is let through.
  *
  * @param least Least value, or negative infinity.
  * @param most Greatest value, or infinity.
@@ -32,7 +32,7 @@ export function askWithin(
     question: {
       least: least > -Infinity ? boundNumber(least) : null,
       most: most < Infinity ? boundNumber(most) : null,
-      tolerance: Math.max(tolerance, ROUNDING * (greatest > 0 ? greatest : 1)),
+      tolerance: tolerance + ROUNDING * (greatest > 0 ? greatest : 1),
     },
     resolution,
   };
