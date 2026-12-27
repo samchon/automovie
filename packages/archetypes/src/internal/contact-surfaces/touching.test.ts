@@ -32,10 +32,15 @@ function pressed(joint: Joint): Joint {
 /** How far each corner of a flat face lies from the origin of its contact. */
 function reaches(surface: Site["surface"] | Joint["surface"]): readonly number[] {
   assert.ok(surface?.type === "patch");
-  return surface.outline.map(({ x, z }) => {
-    assert.ok(typeof x === "number" && typeof z === "number");
-    return Math.hypot(x, z);
-  });
+  return surface.outline.map(({ x, z }) => Math.hypot(worth(x), worth(z)));
+}
+
+/** What a place on a circle is worth, which its author states by an angle in degrees. */
+function worth(value: IAutoMovieModelDeclaration.IBind<number, string>): number {
+  if (typeof value === "number") return value;
+  if ("operator" in value && value.operator === "*") return worth(value.left) * worth(value.right);
+  assert.ok("function" in value && (value.function === "cos" || value.function === "sin"));
+  return Math[value.function]((worth(value.of) * Math.PI) / 180);
 }
 
 test("a handle touches along its length with half its thickness about it", (): void => {
