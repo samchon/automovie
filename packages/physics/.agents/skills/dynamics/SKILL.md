@@ -39,7 +39,7 @@ description: Projects constraints, checks contact and clearance, calibrates clot
 
 ## Simulation
 
-- Run a fixed number of small steps for each frame, and never halve one to reach an error. In each step find touches among all pairs that can meet within it. Keep a list for further steps only while its margin covers the way since. Report what a step passed over.
+- Fix the number of steps for each simulation interval from the [motion and its tolerance](../../../../../.agents/skills/optimization/work.md#stage). Never halve a step to reach an error. In each step find touches among all pairs that can meet within it. Keep a list for further steps only while its margin covers the way since. Report what a step passed over.
 - Evaluate a curved constraint and its gradient at the corrected position. Otherwise every pass projects onto the first tangent plane.
 - Settle a loose part once on its holders and supports, keep that shape with the asset and start each run from it, or the part jerks in the first frames. Settle it anew for a run only where the author asks.
 - Advance coupled bodies, cloth and moving colliders in one deterministic step schedule. Report an unresolved contact or inverted element instead of clipping or damping it.

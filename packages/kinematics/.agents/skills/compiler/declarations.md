@@ -16,6 +16,6 @@ Every combination the authoring types allow compiles. Name a law as missing only
 
 ## Bind a declaration
 
-- Check every group of a choice, also one that is never taken.
+- Check the structure of every group of a choice, including those never taken. Solve only what the decision and the selected group require.
 - Mend a structural error by the least change: take the nearest value of a range, or leave out the field and then the statement that holds the fault. Compile the rest and report every error as a [finding](../../../../interface/.agents/skills/findings/SKILL.md#corrections).
 - Leave out the edge that closes an unsolved dependency cycle, and show the closed path. Settle mutually dependent poses inside one query.

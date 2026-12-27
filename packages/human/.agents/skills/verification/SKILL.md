@@ -7,7 +7,7 @@ description: Tests the laws and the skin of the figure, measures its cost and de
 
 ## Automated tests
 
-- Change each authored measure and require the drawn skin to follow it, also on one side alone.
+- Change each authored measure and require the drawn skin to follow it, also on one side alone. On a shared mesh, require regions independent of the edit to stay unchanged, both on the opposite side and away from the edit.
 - Use synthetic or analytic bodies, and require bilateral symmetry only under symmetric inputs.
 - Assert closed-manifold invariants on assembled skin: zero open boundary edges, consistent outward winding and no self-intersections.
 - Compare the drawn skin with the collision solids and contact sites at the same landmarks, for people of different builds.
@@ -25,6 +25,6 @@ Accept a pushed revision only when its affected unit suites, [CI workflows](../.
 
 - each dimension, equation and coefficient follows from [body parameters](../construction/parameters.md) and has its [basis](../research/SKILL.md#basis) recorded;
 - unrelated regions are unchanged and failed trials are gone;
-- no stage takes longer than before at fixed detail and accuracy.
+- no stage takes longer than before at fixed detail and accuracy, judged by [matched measurements and run variation](../../../../../.agents/skills/optimization/measurement.md#judge-the-change).
 
 A law that replaces hardcoded values must keep the accepted form of the reference body in matched views. Any other replacement needs a measured, visible improvement without regression beside it.
