@@ -6,6 +6,7 @@ import { judgeSource } from "../condition-judging/judgeSource";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
 import { boundNumber } from "../motion-measuring/boundNumber";
+import { carryingTimes } from "../motion-measuring/carryingTimes";
 import { sourceSolids } from "../motion-measuring/sourceSolids";
 import type { IPairFinding } from "./IPairFinding";
 import type { IPairMeeting } from "./IPairMeeting";
@@ -27,12 +28,31 @@ export function findPassages(
   return meetings.filter(({ law }) => law.type === "pass").flatMap((
     { a, b, interval, statement },
   ) => {
-    const [ones, others] = [a, b].map((set) => partSet(context, set, interval.start));
-    return ones!.flatMap((one) => others!.flatMap((
-      other,
-    ): readonly IPairFinding[] => {
-      if (one.body === other.body && ones!.length + others!.length > 2)
-        return [];
+    const spans = a.carried || b.carried
+      ? carryingTimes(context.motion, interval)
+      : [{ ...interval, second: interval.start }];
+    // A named pair still has one minimum across an unrelated pickup.
+    // An unnamed pair has no distance to report while nobody carries it.
+    const runs = new Map<string, IRun[]>();
+    for (const { start, end, second } of spans) {
+      const ones = partSet(context, a, second);
+      const others = partSet(context, b, second);
+      for (const one of ones)
+        for (const other of others) {
+          if (one.body === other.body && ones.length + others.length > 2) continue;
+          const key = `${one.body}:${other.body}`;
+          const prior = runs.get(key);
+          const last = prior?.at(-1);
+          if (last && last.end === start) last.end = end;
+          else {
+            const run = { one, other, start, end };
+            if (prior) prior.push(run);
+            else runs.set(key, [run]);
+          }
+        }
+    }
+    return [...runs.values()].flat().flatMap(({ one, other, start, end }): readonly IPairFinding[] => {
+      const interval = { start, end };
       const reader: IMeasureReader = { type: "solids", a: one.set, b: other.set, inside: false };
       const resolution = distance / 4;
       const source = sourceSolids(context, reader.a, reader.b, reader.inside, interval);
@@ -64,8 +84,16 @@ export function findPassages(
       if (within.length > 0)
         return within.map((during) => ({ ...pair, ...least(during) }));
       return one.isNamed && other.isNamed ? [{ ...pair, ...least(interval) }] : [];
-    }));
+    });
   });
+}
+
+/** One ordered pair while it belongs to the groups without interruption. */
+interface IRun {
+  readonly one: ReturnType<typeof partSet>[number];
+  readonly other: ReturnType<typeof partSet>[number];
+  readonly start: number;
+  end: number;
 }
 
 /** Each body of a group with the solids that count, and whether the author named it. */

@@ -2,6 +2,7 @@ import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { boundNumber } from "../motion-measuring/boundNumber";
+import { carryingTimes } from "../motion-measuring/carryingTimes";
 import type { IPairMeeting } from "./IPairMeeting";
 import { askMeasures } from "./askMeasures";
 import { groupBodies } from "./groupBodies";
@@ -19,11 +20,26 @@ export function findStatedMeetings(
       one,
     ) => one !== undefined)))
     .flatMap(({ a, b, interval }) => {
-      const bodies: ReadonlySet<number> = new Set([a, b].flatMap((set) => [...groupBodies(context, set, interval.start, "right")]));
       const measure = { reader: { type: "solids", a, b, inside: false }, bounds: { least: null, most: boundNumber(0) }, tolerance: null } as const;
-      return askMeasures(context, null, [measure], interval, "right")
-        .filter(({ outcome }) => outcome.type === "met")
-        .map((answer) => ({ interval: answer.interval, bodies }));
+      // Equal answers can join across a handoff. Only the bodies carried
+      // during each part of a met answer are exempt from the load checks.
+      const met = askMeasures(context, null, [measure], interval, "right")
+        .filter(({ outcome }) => outcome.type === "met");
+      const result: IStatedMeeting[] = [];
+      for (const answer of met) {
+        const spans = a.carried || b.carried
+          ? carryingTimes(context.motion, answer.interval)
+          : [{ ...answer.interval, second: answer.interval.start }];
+        for (const { start, end, second } of spans) {
+          const bodies = new Set([a, b].flatMap((set) => [...groupBodies(context, set, second, "right")]));
+          const last = result.at(-1);
+          if (last && last.interval.end === start && last.bodies.size === bodies.size &&
+            [...bodies].every((body) => last.bodies.has(body)))
+            result[result.length - 1] = { interval: { start: last.interval.start, end }, bodies: last.bodies };
+          else result.push({ interval: { start, end }, bodies });
+        }
+      }
+      return result;
     });
 }
 
