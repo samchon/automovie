@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryMath,
-} from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedStaging,
@@ -24,10 +21,10 @@ import type { ISeam } from "./ISeam";
 import type { ReadMotion } from "./ReadMotion";
 import type { ReportFinding } from "./ReportFinding";
 import { SEAM_ROUNDING } from "./SEAM_ROUNDING";
-import { compareSides } from "./compareSides";
 import { isStill } from "./isStill";
 import { joltedBodies } from "./joltedBodies";
-import { unrollCurve } from "./unrollCurve";
+import { readSeams } from "./readSeams";
+import { stopsBlow } from "./stopsBlow";
 
 /**
  * Test that nothing jumps where no event of the same second says so.
@@ -131,26 +128,6 @@ export function checkSeams(
       ? entry.roots.has(bodyNumber)
       : entry.coordinates.get(bodyNumber)?.has(channel.index) === true;
   };
-  const curveHasRateJump = (
-    written: IAutoMovieStagedCurve,
-    second: number,
-  ): boolean => {
-    const curve: IAutoMovieStagedCurve = unrollCurve(written);
-    const knot: number = curve.times.indexOf(second);
-    if (knot <= 0 || knot >= curve.times.length - 1) return false;
-    const left: compareSides.IPiece = {
-      coefficients: curve.coefficients,
-      first: 4 * curve.width * (knot - 1),
-      seconds: curve.times[knot]! - curve.times[knot - 1]!,
-    };
-    const right: compareSides.IPiece = {
-      coefficients: curve.coefficients,
-      first: 4 * curve.width * knot,
-      seconds: curve.times[knot + 1]! - curve.times[knot]!,
-    };
-    const apart = compareSides(curve.width, left, right);
-    return apart.rate > apart.rateSpan;
-  };
   const rootHasImpactKnot = (bodyNumber: number, second: number): boolean => {
     const body = motion.bodies[bodyNumber];
     if (body === undefined) return false;
@@ -158,26 +135,45 @@ export function checkSeams(
       if (second < placement.interval.start || second > placement.interval.end)
         continue;
       if (
-        curveHasRateJump(motion.curves[placement.place]!, second) ||
-        curveHasRateJump(motion.curves[placement.attitude]!, second)
+        readSeams(motion.curves[placement.place]!).changesRate(second) ||
+        readSeams(motion.curves[placement.attitude]!).changesRate(second)
       )
         return true;
     }
     return false;
   };
-  const pushes: ReadonlySet<string> = new Set(statements.flatMap(({ address, statement }) =>
-    (statement.type === "influence" && statement.law.type === "impulse" ? [addressKey(address)] : [])));
+  const influences = new Map<string, boolean>();
+  for (const { address, statement } of statements)
+    if (statement.type === "influence")
+      influences.set(addressKey(address), statement.law.type === "impulse");
+  const allowsRate = (event: IAutoMovieStagedEvent): boolean => {
+    if (event.kind !== "begin" && event.kind !== "end") return event.kind !== "instant";
+    const impulse = influences.get(addressKey(event.statement));
+    return impulse === undefined || (impulse && event.kind === "begin");
+  };
+  const byBody: Map<number, IAutoMovieStagedEvent[]> = new Map();
+  const bySecond: Map<number, IAutoMovieStagedEvent[]> = new Map();
+  for (const event of events) {
+    const at = bySecond.get(event.second) ?? [];
+    at.push(event);
+    bySecond.set(event.second, at);
+    for (const body of new Set(event.bodies)) {
+      const own = byBody.get(body) ?? [];
+      own.push(event);
+      byBody.set(body, own);
+    }
+  }
   const jolted: Map<number, ReadonlySet<number>> = new Map();
   const joltedAt = (second: number): ReadonlySet<number> => {
     let reached: ReadonlySet<number> | undefined = jolted.get(second);
     if (reached === undefined) {
       reached = joltedBodies(
-        events.filter((event) => event.second === second &&
-          (event.kind === "impact" || (event.kind === "begin" && pushes.has(addressKey(event.statement)))))
+        (bySecond.get(second) ?? []).filter((event) =>
+          (event.kind === "impact" || (event.kind === "begin" && influences.get(addressKey(event.statement)) === true)))
           .flatMap((event) => Array.from(event.bodies)),
         motion.relations.filter(({ interval }) => interval.start <= second && second <= interval.end)
           .map(({ a, b }) => [...movingBodies(a), ...movingBodies(b)]),
-        (body) => bodies[body]?.fixed === true,
+        (body) => bodies[body] !== undefined && stopsBlow(bodies[body]!),
       );
       jolted.set(second, reached);
     }
@@ -187,17 +183,15 @@ export function checkSeams(
     const [number, { id, rig, exists, coordinates, placements, parted = [] }] of
     motion.bodies.entries()
   ) {
-    const own: readonly IAutoMovieStagedEvent[] = events.filter((event) =>
-      event.bodies.includes(number),
-    );
+    const own: readonly IAutoMovieStagedEvent[] = byBody.get(number) ?? [];
     /** @param near Greatest difference of two rates that are one, in their unit. */
     const judge = (
       { second, what, value, rate, valueSpan, rateSpan, sides }: ISeam,
       near: number,
       channel: IChannel,
     ): void => {
-      const here: readonly IAutoMovieStagedEvent[] = own.filter(
-        (event) => event.second === second,
+      const here: readonly IAutoMovieStagedEvent[] = (bySecond.get(second) ?? []).filter(
+        (event) => event.bodies.includes(number),
       );
       const stays: boolean = value <= valueSpan ||
         here.some(
@@ -205,9 +199,7 @@ export function checkSeams(
             event.kind === "change" || abruptAllows(event, number, channel),
         );
       const flows: boolean = rate <= Math.max(rateSpan, near) ||
-        here.some((
-        event,
-      ) => event.kind !== "instant") || joltedAt(second).has(number);
+        here.some(allowsRate) || joltedAt(second).has(number);
       if (stays && flows) return;
       report({
         kind: "conflict", segments: ["bodies", number], value: [second, ...sides],
@@ -229,20 +221,13 @@ export function checkSeams(
       near: number,
       channel: IChannel,
     ): void => {
-      const curve: IAutoMovieStagedCurve = unrollCurve(written);
-      for (const seam of listSeams(curve, what, span))
-        judge(seam, near, channel);
-      const { times, coefficients, width } = curve;
-      if (isStill(coefficients, width)) return;
+      if (written.repeats && !written.repeats.rise.some((value) => value !== 0) && isStill(written.coefficients, written.width))
+        return;
+      const seams = readSeams(written);
+      seams.walk(span, what, (seam) => judge(seam, near, channel));
       for (const event of impactEvents) {
         const { second } = event;
-        if (
-          second <= Math.max(times[0]!, span.start) ||
-          second >= Math.min(times[times.length - 1]!, span.end) ||
-          times.includes(second)
-        )
-          continue;
-        if (isPieceStill(times, coefficients, width, second)) continue;
+        if (second <= span.start || second >= span.end || !seams.insideMovement(second)) continue;
         // An unplanned loose rigid-body impact cuts the loose body's root curves; non-loose kinematic joints keep smooth pieces.
         const isLooseRigidImpact: boolean =
           event.relation === -1 && event.statement.path.length === 0;
@@ -321,55 +306,6 @@ type IChannel =
   | { readonly kind: "root" }
   | { readonly kind: "coordinate"; readonly index: number };
 
-/**
- * List the knots of a curve inside a span of time at which its sides differ by more than
- * rounding.
- *
- * Before its first and behind its last knot a curve keeps its value, so a rate there is a
- * jump like any other.
- */
-function listSeams(
-  { width, times, coefficients }: IAutoMovieStagedCurve,
-  what: string,
-  { start, end }: IAutoMovieMotionInterval,
-): readonly ISeam[] {
-  const seams: ISeam[] = [];
-  const pieceAt = (piece: number): compareSides.IPiece | null =>
-    piece < 0 || piece > times.length - 2
-      ? null
-      : {
-          coefficients,
-          first: 4 * width * piece,
-          seconds: times[piece + 1]! - times[piece]!,
-        };
-  const rest = (
-    piece: compareSides.IPiece,
-    second: number,
-  ): compareSides.IPiece => ({
-    coefficients: Float64Array.from({ length: 4 * width }, (_, index) =>
-      (index % 4 ? 0 : AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, piece.first + index, second))),
-    first: 0, seconds: piece.seconds,
-  });
-  for (const [knot, second] of times.entries()) {
-    if (second <= start || second >= end) continue;
-    const [before, behind] = [pieceAt(knot - 1), pieceAt(knot)];
-    const left: compareSides.IPiece = before ?? rest(behind!, 0);
-    const right: compareSides.IPiece = behind ?? rest(before!, before!.seconds);
-    const apart = compareSides(width, left, right);
-    if (apart.value <= apart.valueSpan && apart.rate <= apart.rateSpan)
-      continue;
-    const sides: readonly number[] = Array.from({ length: width }, (
-      _,
-      component,
-    ) => 4 * component).flatMap((
-      at,
-    ) =>
-      [AutoMovieGeometryCubicPieceOperations.cubicValue(left.coefficients, left.first + at, left.seconds), right.coefficients[right.first + at]!]);
-    seams.push({ second, what, sides, ...apart });
-  }
-  return seams;
-}
-
 /** Compare where a link stands on both sides of a second at which something else begins to place it. */
 function comparePlaces(
   second: number,
@@ -439,31 +375,4 @@ function compareRates(
 
 function apartOf(one: Float64Array, other: Float64Array): number {
   return lengthOf(Array.from(one, (number, index) => other[index]! - number));
-}
-
-/** Whether the single cubic piece containing `second` is constant (zero linear, quadratic, and cubic terms). */
-function isPieceStill(
-  times: Float64Array,
-  coefficients: Float64Array,
-  width: number,
-  second: number,
-): boolean {
-  let lo: number = 0;
-  let hi: number = times.length - 2;
-  while (lo < hi) {
-    const mid: number = (lo + hi + 1) >> 1;
-    if (times[mid]! <= second) lo = mid;
-    else hi = mid - 1;
-  }
-  const base: number = 4 * width * lo;
-  for (let component: number = 0; component < width; ++component) {
-    const at: number = base + 4 * component;
-    if (
-      coefficients[at + 1] !== 0 ||
-      coefficients[at + 2] !== 0 ||
-      coefficients[at + 3] !== 0
-    )
-      return false;
-  }
-  return true;
 }

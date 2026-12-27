@@ -70,3 +70,46 @@ describe.each(["slide", "turn"] as const)("A %s that holds a thing which another
     assert.deepEqual(takeOver(motion, 1), { told: [], hasReason: true });
   });
 });
+
+test.each([true, false])("a force cannot stop a joint, but a blow can pass a fixed arm with a joint: %s", (joint) => {
+  const { staging, motion, numberOf } = playStated({
+    end: 2, instants: { middle: 1 },
+    bodies: [
+      { id: "arm", rig: createArm("turn"), fixed: true },
+      { id: "bridge", fixed: true, rig: joint ? createArm("slide") : createBlockRig({
+        id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [],
+      }) },
+      { id: "other", rig: createArm("turn") },
+    ],
+    statements: [
+      ...["arm", "other"].map((id) => ({
+        type: "relation" as const, id: `holds-${id}`, during: spanOf(atMoment("start"), atMoment("last")),
+        a: joint ? onBody("bridge", "grip") : onBody("bridge"), b: onBody(id, "grip"), meet: "frames" as const,
+      })),
+      { type: "influence", id: "load", when: spanOf(atMoment("middle"), atMoment("last")),
+        law: { type: "force", at: onBody("arm", "grip"), in: { type: "world" }, force: { x: 1, y: 0, z: 0 } } },
+    ],
+  });
+  const whole = {
+    ...motion, curves: [...motion.curves, STOPS],
+    bodies: motion.bodies.map((one, index) =>
+      (index === 0 ? { ...one, coordinates: Int32Array.of(motion.curves.length) } : one)),
+  };
+  const check = (kind: "begin" | "impact") => {
+    const told: string[] = [];
+    const impact = kind === "impact";
+    const event: IAutoMovieStagedEvent = {
+      second: 1, statement: staging.statements[numberOf(impact ? "holds-other" : "load")]!.address,
+      relation: impact ? 1 : -1, kind, bodies: impact ? Int32Array.of(1, 2) : Int32Array.of(0),
+      normal: null, point: null, impulse: null, speed: impact ? 1 : null,
+    };
+    checkSeams(staging, whole, [event], () => assert.fail("no change of holder"), ({ reason }) => told.push(reason));
+    return told;
+  };
+  const forced = check("begin");
+  assert.equal(forced.length, 1);
+  assert.match(forced[0]!, /The rate .* of arm jumps by 1 at 1 s/u);
+  const impact = check("impact");
+  assert.equal(impact.length, joint ? 0 : 1);
+  if (!joint) assert.match(impact[0]!, /The rate .* of arm jumps by 1 at 1 s/u);
+});
