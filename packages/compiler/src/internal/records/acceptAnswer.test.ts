@@ -1347,6 +1347,72 @@ test("an answer is frozen in the walk that measures it, and what a child froze i
   }
 });
 
+test("an answer that is promised to be settled is kept as it was built, and one without a promise is copied", () => {
+  for (const frozen of [false, true]) {
+    const charged: number[] = [];
+    for (const settled of [false, true]) {
+      type Made = {
+        readonly points: readonly number[];
+        readonly faces: readonly (readonly { readonly x: number; readonly y: number }[])[];
+        readonly label: string;
+      };
+      const db = createDatabase();
+      const corner = { x: 1, y: 2 };
+      const made: Made = {
+        points: Array.from({ length: 40 }, (_, i) => i),
+        faces: [[corner], [corner], [corner]],
+        label: "a",
+      };
+      const child = db.register<string, Made, never>({
+        name: "made", frozen, settled, execute: () => ({ success: true, value: made }),
+      });
+      const kept = (context: Parameters<typeof child>[0]): Made => {
+        const answer = child(context, { input: "" });
+        assert.ok(answer.success);
+        return answer.value;
+      };
+      // A query that promises nothing takes over what the first one kept, without a further copy.
+      const taker = query(db, "taker", (context): Pick<Made, "faces"> => ({ faces: kept(context).faces }));
+      const same = query(db, "same", (context): readonly boolean[] => {
+        const { points, faces } = kept(context);
+        return [
+          kept(context) === made, points === made.points, faces === made.faces,
+          faces.every(([one]) => one === faces[0]![0]), taker(context, "").faces === faces, Object.isFrozen(faces[0]![0]),
+        ];
+      });
+      assert.deepEqual(read(db, (context) => same(context, "")), [settled, settled, settled, true, true, frozen]);
+      charged.push(db.store.bytes);
+      // Whoever reads from outside still gets what the session does not depend on.
+      const lent = read(db, kept);
+      assert.deepEqual(lent, made);
+      if (!frozen) {
+        (lent.points as number[])[0] = 9;
+        assert.equal(read(db, kept).points[0], 0);
+      }
+      db.close();
+    }
+    // A small part that several places name counts at each of them, and once where a copy had to be remembered.
+    assert.equal(charged[1]! - charged[0]!, 2 * 16);
+  }
+});
+
+test("a broken promise is no refusal, since the accessor stays one in the kept answer", () => {
+  const db = createDatabase();
+  let reads = 0;
+  const call = db.register<string, { readonly count: number }, never>({
+    name: "broken", settled: true,
+    execute: () => ({ success: true, value: { get count(): number { return ++reads; } } }),
+  });
+  const twice = query(db, "twice", (context): readonly number[] => {
+    const answer = call(context, { input: "" });
+    assert.ok(answer.success);
+    return [answer.value.count, answer.value.count];
+  });
+  const [first, second] = read(db, (context) => twice(context, ""));
+  assert.equal(second, first! + 1);
+  db.close();
+});
+
 test("partial answer copies a mutable part once and describes a frozen part once, whoever takes it over", () => {
   for (const size of [64, 128])
     for (const frozen of [false, true]) {

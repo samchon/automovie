@@ -2,6 +2,8 @@ import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geo
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieColor,
+  IAutoMovieCompilerModel,
+  IAutoMovieCompilerRegistry,
   IAutoMovieCompilerSharedStore,
   IAutoMovieConstructionLoft,
   IAutoMovieMaterial,
@@ -11,12 +13,14 @@ import type {
   IAutoMoviePartPort,
   IAutoMoviePartPose,
   IAutoMoviePartUse,
+  IAutoMovieSuppliedModel,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "./AutoMovieCompiler";
 import { createDatabase } from "./internal/records/createDatabase";
+import { freezePlain } from "./internal/records/freezePlain";
 import { collectionKey } from "./internal/records/inputs/collectionKey";
 import { rootKey } from "./internal/records/inputs/rootKey";
 import { DRAWN_READERS } from "./internal/rig-reading/DRAWN_READERS";
@@ -1106,4 +1110,101 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
       shared.close();
     }
   });
+
+  test("an answer that a query promises to be settled gives the same at every read, and nobody writes into it", (): void => {
+    const promised: Set<string> = new Set();
+    const answered: Set<string> = new Set();
+    const computed: IComputed[] = [];
+    // What is frozen as soon as it is answered refuses every later write.
+    const watch = (registry: IAutoMovieCompilerRegistry): IAutoMovieCompilerRegistry => ({
+      register: <Key, Value, Kind extends string, Fallback>(
+        definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Fallback>,
+      ) => {
+        if (definition.settled) promised.add(definition.name);
+        return registry.register<Key, Value, Kind, Fallback>({
+          ...definition,
+          execute(context, key, before) {
+            const answer = definition.execute(context, key, before);
+            if (definition.settled) {
+              answered.add(definition.name);
+              noteComputed(answer, definition.name, computed);
+              freezePlain(answer);
+            }
+            return answer;
+          },
+        });
+      },
+    });
+    const session = createSession({}, {
+      ...productionServices,
+      model: (registry, host) => productionServices.model(watch(registry), host),
+    });
+    const fresh = new AutoMovieCompiler({ capacity: 0 });
+    try {
+      const painted = paintedModel(2, { r: 0.2, g: 0.3, b: 0.4, a: 1, hex: null }, 0.5);
+      const parts = [wheelPart(0.3), cartPart("cart", 1.2), barPart("lower", "last"), barPart("upper", "first"), postPart(true)];
+      assert.ok(fresh.replace([painted, ...parts]).success);
+      const scene = fresh.model.product("painted", { type: "scene" });
+      assert.ok(scene.success);
+      const { id: _id, ...model } = scene.value;
+      const given: IAutoMovieSuppliedModel = {
+        type: "supplied-model", id: "given", source: { type: "asset", model },
+      };
+      assert.ok(fresh.add(given).success);
+      assert.ok(session.database.submit("", [painted, ...parts, given]).success);
+      const view = session.open("");
+      const targets: readonly IAutoMovieCompilerModel.ISource[] = [
+        { target: "model", id: "painted" },
+        { target: "supplied-model", id: "given" },
+        { target: "part-model", id: "cart" },
+        { target: "part-model", id: "post" },
+      ];
+      const requests: readonly IAutoMovieCompilerModel.IProduct[] = targets.flatMap(
+        (target): readonly IAutoMovieCompilerModel.IProduct[] =>
+          [[target, { type: "scene" }], [target, { type: "solids" }], [target, { type: "restExtent" }]],
+      );
+      for (const request of requests) {
+        const made = view.model.product(...request);
+        assert.ok(made.success, JSON.stringify(request));
+        assert.deepEqual(made, fresh.model.product(...request));
+      }
+      assert.ok(promised.size > 0);
+      assert.deepEqual([...answered].sort(), [...promised].sort());
+      const wider = paintedModel(3, { r: 0.2, g: 0.3, b: 0.4, a: 1, hex: null }, 0.5);
+      assert.ok(session.database.submit("", { update: [wider] }).success);
+      assert.ok(fresh.update(wider).success);
+      assert.deepEqual(view.model.product("painted", { type: "scene" }), fresh.model.product("painted", { type: "scene" }));
+      // The corner and edge tables of a hull are computed at their first read, and an edit changes none of them.
+      assert.ok(computed.length > 0);
+      for (const { holder, name, value, path } of computed)
+        assert.ok(Object.is(Reflect.get(holder, name), value), path);
+    } finally {
+      session.database.close();
+      fresh.close();
+    }
+  });
 });
+
+/** A field that its holder computes, with what the first read gave. */
+interface IComputed {
+  readonly holder: object;
+  readonly name: string;
+  readonly value: unknown;
+  readonly path: string;
+}
+
+/** Note every field of a value that is computed when it is read. */
+function noteComputed(value: unknown, path: string, into: IComputed[], seen: Set<object> = new Set()): void {
+  if (value === null || typeof value !== "object" || seen.has(value)) return;
+  seen.add(value);
+  if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return;
+  if (value instanceof Map)
+    for (const [key, held] of value) noteComputed(held, `${path}.${String(key)}`, into, seen);
+  for (const name of Object.keys(value)) {
+    const at: string = `${path}.${name}`;
+    const held: unknown = Reflect.get(value, name);
+    if (Object.getOwnPropertyDescriptor(value, name)?.get)
+      into.push({ holder: value, name, value: held, path: at });
+    noteComputed(held, at, into, seen);
+  }
+}

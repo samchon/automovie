@@ -243,6 +243,7 @@ describe("ownInput single-pass plain ownership and defensive exotic guards", ():
         definition: {},
         opaque: false,
         frozen: false,
+        settled: false,
         shareable: false,
         execute: () => ({ success: true, value: 0 }),
       };

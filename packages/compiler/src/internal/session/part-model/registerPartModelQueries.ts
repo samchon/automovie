@@ -48,6 +48,7 @@ export function registerPartModelQueries(
     ReturnType<Build>["value"]
   >({
     name: "partModel.forms",
+    settled: true,
     execute: (_context, { input }) => AutoMovieGeometryModel.buildForms(input),
   });
   const drawingQuery = registry.register<
@@ -57,6 +58,7 @@ export function registerPartModelQueries(
     null
   >({
     name: "partModel.drawing",
+    settled: true,
     execute: (_context, { input }) => AutoMovieGeometryModel.drawForm(input),
   });
 
@@ -67,6 +69,7 @@ export function registerPartModelQueries(
     IAutoMovieGeometryPartCompiled | null
   >({
     name: "partModel.compile",
+    settled: true,
     execute(context, { input }) {
       const member = context.member("part-model", input.id, input.scope);
       if (member === undefined) {
@@ -144,6 +147,7 @@ export function registerPartModelQueries(
 
   const outlineQuery = registry.register<IPartModelKey, IPartOutline, Finding>({
     name: "partModel.outline",
+    settled: true,
     execute: (context, { input: { id, scope } }) => ({
       success: true,
       value: outlinePartModel(id, (other) => rootOf(context, other, scope)),
@@ -279,6 +283,7 @@ export function registerPartModelQueries(
     IAutoMovieModel | null
   >({
     name: "partModel.appearance",
+    settled: true,
     identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
     execute(context, { input }) {
       const compiled = compileQuery(context, { input });

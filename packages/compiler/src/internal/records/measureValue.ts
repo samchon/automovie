@@ -36,6 +36,11 @@ export function measureValue(
     readonly detach?: boolean;
     /** Keep own enumerable fields and indexed slots, with accessors evaluated once. */
     readonly snapshot?: boolean;
+    /**
+     * Whoever built the value promises that nobody writes into it and that each of its fields gives the
+     * same value at every read. A snapshot then keeps it as it was built, with the fields it computes.
+     */
+    readonly settled?: boolean;
     /** Visit after the value with the same object identities and a separate charge. */
     readonly findings?: object;
     /** Exact, unambiguous matches of lists, buffers and whole views in the last value of this unit. */
@@ -57,8 +62,9 @@ export function measureValue(
   /** How many parts were met whose bytes do not count for the part that names them. */
   let elsewhere: number = 0;
   let depth: number = 0;
-  /** Whether the walk is inside a part that holds own data alone all the way down. */
-  let verified: boolean = false;
+  const settled: boolean = options?.settled === true;
+  /** Whether the walk is inside a part that is kept as it stands, all the way down. */
+  let verified: boolean = settled;
   /** Whether an empty slot of an ordinary list could read something. Asked once, at the first list. */
   let inherits: boolean | undefined;
   const spine: Set<object> | undefined = options?.spine;
@@ -172,8 +178,10 @@ export function measureValue(
     // A small part that another answer takes over costs less to copy again than to remember.
     const flat: boolean = large === inner && elsewhere === outside;
     if (snapshot && (size > SMALL_PART || elsewhere !== outside)) {
-      if ((flat || !verified) && measured !== size)
-        store.verifiedPlain.set(own as object, flat ? size : 0);
+      // What lies in a part that the store verified was noted with it. A promise was not noted yet.
+      const noted: number = flat ? size : 0;
+      if ((flat || !verified || settled) && measured !== noted)
+        store.verifiedPlain.set(own as object, noted);
       ++large;
     }
     // A corner that two faces hold stays one in a copy, however small it is.

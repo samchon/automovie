@@ -123,6 +123,7 @@ export function installModel(
     { record: IModelRecord; type: ContentDemand["type"] }, IModelContents[ContentDemand["type"]], Finding
   >({
     name: "model.content",
+    settled: true,
     execute: (_context, { input: { record, type } }) => ({
       success: true,
       value: MODEL_CONTENTS[type](record),
@@ -134,6 +135,7 @@ export function installModel(
     Initial<Projection> | null
   >({
     name: "model.product",
+    settled: true,
     execute: (context, { input: { target, demand } }) =>
       load<Projection>(context, target, (result) => {
         if (result.value === null) return unanswered(result);
@@ -184,6 +186,7 @@ export function installModel(
     draw: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>; measured?: IModelMount["measured"];
   }, IModelDraw, Finding, IModelDraw | null>({
     name: "model.draw",
+    settled: true,
     execute: (context, key) =>
       context.service(
         "model.draw",
@@ -195,6 +198,7 @@ export function installModel(
     Parameters<typeof modelForms>[0], readonly IModelForm[], Finding, readonly IModelForm[] | null
   >({
     name: "model.form",
+    settled: true,
     execute: (context, key) =>
       context.service("model.form", modelForms, key.input),
   });
@@ -217,6 +221,7 @@ export function installModel(
   const supplied = registry.register<Asset, IModelRecord, Finding, IModelRecord | null>(
     {
       name: "model.supplied",
+      settled: true,
       execute: (_context, { input }) =>
         modelResult("model.supplied", (issues) => {
           if (input.asset) admitModelAsset(input.scene, issues);
@@ -226,6 +231,7 @@ export function installModel(
   );
   const assembly = registry.register<IModelInput, IModelRecord, Finding, IModelRecord | null>({
     name: "model.assembly",
+    settled: true,
     execute(context, { input }): Relative<IModelRecord> {
       return modelResult("model.assembly", (issues): IModelRecord => {
         for (const { part, cause } of input.left ?? [])
@@ -267,6 +273,7 @@ export function installModel(
   // resolved, so the built meshes are stored once, as the assembly's own answer.
   const binding = registry.register<Lookup, Bound | IModelMount.IPlan, Finding, Bound | null>({
     name: "model.bind",
+    settled: true,
     execute(context, { input }) {
       const { tag, id, scope, fallback, mount, seed } = input;
       // A nested assembly has neither its own mount nor a fallback. A successful

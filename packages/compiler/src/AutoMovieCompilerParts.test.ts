@@ -560,6 +560,8 @@ describe("compiler.parts AC21 binding, scoping, publication and session isolatio
             element: {
               shape: { type: "box", width: { dimension: "d" }, height: 0.1, depth: 0.1 },
               weight: { type: "measured", kg: 0.5 },
+              color: "#808080",
+              roughness: 0.5,
             },
             ports: { top: { frame: { xyz: [{ dimension: "d" }, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
           },
@@ -577,7 +579,7 @@ describe("compiler.parts AC21 binding, scoping, publication and session isolatio
       assert.ok(compiler.parts.replace([unseededModel("midpoint")]).success);
       const quietPrep = compiler.parts.prepare("unseeded", { ports: ["top"], controls: [] });
       assert.ok(quietPrep.success);
-      assert.equal(quietPrep.warnings?.length ?? 0, 0);
+      assert.deepEqual(quietPrep.warnings ?? [], []);
       quietPrep.value.close();
 
       // Cycle detection vs missing-reference recovery.

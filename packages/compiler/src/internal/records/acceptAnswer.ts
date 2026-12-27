@@ -153,6 +153,7 @@ function ownPlain(
     // Even a non-frozen child can be the value of a frozen parent. Every
     // root admitted to store.kept must already consist of data properties.
     snapshot: true,
+    settled: query.settled,
     lists,
     findings,
     spine,

@@ -89,6 +89,14 @@ export namespace IAutoMovieCompilerRegistry {
      */
     readonly frozen?: boolean;
     /**
+     * Whether each answer stands as it was built. The query then promises that nobody writes into
+     * an answer or its findings after it answered, and that a field computed at its first read gives
+     * the same value at every later one, so the session keeps the answer itself. A hidden field stays
+     * on it, uncounted. Absent, each record and list that is not frozen is copied once with the values
+     * that it has then.
+     */
+    readonly settled?: boolean;
+    /**
      * Allow a pure invariant `opaque` answer (one that reads no declarations and
      * retains no session handle) to be shared across sessions through a caller-owned
      * `IAutoMovieCompilerSharedStore`. Ignored for non-invariant queries.
