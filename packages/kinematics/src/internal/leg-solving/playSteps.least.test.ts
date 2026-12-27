@@ -126,6 +126,7 @@ function stand(id: string, create: (id: string) => IAutoMovieRig, x: number): IA
 function play(bodies: readonly IAutoMovieStagingBody[], statements: readonly IAutoMovieStagingStatement[]): {
   readonly solved: readonly string[];
   readonly approaches: readonly (readonly number[])[];
+  readonly destinations: readonly Float64Array[];
   readonly ordered: readonly string[];
   readonly laid: readonly string[];
   readonly checked: readonly (readonly [number, number])[];
@@ -135,12 +136,14 @@ function play(bodies: readonly IAutoMovieStagingBody[], statements: readonly IAu
   const solved: string[] = [];
   const laid: string[] = [];
   const approaches: number[][] = [];
+  const destinations: Float64Array[] = [];
   const checked: [number, number][] = [];
   const played = playSteps({
     ...timed, passes: {
       ...timed.passes,
       layApproach: (unit, props) => {
         approaches.push([props.start, ...props.targets.map(({ second }) => second)]);
+        for (const { pose } of props.targets) destinations.push(pose.bodies[0]!.values.slice());
         return timed.passes.layApproach(unit, props);
       },
       layBase: (unit, props) => {
@@ -162,7 +165,7 @@ function play(bodies: readonly IAutoMovieStagingBody[], statements: readonly IAu
   assert.ok(played.type === "played");
   assert.deepEqual(played.checked.violations, []);
   return {
-    solved: [...solved].sort(), ordered: solved, laid, checked, approaches,
+    solved: [...solved].sort(), ordered: solved, laid, checked, approaches, destinations,
     movementOf: (id) => {
       const number: number = bodies.findIndex((one) => one.id === id);
       return played.movement.pieces.filter(({ body }) => body === number).map(({ body: _, ...piece }) => piece);
@@ -327,6 +330,14 @@ test("a slide on its base needs just the isolated approaches that depart from it
         changed.push(i - 1);
     }
     assert.deepEqual(changed, off.flatMap((i) => [i - 1, i]));
+    // Both requested poses reach the writer, even when only the first
+    // one reached solvePose. Compare the actual coordinate, not the key.
+    assert.equal(result.destinations.length, off.length);
+    if (count === 64) {
+      const [first, second] = result.destinations;
+      assert.equal(first![0] === second![0], offsets[0] === offsets[1]);
+      assert.ok(Math.abs(first![0]! - second![0]! - (offsets[0] - offsets[1])) <= TRIAL_SETTING.tolerance.distance);
+    }
     assert.deepEqual(result.ordered, solves.map((i) => `slide for slide-${name(i)}`));
   }
 });
