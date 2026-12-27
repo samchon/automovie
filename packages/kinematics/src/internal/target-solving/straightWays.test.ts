@@ -11,7 +11,9 @@ import { frameMotion } from "../frame-moving/frameMotion";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import { knotCurve } from "../least-work/knotCurve";
 import { layBase } from "../root-carrying/layBase";
+import { drawChain } from "../test/drawChain";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createReachRig } from "../test/trial/createReachRig";
@@ -21,6 +23,7 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { withTimed } from "../test/trial/withTimed";
 import { leadTargets } from "./leadTargets";
+import { straightWays } from "./straightWays";
 
 const { distance } = TRIAL_SETTING.tolerance;
 
@@ -69,6 +72,95 @@ const onLine = (places: readonly IAutoMovieVector3[], { x, z }: IAutoMovieVector
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1.2 };
 
 describe("A way that is straight in space", (): void => {
+  test.each([-1, 1])("a short return between the regular probes is drawn to the line, sign %d", (sign) => {
+    const rig = drawChain("table", [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }].map((direction) => ({
+      length: 0,
+      motion: { type: "axes", axes: [{
+        id: "slide", motion: "slide", direction, range: { least: -1, most: 1 }, rest: 0,
+      }] },
+    })));
+    const tip = onBody("table", "tip");
+    const goal = goalOnPlace("mark", atMoment("end"), tip, { x: 0.2, y: 0, z: 0 });
+    const amount = sign * 0.004;
+    const drawSide = (straight: number) => withTimed({
+      ...TRIAL_SETTING, id: "outAndBack", end: atMoment("end"),
+      tolerance: { ...TRIAL_SETTING.tolerance, distance: 0.001 },
+      bodies: [placeBody("table", rig, {}, true)],
+      statements: [
+        momentAt("start", 0), momentAt("out", 1 / 16), momentAt("back", 1 / 8), momentAt("end", 1),
+        { ...goal, approach: { straight, from: atMoment("start"), own: [{
+          coordinate: { body: "table", of: "joint-2" },
+          beside: [
+            { from: atMoment("start"), to: atMoment("out"), change: amount },
+            { from: atMoment("out"), to: atMoment("back"), change: -amount },
+          ],
+        }] } },
+      ],
+    }, (timed) => {
+      const told: IPasses.IFinding[] = [];
+      const calls: number[] = [];
+      const observed = { ...timed, passes: {
+        ...timed.passes,
+        tell: (finding: IPasses.IFinding) => { told.push(finding); },
+        solvePose: (unit: string, request: Parameters<typeof timed.passes.solvePose>[1]) => {
+          if (unit.includes("/straight/")) calls.push(request.second);
+          return timed.passes.solvePose(unit, request);
+        },
+      } };
+      const base: IMovement = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
+      const led = leadTargets(observed, base, 0);
+      const where = (second: number) =>
+        valueOf(frameMotion(timed, led.movement.pieces, [timed.staging.statements.at(-1)!.frames[1]!], second, "left"))[0]!.at.position;
+      assert.ok(Math.abs(where(1).x - 0.2) < 0.001);
+      assert.ok(Math.abs(where(1).y) < 0.001);
+      if (!straight) {
+        assert.deepEqual(calls, []);
+        assert.ok(Math.abs(where(1 / 16).y - amount) < 1e-9);
+        return;
+      }
+      assert.ok(calls.includes(1 / 16));
+      assert.deepEqual(told.filter(({ segments }) => segments.includes("straight")), []);
+      for (let index = 1; index <= 32; ++index)
+        assert.ok(Math.abs(where(index / 256).y) <= 0.001);
+
+      // A turn strictly inside one cubic is also visible. Retain the
+      // uncorrected movement to exercise the final finding independently.
+      const curve = knotCurve("scalar", [
+        { second: 0, value: [0], rate: [0] },
+        { second: 1 / 32, value: [0], rate: [amount * 128] },
+        { second: 1 / 16, value: [0], rate: [-amount * 128] },
+        { second: 3 / 32, value: [0], rate: [0] },
+        { second: 1, value: [0], rate: [0] },
+      ]);
+      const original = { ...led.movement, pieces: led.movement.pieces.map((one) => ({
+        ...one, coordinates: one.coordinates.map((value, index) => index === 1 ? curve : value),
+      })) };
+      const passed: number[] = [];
+      valueOf(straightWays(observed, original, led.targets, led.plans, (poses) => {
+        for (const pose of poses) passed.push(pose.second);
+        return { success: true, value: original };
+      }));
+      assert.ok(passed.includes(3 / 64));
+      const missed = told.filter(({ segments }) => segments.includes("straight"));
+      assert.equal(missed.length, 1);
+      assert.equal(missed[0]!.kind, "missed");
+      assert.ok(typeof missed[0]!.value === "number" && Math.abs(missed[0]!.value - Math.abs(amount)) < 1e-9);
+      assert.match(missed[0]!.reason ?? "", /0\.046875 s/);
+
+      const tiny = { ...observed, staging: {
+        ...observed.staging, staging: {
+          ...observed.staging.staging, tolerance: { distance: 1e-24, time: 1e-14, angle: 1 },
+        },
+      } };
+      const before = calls.length;
+      valueOf(straightWays(tiny, original, led.targets, led.plans, () => assert.fail("unrepresentable passage")));
+      assert.equal(calls.length, before);
+      assert.equal(told.at(-1)?.kind, "undecided");
+    });
+    drawSide(0);
+    drawSide(1);
+  });
+
   for (const to of [AHEAD, { x: -0.6, y: 0, z: 1.5 }])
     for (const straight of [0.5, 1])
       test(`the end keeps a share of ${straight} of the line to ${to.x}, ${to.z} at every second`, (): void => {

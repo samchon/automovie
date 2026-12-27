@@ -4,12 +4,10 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { nextCurveKnot } from "../curve-writing/nextCurveKnot";
 import type { IMoving } from "../frame-moving/IMoving";
+import { frameCuts } from "../frame-moving/frameCuts";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { relativeMotion } from "../frame-moving/relativeMotion";
-import { bodiesRead } from "../frame-owners/bodiesRead";
-import { holderLink } from "../frame-owners/holderLink";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IEdgeLift } from "./IEdgeLift";
 
@@ -52,38 +50,8 @@ export function findLowBetween(
   // A base can rise and fall several times without a solved pose. A cubic
   // across one of its knots need not see any of those changes of direction.
   const frames = pair.flatMap(({ frames }) => frames.slice(0, 2));
-  const bodies = new Set(frames.flatMap((frame) => bodiesRead(timed.staging, frame)));
   const cuts = new Set([from, to, ...solved.filter((one) => from < one && one < to)]);
-  const byBody = new Map<number, IAutoMovieResolvedPieces[]>();
-  for (const part of lifted) {
-    if (part.interval.end <= from || part.interval.start >= to) continue;
-    const own = byBody.get(part.body);
-    if (own) own.push(part);
-    else byBody.set(part.body, [part]);
-  }
-  // A carried root follows its holder, including all of that link's keys.
-  for (const body of bodies)
-    for (const part of byBody.get(body) ?? []) {
-      if (part.holder >= 0) {
-        const holder = holderLink(timed.staging, body, part.holder);
-        if (holder !== null && holder.body >= 0) bodies.add(holder.body);
-      }
-      const start = Math.max(from, part.interval.start);
-      const end = Math.min(to, part.interval.end);
-      cuts.add(start);
-      cuts.add(end);
-      const links = part.parted?.flatMap((one) => [one.place, one.attitude]) ?? [];
-      for (const curve of [part.place, part.attitude, ...part.coordinates, ...links]) {
-        if (curve === null) continue;
-        let at = start;
-        for (;;) {
-          const next = nextCurveKnot(curve, at);
-          if (!(at < next && next < end)) break;
-          cuts.add(next);
-          at = next;
-        }
-      }
-    }
+  frameCuts(timed.staging, lifted, frames, from, to, cuts, false);
   for (const second of [...cuts].sort((a, b) => a - b)) {
     const look: IAutoMovieStagingResult<ILook> = lookAt(second);
     if (!look.success) return look;

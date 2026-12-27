@@ -31,7 +31,7 @@ export function straightLine(
 ): IAutoMovieStagingResult<IStraightLine> {
   const { add, addScaled, dot, length, scale, subtract } = AutoMovieGeometryVector3;
   const { passes, staging } = timed;
-  const start: number = Math.min(...movers.map((one) => one.start));
+  const start: number = movers.reduce((least, one) => Math.min(least, one.start), second);
   const seconds: number = second - start;
   const from: ReturnType<typeof seeFrame> = seeFrame(
     timed,
@@ -130,6 +130,7 @@ export function straightLine(
           success: true,
           value: {
             place: add(place, scale(subtract(line, place), straight)),
+            original: place,
             attitude,
             beside: (other) => length(subtract(across(other), plain)),
           },
@@ -150,6 +151,9 @@ interface IStraightLine {
 
 /** What is wanted at one second, as seen from the frame in which the wish is stated. */
 interface IWanted {
+  /** Where the movement stood before it was drawn to the line. */
+  readonly original: IAutoMovieVector3;
+
   readonly place: IAutoMovieVector3;
 
   /** The attitude that the frame has on the way as it is without this. */
