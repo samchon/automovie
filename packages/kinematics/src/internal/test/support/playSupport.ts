@@ -48,18 +48,32 @@ export function playSupport(props: playSupport.IProps): playSupport.IResult {
   });
   const findings: IPasses.IFinding[] = [];
   const solves: playSupport.ISolve[] = [];
-  let work: number = 0;
+  const failed: string[] = [];
+  const attempts: playSupport.IAttempt[] = [];
+  const calls = {
+    checkBase: 0, sweepTree: 0, placeFrames: 0, readContacts: 0, joinPoses: 0,
+    orderSolve: 0, layApproach: 0, moveMass: 0, layBase: 0, solvePose: 0,
+  };
   const passes: IPasses = {
     ...timed.passes,
     tell: (finding) => { findings.push(finding); },
     solvePose: (unit, asked) => {
-      ++work;
+      attempts.push({ unit, second: asked.second, side: asked.side });
+      ++calls.solvePose;
       const solved = timed.passes.solvePose(unit, asked);
       if (solved.value !== null) solves.push({ unit, solved: solved.value });
+      if (!solved.success || solved.value === null) failed.push(unit);
       return solved;
     },
-    moveMass: (...args) => { ++work; return timed.passes.moveMass(...args); },
-    layBase: (...args) => { ++work; return timed.passes.layBase(...args); },
+    checkBase: (...args) => { ++calls.checkBase; return timed.passes.checkBase(...args); },
+    sweepTree: (...args) => { ++calls.sweepTree; return timed.passes.sweepTree(...args); },
+    placeFrames: (...args) => { ++calls.placeFrames; return timed.passes.placeFrames(...args); },
+    readContacts: (...args) => { ++calls.readContacts; return timed.passes.readContacts(...args); },
+    joinPoses: (...args) => { ++calls.joinPoses; return timed.passes.joinPoses(...args); },
+    orderSolve: (...args) => { ++calls.orderSolve; return timed.passes.orderSolve(...args); },
+    layApproach: (...args) => { ++calls.layApproach; return timed.passes.layApproach(...args); },
+    moveMass: (...args) => { ++calls.moveMass; return timed.passes.moveMass(...args); },
+    layBase: (...args) => { ++calls.layBase; return timed.passes.layBase(...args); },
   };
   const played = playSteps({ ...timed, passes }, {
     durations: [], limits: new Map(), wanted: [], counts: new Map(),
@@ -97,7 +111,7 @@ export function playSupport(props: playSupport.IProps): playSupport.IResult {
   };
   const full = read(end);
   return {
-    ...full, read, work: () => work, findings, solves,
+    ...full, read, calls, work: () => calls.solvePose + calls.moveMass + calls.layBase, findings, solves, failed, attempts,
     checked: played.checked, held: played.held,
     report: () => acceptStaged(Reporting.report({
       staging: played.timed.staging, schedule: played.timed.schedule, motion: full.motion,
@@ -162,13 +176,26 @@ export namespace playSupport {
     readonly solved: PoseSolve.ISolved;
   }
 
+  /** Every request before dispatch, including ones with no returned pose. */
+  export interface IAttempt {
+    readonly unit: string;
+    readonly second: number;
+    readonly side: AutoMovieCompilerSide;
+  }
+
   /** The full movement and the same movement written to an earlier end. */
   export interface IResult extends IRead, Pick<IPlayed, "checked" | "held"> {
     readonly read: (horizon: number) => IRead;
+    /** Dispatches at each service boundary, including failures. */
+    readonly calls: Readonly<Record<"checkBase" | "sweepTree" | "placeFrames" | "readContacts" | "joinPoses" |
+      "orderSolve" | "layApproach" | "moveMass" | "layBase" | "solvePose", number>>;
     readonly work: () => number;
     readonly findings: readonly IPasses.IFinding[];
     /** Every pose that was solved, in the order of the calls. */
     readonly solves: readonly ISolve[];
+    /** Unsuccessful calls, including those that still returned a partial pose. */
+    readonly failed: readonly string[];
+    readonly attempts: readonly IAttempt[];
     /** The statement answers measured on the final motion. */
     readonly report: () => IAutoMovieStagingReport;
   }
