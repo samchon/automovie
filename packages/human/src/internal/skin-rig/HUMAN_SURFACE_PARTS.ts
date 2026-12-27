@@ -17,6 +17,8 @@ export const HUMAN_SURFACE_PARTS: Readonly<Record<string, IHumanSurfacePart>> = 
   trunk: { owners: ["trunk"], region: "trunk" },
   head: { owners: ["head.mass"], region: "head" },
   nose: { owners: ["nose"], region: "head" },
+  noseWing: { owners: ["nose.wing.left", "nose.wing.right"], region: "head" },
+  columella: { owners: ["nose.columella"], region: "head" },
   lips: { owners: ["lips"], region: "head" },
   lids: { owners: ["eyelid.left", "eyelid.right"], region: "head" },
   ear: { owners: ["auricle.left", "auricle.right"], region: "ear" },

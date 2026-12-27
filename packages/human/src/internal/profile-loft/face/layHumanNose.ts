@@ -26,17 +26,17 @@ const BLADE: readonly [women: number, men: number] = [0.145, 0.138];
  * The opening where the person states none: its length and its breadth as shares of the width of the nose, the angle in
  * degrees by which its front end leans to the midline, and its middle as a share of the way from the subnasale to the tip.
  *
- * ESTIMATE: 10.8 by 6 mm on healthy women with a nose of about 36 mm, and half the 66 to 69 degrees between both axes after an
- * operation on the nose, as Szychta et al. print them. No survey states either for healthy adults of both sexes, or the middle.
+ * ESTIMATE: 10.8 by 6.3 mm in Korean women and 12.0 by 7.3 in men (PMID 12725444), over the mean widths of the nose of this package.
+ * Their axes stand 38 and 42 degrees from the midline, those of Europeans less. No survey states the middle.
  */
-const NOSTRIL = { length: 0.3, breadth: 0.17, angle: 33, ahead: 0.28 } as const;
+const NOSTRIL = { length: 0.332, breadth: 0.197, angle: 33, ahead: 0.28 } as const;
 /** The rear end of the opening stays this share of that way before the subnasale, where the upper lip begins. */
 const SILL: number = 0.05;
 /**
  * An opening that the person does not state is at most so long from end to end, a share of that way, so that a broad and flat nose keeps
  * the wall between the nostril and the front of its tip. A stated one stays as stated.
  */
-const ROOM: number = 0.48;
+const ROOM: number = 0.485;
 /**
  * Degrees by which the opening rises forward. The angle of the lip is read to the columella, and the opening beside it lies flatter, or
  * one would look into it from the front. ESTIMATE: between the 1 to 19 degrees that surveys of the nostril's axis give.

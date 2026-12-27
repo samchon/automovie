@@ -30,7 +30,7 @@ export interface IHumanNose {
 }
 
 export namespace IHumanNose {
-  /** An ellipse round its middle, in a plane that rises less than the underside. */
+  /** A drop round its middle, in a plane that rises less than the underside. */
   export interface INostril {
     /** Way ahead of its rear end, where its plane meets the underside. */
     readonly rear: number;

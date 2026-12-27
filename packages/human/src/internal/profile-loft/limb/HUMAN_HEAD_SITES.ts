@@ -21,10 +21,17 @@ export const HUMAN_HEAD_SITES = {
     eurion: { place: 2.306, direction: 0 },
     glabella: { place: 2.1808, direction: 90 },
     frontotemporale: { place: 2.2225, direction: 51.16 },
+    // The outer end of the brow over the edge of the orbit.
+    zygofrontale: { place: 2.124, direction: 48 },
     zygion: { place: 1.965, direction: 25 },
     // From the sellion to the glabella the nasion lies two fifths of the way.
     nasion: { place: 2.1228, direction: 90 },
     sellion: { place: 2.0842, direction: 90 },
+    // Beside it, where the wall of the nose meets the inner edge of the orbit.
+    noseRoot: { place: 2.0842, direction: 84 },
+    // Where that wall meets the cheek at the lower end of the bone, halfway down to the tip, and halfway between both.
+    noseSide: { place: 1.998, direction: 81 },
+    noseWall: { place: 2.041, direction: 82.6 },
     subnasale: { place: 1.86, direction: 90 },
     labraleSuperius: { place: 1.775, direction: 90 },
     stomion: { place: 1.735, direction: 90 },
@@ -43,10 +50,12 @@ export const HUMAN_HEAD_SITES = {
     // The cheek beside the upper lip, over the hind teeth, over the ramus, beside the lower lip and beside the chin.
     lipSide: { place: 1.83, direction: 75 },
     lipFront: { place: 1.83, direction: 82.6 },
+    // On the way from the base of the wing to the hind teeth.
+    cheekFront: { place: 1.887, direction: 70 },
     buccal: { place: 1.745, direction: 57 },
-    masseter: { place: 1.75, direction: 47 },
+    masseter: { place: 1.655, direction: 42 },
     jowl: { place: 1.61, direction: 66 },
-    chinSide: { place: 1.54, direction: 71 },
+    chinSide: { place: 1.617, direction: 71.2 },
     // The border of the jaw from the chin back to its angle.
     jawFront: { place: 1.34, direction: 70.5 },
     jawMiddle: { place: 1.375, direction: 52.5 },

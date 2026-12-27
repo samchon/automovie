@@ -9,6 +9,7 @@ import { lapHumanSkin } from "../limb/lapHumanSkin";
 import { reflectHumanPoint } from "../reflectHumanPoint";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanMouth } from "./IHumanMouth";
+import { archHumanLip } from "./archHumanLip";
 
 /** Finest cell as a share of mouth width (0.5 mm on a 50 mm mouth), bounded so thin child mouths and wide adult mouths stay manifold. */
 const DETAIL_SHARE: number = 0.5 / 50;
@@ -101,8 +102,10 @@ function lip(head: IHumanHead, mouth: IHumanMouth, x: number, name: "upper" | "l
   const press: number = high * (1 - AutoMovieGeometryMath.pow(Math.min(1, x / mouth.half), PRESS));
   // Towards the corners the red runs out into the skin, straight from its border to the line.
   const fall: number = (1 - flat) * (contact[1] - border[1]);
+  // The ridges beside the philtrum end at the red, which leaves its border from the arch of the teeth.
+  const arch: number = name === "upper" && x < mouth.half ? archHumanLip((side) => mouth.border(side, name)[1], x / mouth.half) : border[1];
   const course: readonly (readonly [number, number])[] = [
-    border, [border[0] - away * over[0] * high, border[1] + over[0] * fall + stand[0] * full],
+    border, [border[0] - away * over[0] * high, arch + over[0] * fall + stand[0] * full],
     [border[0] - away * over[1] * high, contact[1] - (1 - over[1]) * fall + stand[1] * press], contact,
   ];
   const floorSq: number = CORNER_FLOOR * mouth.breadth * mouth.breadth;

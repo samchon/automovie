@@ -15,11 +15,17 @@ const POINTS: number = 40;
  */
 const PASSAGE: readonly (readonly [out: number, size: number])[] = [[0.12, 0.8], [0, 1], [-0.1, 1], [-0.25, 1.06], [-0.4, 0.86]];
 const ENDS: readonly [below: number, dome: number] = [0.24, -0.55];
+/**
+ * The opening is a drop: from its middle its breadth grows by this share towards the rear end and shrinks by it towards the front one.
+ *
+ * ESTIMATE: descriptions of the nostril name a broad round end behind and outside and a narrow one towards the tip.
+ */
+const DROP: number = 0.2;
 /** Over the opening the passage follows the side of the nose to the midline, by this much for each millimetre. */
 const LEAN: number = 0.15;
 
 /**
- * Draw the passage of the left nostril. Its opening is an ellipse on the underside of the
+ * Draw the passage of the left nostril. Its opening is a drop on the underside of the
  * nose, between the columella and the wing, and never reaches back to the upper lip. Its plane
  * turns about the rear end.
  */
@@ -29,7 +35,8 @@ export function drawHumanNostril({ half, long, place, nostril: { left, ahead, le
     const out: number = share * long;
     return Array.from({ length: POINTS }, (_, i) => {
       const turn: number = 2 * Math.PI * i / POINTS;
-      const [along, across]: [number, number] = [size * length / 2 * AutoMovieGeometryMath.cos(turn), size * breadth / 2 * AutoMovieGeometryMath.sin(turn)];
+      const front: number = AutoMovieGeometryMath.cos(turn);
+      const [along, across]: [number, number] = [size * length / 2 * front, size * breadth / 2 * AutoMovieGeometryMath.sin(turn) * (1 - DROP * front)];
       const on: number = ahead + along * cos + across * sin;
       return place(left + LEAN * Math.min(0, out) - along * sin + across * cos, on, out + tilt * (on - rear));
     });

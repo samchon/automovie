@@ -103,8 +103,17 @@ export function humanHeadLandmarksOf(
   }
 
   const mentonPoint: P2 = placed([pgx - turn, menton]);
+  /** A place beside the forehead, ahead between tragion and glabella and up between sellion and glabella. */
+  function beside(place: "frontotemporale" | "zygofrontale"): P2 {
+    return [
+      tragionX + shareHumanHeadboard(mean, place, "tragion", "glabella", 0) * (depth + gx),
+      root + shareHumanHeadboard(mean, place, "sellion", "glabella", 1) * (g - root),
+    ];
+  }
   return {
     glabella: placed([gx, g]),
+    frontotemporale: beside("frontotemporale"),
+    zygofrontale: beside("zygofrontale"),
     nasion: [nx, n],
     sellion: placed([rx, root]),
     pronasale: placed(prn),

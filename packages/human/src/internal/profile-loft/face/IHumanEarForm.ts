@@ -18,5 +18,5 @@ export interface IHumanEarForm {
   readonly furrow: { readonly reach: IHumanEarRingForm; readonly height: IHumanEarRingForm };
   readonly behind: { readonly reach: IHumanEarRingForm; readonly depth: IHumanEarRingForm };
   readonly tail: { readonly turn: number; readonly ease: number };
-  readonly root: { readonly helix: number; readonly lobule: number; readonly ease: number };
+  readonly root: { readonly helix: number; readonly lobule: number; readonly ease: number; readonly free: number };
 }

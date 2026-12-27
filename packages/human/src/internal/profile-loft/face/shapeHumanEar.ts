@@ -244,7 +244,7 @@ export function shapeHumanEar(
     edge: (turn) => [...outer(turn), wide * line.edge.height(turn)],
     ...(outline && { requestedEdge: requested }),
     behind: (turn) => [...between(turn, line.behind.reach(turn)), wide * line.furrow.height(turn) - thickness * line.behind.depth(turn)],
-    rooted: (turn) => U.smoothstepBetween(0, 1, (turn - free) / form.root.ease + 0.5) * U.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.ease + 0.5),
+    rooted: (turn) => U.smoothstepBetween(0, 1, (turn - free) / form.root.ease + 0.5) * U.smoothstepBetween(0, 1, (form.root.lobule - turn) / form.root.free + 0.5),
     wide, helix: tube,
     narrow: form.narrow,
     head, place, flat,

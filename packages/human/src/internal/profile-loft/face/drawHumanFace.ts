@@ -90,7 +90,7 @@ export function drawHumanFace(
       globe: pocket(left, "left"),
       ...(right && { "lids.right": { ...drawHumanLids(head, right), half: right.half[0] } }),
       ...((right || features?.has("socket")) && { "globe.right": pocket(right ?? left, "right") }),
-      nose: drawHumanNose(head.nose),
+      ...drawHumanNose(head.nose),
       nostril: nostril("left"),
       ...(features?.has("nostril") && { "nostril.right": nostril("right") }),
       lips: drawHumanLips(head, face.mouth), lipSlit: drawHumanLipSlit(face.mouth),

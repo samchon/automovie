@@ -5,7 +5,7 @@ import type { prepareHumanFeatures } from "./prepareHumanFeatures";
 /** Each relief has one owner. The neck and the shared section addresses stay fixed. */
 const PROFILES: Readonly<Record<"skull" | "face" | "brow" | "nose", readonly string[]>> = {
   skull: ["mastoid"],
-  face: ["temple", "philtralColumn", "philtralDimple", "chin", "retromandibularHollow", "submentalHollow"],
+  face: ["temple", "philtralColumn", "philtralTop", "philtralDimple", "chin", "retromandibularHollow", "submentalHollow"],
   brow: ["browRidge", "browTail", "eyeSocket", "innerSocket", "lidFold"],
   nose: ["nasion", "noseBridge"],
 } as const;

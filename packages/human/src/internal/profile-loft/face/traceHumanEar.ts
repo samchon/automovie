@@ -44,9 +44,10 @@ const DEEP: number = 0.3468;
  * Where the edge grows out of the head, the auricle runs from the rim of the
  * concha into the head's skin, as far as the edge lies: shares of that way, how
  * far it still stands over that skin against the rim, and against the crest of
- * the helix, whose root runs out there as a broad mound. Then it dives under it.
+ * the helix, whose root runs out there as a broad mound. Then it dives under it. It comes down to that skin on a slope, since two skins
+ * that lie almost flat on each other join in crumbs.
  */
-const RUN: readonly (readonly [share: number, stand: number, root: number])[] = [[0.3, 0.55, 0.35], [0.62, 0.2, 0.8], [0.95, 0.03, 0.45]];
+const RUN: readonly (readonly [share: number, stand: number, root: number])[] = [[0.3, 0.7, 0.35], [0.62, 0.45, 0.8], [0.95, 0.15, 0.45]];
 /** Before the crest of the helix sinks into the skin of the head its mound runs out over this height. A sunk crest lifts nothing. */
 const FADE: number = 0.0867;
 /** From this corner after the rim on, the section looks at the head. */

@@ -53,7 +53,7 @@ const STEP: number = 15;
  *   own already, and the skin under the jaw lies on it after the map. A map that moved it would let it run in and out of the trunk's neck.
  */
 export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): (carry: ICarry) => ISkin {
-  const { up, half, middle, square, hollow, line, nape, close }: IHumanHeadBack = back;
+  const { up, middle, square, hollow, line, nape, close, breadth: skull, lean: narrowing }: IHumanHeadBack = back;
   const { tragion, gonion, cervical }: IEnds = ends;
   const { gonion: jaw, cervical: throat }: typeof HUMAN_HEAD_SITES.landmarks = HUMAN_HEAD_SITES.landmarks;
   const throatward = (direction: number): number => borderHumanJaw(direction).throatward;
@@ -71,10 +71,8 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
     const between = (key: keyof IHeights): number => a[key] + (at - i) * (b[key] - a[key]);
     return { foot: between("foot"), high: between("high"), low: between("low"), end: between("end"), top: between("top") };
   };
-  /** Half the breadth of the side: a quarter ellipse from the widest place to the tragion, and from there one bow to the angle of the jaw. */
-  const narrow: number = Math.min(1, tragion[0] / half);
-  const beside: number = narrow * half;
-  const drop: number = up - tragion[1];
+  /** Half the breadth of the side: that of the skull down to the tragion, and from there one bow to the angle of the jaw. */
+  const beside: number = skull(tragion[1]);
   const placeAt = (height: number, { foot, high }: IHeights): number => hollow.place * (height - foot) / (high - foot);
   const neckAt = (height: number, direction: number, own: IHeights): AutoMovieVector3Tuple => nape(placeAt(height, own), direction);
   const beneath: IHeights = heightsAt(0);
@@ -88,14 +86,11 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
   // The skin of a neck that is broader than the jaw passes over its angle.
   const wide: number = Math.max(gonion[0], neckAt(reached, 0, beneath)[0]);
   const breadth = (height: number): number => {
-    if (height >= tragion[1]) {
-      const down: number = Math.max(0, up - height) / drop;
-      return half * Math.sqrt(1 - (1 - narrow * narrow) * down * down);
-    }
+    if (height >= tragion[1]) return skull(height);
     const deep: number = tragion[1] - reached;
     const way: number = Math.min(1, (tragion[1] - height) / deep);
-    // The bow leaves the ellipse with its slope, unless it would come out again below. To a broader neck it runs straight.
-    const lean: number = wide > beside ? beside - wide : Math.min(half * (1 - narrow * narrow) / (narrow * drop) * deep, 2 * (beside - wide));
+    // The bow leaves the skull with its slope, unless it would come out again below. To a broader neck it runs straight.
+    const lean: number = wide > beside ? beside - wide : Math.min(narrowing * beside * deep, 2 * (beside - wide));
     return beside - lean * way + (lean + wide - beside) * way * way;
   };
   /** Half the breadth of the side at a height, which the skin before it and behind it share. It never lies in the neck. */

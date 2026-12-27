@@ -26,18 +26,19 @@ interface IBeside {
   readonly back: readonly [women: number, men: number];
 }
 /**
- * Depths of the skin beside the midline. The edge of the orbit is the lowest point of the socket on the Frankfort plane, 19.6
- * and 22.7 mm behind the subnasale (Gordon et al. 1989, NATICK/TR-89/044). The others are the points of a profile analysis on 26
- * white women and 20 white men (Arnett et al. 1999, Am J Orthod Dentofacial Orthop 116:239-253), turned back by the 3.5
- * degrees by which its heads are held higher: under the pupil 13.8 and 17.1, the cheekbone 19.5 and 24.1, the base of the wing 12.8
- * and 15.0. The way back to the tragion is 98.3 and 104.6 (Gordon et al. 1989).
+ * Depths of the skin beside the midline: the points of a profile analysis on 26 white women and 20 white men (Arnett et al. 1999,
+ * Am J Orthod Dentofacial Orthop 116:239-253), turned back by the 3.5 degrees by which its heads are held higher: over the edge of the
+ * orbit 17.0 and 20.5 mm, under the pupil 13.8 and 17.1, the cheekbone 19.5 and 24.1, the base of the wing 12.8 and 15.0. The way back
+ * to the tragion is 98.3 and 104.6 (Gordon et al. 1989, NATICK/TR-89/044). That survey has the edge of the orbit 19.6 and 22.7 deep,
+ * and beside the cheek of the other one the skin would step there by 5.6 mm.
  *
- * ESTIMATE: the analysis prints no heights. The cheekbone lies 20 to 25 mm under the outer corner of the eye by its own description,
- * the point under the pupil halfway between the orbit and the wing. The base of the wing is the hollow between the wing and the cheek,
+ * ESTIMATE: the analysis prints no heights. The edge of the orbit is the lowest point of the socket on the Frankfort plane. The
+ * cheekbone lies 20 to 25 mm under the outer corner of the eye by its own description, the point under the pupil halfway between the
+ * orbit and the wing. The base of the wing is the hollow between the wing and the cheek,
  * and that is deepest at its upper end, where the groove over the wing of `drawHumanNose` runs into it, 12 mm over the subnasale.
  */
 const BESIDE: Readonly<Record<"orbitale" | "subpupil" | "cheekbone" | "alarBase", IBeside>> = {
-  orbitale: { rise: 0.708, back: [0.199, 0.217] },
+  orbitale: { rise: 0.708, back: [0.173, 0.196] },
   subpupil: { rise: 0.41, back: [0.14, 0.163] },
   cheekbone: { rise: 0.46, back: [0.198, 0.23] },
   alarBase: { rise: 0.3, back: [0.13, 0.143] },
@@ -50,14 +51,63 @@ const BESIDE: Readonly<Record<"orbitale" | "subpupil" | "cheekbone" | "alarBase"
  * 72 mm from the cheekbone to the border of the jaw, a little flatter than the forehead.
  */
 const FULL: number = 0.09;
+/**
+ * The same between the corner of the mouth and the border beside the chin, and the share of that way at which the skin is held, as high as
+ * the fold over the chin. ESTIMATE: a tenth of the fold's depth is left there, and over the bone the skin runs straight else.
+ */
+const FOLD: readonly [full: number, share: number] = [-0.015, 0.36];
+/** The same between the corner of the mouth and the border of the jaw. ESTIMATE: the muscle that pulls the corner down lies over the bone there, and the skin has no hollow beside it. */
+const JOWL: number = 0.11;
+/**
+ * Share of the way from the cheekbone to the border of the jaw at which the skin over the ramus is held. The chewing muscle lies under it
+ * down to the border, so it keeps its round there and does not go in before the border stands out again.
+ */
+const MASSETER: number = 0.65;
 /** The border of the jaw ends before the menton, this far behind the front of the chin as a share of the lower face: 2 mm of 63. */
 const FRONT: number = 0.032;
+/**
+ * The wall of the nose meets the inner edge of the orbit this many times the way between the inner corners of the eyes aside, and this
+ * share of the length of the head behind the sellion, women then men. The bone is 20.6 to 22.1 and 21.4 to 22.9 mm broad there and 10.7
+ * to 11 and 11.5 to 12.3 high (own calculation from the skulls of Howells).
+ *
+ * ESTIMATE: the skin over the bridge is up to a millimetre thicker than that over the edge.
+ */
+const ROOT: { readonly aside: number; readonly back: readonly [women: number, men: number] } = { aside: 0.345, back: [0.0614, 0.063] };
+/**
+ * At the lower end of the bone the wall of the nose meets the cheek this many times as far aside as the wing: the bony base is 0.7 to 0.8
+ * of the width of the wings, and the skin lies a millimetre outside it.
+ *
+ * ESTIMATE: its foot lies two thirds of the way back from the sellion to the base of the wing, so the wall leans back by about 50
+ * degrees. The bone falls back by 32 to 38 beside the ridge and gets steeper outwards.
+ */
+const SIDE: number = 0.88;
 /** The base of the wing lies this many times as far aside as the wing. */
 const WING: number = 1.12;
 /** The corner of the mouth lies 16.0 and 18.1 mm behind the subnasale (Gordon et al. 1989), as a share of the way back to the tragion, women then men. */
 const MOUTH: readonly [women: number, men: number] = [0.163, 0.173];
+/**
+ * How deep the floor of the philtrum lies in the arch of the upper lip, as a share of the width of the mouth: its columns stand 0.9 mm
+ * over that floor and half a millimetre over the arch, which has fallen by 0.7 mm where they are.
+ */
+const PHILTRUM: number = 1.1 / 48.1;
+/**
+ * Depth of the fold over the chin behind the line from the border of the lower lip to the front of the chin, as a share of the height
+ * of the face, women then men: 4.7 and 6 mm.
+ *
+ * ESTIMATE: between 5.5 and 6.8 mm of Circassian women and men, 5.9 of Pakistani adults and the 4 that orthodontists aim at.
+ */
+const SULCUS: readonly [women: number, men: number] = [0.04, 0.042];
 /** Shares of the way from the angle of the jaw to the menton at which the border is held. */
 const BORDER: readonly [side: number, back: number, middle: number, front: number] = [0.15, 0.3, 0.6, 0.85];
+/**
+ * Power by which the border runs in from the angle to the front of the chin, women then men. The tubercles of the bone lie 23.8 and
+ * 32.2 mm apart, 0.27 and 0.33 of the breadth between the angles (Lin et al. 2026, PMC13840080).
+ *
+ * ESTIMATE: they lie nine tenths of the way to the front, and the skin follows them.
+ */
+const CHIN: readonly [women: number, men: number] = [0.57, 0.48];
+/** Breadth between the outer ends of the brow over the least breadth of the forehead, 111.3 over 103.3 and 113.3 over 105.1 mm (Gordon et al. 1989), women then men. */
+const ORBIT: readonly [women: number, men: number] = [1.077, 1.078];
 /**
  * How far a tape from ear to ear may change the face: the depths beside the nose as a share of their usual ones, the power of the
  * jaw's border, and the share to which each is found, under a tenth of a millimetre.
@@ -72,9 +122,7 @@ const TAPE: { readonly cheek: readonly [number, number]; readonly chin: readonly
  * laid by the head's length, breadth and height, and the widths by the measured breadths.
  *
  * All places count from the nasion, which stands as high over the eyes and as far
- * ahead of them as the person's own does. A place whose height no measure names keeps
- * its share of the way between the ones beside it, and one whose depth none names keeps
- * that of the form.
+ * ahead of them as the person's own does.
  *
  * @param own Landmarks of the form in the person's girths.
  * @param eye Middle of the left eyeball, in millimetres: left, up and forward.
@@ -96,31 +144,19 @@ export function measureHumanHead(
   const put = ([forward, up]: readonly [number, number]): AutoMovieVector3Tuple =>
     [0, height + up - landmarks.nasion[1], ahead + forward - landmarks.nasion[0]];
   const glabella: AutoMovieVector3Tuple = put(landmarks.glabella);
+  const sellion: AutoMovieVector3Tuple = put(landmarks.sellion);
   const subnasale: AutoMovieVector3Tuple = put(landmarks.subnasale);
   const { menton, way, shortest }: IHumanChinFloor = floorHumanChin(eye, measures, head, joints, landmarks);
-  /** The own heights and those of the person, from below. */
-  const levels: (readonly [own: number, person: number])[] = [
-    [own.menton[1], menton[1]], [own.subnasale[1], subnasale[1]], [own.nasion[1], height], [own.vertex[1], menton[1] + head.height],
-  ];
-  const level = (y: number): number => {
-    let i: number = 1;
-    while (i + 1 < levels.length && levels[i]![0] < y) ++i;
-    const [[from, low], [to, high]] = [levels[i - 1]!, levels[i]!];
-    return low + (high - low) * (y - from) / (to - from);
-  };
-  const beside = (half: number, [, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [half, level(y), z];
   const pronasale: AutoMovieVector3Tuple = put(landmarks.pronasale);
   const stomionPoint: AutoMovieVector3Tuple = put(landmarks.stomion);
   const labraleSuperius: AutoMovieVector3Tuple = put(landmarks.labraleSuperius);
   const labraleInferius: AutoMovieVector3Tuple = put(landmarks.labraleInferius);
   const pogonion: AutoMovieVector3Tuple = put(landmarks.pogonion);
-  // Mentolabial sulcus (sublabiale) lies ~48% down the labraleInferius–pogonion
-  // chord, recessed ~4.0–5.0 mm (0.038 * faceHeight) posteriorly perpendicular to
-  // the chord (Farkas 1994; Powell & Humphreys 1984).
+  // The fold over the chin lies 48 % down the line from the border of the lower lip to the front of the chin, square behind it.
   const slDz: number = pogonion[2] - labraleInferius[2];
   const slDy: number = pogonion[1] - labraleInferius[1];
   const slLen: number = AutoMovieGeometryMath.hypot(slDz, slDy) || 1;
-  const slDepth: number = 0.038 * head.faceHeight;
+  const slDepth: number = SULCUS[measures.sex === "female" ? 0 : 1] * head.faceHeight;
   const sublabiale: AutoMovieVector3Tuple = [
     0,
     labraleInferius[1] + 0.48 * slDy - slDepth * (slDz / slLen),
@@ -156,8 +192,8 @@ export function measureHumanHead(
   const alarBase = (flat: number): AutoMovieVector3Tuple => cheek(WING * nose.width / 2, BESIDE.alarBase, flat);
   /**
    * The border runs straight from the angle to the height of the menton when it is seen from the side. The menton is the lowest place
-   * under the chin, and the border goes on to the front of it. Seen from below it is a parabola where its power is a half, and the
-   * smaller the power, the broader the chin.
+   * under the chin, and the border goes on to the front of it. Seen from below it is a parabola where its power is a half. The smaller
+   * the power, the broader the chin.
    */
   const end: number = pogonion[2] - FRONT * (subnasale[1] - menton[1]);
   const under = [0, ...BORDER].map((share) => {
@@ -169,10 +205,10 @@ export function measureHumanHead(
     const { share, y, z, neck: least } = under[i]!;
     return [Math.max(least, gonion[0] * AutoMovieGeometryMath.pow(1 - share, power)), y, z];
   };
-  /** The skin halfway between two places of the cheek, level out from the middle between both ears. */
-  const between = (from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-    const middle: AutoMovieVector3Tuple = V.scale(V.add(from, to), 0.5);
-    return V.add(middle, V.scale(V.unit([middle[0], 0, middle[2] - forward])!, FULL * V.norm(V.sub(to, from))));
+  /** The skin between two places of the cheek, level out from the middle between both ears. It is as full as stated halfway and runs out to both. */
+  const between = (from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, full: number = FULL, share: number = 0.5): AutoMovieVector3Tuple => {
+    const middle: AutoMovieVector3Tuple = V.combine([[1 - share, from], [share, to]]);
+    return V.add(middle, V.scale(V.unit([middle[0], 0, middle[2] - forward])!, 4 * share * (1 - share) * full * V.norm(V.sub(to, from))));
   };
   // A tape from ear to ear says how full the skin is under it. It is stretched, and beside its places the face is flat.
   const taped = (
@@ -186,15 +222,21 @@ export function measureHumanHead(
   };
   const [, zygionUp, zygionAhead] = put(landmarks.zygion);
   const zygion: AutoMovieVector3Tuple = [head.faceWidth / 2, zygionUp, zygionAhead];
-  const power: number = taped(head.bitragionMentonArc, 0.5, TAPE.chin, (part) => [border(3, part), border(4, part), menton]);
+  /** A place beside the forehead, as far aside as this many times half its least breadth. */
+  const brow = (wide: number, point: readonly [number, number]): AutoMovieVector3Tuple => {
+    const [, y, z]: AutoMovieVector3Tuple = put(point);
+    return [wide * head.minimumFrontalWidth / 2, y, z];
+  };
+  const power: number = taped(head.bitragionMentonArc, CHIN[sex], TAPE.chin, (part) => [border(3, part), border(4, part), menton]);
   const mouthSide: AutoMovieVector3Tuple = [mouth.width / 2, stomionPoint[1], subnasale[2] - MOUTH[sex] * (subnasale[2] - forward)];
   const lipSide = (flat: number): AutoMovieVector3Tuple => between(alarBase(flat), mouthSide);
   /**
-   * Halfway aside to it the upper lip lies on the arch of the teeth, a parabola seen from below, whose top is the midline of the lip.
-   * ESTIMATE: the skin follows the teeth at one depth.
+   * Halfway aside to it the upper lip lies on the arch of the teeth, a parabola seen from below. The groove of the philtrum is sunk into
+   * its top. ESTIMATE: the skin follows the teeth at one depth.
    */
   const lipFront = ([left, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-    const top: number = subnasale[2] + (labraleSuperius[2] - subnasale[2]) * (y - subnasale[1]) / (labraleSuperius[1] - subnasale[1]);
+    const top: number = subnasale[2] + PHILTRUM * mouth.width
+      + (labraleSuperius[2] - subnasale[2]) * (y - subnasale[1]) / (labraleSuperius[1] - subnasale[1]);
     return [left / 2, y, top + (z - top) / 4];
   };
   const [jaw, jawSide, jawBack, jawMiddle, jawFront] = [border(0, power), border(1, power), border(2, power), border(3, power), border(4, power)] as const;
@@ -208,19 +250,25 @@ export function measureHumanHead(
   const off: AutoMovieVector3Tuple = V.scale(V.sub(soft, bone), share);
   const flat: number = taped(head.bitragionSubnasaleArc, 1, TAPE.cheek, (part) =>
     [[zygion[0], zygion[1] - over(zygion), zygion[2]], V.add(cheekbone(part), off), subnasale]);
+  // The inner edge of the orbit runs straight down into the cheek.
+  const noseRoot: AutoMovieVector3Tuple = [ROOT.aside * intercanthalWidth, sellion[1], sellion[2] - ROOT.back[sex] * head.length];
+  const buccal: AutoMovieVector3Tuple = between(cheekbone(flat), jawMiddle);
+  const noseSide: AutoMovieVector3Tuple = [SIDE * nose.width / 2, (sellion[1] + pronasale[1]) / 2, sellion[2] / 3 + 2 * alarBase(flat)[2] / 3];
   return { stomion: stomionPoint[1], pronasale, tragion, goals: {
     // The form's vault already has the length, the breadth and the height of the person's head.
     vertex: own.vertex, opisthocranion: own.opisthocranion, eurion: own.eurion,
-    glabella, nasion: [0, height, ahead], sellion: put(landmarks.sellion), subnasale,
+    glabella, nasion: [0, height, ahead], sellion, subnasale,
+    noseRoot, noseSide, noseWall: V.scale(V.add(noseRoot, noseSide), 0.5),
     labraleSuperius, stomion: stomionPoint, labraleInferius, sublabiale,
     pogonion, menton, cervical,
     zygion,
-    frontotemporale: beside(head.minimumFrontalWidth / 2, own.frontotemporale),
+    frontotemporale: brow(1, landmarks.frontotemporale), zygofrontale: brow(ORBIT[sex], landmarks.zygofrontale),
     orbitale: cheek(eye[0], BESIDE.orbitale, 1), subpupil: cheek(eye[0], BESIDE.subpupil, flat), cheekbone: cheekbone(flat), alarBase: alarBase(flat),
-    lipSide: lipSide(flat), lipFront: lipFront(lipSide(flat)), jowl: between(mouthSide, jawMiddle),
-    buccal: between(cheekbone(flat), jawMiddle), masseter: between(cheekbone(flat), jawBack),
-    // The hollow under the lower lip has run out beside the chin. ESTIMATE: the skin is straight there.
-    chinSide: V.scale(V.add(mouthSide, jawFront), 0.5),
+    lipSide: lipSide(flat), lipFront: lipFront(lipSide(flat)), jowl: between(mouthSide, jawMiddle, JOWL),
+    // Beside the wing the cheek is as round as over the teeth, so that no dent lies between the base of the wing and the place under the pupil.
+    cheekFront: between(alarBase(flat), buccal, FULL, 0.3),
+    buccal, masseter: between(cheekbone(flat), jawBack, FULL, MASSETER),
+    chinSide: between(mouthSide, jawFront, ...FOLD),
     mouthSide, jawFront, jawMiddle, jawBack, jawSide, gonion: jaw,
   } };
 }

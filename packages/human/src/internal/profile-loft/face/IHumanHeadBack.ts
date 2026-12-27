@@ -7,11 +7,14 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * What shapes the face there would lie as ledges round the back.
  */
 export interface IHumanHeadBack {
-  /** Height at which the vault begins, with its widest place. */
+  /** Height at which the vault begins. */
   readonly up: number;
-  /** Half the breadth of the vault, and the way ahead of its middle. */
-  readonly half: number;
+  /** Way ahead of the middle of the vault. */
   readonly middle: number;
+  /** Half the breadth of the head at a height over the tragion. */
+  breadth(height: number): number;
+  /** Share of that breadth by which it narrows down to the tragion for each millimetre there. */
+  readonly lean: number;
   /** How far the skin between the axes of a level section stands out of its ellipse. */
   readonly square: number;
   /** Hollow of the nape: its place on the neck and its height. */

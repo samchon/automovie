@@ -11,7 +11,7 @@ import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/huma
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { createHumanParameterExample } from "../../test/people/createHumanParameterExample";
-import { layHumanTrunk } from "../limb/layHumanTrunk";
+import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { applyHumanEarPlate } from "./applyHumanEarPlate";
 import { drawHumanEar } from "./drawHumanEar";
 import { drawHumanFace } from "./drawHumanFace";
@@ -27,13 +27,15 @@ const PLATES: readonly IAutoMovieHumanEarPlate[] = [
 
 // Subtracting metre-scale positions and projecting back onto millimetre axes.
 const ROUND_OFF_MM: number = 1e-9;
+/** The skin of the head is looked for along the plate until it is this near, which is not round-off but the end of a search. */
+const FOUND_MM: number = 1e-3;
 
 test.each(["smallWoman", "largeMan"] as const)("ear plate keeps the tragion and couples the shell and hollow on %s", (name) => {
   const { params } = HUMAN_TEST_PEOPLE[name];
   const measures = humanBodyAnatomyResolve(params);
   const joints = humanCanonicalJointsOf(params);
   const identity = humanHeadAnatomyResolve(params, measures);
-  const { neck } = layHumanTrunk(joints, measures);
+  const neck = layHumanTestNeck(joints, measures, identity);
   const { head } = layHumanFace(joints, measures, identity, neck, []);
   const ear = shapeHumanEar(head, identity.earPair.left);
   const [back, up] = ear.middle;
@@ -58,7 +60,8 @@ test.each(["smallWoman", "largeMan"] as const)("ear plate keeps the tragion and 
     assert.ok(nclose(span(end), span(back) * plate.taper, ROUND_OFF_MM));
     // The fitted head uses the same coordinates as the drawn root.
     const join = shaped.place([back, up, shaped.head(back, up)]);
-    assert.ok(nclose(join[0], head.side(join[1], join[2]), ROUND_OFF_MM));
+    const apart = join[0] - head.side(join[1], join[2]);
+    assert.ok(Math.abs(apart) < FOUND_MM, `${apart}`);
     // Both the hollow and the shell stay on their own side and within one head of the ear.
     for (const { rows } of Object.values(drawHumanEar(shaped)))
       for (const row of rows)
@@ -74,7 +77,7 @@ test("a face with one shaped ear keeps its landmarks and its other ear", (): voi
   const measures = humanBodyAnatomyResolve(params);
   const joints = humanCanonicalJointsOf(params);
   const identity = humanHeadAnatomyResolve(params, measures);
-  const { neck } = layHumanTrunk(joints, measures);
+  const neck = layHumanTestNeck(joints, measures, identity);
   const { head, landmarks } = layHumanFace(joints, measures, identity, neck, []);
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const plate: IAutoMovieHumanEarPlate = PLATES[1]!;

@@ -6,6 +6,12 @@ export interface IHumanHeadLandmarks {
   /** Glabella. */
   glabella: IHumanHeadLandmarks.P2;
 
+  /** Frontotemporale, the deepest place of the temple over the ridge of the brow. */
+  frontotemporale: IHumanHeadLandmarks.P2;
+
+  /** Zygofrontale, the outer end of the brow on the upper edge of the orbit. */
+  zygofrontale: IHumanHeadLandmarks.P2;
+
   /** Nasion, which the face height and the nose height measure. */
   nasion: IHumanHeadLandmarks.P2;
 

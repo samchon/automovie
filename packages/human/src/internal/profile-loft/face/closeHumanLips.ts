@@ -3,6 +3,7 @@ import type { IAutoMovieHumanHeadIdentity, IAutoMovieHumanMouth } from "@automov
 
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanMouth } from "./IHumanMouth";
+import { archHumanLip } from "./archHumanLip";
 
 /** Courses of both borders: (1 - side ^ power) ^ fullness of the height at the midline. */
 const UPPER = { power: 2.447, fullness: 0.6 } as const;
@@ -122,7 +123,7 @@ export function closeHumanLips(head: Pick<IHumanHead, "front" | "stomion" | "lan
       return least;
     },
     contact: (side) => {
-      const [[, upper], [, lower]] = [border(side, "upper"), border(side, "lower")];
+      const [upper, lower]: [number, number] = [archHumanLip((at) => border(at, "upper")[1], side), border(side, "lower")[1]];
       const deep: number = DEPTH * (above - below) * (1 - (1 - SHALLOW) * AutoMovieGeometryMath.pow(Math.min(1, side), NARROW));
       return [middle(side), (upper + lower) / 2 - deep];
     },

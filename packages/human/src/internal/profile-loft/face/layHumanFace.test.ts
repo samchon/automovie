@@ -10,10 +10,11 @@ import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBo
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
+import { readHumanNose } from "../../test/skin-rig/readHumanNose";
 import { HUMAN_HEAD_FORM } from "../limb/HUMAN_HEAD_FORM";
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import type { IHumanNeck } from "../limb/IHumanNeck";
-import { layHumanTrunk } from "../limb/layHumanTrunk";
 import { reflectHumanPoint } from "../reflectHumanPoint";
 import { besideHumanNeck } from "./besideHumanNeck";
 import { drawHumanHead } from "./drawHumanHead";
@@ -34,7 +35,7 @@ test("facial profiles keep each eye's globe at a fixed symmetric bind", (): void
   const joints: typeof bind = { ...bind, rightEye: reflectHumanPoint(bind.leftEye!) };
   const eyeGlobe: NonNullable<typeof head.face.eyeGlobe> = { left: { diameter: 24 }, right: { diameter: 26 } };
   const face: typeof head.face = { ...head.face, eyeGlobe, eyePair: { left: head.face.eyePair.left, right: head.face.eyePair.left } };
-  const { lids } = layHumanFace(joints, measures, { ...head, face }, layHumanTrunk(joints, measures).neck, []);
+  const { lids } = layHumanFace(joints, measures, { ...head, face }, layHumanTestNeck(joints, measures, head), []);
   assert.deepEqual(lids.map((lid: typeof lids[number]): number | undefined => lid?.radius), [12, 13]);
   assert.notDeepEqual(lids[0].margin(0.5, "upper"), lids[1]!.margin(0.5, "upper"));
 });
@@ -105,11 +106,12 @@ test.each(["averageWoman", "averageMan"] as const)("the nose of %s has an unders
   const { head } = lay(params);
   const { nose, landmarks: { alare, subnasale, pronasale } } = head;
   const cut = drawHumanNostril(nose);
-  const [body, passage] = [drawHumanNose(nose), cut].map((sketch) => AutoMovieGeometryLoftAssembly.prepareDistance(sketch));
+  const { body, side: aside }: ReturnType<typeof readHumanNose> = readHumanNose(nose);
+  const passage = AutoMovieGeometryLoftAssembly.prepareDistance(cut);
   /** Whether a place left of the midline, over and before the subnasale lies in the flesh of the face or the nose. */
   const flesh = (left: number, up: number, ahead: number): boolean => {
     const at: AutoMovieVector3Tuple = [left, subnasale[1] + up, subnasale[2] + ahead];
-    return passage!(at) > 0 && (body!(at) < 0 || at[2] < head.front(left, at[1]));
+    return passage!(at) > 0 && (body(at) < 0 || at[2] < head.front(left, at[1]));
   };
   /** The first place of a line at which the flesh begins. */
   const meet = (from: number, to: number, at: (way: number) => boolean): number => {
@@ -124,8 +126,9 @@ test.each(["averageWoman", "averageMan"] as const)("the nose of %s has an unders
   const [low, high] = [0.2, 0.5].map((share) => share * (pronasale[2] - subnasale[2]));
   const slope: number = AutoMovieGeometryMath.atan2(under(0, high!) - under(0, low!), high! - low!) * 180 / Math.PI;
   assert.ok(Math.abs(slope - rise) < spread, `the columella rises ${slope.toFixed(1)} degrees, that of the survey ${rise.toFixed(1)}`);
-  // The opening has flesh all round it: the columella, the tip, the wing and the lip. A wall is at least a millimetre thick.
-  const rim: readonly AutoMovieVector3Tuple[] = cut.rows[2]!;
+  // The passage has flesh all round it: the columella, the tip, the wing and the lip. A wall is at least a millimetre thick. The free edges
+  // of columella and wing lie at two heights, so their walls are read a quarter of the length inside.
+  const rim: readonly AutoMovieVector3Tuple[] = cut.rows[3]!;
   const middle: AutoMovieVector3Tuple = V.scale(rim.reduce<AutoMovieVector3Tuple>((sum, point) => V.add(sum, point), [0, 0, 0]), 1 / rim.length);
   const bare: number[] = rim.flatMap((point, i) => {
     const [left, up, forward]: AutoMovieVector3Tuple = V.add(point, V.scale(V.unit(V.sub(point, middle))!, 1));
@@ -146,9 +149,6 @@ test.each(["averageWoman", "averageMan"] as const)("the nose of %s has an unders
   // Over the wing a groove parts it from the side of the nose.
   const groove: number = side(17, alare[2] - subnasale[2]);
   assert.ok(widest - groove > 2, `the side of the nose over the wing lies ${groove} aside`);
-  /** How far aside the nose lies at shares of its length ahead of the subnasale and over the underside. */
-  const aside = (ahead: number, over: number): number =>
-    AutoMovieGeometryMath.bracketedRoot((left: number): number => body!(nose.place(left, ahead * nose.long, -over * nose.long)), 0, nose.half + 4, 0.01);
   // Seen from below the wing runs into the tip in one round. A notch between the two turns the outline inwards.
   const outline: number[] = Array.from({ length: 13 }, (_, i) => aside(0.6 - 0.055 * i, 0.25));
   const turns: number[] = outline.slice(1).map((left, i) => AutoMovieGeometryMath.atan2(left - outline[i]!, 0.055 * nose.long) * 180 / Math.PI);
@@ -167,16 +167,15 @@ test.each(["averageWoman", "averageMan"] as const)("the nose of %s has an unders
 });
 
 /**
- * Depths behind the subnasale that surgeons and the army read on women and men, in millimetres.
+ * Depths behind the subnasale that surgeons read on women and men, in millimetres.
  *
- * Base of the wing, place under the pupil, cheekbone and the reds of both lips stand behind and before a vertical through the subnasale
- * on heads held 3.5 degrees higher than level (Arnett et al. 1999, Am J Orthod Dentofacial Orthop 116:239-253). The edge of the
- * orbit is read on level heads (Gordon et al. 1989, NATICK/TR-89/044). The forehead slopes back from the glabella to the hairline by
+ * Base of the wing, edge of the orbit, place under the pupil, cheekbone and the reds of both lips stand behind and before a vertical through
+ * the subnasale on heads held 3.5 degrees higher than level (Arnett et al. 1999, Am J Orthod Dentofacial Orthop 116:239-253). The forehead slopes back from the glabella to the hairline by
  * 12.5 and 15.9 degrees (Oh 2016, 95 % 11.6 to 13.3 and 14.9 to 16.8) and by 10 to 11 and 9 to 14 (PMC7224454), so between these.
  */
 const DEPTHS = {
-  averageWoman: { raised: { alarBase: 12.9, subpupil: 14.8, cheekbone: 20.6 }, orbitale: 19.6, lips: [3.7, 1.9], slope: [10, 13.3] },
-  averageMan: { raised: { alarBase: 15, subpupil: 18.4, cheekbone: 25.2 }, orbitale: 22.7, lips: [3.3, 1], slope: [9, 16.8] },
+  averageWoman: { raised: { alarBase: 12.9, subpupil: 14.8, cheekbone: 20.6, orbitale: 18.7 }, lips: [3.7, 1.9], slope: [10, 13.3] },
+  averageMan: { raised: { alarBase: 15, subpupil: 18.4, cheekbone: 25.2, orbitale: 22.4 }, lips: [3.3, 1], slope: [9, 16.8] },
 } as const;
 /** Way ahead of a point that lies `up` over the subnasale and `ahead` of it, when the head is raised as in the surgeons' survey. */
 const raised = (up: number, ahead: number): number =>
@@ -185,16 +184,12 @@ const raised = (up: number, ahead: number): number =>
 test.each(["averageWoman", "averageMan"] as const)("the skin of %s falls back beside the nose and over the brow as surveys read it", (name: keyof typeof DEPTHS): void => {
   const { head } = lay(person(name));
   const { subnasale, glabella } = head.landmarks;
-  const { raised: behindLine, orbitale, slope: [least, most] } = DEPTHS[name];
-  const skin = (site: "alarBase" | "subpupil" | "cheekbone" | "orbitale"): readonly [up: number, ahead: number] => {
+  const { raised: behindLine, slope: [least, most] } = DEPTHS[name];
+  const read = (["alarBase", "subpupil", "cheekbone", "orbitale"] as const).map((site) => {
     const [left, up]: AutoMovieVector3Tuple = head.landmarks[site];
-    return [up - subnasale[1], head.front(left, up) - subnasale[2]];
-  };
-  const read = [
-    ...(["alarBase", "subpupil", "cheekbone"] as const).map((site) => ({ site, drawn: -raised(...skin(site)), stated: behindLine[site] })),
-    { site: "orbitale", drawn: -skin("orbitale")[1], stated: orbitale },
-  ];
-  // ESTIMATE: the two surveys differ by 4 % in the depth of the head, which is 1 mm of 25, and the heights that the first one does not print by 10 mm, which is 0.6.
+    return { site, drawn: -raised(up - subnasale[1], head.front(left, up) - subnasale[2]), stated: behindLine[site] };
+  });
+  // ESTIMATE: the people of both surveys differ by 4 % in the depth of the head, which is 1 mm of 25, and the heights that the analysis does not print by 10 mm, which is 0.6.
   assert.ok(read.every(({ drawn, stated }) => Math.abs(drawn - stated) < 2),
     read.map(({ site, drawn, stated }) => `${site} ${drawn.toFixed(1)} for ${stated}`).join("; "));
   const slope: number = AutoMovieGeometryMath.atan2(glabella[2] - head.front(0, glabella[1] + 50), 50) * 180 / Math.PI;
@@ -297,14 +292,20 @@ test("the upper lip of averageWoman runs back beside the philtrum in a round, an
 });
 
 // The survey's tapes of 336.4 and 353.3 mm lie over the pressed hair and the roots of the ears. An oval of the power 2.1 over the mean breadth and
-// height over the tragion, as living men and the head forms of helmets have it, is 331 and 350 mm long from ear to ear.
-test.each([["averageWoman", 331, 144.4, 123.5], ["averageMan", 350, 151.7, 131]] as const)("the skin over the head of %s who states no tape is as long as that of the survey's mean head", (name: "averageWoman" | "averageMan", long: number, broad: number, high: number): void => {
-  const face: Laid = lay(person(name));
+// height over the tragion, widest at 0.365 of that height as the head forms of helmets are, is 328.9 and 347.9 mm long from ear to ear.
+test.each([["averageWoman", 328.9, 336.4, 144.4, 123.5], ["averageMan", 347.9, 353.3, 151.7, 131]] as const)("the skin over the head of %s is as long as that of the survey's mean head, and its mean tape changes nothing", (name: "averageWoman" | "averageMan", long: number, tape: number, broad: number, high: number): void => {
+  const params: IAutoMovieHumanParameters = person(name);
+  const face: Laid = lay(params);
   const { tragion, landmarks: { eurion, vertex } } = face.head;
-  const mean: number = long * (2 * eurion[0] / broad + (vertex[1] - tragion[1]) / high) / 2;
+  /** An oval by its two halves, as long as an ellipse to within a thousandth (Ramanujan). */
+  const oval = (a: number, b: number): number => 3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b));
+  const scale: number = oval(eurion[0], vertex[1] - tragion[1]) / oval(broad / 2, high);
   const drawn: number = tapes(face).bitragionCoronalArc;
   // ESTIMATE: a third of the 12.9 mm by which that tape spreads over people.
-  assert.ok(Math.abs(drawn - mean) < 4.3, `${drawn.toFixed(1)} for ${mean}`);
+  assert.ok(Math.abs(drawn - scale * long) < 4.3, `${drawn.toFixed(1)} for ${scale * long}`);
+  const stated: number = tapes(lay({ ...params, head: { ...params.head, bitragionCoronalArc: scale * tape } })).bitragionCoronalArc;
+  // The mean tape of the survey is that of a head with the usual fullness. ESTIMATE: a millimetre is not seen.
+  assert.ok(Math.abs(stated - drawn) < 1, `${stated.toFixed(1)} with that tape for ${drawn.toFixed(1)} without, ${(2 * eurion[0]).toFixed(1)} broad and ${(vertex[1] - tragion[1]).toFixed(1)} high`);
 });
 
 /** The skin at one height from one direction to another: across and ahead. */
@@ -655,7 +656,7 @@ function parts(params: IAutoMovieHumanParameters, head: IAutoMovieHumanHeadIdent
       ...[ear.edge, ear.rim, ear.foot, ear.furrow, ear.behind].map((line): AutoMovieVector3Tuple => ear.place(line(turn))), [ear.rooted(turn), ear.helix, ear.wide],
     ]),
     ...(nostril && {
-      nose: drawHumanNose(face.head.nose).rows.flat(), nostril: drawHumanNostril(face.head.nose).rows.flat(),
+      nose: Object.values(drawHumanNose(face.head.nose)).flatMap(({ rows }) => rows.flat()), nostril: drawHumanNostril(face.head.nose).rows.flat(),
     }),
   };
 }
@@ -677,11 +678,13 @@ function person(name: keyof typeof HUMAN_TEST_PEOPLE | "eli" | "alex"): IAutoMov
 function lay(params: IAutoMovieHumanParameters, notes: IAutoMovieConstructionDiagnostic[] = []): Laid {
   const measures: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(params);
   const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(params);
-  return layHumanFace(joints, measures, humanHeadAnatomyResolve(params, measures), layHumanTrunk(joints, measures).neck, notes);
+  const identity: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(params, measures);
+  return layHumanFace(joints, measures, identity, layHumanTestNeck(joints, measures, identity), notes);
 }
 
 function neckOf(params: IAutoMovieHumanParameters): IHumanNeck {
-  return layHumanTrunk(humanCanonicalJointsOf(params), humanBodyAnatomyResolve(params)).neck;
+  const measures: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(params);
+  return layHumanTestNeck(humanCanonicalJointsOf(params), measures, humanHeadAnatomyResolve(params, measures));
 }
 
 /** A point seen along one axis of the body: across and up. */

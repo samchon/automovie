@@ -9,6 +9,8 @@
 export const HUMAN_HEADBOARD_MEANS = [
   {
     glabella: [191, 88.3],
+    frontotemporale: [166.1, 84],
+    zygofrontale: [162.2, 98.3],
     sellion: [189, 105.3],
     subnasale: [195.7, 152.8],
     stomion: [193.1, 175.1],
@@ -22,6 +24,8 @@ export const HUMAN_HEADBOARD_MEANS = [
   },
   {
     glabella: [199.7, 96.2],
+    frontotemporale: [174.5, 90.4],
+    zygofrontale: [171.2, 106.3],
     sellion: [197, 112],
     subnasale: [203.5, 161.9],
     stomion: [199.4, 186.3],
