@@ -10,7 +10,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "./AutoMovieCompiler";
 import { finding } from "./internal/diagnostics/finding";
-import { roundIdentity } from "./internal/diagnostics/roundIdentity";
+import { roundWitness } from "./internal/diagnostics/roundWitness";
 import { createDatabase } from "./internal/records/createDatabase";
 import { box } from "./internal/test/box";
 import { createBarrierStaging } from "./internal/test/createBarrierStaging";
@@ -278,7 +278,7 @@ describe("AutoMovieCompiler static facades", (): void => {
         ),
       );
 
-      // An unrelated undecided warning must NOT suppress exhausted rounds; deduplication is 1-to-1 by roundIdentity.
+      // An unrelated undecided warning must NOT suppress exhausted rounds; deduplication is 1-to-1 by structured roundWitness.
       const roundA = {
         work: "meeting" as const,
         bodies: ["barrier"],
@@ -329,10 +329,12 @@ describe("AutoMovieCompiler static facades", (): void => {
           [],
           roundA.rounds,
           "All meeting rounds settled",
-          `roundA stopped [${roundIdentity(roundA)}].`,
+          "roundA stopped without a prose tag.",
           "Give more time.",
         ),
         severity: "warning" as const,
+        termination: "exhausted" as const,
+        witness: roundWitness(roundA),
       };
       const partial = {
         success: true as const,
@@ -369,7 +371,8 @@ describe("AutoMovieCompiler static facades", (): void => {
       ]);
       const last = pending[2]!.judged;
       assert.ok(last.type === "finding" && last.entry.kind === "undecided");
-      assert.ok(last.entry.reason.includes(`[${roundIdentity(roundB)}]`));
+      assert.equal(last.entry.termination, "exhausted");
+      assert.deepEqual(last.entry.witness, roundWitness(roundB));
 
       const { motion } = copy.batch[2].value;
       assert.deepEqual(motion.interval, { start: 0, end: 10 });

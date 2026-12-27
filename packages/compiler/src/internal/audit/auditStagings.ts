@@ -1,14 +1,16 @@
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieResult,
+  IAutoMovieSolverWitness,
   IAutoMovieStagingAudit,
   IAutoMovieStagingCompilation,
   IAutoMovieStagingReportRound,
 } from "@automovie/interface";
 
+import { describeRound } from "../diagnostics/describeRound";
 import { finding } from "../diagnostics/finding";
 import { judgeAnswer } from "../diagnostics/judgeAnswer";
-import { roundIdentity } from "../diagnostics/roundIdentity";
+import { roundWitness } from "../diagnostics/roundWitness";
 
 /**
  * Judge everything that some stagings declare by what their compilations tell.
@@ -36,19 +38,18 @@ export function auditStagings(
       const openWarnings: readonly IAutoMovieCompilerFinding[] = (
         result.warnings ?? []
       ).filter(({ kind }) => kind === "uncalculated" || kind === "undecided");
-      // Count existing `undecided` round findings by stable round identifier so an
+      // Count existing `undecided` round findings by structured solver witness so an
       // unrelated `undecided` finding never suppresses exhausted rounds, and duplicate
-      // rounds are deduplicated strictly one-for-one.
+      // rounds are deduplicated strictly one-for-one without prose scraping.
       const matchedRounds: Map<string, number> = new Map();
       for (const entry of [...errors, ...openWarnings]) {
-        if (entry.kind !== "undecided") continue;
-        const id: string | null = extractRoundIdentity(entry.reason);
+        const id: string | null = findingRoundKey(entry);
         if (id !== null)
           matchedRounds.set(id, (matchedRounds.get(id) ?? 0) + 1);
       }
       const roundItems: IAutoMovieStagingAudit.IItem[] = [];
       for (const round of report?.rounds ?? []) {
-        const id: string = roundIdentity(round);
+        const id: string = reportRoundKey(round);
         const remaining: number = matchedRounds.get(id) ?? 0;
         if (remaining > 0) {
           matchedRounds.set(id, remaining - 1);
@@ -118,25 +119,74 @@ const OPEN: ReadonlySet<string> = new Set([
   "storage",
 ]);
 
-function extractRoundIdentity(reason: string): string | null {
-  const match: RegExpMatchArray | null = /\[(round:[^\]]+)\]/u.exec(reason);
-  return match ? match[1]! : null;
+function findingRoundKey(entry: IAutoMovieCompilerFinding): string | null {
+  if (
+    entry.kind !== "undecided" ||
+    entry.termination !== "exhausted" ||
+    entry.witness === undefined ||
+    entry.witness.interval === undefined ||
+    entry.witness.measured === undefined ||
+    entry.witness.unit === undefined ||
+    typeof entry.value !== "number"
+  )
+    return null;
+  return roundKey(
+    entry.witness.task,
+    entry.witness.interval.start,
+    entry.witness.interval.end,
+    entry.value,
+    entry.witness.measured,
+    entry.witness.unit,
+  );
+}
+
+function reportRoundKey(round: IAutoMovieStagingReportRound): string {
+  const witness: IAutoMovieSolverWitness = roundWitness(round);
+  return roundKey(
+    witness.task,
+    round.interval.start,
+    round.interval.end,
+    round.rounds,
+    round.remains.value,
+    round.remains.unit,
+  );
+}
+
+function roundKey(
+  task: string,
+  start: number,
+  end: number,
+  rounds: number,
+  measured: number,
+  unit: string,
+): string {
+  return JSON.stringify([
+    task,
+    String(start),
+    String(end),
+    String(rounds),
+    String(measured),
+    unit,
+  ]);
 }
 
 function roundFinding(
   round: IAutoMovieStagingReportRound,
 ): IAutoMovieCompilerFinding<"undecided"> {
-  const bodies: string = round.bodies.join(", ");
   return {
     ...finding(
       "undecided",
       ["rounds"],
       [],
       round.rounds,
-      "All meeting rounds settled within the round limit",
-      `The ${round.work} rounds for ${bodies} stopped after ${round.rounds} rounds between ${round.interval.start} s and ${round.interval.end} s with ${round.remains.value} ${round.remains.unit} remaining [${roundIdentity(round)}].`,
-      "Give the meeting bodies more room or time so contact rounds settle.",
+      `All ${round.work} rounds settled within the round limit`,
+      describeRound(round),
+      round.work === "meeting"
+        ? "Give the meeting bodies more room or time so contact rounds settle."
+        : "Check the selected movement and its answers before changing the constraints.",
     ),
     severity: "warning",
+    termination: "exhausted",
+    witness: roundWitness(round),
   };
 }
