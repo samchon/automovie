@@ -21,7 +21,7 @@ import { walkToCommonLink } from "./walkToCommonLink";
 /**
  * Fixed-metre fallback slack (`0.001 m`, Drake `MultibodyPlantConfig::penetration_allowance`
  * per `dynamics/SKILL.md#contact-and-clearance`) substituted only when the caller
- * provides a non-positive or non-finite slack, always reported via a `"range"` finding.
+ * provides a slack that is not above 0, always reported via a `"range"` finding.
  */
 const SLACK: number = 0.001;
 
@@ -74,9 +74,8 @@ export function proveClearance(
       return { ...range, from: to, to: from };
     },
   );
-  const isRange: boolean = domain.every(
-    ({ from, to }) => Number.isFinite(from) && Number.isFinite(to),
-  );
+  // The width of a range can overflow, and halving finds no middle of an infinite one.
+  const isBounded: boolean = domain.every(({ from, to }) => to - from < Infinity);
   const resolution: Float64Array = Float64Array.from(
     domain,
     ({ from, to }, k) => {
@@ -112,7 +111,7 @@ export function proveClearance(
 
   const parents: readonly number[] = links.map(({ parent }) => parent);
   const faults: (string | null)[] = pairs.map((pair) => {
-    if (!isRange) return "A parameter has a range that is no number.";
+    if (!isBounded) return "A parameter has a range without a width that a number holds.";
     const lost: number | undefined = [pair.a, pair.b].find(
       (link) => links[link] === undefined,
     );

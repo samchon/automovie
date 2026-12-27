@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
 import type { IClearanceEnd } from "./IClearanceEnd";
 import type { IClearanceFinding } from "./IClearanceFinding";
@@ -9,6 +11,7 @@ import { boundPartTravel } from "./boundPartTravel";
 import { placeClearancePose } from "./placeClearancePose";
 import { preparePartBounds } from "./preparePartBounds";
 import { readClearanceEnd } from "./readClearanceEnd";
+import { readClosedDistance } from "./readClosedDistance";
 
 /**
  * Walk a domain of any number of parameters from the centres of boxes.
@@ -98,20 +101,14 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     measure(box, centre);
     for (const bounds of travels) bounds.renew();
     /** What the travel of each closed distance may not reach if the box is to be dropped. */
-    const rawLoops: readonly number[] = closed.map((loop, idx) => {
-      const cached: number | undefined = pose.loops?.[idx];
-      if (cached !== undefined && !Number.isNaN(cached)) return cached;
-      const raw: number = loop.read!(pose.places);
-      if (pose.loops !== undefined)
-        pose.loops[idx] = Number.isFinite(raw) ? raw : -Infinity;
-      return raw;
-    });
-    const misses: readonly number[] = rawLoops.map((v) => Math.abs(v) - open);
+    const misses: readonly number[] = closed.map(
+      (_, index) => Math.abs(readClosedDistance(closed, pose, index)) - open,
+    );
+    // A measured distance can overflow, and an infinite one proves no opening.
     if (
-      closed.some(
-        (_, index) =>
-          !Number.isFinite(rawLoops[index]!) ||
-          Number.isNaN(whole.of(pairs.length + index)),
+      misses.some(
+        (miss, index) =>
+          miss === Infinity || whole.of(pairs.length + index) < 0,
       )
     ) {
       for (const index of box.pairs) {
@@ -221,7 +218,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     const finding: IClearanceFinding = findings[index]!;
     if (finding.done) return true;
     const travel: number = whole.of(index);
-    if (Number.isNaN(travel)) {
+    if (travel < 0) {
       rooms[index] = 0;
       finding.unbound = true;
       finding.done = true;
@@ -240,7 +237,8 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       slack + open,
       work,
     );
-    if (!Number.isFinite(reading.near) || Number.isNaN(reading.far)) {
+    // A distance can overflow, and an infinite one bounds nothing around the centre.
+    if (AutoMovieGeometryMath.overflowsBinary64(reading.near)) {
       rooms[index] = 0;
       finding.admitted = true;
       finding.least = -Infinity;
@@ -284,16 +282,16 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
         reading.normal,
         moves[0]!,
         scratch,
-      );
+      ) - pair.gap;
       const threshold: number = finding.deepest < 0
         ? finding.deepest - slack
         : -slack;
-      if (!(width - pair.gap >= threshold)) return false;
-      low = width - pair.gap;
+      if (width >= threshold) low = width;
+      else return false;
     }
     finding.least = Math.min(finding.least, low);
-    if (low < -slack)
-      finding.spans.push({ from, to, least: low + pairs[index]!.gap, worst: witness(index, from, to) ?? breach, missed: UNREAD });
+    if (low >= -slack) return true;
+    finding.spans.push({ from, to, least: low + pairs[index]!.gap, worst: witness(index, from, to) ?? breach, missed: UNREAD });
     return true;
   }
 
@@ -365,9 +363,10 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       for (const [at, value] of halves[0].entries()) {
         const other: number = halves[1][at]!;
         const combined: number =
-          !(value >= 0) || !(other >= 0) ? NaN : Math.max(value, other);
+          value >= 0 && other >= 0 ? Math.max(value, other) : -1;
         part[at] = combined;
-        if (at % 3 < 2) all[at]! += combined;
+        if (at % 3 < 2)
+          all[at] = all[at]! < 0 || combined < 0 ? -1 : all[at]! + combined;
       }
     }
     if (count === 0) return;

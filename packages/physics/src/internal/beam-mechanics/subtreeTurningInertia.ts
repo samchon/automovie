@@ -28,9 +28,9 @@ const IDENTITY: IAutoMovieRigidTransform = {
  *
  * Rotates the axis into each carried link's frame to project its inertia
  * tensor and applies the parallel-axis theorem from the link's origin to each
- * carried centre of mass. Returns `null` when `axis` is zero or non-finite, or
- * when any link in the carried subtree has no stated mass (`mass === null` or
- * absent) or non-finite/negative mass properties.
+ * carried centre of mass. Returns `null` when `axis` has no length that a number
+ * holds, or when any link in the carried subtree has no stated mass (`mass ===
+ * null` or absent) or a mass or moment below 0.
  *
  * @reference Goldstein, Poole and Safko, Classical Mechanics, 3rd ed.,
  *   Addison-Wesley, 2002, Ch. 5: inertia tensor projection and the
@@ -46,7 +46,8 @@ export function subtreeTurningInertia(
     props.axis.y,
     props.axis.z,
   );
-  const unitAxis: IAutoMovieVector3 | null = axisLength > 0 && Number.isFinite(axisLength)
+  // The length of a long axis can overflow, and then it scales to no direction.
+  const unitAxis: IAutoMovieVector3 | null = axisLength > 0 && axisLength < Infinity
     ? AutoMovieGeometryVector3.scale(props.axis, 1 / axisLength)
     : null;
   if (unitAxis === null)
@@ -117,9 +118,9 @@ export function subtreeTurningInertia(
           producer,
           "range",
           null,
-          "nonnegative mass and moments with representable centre and products",
-          `Link "${id}" has invalid mass properties.`,
-          "Check the link mass, centre and inertia tensor.",
+          "a mass and moments of 0 or more",
+          `Link "${id}" has a mass or a moment below 0.`,
+          "Check the link mass and inertia tensor.",
         ),
       );
       continue;
@@ -157,22 +158,6 @@ export function subtreeTurningInertia(
     : answerWith(null, findings);
 }
 
-function isValidMass(mass: IAutoMovieRigMass): boolean {
-  const { centre, moments, products } = mass;
-  return (
-    Number.isFinite(mass.mass) &&
-    mass.mass >= 0 &&
-    Number.isFinite(centre.x) &&
-    Number.isFinite(centre.y) &&
-    Number.isFinite(centre.z) &&
-    Number.isFinite(moments.x) &&
-    moments.x >= 0 &&
-    Number.isFinite(moments.y) &&
-    moments.y >= 0 &&
-    Number.isFinite(moments.z) &&
-    moments.z >= 0 &&
-    Number.isFinite(products.x) &&
-    Number.isFinite(products.y) &&
-    Number.isFinite(products.z)
-  );
+function isValidMass({ mass, moments }: IAutoMovieRigMass): boolean {
+  return mass >= 0 && moments.x >= 0 && moments.y >= 0 && moments.z >= 0;
 }

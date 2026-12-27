@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBinary64Operations as Binary } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations as Binary,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 
 /**
  * Subtract the origins before including the two rotated offsets. Equal
@@ -14,15 +17,26 @@ export function centreDifference(
   const offset = y - x;
   const sum = translation + offset;
   if ((translation < 0) === (offset < 0)) return sum;
-  const u = translation - b;
-  const v = offset - y;
-  const first = (b - (translation - u)) - (a + u);
-  const second = (y - (offset - v)) - (x + v);
-  const difference = sum + (first + second);
-  if (Number.isFinite(difference)) return difference;
-  // An overflowing origin difference can still cancel a finite offset.
+  // The difference of two far origins or offsets can overflow before the other term cancels it.
+  const overflows: boolean =
+    AutoMovieGeometryMath.overflowsBinary64(translation) ||
+    AutoMovieGeometryMath.overflowsBinary64(offset);
+  if (!overflows) {
+    const u = translation - b;
+    const v = offset - y;
+    const first = (b - (translation - u)) - (a + u);
+    const second = (y - (offset - v)) - (x + v);
+    return sum + (first + second);
+  }
+  // A term that overflowed before it came here has no place on the grid.
+  if (
+    AutoMovieGeometryMath.overflowsBinary64(a) ||
+    AutoMovieGeometryMath.overflowsBinary64(b) ||
+    AutoMovieGeometryMath.overflowsBinary64(x) ||
+    AutoMovieGeometryMath.overflowsBinary64(y)
+  )
+    return sum;
   // Include one metre to recover the grid scale before the only rounding.
-  if (![a, b, x, y].every(Number.isFinite)) return sum;
   const [from, to, left, right, unit] = Binary.finiteBinary64Grid([a, b, x, y, 1]);
   const exact = to! - from! + right! - left!;
   const magnitude = Binary.roundDyadicQuotient(

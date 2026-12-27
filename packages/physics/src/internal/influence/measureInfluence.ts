@@ -32,20 +32,18 @@ export function measureInfluence(
 ): IAutoMovieStagingResult<AutoMoviePhysicsInfluenceMeasuring.IMeasured, AutoMoviePhysicsInfluenceMeasuring.IMeasured> {
   const { roots, laws, gravity } = props;
   const told: IFinding[] = [];
-  const toleranceValid: boolean =
-    props.tolerance > 0 && Number.isFinite(props.tolerance);
-  const tolerance: number = toleranceValid
+  const tolerance: number = props.tolerance > 0
     ? props.tolerance
     : FALLBACK_TOLERANCE;
-  if (!toleranceValid)
+  if (tolerance !== props.tolerance)
     told.push(
       createFinding(
         PRODUCER,
         "range",
         props.tolerance,
-        "a finite tolerance above 0",
+        "a tolerance above 0",
         `The tolerance is ${props.tolerance}. ${FALLBACK_TOLERANCE} is taken instead.`,
-        "Give a finite tolerance above 0.",
+        "Give a tolerance above 0.",
       ),
     );
   const interval: IAutoMovieMotionInterval = orderInterval(

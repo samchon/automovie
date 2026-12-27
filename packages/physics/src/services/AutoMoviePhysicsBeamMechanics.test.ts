@@ -257,7 +257,7 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
       length: -1,
       radius: 0,
       tip: -0.01,
-      stiffness: Number.POSITIVE_INFINITY,
+      stiffness: -1e9,
       damping: -0.2,
       link: "rod",
       axis: ZERO,

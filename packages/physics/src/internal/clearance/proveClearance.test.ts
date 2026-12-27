@@ -513,7 +513,7 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     return out;
   }
 
-  test("rejects negative slide bounds and +Infinity measured reads in both time and box, preserves valid neighbors, and keeps 1e308 finite", (): void => {
+  test("rejects negative slide bounds and +Infinity measured reads in both time and box, preserves valid neighbors, and bounds 1e308", (): void => {
     // 4 independent links: (0,1) has link 0 slide bound = -1 (invalid); (2,3) has valid zero travel and distance +0.2.
     const bodies = makeBodies(4);
     const places = stationaryPlaces(4);
@@ -610,6 +610,24 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
       });
       assert.equal(res.value[0]!.type, "undecided", `dims=${dims}: invalid closed loop must yield undecided`);
     }
+  });
+
+  test("a parameter range whose width overflows is untested, and half of it is proven", (): void => {
+    const places = stationaryPlaces(2);
+    const ask = (from: number) =>
+      AutoMoviePhysicsClearanceProof.prove({
+        bodies: makeBodies(2),
+        pairs: [{ type: "measured", a: 0, b: 1, gap: 0, ballA: ball, ballB: ball, read: () => 0.2 }],
+        domain: [{ from, to: 1e308 }],
+        resolution: Float64Array.of(0.1),
+        slack: 0.01,
+        until: "whole",
+        most: 64,
+        place: (_at, out) => { out.set(places); },
+        vary: (_from, _to, out) => { out.fill(0); },
+      });
+    assert.equal(ask(-1e308).value[0]!.type, "untested");
+    assert.equal(ask(0).value[0]!.type, "clear");
   });
 
   test("calls vary once per unique span, reads closed loops once per pose, reads coincident ends once, and scales linearly in pairs", (): void => {

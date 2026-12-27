@@ -23,20 +23,18 @@ export function prepareWaySearch(
 ): { readonly search: IWaySearch; readonly errors: readonly IFinding[] } {
   const { bodies, freedoms, stages } = props;
   const errors: IFinding[] = [];
-  const slack: number = Number.isFinite(props.slack) && props.slack > 0
-    ? props.slack
-    : SLACK;
+  const slack: number = props.slack > 0 ? props.slack : SLACK;
   if (slack !== props.slack)
-    refuse("range", ["slack"], props.slack, "A finite length above 0", `The slack is ${props.slack}. ${SLACK} m is taken.`, "Give a finite slack above 0.");
+    refuse("range", ["slack"], props.slack, "A length above 0", `The slack is ${props.slack}. ${SLACK} m is taken.`, "Give a slack above 0.");
   const ease: Float64Array = Float64Array.from(freedoms, ({ cost }, k) => {
-    if (Number.isFinite(cost) && cost > 0) return 1 / cost;
+    if (cost > 0) return 1 / cost;
     refuse(
       "range",
       ["freedoms", k, "cost"],
       cost,
-      "A finite number above 0",
+      "A number above 0",
       `Freedom ${k} costs ${cost}, so nothing says how far it goes. It costs 1 here.`,
-      "Give a finite cost above 0.",
+      "Give a cost above 0.",
     );
     return 1;
   });

@@ -35,16 +35,14 @@ export function prepareClothProperties(
     ? props.id
     : "cloth";
 
-  const densityValid: boolean = props.density > 0 &&
-    Number.isFinite(props.density);
-  const density: number = densityValid ? props.density : 0;
-  if (!densityValid)
+  const density: number = props.density > 0 ? props.density : 0;
+  if (density === 0)
     report.tell(
       "range",
       props.density,
       "an areal density above 0 kg/m²",
       `Cloth "${id}" states an areal density of ${props.density} kg/m². 0 kg/m² is taken for derived thickness and bending.`,
-      "State a finite areal density above 0 kg/m².",
+      "State an areal density above 0 kg/m².",
     );
 
   const thickness: number = resolveThickness(id, density, props, report);
@@ -73,25 +71,23 @@ function resolveThickness(
   report: IFindingReport,
 ): number {
   if (props.thickness !== undefined) {
-    if (props.thickness > 0 && Number.isFinite(props.thickness))
-      return props.thickness;
+    if (props.thickness > 0) return props.thickness;
     report.tell(
       "range",
       props.thickness,
       "a thickness above 0 m",
       `Cloth "${id}" states a thickness of ${props.thickness} m. A derived thickness is taken instead.`,
-      "State a finite thickness above 0 m.",
+      "State a thickness above 0 m.",
     );
   }
   if (props.bulkDensity !== undefined) {
-    if (props.bulkDensity > 0 && Number.isFinite(props.bulkDensity))
-      return density / props.bulkDensity;
+    if (props.bulkDensity > 0) return density / props.bulkDensity;
     report.tell(
       "range",
       props.bulkDensity,
       "a bulk density above 0 kg/m³",
       `Cloth "${id}" states a bulk density of ${props.bulkDensity} kg/m³. Water-equivalent thickness (${density / WATER} m) is taken instead.`,
-      "State a finite bulk density above 0 kg/m³.",
+      "State a bulk density above 0 kg/m³.",
     );
     return density / WATER;
   }
@@ -114,25 +110,24 @@ function resolveBending(
   report: IFindingReport,
 ): number {
   if (props.bending !== undefined) {
-    if (props.bending >= 0 && Number.isFinite(props.bending))
-      return props.bending;
+    if (props.bending >= 0) return props.bending;
     report.tell(
       "range",
       props.bending,
       "a flexural rigidity of 0 N·m or more",
       `Cloth "${id}" states a flexural rigidity of ${props.bending} N·m. 0 N·m (limp sheet) is taken instead.`,
-      "State a finite flexural rigidity of 0 N·m or more.",
+      "State a flexural rigidity of 0 N·m or more.",
     );
     return 0;
   }
   if (props.bendingLength !== undefined) {
-    if (!(props.bendingLength >= 0) || !Number.isFinite(props.bendingLength)) {
+    if (props.bendingLength < 0) {
       report.tell(
         "range",
         props.bendingLength,
         "a bending length of 0 m or more",
         `Cloth "${id}" states a bending length of ${props.bendingLength} m. 0 N·m (limp sheet) is taken instead.`,
-        "State a finite bending length of 0 m or more.",
+        "State a bending length of 0 m or more.",
       );
       return 0;
     }
@@ -147,13 +142,13 @@ function resolveBending(
       );
       return 0;
     }
-    if (!(props.gravity > 0) || !Number.isFinite(props.gravity)) {
+    if (props.gravity <= 0) {
       report.tell(
         "range",
         props.gravity,
         "gravity above 0 m/s²",
         `Cloth "${id}" states gravity of ${props.gravity} m/s². 0 N·m (limp sheet) is taken.`,
-        "Supply a finite gravity magnitude above 0 m/s².",
+        "Supply a gravity magnitude above 0 m/s².",
       );
       return 0;
     }
@@ -178,13 +173,13 @@ function resolveStretch(
   report: IFindingReport,
 ): number | null {
   if (value === undefined || value === null) return null;
-  if (value >= 0 && Number.isFinite(value)) return value;
+  if (value >= 0) return value;
   report.tell(
     "range",
     value,
     `${axis} stiffness of 0 N/m or more`,
     `Cloth "${id}" states a ${axis} stiffness of ${value} N/m. Inextensible (${axis}: null) is taken instead.`,
-    `State a finite ${axis} stiffness of 0 N/m or more, or null.`,
+    `State a ${axis} stiffness of 0 N/m or more, or null.`,
   );
   return null;
 }
@@ -195,13 +190,13 @@ function resolveDamping(
   report: IFindingReport,
 ): number | undefined {
   if (value === undefined) return undefined;
-  if (value >= 0 && Number.isFinite(value)) return value;
+  if (value >= 0) return value;
   report.tell(
     "range",
     value,
     "a Kelvin-Voigt retardation time of 0 s or more",
     `Cloth "${id}" states a damping time of ${value} s. Damping is left unstated.`,
-    "State a finite retardation time of 0 s or more.",
+    "State a retardation time of 0 s or more.",
   );
   return undefined;
 }

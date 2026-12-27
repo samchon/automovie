@@ -29,7 +29,7 @@ describe("The numbers of a memory", (): void => {
   });
 
   test("a memory that is too short, or whose count is none, does not fit", (): void => {
-    for (const memory of [[], [2, 1, 1], [0.5, 1], [-1], [Infinity], [NaN]]) {
+    for (const memory of [[], [2, 1, 1], [0.5, 1], [-1], [Infinity]]) {
       const { rows, fits }: IMemoryReader = createMemoryReader(Float64Array.from(memory));
       assert.equal(rows(2).length, 0, `${memory}`);
       assert.ok(!fits(), `${memory}`);

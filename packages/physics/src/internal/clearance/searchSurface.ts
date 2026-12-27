@@ -200,7 +200,7 @@ export function searchSurface(
           i]! - frontier!.travel > bound
         )
           continue;
-        if (Number.isFinite(bestLimit)) {
+        if (bestLimit < Infinity) {
           const base: number = corners + 9 * triIndex;
           if (planeError < Infinity && bound >= 0 &&
             facetAxisGap(work.facetAxes, tree, base, bound, planeError) > bound) continue;
@@ -312,7 +312,7 @@ export function searchSurface(
             const distLo: number = maxAxis * Math.sqrt(sx * sx + sy * sy + sz * sz) * (1 -
               4 * Number.EPSILON) -
               coreRadius;
-            if (Number.isFinite(distLo) && distLo > bound) continue;
+            if (distLo < Infinity && distLo > bound) continue;
           }
           if (axes && bound >= 0) {
             let obstacle: Float64Array | undefined = axes[triIndex];

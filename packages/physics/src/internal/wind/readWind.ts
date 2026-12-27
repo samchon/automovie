@@ -12,32 +12,9 @@ export function readWind(
   { mean, density, shear, gusts }: IAutoMovieWind,
   told: IWindFinding[],
 ): IAutoMovieWind {
-  const meanValid: boolean =
-    Number.isFinite(mean.x) &&
-    Number.isFinite(mean.y) &&
-    Number.isFinite(mean.z);
-  const read: IAutoMovieWind = {
-    mean: meanValid ? { ...mean } : { x: 0, y: 0, z: 0 },
-  };
-  if (!meanValid) {
-    const bad: number = !Number.isFinite(mean.x)
-      ? mean.x
-      : !Number.isFinite(mean.y)
-        ? mean.y
-        : mean.z;
-    tellWind(
-      told,
-      "wind",
-      "mean",
-      bad,
-      "m/s",
-      "a finite mean velocity vector",
-      "Still air (0, 0, 0) m/s is taken.",
-    );
-  }
-
+  const read: IAutoMovieWind = { mean: { ...mean } };
   if (density !== undefined)
-    if (density > 0 && Number.isFinite(density)) read.density = density;
+    if (density > 0) read.density = density;
     else
       tellWind(
         told, "wind", "density", density, "kg/m³", "a density above zero",
@@ -46,9 +23,8 @@ export function readWind(
 
   if (shear !== undefined) {
     const uniform: string = "The mean blows equally at every height.";
-    const high: boolean = shear.height > 0 && Number.isFinite(shear.height);
-    const grows: boolean = shear.exponent >= 0 &&
-      Number.isFinite(shear.exponent);
+    const high: boolean = shear.height > 0;
+    const grows: boolean = shear.exponent >= 0;
     if (high && grows) read.shear = { ...shear };
     if (!high)
       tellWind(
@@ -64,9 +40,8 @@ export function readWind(
 
   if (gusts !== undefined) {
     const steady: string = "The wind blows without gusts.";
-    const sized: boolean = gusts.intensity >= 0 &&
-      Number.isFinite(gusts.intensity);
-    const long: boolean = gusts.length > 0 && Number.isFinite(gusts.length);
+    const sized: boolean = gusts.intensity >= 0;
+    const long: boolean = gusts.length > 0;
     if (sized && long) read.gusts = { ...gusts };
     if (!sized)
       tellWind(

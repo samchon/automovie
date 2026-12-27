@@ -34,35 +34,35 @@ export function partBody(
   );
   let share: number = SHARE;
   if (tolerance !== undefined) {
-    if (tolerance > 0 && Number.isFinite(tolerance)) share = tolerance;
+    if (tolerance > 0) share = tolerance;
     else
       report.tell(
         "range",
         tolerance,
-        "a finite tolerance above 0",
+        "a tolerance above 0",
         `The parting tolerance is ${tolerance}. ${SHARE} is taken instead.`,
-        "Give a finite tolerance above 0.",
+        "Give a tolerance above 0.",
       );
   }
-  const wholeValid: boolean = isValidWhole(whole);
+  const wholeValid: boolean = whole.mass >= 0 && isValidInertia(whole.inertia);
   if (!wholeValid)
     report.tell(
       "range",
       whole.mass,
-      "finite non-negative mass and finite motion and inertia on the whole body",
-      "The whole body states non-finite or negative mass properties or non-finite velocity.",
-      "Give finite non-negative mass and finite centre, inertia, and velocities for the whole body.",
+      "a mass of 0 or more and an inertia that a body can have",
+      "The whole body states a mass below 0 or an inertia that no body has.",
+      "Give the whole body a mass of 0 or more and its inertia about its centre.",
     );
   let piecesValid: boolean = true;
   for (const [index, piece] of pieces.entries()) {
-    if (isValidPiece(piece)) continue;
+    if (piece.mass >= 0 && isValidInertia(piece.inertia)) continue;
     piecesValid = false;
     report.tell(
       "range",
       index,
-      "finite non-negative mass and finite centre, origin, and inertia on every piece",
-      `Piece ${index} states non-finite or negative mass properties or a non-finite origin.`,
-      "Give finite non-negative mass and finite centre, origin, and inertia for every piece.",
+      "a mass of 0 or more and an inertia that a body can have, on every piece",
+      `Piece ${index} states a mass below 0 or an inertia that no body has.`,
+      "Give every piece a mass of 0 or more and its inertia about its centre.",
     );
   }
   const spin: IAutoMovieVector3 = V.scale(whole.angular, Math3.radians(1));
@@ -103,7 +103,9 @@ export function partBody(
   }
 
   if (wholeValid && piecesValid) {
-    if (Math.abs(mass) > share * whole.mass)
+    // The sums over the pieces can overflow, and what then compares as nothing keeps no limit.
+    const isWhole: boolean = Math.abs(mass) <= share * whole.mass;
+    if (!isWhole)
       report.tell("missed", mass, "pieces that weigh as much as the whole", `The body weighs ${whole.mass} kilograms and its pieces ${whole.mass - mass}. The rest is lost at this second.`, "Give the pieces the mass of the body, or name the piece that is missing.");
     const greatest: number = Math.max(
       whole.inertia[0],
@@ -114,19 +116,17 @@ export function partBody(
     const size: number = whole.mass > 0 ? Math.sqrt(greatest / whole.mass) : 0;
     const all: number = whole.mass - mass;
     const aside: number = all > 0 ? V.length(first) / all : 0;
-    if (aside > share * size)
+    const isCentred: boolean = aside <= share * size;
+    if (!isCentred)
       report.tell("missed", aside, "pieces whose common centre is that of the whole", `The common centre of the pieces lies ${aside} metres beside that of the body, so the centre of all jumps at this second.`, "Give the pieces the places and masses that they have in the body.");
     const apart: number = Math.max(
       ...second.map((value, k) => Math.abs(value - whole.inertia[k])),
     );
-    if (apart > share * greatest)
+    const isInert: boolean = apart <= share * greatest;
+    if (!isInert)
       report.tell("missed", apart, "pieces that have the inertia of the whole together", `Together the pieces have an inertia that differs by ${apart} kg m² from that of the body, so angular momentum is not kept at this second.`, "Give the pieces the inertia that they have in the body.");
   }
   return answerWith({ pieces: moved, mass, momentum, moment }, report.findings);
-}
-
-function isFiniteVec(v: IAutoMovieVector3): boolean {
-  return Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
 }
 
 function classifySymmetricPsdFast(
@@ -200,7 +200,7 @@ function isExactInertiaPsdAndTriangle(
   for (const part of parts)
     if (part.significand !== 0n && part.exponent < minExp)
       minExp = part.exponent;
-  if (!Number.isFinite(minExp)) return true;
+  if (minExp === Infinity) return true;
   const toInt = (
     part: { readonly significand: bigint; readonly exponent: number },
   ): bigint =>
@@ -227,10 +227,6 @@ function isExactInertiaPsdAndTriangle(
 
 function isValidInertia(inertia: Float64Array): boolean {
   if (inertia.length < 6) return false;
-  for (let k: number = 0; k < 6; ++k) {
-    const entry: number = inertia[k]!;
-    if (!Number.isFinite(entry)) return false;
-  }
   const xx: number = inertia[0]!;
   const yy: number = inertia[1]!;
   const zz: number = inertia[2]!;
@@ -266,27 +262,6 @@ function isValidInertia(inertia: Float64Array): boolean {
   if (psdFast > 0 && triFast > 0) return true;
   // Ambiguous boundary or tiny minor: decide with exact binary64 dyadic arithmetic.
   return isExactInertiaPsdAndTriangle(xx, yy, zz, yz, zx, xy);
-}
-
-function isValidWhole(whole: AutoMoviePhysicsBodyParting.IWhole): boolean {
-  return (
-    Number.isFinite(whole.mass) &&
-    whole.mass >= 0 &&
-    isFiniteVec(whole.centre) &&
-    isFiniteVec(whole.linear) &&
-    isFiniteVec(whole.angular) &&
-    isValidInertia(whole.inertia)
-  );
-}
-
-function isValidPiece(piece: AutoMoviePhysicsBodyParting.IPiece): boolean {
-  return (
-    Number.isFinite(piece.mass) &&
-    piece.mass >= 0 &&
-    isFiniteVec(piece.centre) &&
-    isFiniteVec(piece.origin) &&
-    isValidInertia(piece.inertia)
-  );
 }
 
 /** Multiply an inertia by a turning speed in radians per second. */

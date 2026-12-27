@@ -50,7 +50,11 @@ export function preparePartBounds(
     return values[slot]!;
   };
   return {
-    of: (index) => read(first[index]!) + read(second[index]!),
+    of: (index) => {
+      const a: number = read(first[index]!);
+      const b: number = read(second[index]!);
+      return a < 0 || b < 0 ? -1 : a + b;
+    },
     renew: () => {
       ++span;
     },

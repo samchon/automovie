@@ -50,7 +50,8 @@ export function measureLinksDragArea(
     "AutoMoviePhysicsFluidDrag.measureArea",
   );
   const outLength: number = AutoMovieGeometryMath.hypot(out.x, out.y, out.z);
-  if (!(outLength > 0) || !Number.isFinite(outLength)) {
+  // The length of a long direction can overflow, and then it scales to none.
+  if (outLength === 0 || outLength === Infinity) {
     report.tell(
       "range",
       [out.x, out.y, out.z],

@@ -66,13 +66,6 @@ describe("prepareWindField", () => {
     // What is stated well beside it still blows.
     const sheared = AutoMoviePhysicsWind.prepare({ mean: MEAN, shear: SHEAR, gusts: { ...GUSTS, length: -1 } });
     assert.deepEqual(sheared.value.at({ ...POINT, y: 8 }, 2), { x: 6, y: 0, z: -8 });
-
-    // Non-finite mean velocity is refused and replaced with still air.
-    const bad = AutoMoviePhysicsWind.prepare({ mean: { x: 0, y: Number.POSITIVE_INFINITY, z: 0 } });
-    assert.equal(bad.success, false);
-    assert.deepEqual(bad.errors.map((error) => [error.cause, error.axis]), [["wind", "mean"]]);
-    assert.deepEqual(bad.value.at(POINT, 1), ZERO);
-    assert.equal(bad.value.peak, 0);
   });
 
   it("draws zero waves for still wind or zero intensity and never re-reads seed during evaluation", () => {

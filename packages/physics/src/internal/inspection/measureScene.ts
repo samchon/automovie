@@ -63,11 +63,10 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
       : AutoMovieGeometryPhysics.preparePhysicalShapeBounds(geometry.collider.shape)(
           geometry.collider.pose,
         );
-    if (
-      !Number.isFinite(bounds.min.x) || !Number.isFinite(bounds.max.x) || bounds.min.x > bounds.max.x ||
-      !Number.isFinite(bounds.min.y) || !Number.isFinite(bounds.max.y) || bounds.min.y > bounds.max.y ||
-      !Number.isFinite(bounds.min.z) || !Number.isFinite(bounds.max.z) || bounds.min.z > bounds.max.z
-    ) {
+    const bounded: boolean = hasExtent(bounds.min.x, bounds.max.x) &&
+      hasExtent(bounds.min.y, bounds.max.y) &&
+      hasExtent(bounds.min.z, bounds.max.z);
+    if (!bounded) {
       unboundedParts.push(id);
       continue;
     }
@@ -173,6 +172,12 @@ interface ICluster extends ISweptBoundedItem {
   margin: number;
   leaves: ILeaf[];
   children?: ICluster[];
+}
+
+/** Whether a box ends along an axis. The extent of a box can overflow, and one that never ends is unbounded. */
+function hasExtent(least: number, most: number): boolean {
+  const extent: number = most - least;
+  return extent >= 0 && extent < Infinity;
 }
 
 function orderText(a: string, b: string): number {

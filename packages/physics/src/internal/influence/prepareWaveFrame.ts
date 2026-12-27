@@ -32,7 +32,7 @@ export function prepareWaveFrame(
     AutoMovieGeometryMath.hypot(gravity.x, gravity.y, gravity.z),
   );
   if (!prepared.success) return prepared;
-  let known: number = NaN;
+  let known: number | undefined;
   let read: ReturnType<AutoMoviePhysicsFluidWaves.IPrepared["frame"]>;
   return (second, place, frame): void => {
     if (second !== known) {

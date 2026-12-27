@@ -98,7 +98,7 @@ export function moveShape({ parts, mass, even, interval }: {
   }
 
   // One step reads the same second many times.
-  let last: number = NaN;
+  let last: number | undefined;
   const known: Float64Array = new Float64Array(15);
   return {
     firm: false,

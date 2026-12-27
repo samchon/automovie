@@ -65,24 +65,31 @@ export function boxesStayApart(
 
   function clip(x: number, y: number, z: number): boolean {
     const length = AutoMovieGeometryMath.hypot(x, y, z);
-    if (!(length > 0)) return false;
-    for (const sign of [1, -1]) {
-      direction[0] = sign * x / length;
-      direction[1] = sign * y / length;
-      direction[2] = sign * z / length;
-      boundPairWidth(pair, direction, from, to, scratch, widths);
-      const start = widths[0]! - need;
-      const end = widths[1]! - need;
-      if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
-      if (start >= 0 && end >= 0) return true;
-      if (!Number.isFinite(start - end)) continue;
-      if (start === end) continue;
-      // Expand the overlap for the rounded difference and ratio.
-      if (start > 0)
-        low = Math.max(low, start / (start - end) - 4 * Number.EPSILON);
-      if (end > 0)
-        high = Math.min(high, start / (start - end) + 4 * Number.EPSILON);
-      if (low > high) return true;
+    if (length > 0) {
+      for (const sign of [1, -1]) {
+        direction[0] = sign * x / length;
+        direction[1] = sign * y / length;
+        direction[2] = sign * z / length;
+        boundPairWidth(pair, direction, from, to, scratch, widths);
+        const start = widths[0]! - need;
+        const end = widths[1]! - need;
+        // Width minus need can overflow to ±Infinity on unbounded grounds; skip axis before subtracting.
+        if (
+          AutoMovieGeometryMath.overflowsBinary64(start) ||
+          AutoMovieGeometryMath.overflowsBinary64(end)
+        )
+          continue;
+        if (start >= 0 && end >= 0) return true;
+        // Opposite-sign large endpoints can overflow start - end before division.
+        if (AutoMovieGeometryMath.overflowsBinary64(start - end)) continue;
+        if (start === end) continue;
+        // Expand the overlap for the rounded difference and ratio.
+        if (start > 0)
+          low = Math.max(low, start / (start - end) - 4 * Number.EPSILON);
+        if (end > 0)
+          high = Math.min(high, start / (start - end) + 4 * Number.EPSILON);
+        if (low > high) return true;
+      }
     }
     return false;
   }

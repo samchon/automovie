@@ -9,24 +9,13 @@ export function placeClearancePose(
   const { props, links, closed, open } = walk;
   const places: Float64Array = new Float64Array(7 * links.length);
   props.place(at, places);
-  const empty: boolean = props.empty !== undefined && props.empty(at, at);
-  let counts: boolean = !empty;
-  let loops: Float64Array | undefined;
-  if (closed.length > 0) {
-    loops = new Float64Array(closed.length).fill(NaN);
-    if (!empty) {
-      for (let i: number = 0; i < closed.length; ++i) {
-        const raw: number = closed[i]!.read!(places);
-        loops[i] = Number.isFinite(raw) ? raw : -Infinity;
-        if (!(Math.abs(raw) <= open)) {
-          counts = false;
-          break;
-        }
-      }
-    }
+  const loops: number[] = [];
+  let counts: boolean = props.empty === undefined || !props.empty(at, at);
+  for (let index: number = 0; counts && index < closed.length; ++index) {
+    const distance: number = closed[index]!.read!(places);
+    loops.push(distance);
+    counts = Math.abs(distance) <= open;
   }
   walk.met ||= counts;
-  return loops !== undefined
-    ? { at, places, counts, loops }
-    : { at, places, counts };
+  return { at, places, counts, loops };
 }

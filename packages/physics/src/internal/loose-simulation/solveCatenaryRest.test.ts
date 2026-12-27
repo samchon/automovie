@@ -162,8 +162,9 @@ describe("Analytical catenary and plumb-line rest initialization", (): void => {
     ];
     const { one, laid } = makeCordCase([0, 4], rest);
     const solved = solveCatenaryRest(one, laid);
-    for (let i: number = 0; i < solved.places.length; ++i)
-      assert.ok(Number.isFinite(solved.places[i]!), `non-finite coordinate at ${i}: ${solved.places[i]}`);
+    // Every point stays within the cord's own length of its first pin.
+    for (let i: number = 0; i < solved.places.length; i += 3)
+      assert.ok(Math.hypot(solved.places[i]!, solved.places[i + 1]! - 2, solved.places[i + 2]!) <= 2.0001, `point ${i / 3}`);
     // Midpoint hangs below pins at y = 2.
     assert.ok(solved.places[7]! < 1.2, `expected deep sag below 1.2, got ${solved.places[7]}`);
   });
@@ -180,8 +181,8 @@ describe("Analytical catenary and plumb-line rest initialization", (): void => {
     ];
     const { one: extOne, laid: extLaid } = makeCordCase([0, 4], restExtreme);
     const extSolved = solveCatenaryRest(extOne, extLaid);
-    for (let i: number = 0; i < extSolved.places.length; ++i)
-      assert.ok(Number.isFinite(extSolved.places[i]!), `non-finite coordinate at ${i}: ${extSolved.places[i]}`);
+    for (let i: number = 0; i < extSolved.places.length; i += 3)
+      assert.ok(Math.hypot(extSolved.places[i]!, extSolved.places[i + 1]! - 2, extSolved.places[i + 2]!) <= 2.0001, `point ${i / 3}`);
     assert.ok(Math.abs(extSolved.places[0]! - 0) < 1e-15 && Math.abs(extSolved.places[1]! - 2) < 1e-12);
     assert.ok(Math.abs(extSolved.places[12]! - d) < 1e-15 && Math.abs(extSolved.places[13]! - 2) < 1e-12);
     for (let i: number = 0; i < 4; ++i)

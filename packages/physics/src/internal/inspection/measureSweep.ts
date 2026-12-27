@@ -25,19 +25,17 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
   const { first, second, startSeconds, endSeconds, maxPenetration, tolerance, maxIntervals } = input;
   const seconds: number = endSeconds - startSeconds;
   let placed: number = 0;
+  // The length of the interval can overflow, and no share of an infinite one is a second.
+  const lasts: boolean = seconds > 0 && seconds < Infinity;
   if (
-    first === null || second === null ||
-    !(seconds > 0 && seconds < Infinity) ||
-    !(maxPenetration >= 0 && maxPenetration < Infinity) ||
-    !(tolerance > 0 && tolerance < Infinity) ||
-    ![first, second].every(isKnown)
+    first === null || second === null || !lasts || maxPenetration < 0 || tolerance <= 0
   )
     return defer(
       "unsupported-motion",
-      "A body, its motion, the interval, the depth or the tolerance is not given as finite numbers.",
+      "A body or its motion is not known, the interval has no length, the depth is below 0 or the tolerance is not above 0.",
       "Give both bodies with their motion, an interval with a length, a depth from 0 and a tolerance above 0.",
     );
-  if (!(maxIntervals >= 1))
+  if (maxIntervals < 1)
     return defer("budget", "No interval may be examined.", "Allow at least one interval.");
 
   const bodies: readonly Sweep.IBody[] = [first, second];
@@ -152,12 +150,4 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
       ],
     };
   }
-}
-
-function isKnown(
-  { place: { position, rotation }, shift, turn }: Sweep.IBody,
-): boolean {
-  return [position, rotation, shift, turn].every((one) =>
-    Object.values(one).every(Number.isFinite),
-  );
 }

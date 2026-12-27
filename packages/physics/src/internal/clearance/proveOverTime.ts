@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
 import type { IClearanceEnd } from "./IClearanceEnd";
 import type { IClearanceFinding } from "./IClearanceFinding";
@@ -17,6 +19,7 @@ import { joinUnproven } from "./joinUnproven";
 import { placeClearancePose } from "./placeClearancePose";
 import { preparePartBounds } from "./preparePartBounds";
 import { readClearanceEnd } from "./readClearanceEnd";
+import { readClosedDistance } from "./readClosedDistance";
 import { sweptApart } from "./sweptApart";
 
 /**
@@ -77,7 +80,6 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   );
   /** Where the walk writes what it finds of each pair. */
   const found: IClearanceFinding[] = [...findings];
-  const loopCache: Map<IClearancePose, Float64Array> = new Map();
 
   if (most < 1) {
     for (const finding of findings) {
@@ -154,8 +156,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       ];
       if (empty !== undefined && empty(span.from.at, span.to.at)) continue;
       vary(span.from, span.to);
-      const loopState: "invalid" | "open" | "closed" = checkLoops(span);
-      if (loopState === "invalid") {
+      const loops: "unbound" | "open" | "closed" = checkLoops(span);
+      if (loops === "unbound") {
         for (const open of span.pairs) {
           const finding: IClearanceFinding = found[open.index]!;
           if (finding.done) continue;
@@ -164,7 +166,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         }
         continue;
       }
-      if (loopState === "open") continue;
+      if (loops === "open") continue;
       const middle: number = one + (other - one) / 2;
       /** No number lies between the two ends. */
       const last: boolean = middle <= one || middle >= other;
@@ -299,7 +301,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     const finding: IClearanceFinding = found[index]!;
     if (finding.done) return true;
     const travel: number = travels.of(index);
-    if (Number.isNaN(travel)) {
+    if (travel < 0) {
       finding.unbound = true;
       finding.done = true;
       return true;
@@ -309,11 +311,10 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       finding.done = finding.unbound;
       return fine;
     }
+    // A distance can overflow, and an infinite one bounds nothing between the ends.
     if (
-      !Number.isFinite(first.near) ||
-      !Number.isFinite(second.near) ||
-      Number.isNaN(first.far) ||
-      Number.isNaN(second.far)
+      AutoMovieGeometryMath.overflowsBinary64(first.near) ||
+      AutoMovieGeometryMath.overflowsBinary64(second.near)
     ) {
       leave(finding, span, { ...open, worst: null });
       finding.done = true;
@@ -322,37 +323,38 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     let low: number = first.near / 2 + second.near / 2 - travel / 2;
     if (low < -slack) {
       const widened: number = straight(index, first, second, span, bends);
-      if (!Number.isNaN(widened)) low = Math.max(low, widened);
+      if (widened > low) low = widened;
     }
-    if (low < -slack) {
-      const breached: boolean = first.breach !== null || second.breach !== null;
-      const below: boolean = first.far / 2 + second.far / 2 + travel / 2 <
-        -slack;
-      // The deepest place is looked for only where it can be deeper by more than the slack.
-      const deepest: boolean = until === "first" ||
-        low >= finding.deepest - slack;
-      // Where only the lower bound of a reading is short, a finer step helps no more.
-      const vague: boolean = fine &&
-        first.far / 2 + second.far / 2 - travel / 2 >= Math.min(finding.deepest - slack, -slack - gape);
-      if (!last && !vague && !(breached &&
-        deepest &&
-        (fine ||
-        below)))
-        return false;
-      finding.spans.push({
-        from: span.from.at,
-        to: span.to.at,
-        least: low + pairs[index]!.gap,
-        worst: deeperBreach(first.breach, second.breach),
-        missed: { from: first.breach, to: second.breach },
-      });
-      if (until === "first" && breached) {
-        // Nothing is known of what follows the first breach.
-        low = -Infinity;
-        finding.done = true;
-      }
-    }
-    // A span that is halved says nothing yet, because both halves may be dropped.
+    if (low >= -slack) return admit(finding, low);
+    const breached: boolean = first.breach !== null || second.breach !== null;
+    const below: boolean = first.far / 2 + second.far / 2 + travel / 2 <
+      -slack;
+    // The deepest place is looked for only where it can be deeper by more than the slack.
+    const deepest: boolean = until === "first" ||
+      low >= finding.deepest - slack;
+    // Where only the lower bound of a reading is short, a finer step helps no more.
+    const vague: boolean = fine &&
+      first.far / 2 + second.far / 2 - travel / 2 >= Math.min(finding.deepest - slack, -slack - gape);
+    if (!last && !vague && !(breached &&
+      deepest &&
+      (fine ||
+      below)))
+      return false;
+    finding.spans.push({
+      from: span.from.at,
+      to: span.to.at,
+      least: low + pairs[index]!.gap,
+      worst: deeperBreach(first.breach, second.breach),
+      missed: { from: first.breach, to: second.breach },
+    });
+    if (until !== "first" || !breached) return admit(finding, low);
+    // Nothing is known of what follows the first breach.
+    finding.done = true;
+    return admit(finding, -Infinity);
+  }
+
+  /** Note the bound of a closed span. One that is halved says nothing yet, because both halves may be dropped. */
+  function admit(finding: IClearanceFinding, low: number): true {
     finding.admitted = true;
     finding.least = Math.min(finding.least, low);
     return true;
@@ -446,33 +448,18 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       finding.deepest = Math.min(finding.deepest, reading.far);
     return reading;
   }
-  function readLoopAt(pose: IClearancePose, loopIndex: number): number {
-    let cached: Float64Array | undefined = pose.loops ?? loopCache.get(pose);
-    if (cached === undefined) {
-      cached = new Float64Array(closed.length).fill(NaN);
-      loopCache.set(pose, cached);
-    }
-    let value: number = cached[loopIndex]!;
-    if (Number.isNaN(value)) {
-      const raw: number = closed[loopIndex]!.read!(pose.places);
-      // Store sentinel -Infinity for invalid non-finite readings so the closure is still called once.
-      value = Number.isFinite(raw) ? raw : -Infinity;
-      cached[loopIndex] = value;
-    }
-    return value;
-  }
-  /** Inspect all closed loops once per span for invalid readings/bounds or proven opening. */
-  function checkLoops(span: ISpan): "invalid" | "open" | "closed" {
-    if (closed.length === 0) return "closed";
+  /** Tell whether a span opens a closed distance, may keep all closed, or has one that nothing bounds. */
+  function checkLoops({ from: one, to: other }: ISpan): "unbound" | "open" | "closed" {
     let anyOpen: boolean = false;
-    for (let i: number = 0; i < closed.length; ++i) {
-      const r1: number = readLoopAt(span.from, i);
-      const r2: number = span.to === span.from ? r1 : readLoopAt(span.to, i);
-      const travel: number = travels.of(pairs.length + i);
-      if (!Number.isFinite(r1) || !Number.isFinite(r2) || Number.isNaN(travel))
-        return "invalid";
-      if (Math.abs(r1) / 2 + Math.abs(r2) / 2 - travel / 2 > gape)
-        anyOpen = true;
+    for (let index: number = 0; index < closed.length; ++index) {
+      const apart: number =
+        Math.abs(readClosedDistance(closed, one, index)) / 2 +
+        Math.abs(readClosedDistance(closed, other, index)) / 2;
+      const travel: number = travels.of(pairs.length + index);
+      // A measured distance can overflow, and an infinite one proves no opening.
+      if (travel < 0 || AutoMovieGeometryMath.overflowsBinary64(apart))
+        return "unbound";
+      if (apart - travel / 2 > gape) anyOpen = true;
     }
     return anyOpen ? "open" : "closed";
   }

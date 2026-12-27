@@ -177,7 +177,6 @@ describe("Fluid drag area measurement and whole-body drag normalization", (): vo
 
     for (const invalid of [
       { coefficient: -1, area: 0.2, out: { x: 0, y: 1, z: 0 } },
-      { coefficient: Number.POSITIVE_INFINITY, area: 0.2, out: { x: 0, y: 1, z: 0 } },
       { coefficient: 1, area: 0, out: { x: 0, y: 1, z: 0 } },
       { coefficient: 1, area: -0.5, out: { x: 0, y: 1, z: 0 } },
     ]) {

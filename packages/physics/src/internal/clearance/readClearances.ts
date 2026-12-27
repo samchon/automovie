@@ -27,17 +27,17 @@ export function readClearances({
     : selection.map((i) => declared[i]!);
   const producer: string = "AutoMoviePhysicsClearanceReading.read";
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
-  const nearInvalid: boolean = near !== undefined &&
-    (Number.isNaN(near) ||
-    near < 0);
-  if (near !== undefined && nearInvalid)
+  const limit: number | undefined = near !== undefined && near >= 0
+    ? near
+    : undefined;
+  if (near !== limit)
     errors.push(clearanceFinding(producer, {
       kind: "range",
       segments: ["near"],
-      value: near,
-      expected: "A non-negative distance or Infinity",
-      reason: `The near limit is ${near}, which is negative or not a number.`,
-      fix: "Give a non-negative near distance, or omit it.",
+      value: near!,
+      expected: "A distance of 0 or more",
+      reason: `The near limit is ${near}, which is below 0. Every distance is read in full.`,
+      fix: "Give a near distance of 0 or more, or omit it.",
     }));
   if (places.length < 7 * bodies.links.length)
     errors.push(clearanceFinding(producer, {
@@ -48,16 +48,6 @@ export function readClearances({
       reason: `The places have ${places.length} numbers, and ${bodies.links.length} links need ${7 * bodies.links.length}.`,
       fix: "Give the place and the attitude of every link.",
     }));
-  const badLinks: Set<number> = new Set();
-  const isPoseFinite = (link: number): boolean => {
-    const base: number = 7 * link;
-    if (base + 7 > places.length) return false;
-    for (let k: number = 0; k < 7; ++k) {
-      const value: number = places[base + k]!;
-      if (!Number.isFinite(value)) return false;
-    }
-    return true;
-  };
   const lost: Set<number> = new Set();
   for (const [number, pair] of pairs.entries()) {
     if (pair === undefined) {
@@ -92,29 +82,6 @@ export function readClearances({
         fix: "Name a link that was prepared.",
       }));
       continue;
-    }
-    if (7 * Math.max(a, b) + 7 <= places.length) {
-      let finite: boolean = true;
-      for (const link of [a, b]) {
-        if (isPoseFinite(link)) continue;
-        finite = false;
-        if (badLinks.has(link)) continue;
-        badLinks.add(link);
-        errors.push(
-          clearanceFinding(producer, {
-            kind: "range",
-            segments: ["places", link],
-            value: link,
-            expected: "Seven finite pose numbers for the link",
-            reason: `Link ${link} has a non-finite place or attitude.`,
-            fix: "Give finite place and attitude numbers for every link.",
-          }),
-        );
-      }
-      if (!finite) {
-        lost.add(number);
-        continue;
-      }
     }
     if (first.solids.length === 0 || second.solids.length === 0) {
       lost.add(number);
@@ -171,8 +138,7 @@ export function readClearances({
     { type, a, b, gap }: AutoMoviePhysicsClearanceReading.IProps["pairs"][number],
     number: number,
   ): AutoMoviePhysicsClearanceReading.IReading {
-    const safeNear: number | undefined = nearInvalid ? undefined : near;
-    return reader.readPair(type, a, b, gap, places, safeNear, (
+    return reader.readPair(type, a, b, gap, places, limit, (
       uncertainty: number,
     ): void => {
       warnings.push({
