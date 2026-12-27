@@ -33,7 +33,6 @@ export type * from "./IAutoMovieMotionError";
 export type * from "./IAutoMovieNearClipError";
 export type * from "./IAutoMovieNearSurfaceError";
 export type * from "./IAutoMoviePlacedPixelsError";
-export type * from "./IAutoMovieRecoveryError";
 export type * from "./IAutoMovieResult";
 export type * from "./IAutoMovieRetainedFrameError";
 export type * from "./IAutoMovieRetainedRootError";
