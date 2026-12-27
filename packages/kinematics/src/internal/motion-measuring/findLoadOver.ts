@@ -14,7 +14,6 @@ import { cutBodies } from "./cutBodies";
 import { hasStandingLoads } from "./hasStandingLoads";
 import { nameStatement } from "./nameStatement";
 import { prepareBearingMeasure } from "./prepareBearingMeasure";
-import { sameAddress } from "./sameAddress";
 import { seenSeconds } from "./seenSeconds";
 
 /**
@@ -33,15 +32,13 @@ export function findLoadOver(
   const start: number = Math.max(props.interval.start, relation.interval.start);
   const end: number = Math.min(props.interval.end, relation.interval.end);
   if (!(start < end)) return { second: null, missing: null };
-  const statement: number = staging.statements.findIndex(({ address }) =>
-    sameAddress(address, relation.statement),
-  );
+  const context: IMeasureContext = createContext(props, null);
+  const statement: number = context.statementAt(relation.statement);
   const resolved = staging.statements[statement];
   if (resolved?.statement.type !== "relation" || resolved.frames.length < 2)
     return { second: null, missing: `staging relation ${nameStatement(relation.statement)}` };
 
   // Precompute the non-fixed body sets of both frames once outside the scan & bisection loops.
-  const context: IMeasureContext = createContext(props, null);
   const [aBodies, bBodies]: readonly [readonly number[], readonly number[]] = [
     frameBodies(resolved.frames[0]!).filter((body) => !staging.bodies[body]!.fixed),
     frameBodies(resolved.frames[1]!).filter((body) => !staging.bodies[body]!.fixed),

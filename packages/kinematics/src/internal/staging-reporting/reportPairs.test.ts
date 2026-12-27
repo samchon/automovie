@@ -14,8 +14,8 @@ import { AutoMovieKinematicsMotionBounding } from "../../services/AutoMovieKinem
 import { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { preparePairTable } from "../clearance-measuring/preparePairTable";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
+import { createContext } from "../motion-measuring/createContext";
 import { seenSeconds } from "../motion-measuring/seenSeconds";
-import { viewPieces } from "../motion-measuring/viewPieces";
 import { playStated } from "../test/playStated";
 import type { IAskedPair } from "./IAskedPair";
 import type { IPairFinding } from "./IPairFinding";
@@ -94,14 +94,7 @@ function toContext(
       clearance,
     },
   };
-  return {
-    staging,
-    schedule: played.schedule,
-    pieces: viewPieces(staging, played.motion),
-    motion: played.motion,
-    laid: null,
-    tracks: [],
-  };
+  return createContext({ staging, schedule: played.schedule, motion: played.motion }, null);
 }
 
 /** Exhaustive U*(U-1)/2 reference implementation for exact parity comparison. */

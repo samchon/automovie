@@ -4,6 +4,7 @@ import { statementInterval } from "../least-work/statementInterval";
 import type { IMeasureContext } from "./IMeasureContext";
 import { frameParts } from "./frameParts";
 import { nameStatement } from "./nameStatement";
+import { prepareStatementNumbers } from "./prepareStatementNumbers";
 import { viewPieces } from "./viewPieces";
 
 /**
@@ -15,7 +16,7 @@ export function createContext(
   { staging, schedule, motion, tracks = [] }: Pick<IMeasureContext, "staging" | "schedule" | "motion"> & Partial<Pick<IMeasureContext, "tracks">>,
   laid: IMeasureContext["laid"],
 ): IMeasureContext {
-  const influences: NonNullable<IMeasureContext["influences"]>[number][] = [];
+  const influences: IMeasureContext["influences"][number][] = [];
   for (const one of staging.statements) {
     if (one.statement.type !== "influence") continue;
     const during: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
@@ -39,6 +40,7 @@ export function createContext(
     pieces: viewPieces(staging, motion),
     tracks,
     laid,
+    statementAt: prepareStatementNumbers(staging),
     influences,
   };
 }

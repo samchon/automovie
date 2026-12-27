@@ -14,9 +14,9 @@ import { describe, test, vi } from "vitest";
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import type { IFramePlayer } from "./IFramePlayer";
 import type { IMeasureContext } from "./IMeasureContext";
-import { viewPieces } from "./viewPieces";
 import { partedLoad } from "../test/partedLoad";
 import { playStated } from "../test/playStated";
+import { createContext } from "./createContext";
 import { prepareFramePlayer } from "./prepareFramePlayer";
 
 const BLOCK: IAutoMovieRig = {
@@ -76,17 +76,7 @@ describe("prepareFramePlayer caching and bounded heldCache guards", (): void => 
     });
 
     try {
-      const player = prepareFramePlayer(
-        {
-          staging: played.staging,
-          schedule: played.schedule,
-          pieces: viewPieces(played.staging, played.motion),
-          motion: played.motion,
-          laid: null,
-          tracks: [],
-        },
-        frames,
-      );
+      const player = prepareFramePlayer(createContext(played, null), frames);
       assert.equal(prepareCalls, 1);
 
       const n: number = 16;

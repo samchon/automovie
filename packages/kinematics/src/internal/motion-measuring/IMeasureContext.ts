@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieStagedMotion,
+  IAutoMovieStagingAddress,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
@@ -26,8 +27,11 @@ export interface IMeasureContext {
    */
   readonly laid: IAutoMovieStagedMotion | null;
 
-  /** Pre-indexed non-instant influence statements and the bodies they act on. */
-  readonly influences?: readonly {
+  /** The number of the statement of the staging that has an address, or -1. */
+  readonly statementAt: (address: IAutoMovieStagingAddress) => number;
+
+  /** What pushes from outside for longer than a moment, and the bodies on which it acts. */
+  readonly influences: readonly {
     readonly name: string;
     readonly during: IAutoMovieMotionInterval;
     readonly bodies: ReadonlySet<number>;

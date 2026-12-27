@@ -22,7 +22,6 @@ import { sourceEffort } from "./sourceEffort";
 import { sourceLoad } from "./sourceLoad";
 import { sourcePower } from "./sourcePower";
 import { sourceWay } from "./sourceWay";
-import { viewPieces } from "./viewPieces";
 
 const BLOCK: IAutoMovieRig = {
   type: "rig",
@@ -95,14 +94,7 @@ describe("Round 2 P1 #11-#12 motion-measuring cycle, dead-preparation, and bound
       bodies: [{ id: "mover", rig: BLOCK, place: [[0, 1], 0, 0] }],
       statements: [],
     });
-    const context = {
-      staging: played.staging,
-      schedule: played.schedule,
-      pieces: viewPieces(played.staging, played.motion),
-      motion: played.motion,
-      laid: null,
-      tracks: [],
-    };
+    const context = createContext(played, null);
     const playerSelf = prepareFramePlayer(context, [selfHeld]);
     const resSelf = playerSelf.place([selfHeld], 0.5, "right");
     assert.ok(!Array.isArray(resSelf) && "type" in resSelf && resSelf.type === "open");
@@ -262,14 +254,7 @@ describe("Round 2 P1 #11-#12 motion-measuring cycle, dead-preparation, and bound
       },
     };
     const track = prepareTrack(
-      {
-        staging: played.staging,
-        schedule: played.schedule,
-        pieces: viewPieces(played.staging, played.motion),
-        motion: played.motion,
-        laid: null,
-        tracks: [],
-      },
+      createContext(played, null),
       world,
       wrapped,
       { start: 0, end: 2 },

@@ -7,7 +7,6 @@ import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import { instantRange } from "../motion-measuring/instantRange";
 import { nameStatement } from "../motion-measuring/nameStatement";
-import { sameAddress } from "../motion-measuring/sameAddress";
 import { sampleSeen } from "../motion-measuring/sampleSeen";
 import { sourceLoad } from "../motion-measuring/sourceLoad";
 import { sourceOpen } from "../motion-measuring/sourceOpen";
@@ -28,9 +27,7 @@ export function sourcePress(
     readonly during: IAutoMovieMotionInterval;
     readonly source: IMeasureSource;
   }[] = relations.map(({ interval: during, statement }) => {
-    const index: number = context.staging.statements.findIndex(({ address }) =>
-      sameAddress(address, statement),
-    );
+    const index: number = context.statementAt(statement);
     const resolved = context.staging.statements[index];
     return {
       during,
