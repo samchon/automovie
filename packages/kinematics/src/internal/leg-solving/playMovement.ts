@@ -107,7 +107,7 @@ export function playMovement(
     (bodies) => {
       const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
         timed,
-        only(overlayAdded(movement.stated, added), bodies),
+        overlayAdded(only(movement.stated, bodies), added, timed),
         only(inner, bodies),
       );
       if (!folded.success) return folded;
