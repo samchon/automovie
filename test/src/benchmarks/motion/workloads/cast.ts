@@ -3,6 +3,7 @@ import { PERFORMANCE_FIELDS } from "../internal/PERFORMANCE_FIELDS.ts";
 import { createCast } from "../internal/createCast.ts";
 import { loadCast } from "../internal/loadCast.ts";
 import { measureStaging } from "../internal/measureStaging.ts";
+import { sessionCounts } from "../internal/sessionCounts.ts";
 
 /** People, dogs and cars that move side by side in one staging. */
 export const cast: IMotionWorkload<loadCast.ISource> = {
@@ -18,15 +19,16 @@ export const cast: IMotionWorkload<loadCast.ISource> = {
     source: loadCast.ISource,
     { input, seed, report, observe }: IMotionWorkload.ITrial,
   ): Promise<void> {
-    report(
-      measureStaging({
-        source,
-        seed,
-        observe,
-        stage: (compiler) =>
-          createCast(compiler, source, input.subjects!, Number(input.count)),
-      }),
-    );
+    const play = (): IMotionWorkload.IReport => measureStaging({
+      source,
+      seed,
+      observe,
+      stage: (compiler) =>
+        createCast(compiler, source, input.subjects!, Number(input.count)),
+    });
+    if (observe === undefined) return report(play());
+    const { value, calls } = await sessionCounts(true, play);
+    report({ ...value, calls });
   },
   required: () => PERFORMANCE_FIELDS,
 };

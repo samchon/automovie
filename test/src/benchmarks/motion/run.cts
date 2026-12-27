@@ -2,7 +2,6 @@ import type { Profiler } from "node:inspector/promises";
 
 import type { IMotionRow } from "./IMotionRow.ts";
 import type { IMotionWorkload } from "./IMotionWorkload.ts";
-import type { countWork } from "./internal/countWork.ts";
 
 const { createRequire }: typeof import("node:module") = require("node:module");
 const os: typeof import("node:os") = require("node:os");
@@ -14,7 +13,11 @@ const { nodeTarget }: typeof import("@automovie/config/node-target") = require(
 
 const { loadSources }: {
   loadSources(
-    sources: { root: string; benchmarkRoot: string; target: string; tree?: string; overlay?: readonly string[] },
+    sources: {
+      root: string; benchmarkRoot: string; target: string; tree?: string; overlay?: readonly string[];
+      sessions?: boolean; plan?: boolean; loose?: boolean;
+      instrument?: (file: string, contents: string) => string;
+    },
   ): Promise<ILoaded>;
 } = require("./loadSources.cts");
 
@@ -31,7 +34,7 @@ interface IEsbuild {
 /** A workload with the values its inputs take. */
 interface IRun {
   readonly workload: IMotionWorkload;
-  readonly chosen: IMotionWorkload.IInputs;
+  readonly chosen: readonly string[];
   readonly seed: number;
 
   /** Commit or tree whose packages are measured. Absent, the files on disk are. */
@@ -42,6 +45,8 @@ interface IRun {
 
   /** The counts that have to stand in every row. Absent, no work is counted. */
   readonly counts?: readonly string[];
+  /** Mark the particular call sites of the cast comparison in a counted bundle. */
+  readonly castCounts: boolean;
 }
 
 // Run one workload of `workloads/` over its inputs, one JSON line per result:
@@ -51,9 +56,15 @@ interface IRun {
 // `--owner-counts` adds to each row how often the compiler ran and used again each of its
 // queries, such as `stagingCompilation.pose.execute` and `stagingCompilation.pose.reuse`.
 // `--count <name>` does the same and fails when that count is missing. It can be repeated.
+// `--cast-counts` counts the direct correction calls in cast and the renewed rounds,
+// across all its preparations, including the repeated and edited ones.
 // Take times from a run that counts nothing.
 // `--tree <revision>` measures the packages of a commit or tree and not the files on disk, and
 // `--overlay <file>` takes a source from disk all the same. It can be repeated.
+// `--overlay <folder/>` replaces that source subtree, including deletions.
+// Prefix either path with `<revision>:` to read it from a 7–40 digit commit hash,
+// optionally followed by `^` for its first parent.
+// `--overlay 1624f00ae6:@loose` takes just the twelve paths of the loose site comparison.
 // AUTOMOVIE_BENCHMARK_SOURCE_ROOT names another checkout to measure.
 const benchmarkRoot: string = path.resolve(__dirname, "../../../..");
 const root: string = path.resolve(
@@ -77,15 +88,6 @@ function printError(fields: object, error: unknown): void {
   console.error(error);
 }
 
-function readChosen(given: readonly string[]): IMotionWorkload.IInputs {
-  return Object.fromEntries(given.map((text: string): [string, string[]] => {
-    const match: RegExpExecArray | null = /^([a-zA-Z]+)=(.+)$/u.exec(text);
-    if (match === null)
-      throw new Error(`Expected --input name=value,value and not ${text}`);
-    return [match[1]!, match[2]!.split(",")];
-  }));
-}
-
 function readSeed(text: string): number {
   const seed: number = Number(text);
   if (!/^\d+$/u.test(text) || seed > 0xffffffff)
@@ -95,20 +97,24 @@ function readSeed(text: string): number {
 
 /** Load the version under test and return the work of every input, and where its functions stand. */
 async function prepareInputs(
-  { workload, chosen, seed, tree, overlay, counts }: IRun,
+  { workload, chosen, seed, tree, overlay, counts, castCounts }: IRun,
 ): Promise<{ readonly work: () => Promise<void>; readonly locate: ILoaded["locate"] }> {
-  const { expandInputs } = await import("./internal/expandInputs.ts");
+  const { planInputs } = await import("./internal/planInputs.ts");
+  const { expandOverlay } = await import("./internal/expandOverlay.ts");
   const { measure } = await import("./internal/measure.ts");
-  const { countWork } = await import("./internal/countWork.ts");
-  const inputs: IMotionWorkload.IInput[] = expandInputs(
-    workload.inputs,
-    chosen,
-  );
+  const { runInput, InputFailure } = await import("./internal/runInput.ts");
+  const inputs = planInputs(workload, chosen);
   const target: string = nodeTarget(path.join(benchmarkRoot, "test"));
+  const expanded = await expandOverlay(overlay);
+  const markers = castCounts ? (await import("./internal/markCast.ts")).markCast() : undefined;
   const before: number = performance.now();
-  const { read, locate }: ILoaded = await loadSources({ root, benchmarkRoot, target, tree, overlay });
+  const { read, locate }: ILoaded = await loadSources({
+    root, benchmarkRoot, target, tree, overlay: expanded, instrument: markers?.instrument,
+    sessions: workload.name === "sessions", plan: workload.name === "plan", loose: workload.name === "loose",
+  });
   const bundleMs: number = performance.now() - before;
   const load = measure((): unknown => workload.load(read));
+  const marked = markers?.finish();
   print("module-load", {
     workload: workload.name,
     seed,
@@ -120,29 +126,24 @@ async function prepareInputs(
     ...load.timing,
   });
   const work = async (): Promise<void> => {
-    for (const input of inputs) {
-      const counter: countWork.ICounter | undefined = counts && countWork();
+    for (const plan of inputs) {
+      const { input } = plan;
       try {
-        await workload.run(load.value, {
-          input,
-          seed,
-          observe: counter?.observe,
-          report: (reported: IMotionWorkload.IReport): void => {
-            if (reported.outcome !== "measured") process.exitCode = 1;
-            const row: IMotionRow = {
-              ...reported,
-              workload: workload.name,
-              input,
-              ...(counter && { work: counter.read() }),
-            };
-            print("row", row);
-            for (const name of counts ?? [])
-              if (row.work?.[name] === undefined)
-                printError({ workload: workload.name, input }, new Error(`The count ${name} never fired`));
+        const work = await runInput(
+          workload, load.value, plan, seed, counts,
+          (row: IMotionRow): void => {
+            if (row.outcome !== "measured") process.exitCode = 1;
+            print("row", marked ? { ...row, marked } : row);
           },
-        });
+          (error: Error, label?: string): void =>
+            printError({ workload: workload.name, input, case: label }, error),
+        );
+        if (work) print("work-total", { workload: workload.name, input, work });
       } catch (error: unknown) {
-        printError({ workload: workload.name, input }, error);
+        printError({
+          workload: workload.name, input,
+          ...(error instanceof InputFailure && error.progress),
+        }, error);
       }
     }
   };
@@ -159,23 +160,30 @@ async function main(): Promise<void> {
       overlay: { type: "string", multiple: true, default: [] },
       profile: { type: "boolean", default: false },
       "owner-counts": { type: "boolean", default: false },
+      "cast-counts": { type: "boolean", default: false },
       count: { type: "string", multiple: true, default: [] },
     },
   });
   const { readWorkloads } = await import("./internal/readWorkloads.ts");
   const workloads: ReadonlyMap<string, IMotionWorkload> = await readWorkloads(
     path.join(__dirname, "workloads"),
+    ["sessions", "plan", "footing", "loose"].includes(values.workload),
   );
   const workload: IMotionWorkload | undefined = workloads.get(values.workload);
   if (workload === undefined)
     throw new Error(`Unknown workload ${values.workload}. There are ${[...workloads.keys()].join(", ")}.`);
+  const castCounts = values["cast-counts"];
+  if (castCounts && workload.name !== "cast") throw new Error("--cast-counts needs cast");
+  const counted = castCounts || values["owner-counts"] || values.count.length !== 0;
+  if (values.profile && counted) throw new Error("Record counts and processor profiles separately");
   const run: IRun = {
+    castCounts,
     workload,
-    chosen: readChosen(values.input),
+    chosen: values.input,
     seed: readSeed(values.seed),
     tree: values.tree,
     overlay: values.overlay,
-    ...((values["owner-counts"] || values.count.length !== 0) && { counts: values.count }),
+    ...(counted && { counts: values.count }),
   };
   const { recordCpuProfile } = await import("./internal/recordCpuProfile.ts");
   const { summarizeCpuProfile } = await import(

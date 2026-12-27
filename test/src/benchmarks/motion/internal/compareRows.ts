@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+
 import type { IMotionRow } from "../IMotionRow.ts";
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 
@@ -12,7 +14,7 @@ import type { IMotionWorkload } from "../IMotionWorkload.ts";
  * @param read Loads the modules of the newer version for a workload that compares with them.
  */
 export function compareRows(
-  workload: Pick<IMotionWorkload, "required" | "compare">,
+  workload: Pick<IMotionWorkload, "required" | "compare" | "exact">,
   base: readonly IMotionRow[],
   head: readonly IMotionRow[],
   read: IMotionWorkload.IRead,
@@ -31,18 +33,18 @@ export function compareRows(
   );
   for (const row of measured)
     for (const field of ["inputHash", ...workload.required(row)])
-      if (!isPresent(row[field])) faults.push(`a measured row has no ${field}`);
-  const hashes: Set<string> = new Set(
-    measured.flatMap((row: IMotionRow): string[] =>
-      Object.keys(row).filter((name: string): boolean => name.endsWith("Hash")),
-    ),
-  );
-  for (const name of hashes)
-    if (
+      if (!isPresent(row[field], field)) faults.push(`a measured row has no ${field}`);
+  for (const name of new Set(measured.flatMap(Object.keys)))
+    if (measured.some((row) => !Object.hasOwn(row, name)))
+      faults.push(`a measured row has no ${name}`);
+    else if (
+      name.endsWith("Hash") &&
       new Set(measured.map((row: IMotionRow): unknown => row[name])).size !==
       1
     )
       faults.push(`${name} differs`);
+  if (workload.exact && measured.some((row) => !isDeepStrictEqual(row.findings, measured[0]!.findings)))
+    faults.push("ordered findings differ");
   const lacking: IMotionRow[] = base.filter(
     (row: IMotionRow): boolean => row.outcome !== "measured",
   );
@@ -95,10 +97,13 @@ function findingsOf(row: IMotionRow): readonly string[] {
 }
 
 /** A field with a value, whose times are times. */
-function isPresent(value: unknown): boolean {
+function isPresent(value: unknown, field: string): boolean {
   if (value === undefined || value === null) return false;
+  if (field === "timing" && typeof value !== "object") return false;
   if (typeof value !== "object") return true;
   const { wallMs, cpuMs, frames } = value as Record<string, unknown>;
+  if ((field === "timing" || wallMs !== undefined || cpuMs !== undefined) &&
+      (wallMs === undefined || cpuMs === undefined)) return false;
   return [wallMs, cpuMs].every((time: unknown): boolean =>
     time === undefined || typeof time === "number" && Number.isFinite(time) && time >= 0) && frames !== 0;
 }

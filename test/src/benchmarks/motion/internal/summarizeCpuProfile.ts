@@ -61,31 +61,77 @@ export function summarizeCpuProfile(
         b: summarizeCpuProfile.ISpot,
       ): number => b.selfMs - a.selfMs)
       .slice(0, 20),
-    stages: listStages(profile, selfUs, roots),
+    ...listStages(profile, selfUs, roots),
   };
 }
 
 /** Give the time of the workspace's functions with everything they call, the longest first. */
 function listStages(
-  { nodes }: Profiler.Profile,
+  { nodes, samples = [], timeDeltas = [] }: Profiler.Profile,
   selfUs: ReadonlyMap<number, number>,
   roots: readonly string[],
-): readonly summarizeCpuProfile.IStage[] {
+): Pick<summarizeCpuProfile.ISummary, "stages" | "pose" | "corrections" | "clearances"> {
   const parents: Map<number, Profiler.ProfileNode> = new Map(
     nodes.flatMap((node: Profiler.ProfileNode) =>
       (node.children ?? []).map((child: number): [number, Profiler.ProfileNode] => [child, node])),
   );
   const stages: Map<string, summarizeCpuProfile.IStage> = new Map();
+  // Map identity before taking the top sixty. A bundle may suffix a name with a number.
+  const solves = new Set<number>();
+  const yields = new Set<number>();
+  const owners: ReadonlyMap<string, string> = new Map([
+    ["correctSpans", "span-correcting"],
+    ["solveSecond", "target-solving"],
+    ["checkMovement", "leg-solving"],
+    ["measureClearances", "clearance-measuring"],
+  ]);
+  const paths = new Map<number, string>();
+  for (const { id, callFrame: { functionName, url } } of nodes) {
+    if (/^(?:perform|solvePose)\d*$/u.test(functionName) &&
+      locate(url, roots).file === "packages/kinematics/src/internal/pose-solve/solvePose.ts")
+      solves.add(id);
+    if (/^yieldRates\d*$/u.test(functionName) &&
+      locate(url, roots).file === "packages/kinematics/src/internal/pose-solve/yieldRates.ts")
+      yields.add(id);
+    const name = functionName.replace(/\d+$/u, "");
+    const folder = owners.get(name);
+    if (folder && locate(url, roots).file === `packages/kinematics/src/internal/${folder}/${name}.ts`)
+      paths.set(id, name);
+  }
+  const inPose = new Set<number>();
+  const inRates = new Set<number>();
+  const inCorrection = new Set<number>();
+  const inKnot = new Set<number>();
+  const inCheck = new Set<number>();
+  const inClearance = new Set<number>();
   for (const node of nodes) {
     const us: number | undefined = selfUs.get(node.id);
     if (us === undefined) continue;
     // A function that calls itself counts once for each sample.
+    let belowRates = false;
+    let belowKnot = false;
+    let belowCheck = false;
     const seen: Set<string> = new Set();
     for (
       let at: Profiler.ProfileNode | undefined = node;
       at !== undefined;
       at = parents.get(at.id)
     ) {
+      if (solves.has(at.id)) {
+        inPose.add(node.id);
+        if (belowRates) inRates.add(node.id);
+      }
+      if (yields.has(at.id)) belowRates = true;
+      switch (paths.get(at.id)) {
+        case "correctSpans":
+          inCorrection.add(node.id);
+          if (belowKnot) inKnot.add(node.id);
+          if (belowCheck) inCheck.add(node.id);
+          break;
+        case "solveSecond": belowKnot = true; break;
+        case "checkMovement": belowCheck = true; break;
+        case "measureClearances": inClearance.add(node.id); break;
+      }
       const { functionName: name, url, lineNumber } = at.callFrame;
       const key: string = JSON.stringify([name, url, lineNumber]);
       if (name === "" || seen.has(key)) continue;
@@ -94,7 +140,21 @@ function listStages(
       stages.set(key, { name, file: url, totalMs });
     }
   }
-  return [...stages.values()]
+  // An absent sample is different from a recorded sample lasting zero microseconds.
+  const measure = (ids: ReadonlySet<number>): summarizeCpuProfile.IMeasure => {
+    let count = 0;
+    let us = 0;
+    for (const [index, id] of samples.entries())
+      if (ids.has(id)) {
+        ++count;
+        us += timeDeltas[index] ?? NaN;
+      }
+    return { samples: count, us: count && Number.isFinite(us) ? us : null };
+  };
+  const solve = measure(inPose);
+  const rates = measure(inRates);
+  const share = solve.us !== null && solve.us > 0 && rates.us !== null ? rates.us / solve.us : null;
+  const longest = [...stages.values()]
     .map((stage: summarizeCpuProfile.IStage) => ({ stage, place: locate(stage.file, roots) }))
     .filter(({ place }): boolean => place.member.startsWith("packages/"))
     .map(({ stage, place }): summarizeCpuProfile.IStage => ({ ...stage, file: place.file }))
@@ -103,6 +163,11 @@ function listStages(
       b: summarizeCpuProfile.IStage,
     ): number => b.totalMs - a.totalMs)
     .slice(0, 60);
+  return {
+    stages: longest, pose: { solve, rates, share },
+    corrections: { total: measure(inCorrection), knots: measure(inKnot), checks: measure(inCheck) },
+    clearances: measure(inClearance),
+  };
 }
 
 /** The result of {@link summarizeCpuProfile}. */
@@ -134,6 +199,15 @@ export declare namespace summarizeCpuProfile {
     readonly totalMs: number;
   }
 
+  /** Samples of a call path, including the work below it. */
+  export interface IMeasure {
+    /** Number of samples, counting recursive frames only once per sample. */
+    readonly samples: number;
+
+    /** Inclusive microseconds, or null if absent or missing a sample duration. */
+    readonly us: number | null;
+  }
+
   /** Where the time of one profile went. */
   export interface ISummary {
     /** Milliseconds in which some function ran. */
@@ -150,6 +224,24 @@ export declare namespace summarizeCpuProfile {
 
     /** The sixty named functions of the workspace that took longest with what they call. */
     readonly stages: readonly IStage[];
+
+    /** All correction samples and their subsets inside solveSecond and the leg check. */
+    readonly corrections: {
+      readonly total: IMeasure;
+      readonly knots: IMeasure;
+      readonly checks: IMeasure;
+    };
+
+    /** Clearance measurement in all stages, including corrections. */
+    readonly clearances: IMeasure;
+
+    /** The pose solver and only the yieldRates calls below it, independent of rank. */
+    readonly pose: {
+      readonly solve: IMeasure;
+      readonly rates: IMeasure;
+      /** Fraction of solve time in yieldRates, or null without a measured ratio. */
+      readonly share: number | null;
+    };
   }
 }
 
