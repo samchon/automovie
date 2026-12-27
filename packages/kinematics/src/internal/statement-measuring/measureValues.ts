@@ -21,7 +21,8 @@ export function measureValues(
   findings: StagedFinding[],
 ): readonly IComparedRow[] {
   const rows: IComparedRow[] = [];
-  for (const { use, asked } of values) {
+  for (const key of values) {
+    const { use, asked } = key;
     const { rig } = staging.bodies[use.body]!;
     const sum: IComparison | null = sumCoordinates(scene, use);
     if (sum === null) {
@@ -45,6 +46,7 @@ export function measureValues(
           ({ coordinates }) => coordinates.join() === use.coordinates.join(),
         );
     rows.push({
+      key,
       part: share < 0 ? nameCoordinate(rig, first!) : rig.rig.shares![share]!.id,
       pair: -1,
       value: sum.value[0]!,
