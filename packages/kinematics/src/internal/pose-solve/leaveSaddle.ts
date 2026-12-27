@@ -11,9 +11,11 @@ import { compareMisses } from "./compareMisses";
 import { comparePoses } from "./comparePoses";
 import { decomposeDirections } from "./decomposeDirections";
 import { findFalls } from "./findFalls";
+import { fixedBends } from "./fixedBends";
 import { listFree } from "./listFree";
 import { movePose } from "./movePose";
 import { pressWish } from "./pressWish";
+import { pullSlope } from "./pullSlope";
 import { readState } from "./readState";
 import { rowError } from "./rowError";
 import { visitRows } from "./visitRows";
@@ -322,24 +324,34 @@ function readBends(
     });
     return found === shares.size ? slope : null;
   };
+  const pulls = new Map<IPoseRow, number>();
+  visitRows(state, (row, key) => {
+    const share = shares.get(key);
+    if (share !== undefined) pulls.set(row, share);
+  });
   const here: Float64Array | null = slopeAt(state);
   if (here === null) return null;
 
   const { least, most } = state.box;
-  const matrix: readonly Float64Array[] = Array.from({ length: size }, () => new Float64Array(size));
   const turns = (unknown: number): boolean => freedoms[unknown]!.kind === "turn" || freedoms[unknown]!.kind === "spin";
   const [fixed, open]: [number[], number[]] = [[], []];
   for (let unknown: number = 0; unknown < size; ++unknown)
     if (most[unknown]! >= 2 * APART || least[unknown]! <= -2 * APART) open.push(unknown);
     else fixed.push(unknown);
+  const exact = fixedBends(problem, state, pulls, steps);
+  if (exact !== null) return { matrix: exact, fixed };
+  const matrix: readonly Float64Array[] = Array.from({ length: size }, () => new Float64Array(size));
   const unitOf = (unknown: number): Float64Array => {
     const unit: Float64Array = new Float64Array(size);
     unit[unknown] = 1;
     return unit;
   };
 
-  const readAt = (step: Float64Array): Float64Array | null =>
-    slopeAt(readState(problem, movePose(problem, state.pose, step), undefined, true));
+  const partial = pullSlope(problem, pulls);
+  const readAt = (step: Float64Array): Float64Array | null => {
+    const pose = movePose(problem, state.pose, step);
+    return partial === null ? slopeAt(readState(problem, pose, undefined, true)) : partial(pose);
+  };
   let inside: { readonly step: Float64Array; readonly slope: Float64Array | null } | undefined;
   /** How the slope changes along a way, all unknowns counted in their longest steps. */
   const bendAlong = (way: readonly number[] | Float64Array): Float64Array | null => {
