@@ -38,6 +38,10 @@ export function turnNearer(
         if (unknowns.some((unknown) => unknown < 0)) continue;
         const other: readonly number[] | null = otherAnswer(own.rig, link, one.values, from);
         if (other === null) continue;
+        if (own.travel && other.some((value, index) => {
+          const bound = own.travel!.get(link.first + index);
+          return bound !== undefined && (value < bound.least || value > bound.most);
+        })) continue;
         const cost = (at: (index: number) => number): number => unknowns.reduce((sum, unknown, index) => {
           const away: number = at(index) - from[link.first + index]!;
           return sum + freedoms[unknown]!.cost * away * away;

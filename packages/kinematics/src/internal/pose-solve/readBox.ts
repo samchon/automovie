@@ -49,10 +49,10 @@ export function readBox(
   );
   const lines: IPoseBox.ILine[] = [];
   const dents: IPoseBox.IDent[] = [];
-  const from: Float64Array | null = reach &&
-    departPose({ bodies, freedoms }, pose, reach.from);
+  const from: Float64Array | null = reach && !reach.jointsOnly
+    ? departPose({ bodies, freedoms }, pose, reach.from) : null;
 
-  for (const { body, rig, root, first, columns } of bodies) {
+  for (const { body, rig, root, first, columns, travel } of bodies) {
     const { id } = staging.bodies[body]!;
     const { values } = pose.bodies.find((one) => one.body === body)!;
     const start: Float64Array = near.bodies.find(
@@ -193,8 +193,14 @@ export function readBox(
           });
         }
 
-      const speed: number | undefined = reach === null ? undefined : coordinateFreedomOf(rig, coordinate)?.speed;
-      if (speed !== undefined) {
+      const bound = travel?.get(coordinate);
+      const speed = reach === null || travel ? undefined : coordinateFreedomOf(rig, coordinate)?.speed;
+      if (bound) {
+        const below = (bound.least - at) / scale;
+        const above = (bound.most - at) / scale;
+        if (below <= most[unknown]! && above >= least[unknown]!)
+          narrow(unknown, below, above, () => limit(name, "speed", bound.speed, unit === "deg" ? "deg/s" : "m/s"));
+      } else if (speed !== undefined) {
         const way: number = (speed * reach!.over) / scale;
         // Where nothing is left of the range and the speed together, the range counts.
         const [below, above] = [-way - from![unknown]!, way - from![unknown]!];
@@ -225,7 +231,7 @@ export function readBox(
         narrow(columns[by]!, (coupling.least - opens) / freedoms[columns[by]!]!.scale, (coupling.most - opens) / freedoms[columns[by]!]!.scale, named);
     }
 
-    const carrier: number = root && reach !== null
+    const carrier: number = root && from !== null
       ? rig.carriers.findIndex(({ link }) => link === 0)
       : -1;
     if (carrier < 0) continue;

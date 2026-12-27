@@ -135,11 +135,21 @@ export namespace IPoseProblem {
     /** Number of the unknown of each coordinate, -1 for a known one. */
     readonly columns: Int32Array;
 
+    /** Reachable joint values in a span, by coordinate, when its neighbours are known. */
+    readonly travel?: ReadonlyMap<number, ITravel>;
+
     /** Greatest sum of joint distances from the root to a site, metres. */
     readonly reach: number;
 
     /** Values from which a shared turn is divided, within the ranges. */
     readonly near: Float64Array;
+  }
+
+  /** Travel from the neighbouring poses in degrees or metres. */
+  export interface ITravel {
+    readonly least: number;
+    readonly most: number;
+    readonly speed: number;
   }
 
   /** One rank with what makes its rows. */

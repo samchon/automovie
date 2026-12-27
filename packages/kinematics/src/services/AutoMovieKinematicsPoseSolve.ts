@@ -212,6 +212,12 @@ export namespace AutoMovieKinematicsPoseSolve {
 
     /** Seconds between it and this moment. */
     readonly over: number;
+
+    /** The solved pose on the opposite side and the seconds to it, when both bound the joints. */
+    readonly other?: Pick<IReach, "from" | "over">;
+
+    /** Limit joint travel alone when the root follows a separate movement. */
+    readonly jointsOnly?: boolean;
   }
 
   /** Bounds of rates, in the order of the unknowns of the part. */
@@ -263,6 +269,9 @@ export namespace AutoMovieKinematicsPoseSolve {
      * How fast such a chain bends is seen only at another moment. Absent for none.
      */
     readonly yields?: Int32Array;
+
+    /** Joint rates that may change independently without disturbing a rate row, in cost order. Absent for none. */
+    readonly freeRates?: Int32Array;
   }
 
   /** What one statement got. */
