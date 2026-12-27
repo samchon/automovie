@@ -237,7 +237,7 @@ describe("solveSheetRest", (): void => {
       assert.equal(measurePair(state.places, 0, 4), together ? 0 : 0.125);
       const span = prepareSpan(one, 0, longest, state);
       const result = solveSheetRest(one, span, state, bounds, { left: props.most });
-      assert.ok(result);
+      assert.ok(typeof result !== "string", String(result));
       const gap = measurePair(result.places, 0, 4);
       assert.equal(result.moves === null, !sewn, JSON.stringify({ together, sewn, coupled, gap }));
       if (sewn) assert.equal(gap, 0);

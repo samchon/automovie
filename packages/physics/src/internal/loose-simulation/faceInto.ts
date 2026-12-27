@@ -1,9 +1,12 @@
+import { AutoMovieGeometryVectorsOperations } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { ILooseVolume } from "./ILooseVolume";
 import { weighCell } from "./weighCell";
 import { wrapVolume } from "./wrapVolume";
+
+const { cross, dot } = AutoMovieGeometryVectorsOperations;
 
 /**
  * Lead a line that states no way through a volume: square to the surface nearest to its middle, and
@@ -37,11 +40,7 @@ export function faceInto(
     const [u, v]: readonly (readonly number[])[] = [b, c].map((to) =>
       to.map((value, axis) => value - a[axis]),
     );
-    const normal: readonly number[] = [
-      u[1] * v[2] - u[2] * v[1],
-      u[2] * v[0] - u[0] * v[2],
-      u[0] * v[1] - u[1] * v[0],
-    ];
+    const normal: readonly number[] = cross(u, v);
     const size: number = Math.sqrt(dot(normal, normal));
     if (size === 0) continue;
     // Beside the triangle its nearest corner or side stands for it.
@@ -75,8 +74,4 @@ export function faceInto(
     ),
     into: { x: deep * normal[0], y: deep * normal[1], z: deep * normal[2] },
   };
-}
-
-function dot(a: readonly number[], b: readonly number[]): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryVectorsOperations } from "@automovie/geometry";
+
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { IFindingReport } from "../findings/IFindingReport";
 import type { ILooseGroup } from "./ILooseGroup";
@@ -6,6 +8,8 @@ import type { ILooseRigid } from "./ILooseRigid";
 import type { ILooseUnlink } from "./ILooseUnlink";
 import { namesPart } from "./namesPart";
 import { readLinkFrames } from "./readLinkFrames";
+
+const { dot } = AutoMovieGeometryVectorsOperations;
 
 /**
  * Find which joint each known cut of a loose part of joints opens, and when.
@@ -96,8 +100,4 @@ function measureCut(
 
 function keep(share: number): number {
   return Math.min(1, Math.max(0, share));
-}
-
-function dot(a: readonly number[], b: readonly number[]): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }

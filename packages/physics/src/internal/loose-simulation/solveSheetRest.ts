@@ -1,9 +1,6 @@
-import type { IAutoMovieStagedCurve } from "@automovie/interface";
-
 import { turnVector } from "../influence/turnVector";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseClose } from "./ILooseClose";
-import type { ILooseRule } from "./ILooseRule";
 import type { ILooseRun } from "./ILooseRun";
 import type { ILooseSettling } from "./ILooseSettling";
 import type { ILooseSheet } from "./ILooseSheet";
@@ -14,10 +11,10 @@ import type { ISheetRelaxing } from "./ISheetRelaxing";
 import { boundLooseLinks } from "./boundLooseLinks";
 import { buildBoxTree } from "./buildBoxTree";
 import { createCloseCollector } from "./createCloseCollector";
-import { isSoft } from "./isSoft";
 import { keepLeans } from "./keepLeans";
 import { measurePair } from "./measurePair";
 import { meshSweepCost } from "./meshSweepCost";
+import { nameRestHindrance } from "./nameRestHindrance";
 import { placeLooseLinks } from "./placeLooseLinks";
 import { prepareSheetFall } from "./prepareSheetFall";
 import { prepareSheetRelaxing } from "./prepareSheetRelaxing";
@@ -46,7 +43,7 @@ import { searchMeshes } from "./searchMeshes";
  * It rests when no place goes farther than the stated way in a step that lasts as long as a rest is watched. It never will
  * once nothing lies below it, and the search ends there.
  *
- * @returns The last places, out of all contacts, or `null` where something acts that the potential does not tell. Steps of time
+ * @returns The last places, out of all contacts, or the name of what acts and the potential does not tell. Steps of time
  *   know that, but no more about a rest than this search.
  * @reference D. Baraff and A. Witkin, Large steps in cloth simulation, SIGGRAPH 1998
  * @reference C. T. Kelley and D. E. Keyes, Convergence analysis of pseudo-transient continuation, SIAM J. Numerical
@@ -65,27 +62,21 @@ export function solveSheetRest(
   state: ILooseState,
   { longest, way: limit, lasts }: ILooseSettling,
   budget: { left: number },
-): ISheetRest | null {
-  const { props, meshes, masses, solids, distance, holds, rigids, movers, carriers } = one;
+): ISheetRest | string {
+  const { props, meshes, masses, solids, distance, holds, movers, carriers } = one;
   const { gravity, interval: { start } } = props;
   if (!span || !meshes || !state.swept || one.matters.length !== 1 || meshes.sheets.length !== 1 ||
-    props.start !== "settled" || props.changes.length || props.laws.length || one.laws.length || one.pushes.length ||
-    rigids.length || one.ties.length || span.pins.length || span.holds.length !== holds.length || span.passes.size ||
-    state.swept.glues.length || state.swept.lips.length || state.swept.wear.some((
-      v,
-    ) => v !== 0) ||
-    props.bodies.some(({ shape, moves, pieces }) => shape.length || moves?.length || !pieces ||
-      !still(pieces.place) || !still(pieces.attitude) || pieces.coordinates.length) ||
-    movers.some(({ move }) => !still(move.place) || !still(move.attitude)) ||
-    props.contacts.some(({ breaks, during }) => breaks !== null || during.start > start || during.end < start + longest) ||
-    [...span.walls.values(), ...span.crosses.values()].some((row) =>
-      !firm(row.rule) || row.runs?.some(({ rule }) => !firm(rule)))) return null;
+    props.start !== "settled") return "anything but one cloth whose begin is not given";
+  const hindrance: string | null = nameRestHindrance(
+    one,
+    span,
+    state.swept,
+    start,
+    longest,
+  );
+  if (hindrance !== null) return hindrance;
   const { sheet, fabrics } = meshes.sheets[0]!;
   const declared = sheet.sheet;
-  if (declared.breaks !== undefined || declared.weaker || declared.yields !== undefined || declared.pressure ||
-    declared.carries || sheet.areas.some((a) => a <= 0) || masses.some((m) => m <= 0) ||
-    fabrics.some(({ stretch, across, shear, contraction }) =>
-      contraction !== null || stretch === null || across === null || shear === null)) return null;
 
   const points: number = masses.length;
   const roots: Int32Array = Int32Array.from(
@@ -105,7 +96,7 @@ export function solveSheetRest(
     holds
   ) {
     if (turns || rows.length || over || breaks || yields || during.start > start || during.end < start + longest ||
-      a.site || b.site || a.along || b.along || a.made || b.made || a.points.length !== 1 || a.weights[0] !== 1) return null;
+      a.site || b.site || a.along || b.along || a.made || b.made || a.points.length !== 1 || a.weights[0] !== 1) return HELD;
     if (b.points.length === 1 && b.weights[0] === 1 && directions.length === 9 &&
       directions.every((v, i) => v === (i % 4 === 0 ? 1 : 0))) {
       if (gap !== undefined)
@@ -129,7 +120,7 @@ export function solveSheetRest(
         point: a.points[0]!,
         plane: [x!, y!, z!, x! * place[0] + y! * place[1] + z! * place[2]],
       });
-    } else return null;
+    } else return HELD;
   }
   const weighs: boolean = gravity.x !== 0 || gravity.y !== 0 || gravity.z !== 0;
 
@@ -165,7 +156,7 @@ export function solveSheetRest(
       stated &&
       plane.some((v, k) => Math.abs(levels[at + k]! - v) > (k < 3 ? 4 * Number.EPSILON : distance))
     )
-      return null;
+      return "two levels for one point";
     // Two points that are one keep the middle of their levels.
     levels.set(
       [
@@ -730,6 +721,9 @@ const AXES: readonly (readonly [number, number, number])[] = [
 
 const NONE: Float64Array = new Float64Array(0);
 
+/** What a hold does that no pair of points and no level tells. */
+const HELD: string = "a hold that turns, breaks, gives way, does not last or joins more than two points";
+
 /** Metres between a place in two lists. */
 function wayOf(
   places: Float64Array,
@@ -742,17 +736,4 @@ function wayOf(
     places[3 * node + 2]! - others[3 * node + 2]!,
   ];
   return Math.sqrt(x * x + y * y + z * z);
-}
-
-function still(curve: IAutoMovieStagedCurve | null): boolean {
-  return curve !== null &&
-    curve.times.length === 2 &&
-    curve.coefficients.every((
-    v,
-    k,
-  ) => k % 4 === 0 || v === 0);
-}
-
-function firm(rule: ILooseRule): boolean {
-  return rule.kind === "meets" && rule.breaks === null && !isSoft(rule);
 }

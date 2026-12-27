@@ -1,7 +1,12 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import {
+  AutoMovieGeometryVectorsOperations,
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+} from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { IFlightPass } from "./IFlightPass";
+
+const { dot } = AutoMovieGeometryVectorsOperations;
 
 /**
  * Find where a moving place is nearest to a wanted one.
@@ -154,8 +159,4 @@ const MAX_DEPTH: number = 12;
 /** A pass with the speed of one place against the other. */
 interface IPassing extends IFlightPass {
   readonly speed: readonly number[];
-}
-
-function dot(a: readonly number[], b: readonly number[]): number {
-  return a.reduce((sum, one, axis) => sum + one * b[axis], 0);
 }

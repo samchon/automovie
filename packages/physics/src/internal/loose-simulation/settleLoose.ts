@@ -99,15 +99,21 @@ export function settleLoose(
   let rests: boolean = !one.meshes;
   for (const layer of restLayers(one, span)) {
     // Within a stated time it moves, and nobody asks for its rest.
-    const sought = finalOnly && layer === span && props.settling === undefined
-      ? solveSheetRest(
-          { ...moving, report: silent.report },
-          layer,
-          state,
-          bound,
-          budget,
-        )
-      : null;
+    const asked: boolean = finalOnly && props.settling === undefined && one.meshes !== null;
+    const answer: ReturnType<typeof solveSheetRest> | null = !asked
+      ? null
+      : layer === span
+        ? solveSheetRest(
+            { ...moving, report: silent.report },
+            layer,
+            state,
+            bound,
+            budget,
+          )
+        : "sheets that lie on each other";
+    if (typeof answer === "string")
+      report.tell("undecided", longest, "a cloth whose rest is sought", `The search for the rest of a cloth does not know ${answer}. So at second ${start} it begins as steps of time leave it after ${longest} seconds at most, and it may still creep.`, "Leave that out, or state how long the cloth settles.");
+    const sought = typeof answer === "string" ? null : answer;
     let [found, moves]: [ILooseState, number | null] = [state, null];
     if (sought) {
       // It tells the rest or that none was found, and steps of time would tell no more.
