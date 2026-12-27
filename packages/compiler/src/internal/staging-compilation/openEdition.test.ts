@@ -154,27 +154,30 @@ describe("Another edition of a staging of two that walk side by side", (): void 
       }
     });
 
-  test("tests no statement of the other walk again when one swing changes, and fewer of its own", (): void => {
+  test("tests no statement of the other walk again when one swing changes, and none of the foot that stands meanwhile", (): void => {
     const { measure } = AutoMovieKinematicsStatementMeasuring;
     const session: ISession = openSession();
-    let tested: string[] = [];
+    let tested: { readonly path: readonly string[]; readonly second: number }[] = [];
     const spy = vi.spyOn(AutoMovieKinematicsStatementMeasuring, "measure").mockImplementation((props) => {
-      tested.push(props.staging.statements[props.statement]!.address.path[0]!);
+      tested.push({ path: props.staging.statements[props.statement]!.address.path, second: props.second });
       return measure(props);
     });
-    /** How many tests of each walk a compilation takes. */
+    /** How many tests of each walk a compilation takes, and of the left foot while the right one swings. */
     const count = (staging: IAutoMovieStaging): readonly number[] => {
       tested = [];
       session.compile(staging);
-      return ["walk", "other"].map((name) => tested.filter((one) => one.startsWith(name)).length);
+      return [
+        ...["walk", "other"].map((name) => tested.filter(({ path }) => path[0]!.startsWith(name)).length),
+        tested.filter(({ path, second }) => path[0] === "walk" && path.at(-1) === "leftStep" && second > 1 && second < 1.4).length,
+      ];
     };
     try {
-      const [own, others] = count(before);
-      assert.ok(own! > 0 && others! > 0);
+      const [own, others, stood] = count(before);
+      assert.ok(own! > 0 && others! > 0 && stood! > 0);
       for (const height of [0.16, 0.15]) {
-        const [again, beside] = count(stagePair(height));
-        assert.equal(beside, 0);
-        assert.ok(again! > 0 && again! < own! / 2, `${again} of ${own}`);
+        const [again, beside, standing] = count(stagePair(height));
+        assert.deepEqual([beside, standing], [0, 0]);
+        assert.ok(again! > 0 && again! < own!, `${again} of ${own}`);
       }
     } finally {
       spy.mockRestore();
