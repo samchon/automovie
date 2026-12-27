@@ -54,7 +54,15 @@ test.each([
         },
       }],
     });
-    const bears = prepareTurnBearing(timed, 0, massDuring([record], 0), prepareMassReaders(timed, pieces));
+    const massOf = prepareMassReaders(timed, pieces);
+    const seen: string[] = [];
+    const bears = prepareTurnBearing(timed, 0, massDuring([record], 0), (bodies) => {
+      const read = massOf(bodies);
+      return (second, from) => {
+        seen.push(`${second} ${from}`);
+        return read(second, from);
+      };
+    });
     // The corners lie apart by 2 side sqrt(2), and none give more than that over sqrt(3) for each newton of friction.
     const most: number = ((FRICTION * push * 2 * side * Math.SQRT2) / Math.sqrt(3) / inertia) * (180 / Math.PI);
     const turns = (second: number, change: number, phase: IMassGroup.IPhase = phaseOf(FRICTION)): boolean =>
@@ -63,6 +71,10 @@ test.each([
       assert.deepEqual([turns(0.4, 0.99 * sign * most), turns(0.4, 1.01 * sign * most)], [true, false]);
       assert.deepEqual([turns(0.2, 0.24 * sign * most), turns(0.2, 0.26 * sign * most)], [true, false]);
     }
+    assert.deepEqual(seen, ["0.5 left"]);
+    for (const second of [0.4, 0.45])
+      assert.ok(bears(phaseOf(FRICTION), second, { edge: LEAVE, sign: 1 }, { x: 0, y: most / 2, z: 0 }));
+    assert.deepEqual(seen, ["0.5 left", "0.5 right"]);
     // What nobody knows refuses nothing.
     assert.ok(turns(0.4, 2 * most, phaseOf(FRICTION, pieces[0]!)));
     const unknown = prepareTurnBearing(timed, 0, massDuring([{ ...record, load: null }], 0), prepareMassReaders(timed, pieces));

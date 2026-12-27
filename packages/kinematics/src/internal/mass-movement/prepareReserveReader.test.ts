@@ -670,3 +670,50 @@ describe("The support of a movement at single seconds", (): void => {
       assert.deepEqual(refuseStaged(prepareReserveReader({ ...asked, contacts: acceptStaged(AutoMovieKinematicsContactReading.read(asked)) })).map(({ kind }) => kind), ["missing"]);
   });
 });
+
+test("a short reversal of acceleration crosses both edges of a 60 mm support", (): void => {
+  const start = 5.239999999999999;
+  const end = 5.2401592009883355;
+  const span = end - start;
+  const height = 0.52;
+  const half = 0.03;
+  const over = 0.0012757398155073783;
+  const acceleration = (half + over) * 9.81 / height;
+  // x'' goes linearly from +a to -a. Both endpoint velocities vanish.
+  const travel = acceleration * span ** 2 / 6;
+  const base = chain([
+    { mass: point(0, ORIGIN.position) },
+    {
+      mass: point(20, { x: 0, y: height, z: 0 }),
+      joint: { motion: "slide", at: ORIGIN.position, direction: { x: 1, y: 0, z: 0 } },
+    },
+  ], half, 1);
+  const props = stand({
+    ...base,
+    sites: [{
+      ...base.sites![0]!,
+      surface: {
+        type: "patch",
+        outline: [{ x: -half, z: -0.06 }, { x: half, z: -0.06 }, { x: half, z: 0.06 }, { x: -half, z: 0.06 }],
+      },
+    }],
+  }, [[0]], 6);
+  const way: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, start, end, 6),
+    coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, acceleration / 2, -acceleration / (3 * span), travel, 0, 0, 0),
+  };
+  const pieces = [props.pieces[0]!, { ...props.pieces[1]!, coordinates: [way] }];
+  // The pressure centre is x - h x'' / g. Read the two sides out of order.
+  const { read } = prepare({ ...props, pieces });
+  for (const [second, side, expected] of [
+    [end, "left", -over - travel], [start, "left", half],
+    [start, "right", -over], [end, "right", half - travel],
+    [(start + end) / 2, "right", half - travel / 2],
+  ] as const) {
+    const exact = acceptStaged(read(second, side, true));
+    assert.ok(Math.abs(exact - expected) <= 1e-8, `${exact} m at ${second} s from the ${side}`);
+    const quick = acceptStaged(read(second, side, false));
+    if (expected < 0) assert.ok(Math.abs(quick - expected) <= 1e-8);
+    else assert.ok(quick >= 0);
+  }
+});

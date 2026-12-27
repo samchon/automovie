@@ -36,6 +36,7 @@ import { preparePlainReserve } from "./preparePlainReserve";
 import { preparePyramidSeparation } from "./preparePyramidSeparation";
 import { prepareRoundSupport } from "./prepareRoundSupport";
 import { prepareWeightSpread } from "./prepareWeightSpread";
+import { widestPair } from "./widestPair";
 
 /** Rounding of a place that comes from a few products. */
 const ROUNDING: number = 64 * Number.EPSILON;
@@ -119,10 +120,8 @@ export function prepareBearingReader(
   const minRough: number = rough.length > 0 ? Math.min(...rough) : 0;
   const maxRough: number = rough.length > 0 ? Math.max(...rough) : 0;
   // All corners lie in a circle of this length over the root of 3 (Jung, 1901), so no friction turns by more.
-  const wide: number = Math.max(
-    0,
-    ...(region?.corners ?? []).flatMap((a) => region!.corners.map((b) => AutoMovieGeometryMath.hypot(a.x - b.x, a.z - b.z))),
-  );
+  const span = (a: ILevelPoint, b: ILevelPoint) => AutoMovieGeometryMath.hypot(a.x - b.x, a.z - b.z);
+  const wide = widestPair(region?.corners ?? [], span);
   const maxTwistFactor: number = (maxRough * wide) / Math.sqrt(3);
 
   // When not all contacts are plain on one level, build optional monotone coplanar plain-subset
@@ -196,12 +195,7 @@ export function prepareBearingReader(
         );
         const subMin: number = Math.min(...subRough);
         const subMax: number = Math.max(...subRough);
-        const subWide: number = Math.max(
-          0,
-          ...subRegion.corners.flatMap((a) =>
-            subRegion.corners.map((b) => AutoMovieGeometryMath.hypot(a.x - b.x, a.z - b.z)),
-          ),
-        );
+        const subWide = widestPair(subRegion.corners, span);
         plainSubsets.push({
           region: subRegion,
           height: group.height,

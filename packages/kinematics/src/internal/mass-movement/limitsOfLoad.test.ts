@@ -39,3 +39,29 @@ test("a force beside the place of the mass turns about the place where it presse
 test("contacts that press along two directions give no single number", (): void => {
   assert.deepEqual(tell(at(0, -30, 0), at(0, 0, 0), [...pair(at(0, 1, 0)), ...pair(at(1, 0, 0))]), []);
 });
+
+test("a transverse demand without pressure has no finite coefficient", (): void => {
+  const zero = at(0, 0, 0);
+  const up = at(0, 1, 0);
+  const fixed = pair(up);
+  assert.deepEqual(limitsOfLoad({ force: at(1, 0, 0), moment: zero }, up, fixed, NAMED), [
+    { type: "limit", ...NAMED, field: "friction", limit: { value: 0.5, unit: "1" } },
+  ]);
+  assert.deepEqual(tell(zero, zero), []);
+  assert.deepEqual(tell(at(5, -10, 0), zero, pair(up, 10)), []);
+  assert.deepEqual(tell(at(6, -10, 0), zero, pair(up, 10)), [["friction", 0.5, "1", 0.6]]);
+  assert.deepEqual(tell(at(0, 60, 0), zero, fixed.map((one) => ({ ...one, most: 20 }))), [["load", 40, "N", 60]]);
+  assert.deepEqual(tell(at(0, 100, 0), up, [fixed[0]!]), [["moment", 0, "N*m", 1]]);
+});
+
+test("the diameter bound holds for a large regular polygon", (): void => {
+  for (const count of [512, 1024]) {
+    const corners = Array.from({ length: count }, (_, i) => {
+      const angle = (2 * Math.PI * i) / count;
+      return at(0.3 * Math.cos(angle), 0, 0.3 * Math.sin(angle));
+    });
+    assert.deepEqual(tell(at(0, 100, 0), at(0, 40, 0), [{ ...pair(at(0, 1, 0))[0]!, corners }]), [
+      ["friction", 0.5, "1", Number(((40 * Math.sqrt(3)) / 60).toFixed(9))],
+    ]);
+  }
+});

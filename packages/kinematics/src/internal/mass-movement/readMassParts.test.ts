@@ -163,6 +163,23 @@ describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
       values: Float64Array.of(origin + second / 8, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
       rates: Float64Array.of(0.125, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
     });
+    const duration = 1 / 256;
+    for (const origin of [0, 1099511627776]) {
+      const drift = (t: number, acceleration: number): IMassReading => {
+        const one = sample(origin, t);
+        one.values[0] = origin + 0.1 * t + acceleration * t * t / 2;
+        one.rates[0] = 0.1 + acceleration * t;
+        return one;
+      };
+      for (const a of [0, 0.00005, 2]) for (const last of [false, true]) {
+        const { force } = readMassLoad(
+          [mass], gravity, drift(0, a), drift(duration, a), duration, last,
+          { share: 0.5, rates: drift(duration / 2, a).rates },
+        );
+        assert.ok(Math.abs(force.x - 20 * a) < 1e-10);
+        assert.equal(force.y, 20 * 9.81);
+      }
+    }
     const loads = [1e-9, 1 / 256].flatMap((duration) =>
       [0, 1, -2, 1099511627776].flatMap((origin) => [true, false].map((last) => {
         const { force, moment } = readMassLoad(

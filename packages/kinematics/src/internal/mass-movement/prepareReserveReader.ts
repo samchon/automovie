@@ -26,6 +26,7 @@ import { bearWeight } from "./bearWeight";
 import { limitsOfLoad } from "./limitsOfLoad";
 import { listMassParts } from "./listMassParts";
 import { listMovementParts } from "./listMovementParts";
+import { needsMassRates } from "./needsMassRates";
 import { placeContactAt } from "./placeContactAt";
 import { prepareBearingReader } from "./prepareBearingReader";
 import { prepareBodyPlacing } from "./prepareBodyPlacing";
@@ -158,7 +159,7 @@ export function prepareReserveReader(
     const seconds: number = step.end - step.start;
     const middle: number = step.start + seconds / 2;
     let interior: Parameters<typeof readMassLoad>[6];
-    if (seconds * seconds <= Math.sqrt(Number.EPSILON) &&
+    if (needsMassRates(seconds, begin.found.value.values, finish.found.value.values) &&
         step.start < middle && middle < step.end) {
       const inside = look(middle, masses);
       if (!inside.found.success) return inside.found;

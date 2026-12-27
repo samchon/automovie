@@ -4,6 +4,7 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 import type { IMassLoad } from "./IMassLoad";
 import type { IMassPart } from "./IMassPart";
 import type { IMassReading } from "./IMassReading";
+import { needsMassRates } from "./needsMassRates";
 
 /**
  * Tell what a movement asks of its contacts at one end of a short step, about the centre of its
@@ -64,7 +65,7 @@ export function readMassLoad(
     cz += values[at + 2]! * share;
   }
 
-  const short: boolean = seconds * seconds <= CANCELLATION;
+  const short = needsMassRates(seconds, beginValues, finishValues);
   const bend = (at: number): number => {
     if (seconds === 0) return 0;
     const leaves: number = beginRates[at]!;
@@ -178,13 +179,3 @@ function withoutRounding(vector: Vector, most: Vector): Vector {
 
 /** Rounding of a place or a rate that comes from a few products. */
 const ROUNDING: number = 64 * Number.EPSILON;
-
-/**
- * Squared seconds up to which the rates alone tell a second rate.
- *
- * A place of `x` metres is rounded by `EPSILON x`, which `6 distance / seconds^2` turns into an
- * acceleration of `6 EPSILON x / seconds^2`. At this length that is `6 sqrt(EPSILON) x`, below
- * 1e-7 m/s^2 for each metre and a hundred millionth of gravity, and it grows without an end in
- * shorter steps. The rates err by only `EPSILON rate / seconds`.
- */
-const CANCELLATION: number = Math.sqrt(Number.EPSILON);

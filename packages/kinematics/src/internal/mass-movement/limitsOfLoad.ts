@@ -3,6 +3,7 @@ import type { IAutoMovieStagingOpponentLimit, IAutoMovieVector3 as Vector } from
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IMassLoad } from "./IMassLoad";
+import { widestPair } from "./widestPair";
 
 /**
  * Name what contacts would have to give so that they bear a load that no place of the mass lets them bear.
@@ -24,21 +25,45 @@ export function limitsOfLoad(
 ): readonly IAutoMovieStagingOpponentLimit[] {
   const normal: Vector | null | undefined = contacts[0]?.normal;
   if (!normal || contacts.some((one) => !one.normal || one.friction === null || V.dot(one.normal, normal) < ALONG)) return [];
-  const limit = (field: string, value: number, asked: number, unit: "N" | "1"): readonly IAutoMovieStagingOpponentLimit[] =>
-    [{ type: "limit", body, part, field, limit: { value, unit }, asked: { value: asked, unit } }];
+  const limit = (field: string, value: number, asked: number, unit: "N" | "N*m" | "1"): readonly IAutoMovieStagingOpponentLimit[] =>
+    [{ type: "limit", body, part, field, limit: { value, unit }, ...(Number.isFinite(asked) && { asked: { value: asked, unit } }) }];
 
   const push: number = V.dot(force, normal);
-  if (push <= 0) return limit("pull", contacts.reduce((sum, { pull }) => sum + (pull ?? 0), 0), -push, "N");
-  const friction: number = Math.max(...contacts.map((one) => one.friction!));
+  let pull = 0;
+  let most = 0;
+  let friction = 0;
+  for (const one of contacts) {
+    pull += one.pull ?? 0;
+    most += one.most ?? Infinity;
+    friction = Math.max(friction, one.friction!);
+  }
+  if (-push > pull) return limit("pull", pull, -push, "N");
+  if (push > most) return limit("load", most, push, "N");
+  const room = push + pull;
   const across: Vector = V.addScaled(force, normal, -push);
-  if (V.length(across) > friction * push) return limit("friction", friction, V.length(across) / push, "1");
+  const shear = V.length(across);
+  if (friction < Infinity && shear > friction * room)
+    return limit("friction", friction, shear / room, "1");
 
-  // About the place through which the whole force passes only a turn about the normal is left.
-  const corners: readonly Vector[] = contacts.flatMap((one) => one.corners);
+  const corners = contacts.flatMap((one) => one.corners);
+  if (!corners.length) return [];
+  const wide = widestPair(corners, V.distance);
+  if (!wide) {
+    const arm = V.subtract(corners[0]!, centre);
+    const twist = Math.abs(V.dot(normal, V.subtract(moment, V.cross(arm, force))));
+    return twist > 0 ? limit("moment", 0, twist, "N*m") : [];
+  }
+  // The centre of pressure need not be inside the hull under tension.
+  // Only a pure couple has a known bound there without a separate solve.
+  if (pull > 0 || push === 0) {
+    if (shear > 0 || !Number.isFinite(room)) return [];
+    const turn = Math.abs(V.dot(normal, moment));
+    const needed = turn * Math.sqrt(3) / (room * wide);
+    return needed > friction ? limit("friction", friction, needed, "1") : [];
+  }
   const height: number = V.dot(V.subtract(centre, corners[0]!), normal);
   const away: Vector = V.addScaled(V.scale(V.cross(normal, moment), -1 / push), across, height / push);
   const twist: number = Math.abs(V.dot(normal, V.add(moment, V.cross(away, across))));
-  const wide: number = Math.max(...corners.flatMap((a) => corners.map((b) => V.distance(a, b))));
   const asked: number = (twist * Math.sqrt(3)) / (push * wide);
   return asked > friction && asked < Infinity ? limit("friction", friction, asked, "1") : [];
 }

@@ -29,17 +29,18 @@ export function prepareTurnBearing(
   recordAt: ReturnType<typeof massDuring>,
   massOf: ReturnType<typeof prepareMassReaders>,
 ): BearsTurn {
-  const known: Map<number, ISpin | null> = new Map();
+  const known = new Map<string, ISpin | null>();
   /** The body as one stiff thing where the turn ends. It bends little within a windup. */
   const spinAt = (edge: number, side: AutoMovieCompilerSide, { bodies }: IAutoMovieResolvedMass): ISpin | null => {
-    let spin: ISpin | null | undefined = known.get(edge);
+    const key = `${Object.is(edge, -0) ? "-0" : edge}/${side}/${bodies.join(",")}`;
+    let spin: ISpin | null | undefined = known.get(key);
     if (spin === undefined) {
       const there: ReturnType<ReturnType<typeof massOf>> = massOf(bodies)(edge, side);
       const inertia: ReturnType<typeof inertiaOf> | null = there.success ? inertiaOf(passes, staging, there.value.pose, body) : null;
       spin = there.success && inertia?.success
         ? { rotation: there.value.pose.bodies.find((one) => one.body === body)!.root.rotation, inertia: inertia.value }
         : null;
-      known.set(edge, spin);
+      known.set(key, spin);
     }
     return spin;
   };
