@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type {
   IAutoMovieMesh,
@@ -58,12 +59,12 @@ function bilateralArm(): IBilateralFixture {
           const y: number =
             ((1 - r) * LENGTH * j) / RINGS + r * LENGTH * (1 + (j + 1) / RINGS);
           positions.push(
-            RADIUS * Math.cos(angle),
+            RADIUS * AutoMovieGeometryMath.cos(angle),
             y,
-            sign * (GAP + RADIUS * Math.sin(angle)),
+            sign * (GAP + RADIUS * AutoMovieGeometryMath.sin(angle)),
           );
           // The mirrored tube's outward normal mirrors in z as well.
-          normals.push(Math.cos(angle), 0, sign * Math.sin(angle));
+          normals.push(AutoMovieGeometryMath.cos(angle), 0, sign * AutoMovieGeometryMath.sin(angle));
           const boneIndex: number = 2 * side + r;
           boneIndices.push(boneIndex, 0, 0, 0);
           weights.push(1, 0, 0, 0);
@@ -188,7 +189,7 @@ test("both sides of a symmetric arm come out alike by the same calculation", ():
       const a: number[] = one.get(v) ?? [0, 0, 0];
       const b: number[] = other.get(v) ?? [0, 0, 0];
       assert.ok(
-        Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) <=
+        AutoMovieGeometryMath.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) <=
           (one.has(v) && other.has(v) ? 1e-6 : least),
         `vertex ${v} of ${left[k]!.name}`,
       );

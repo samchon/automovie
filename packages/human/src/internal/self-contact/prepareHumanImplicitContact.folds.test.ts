@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryRigPoseOperations as RigPose,
   AutoMovieGeometrySkinning,
   AutoMovieGeometrySolidVector as V,
@@ -57,7 +58,7 @@ test("limbs that are pressed flat keep their girth", () => {
   const { points, limbs } = bend(MOST);
   limbs.forEach(({ along, side }, k) => {
     for (const station of [0.06, 0.08, 0.1, 0.14]) {
-      const girth: number = 2 * [CALF, THIGH][k]! * SIDES * Math.sin(Math.PI / SIDES);
+      const girth: number = 2 * [CALF, THIGH][k]! * SIDES * AutoMovieGeometryMath.sin(Math.PI / SIDES);
       expect(Math.abs(girthOf(points, along, station, side) / girth - 1), `limb ${k} at ${station}`).toBeLessThan(0.01);
     }
   });
@@ -93,8 +94,8 @@ function bend(angle: number, pressed: boolean = true): {
     bones, new Float64Array(leg.positions.length), pressed ? RigPose.prepareShapeWeights(targets, poser.poser)(posed) : undefined,
   );
   const turn: number = angle / 180 * Math.PI;
-  const calf: AutoMovieVector3Tuple = [0, Math.cos(turn), Math.sin(turn)];
-  const normal: AutoMovieVector3Tuple = [0, Math.cos(turn / 2), Math.sin(turn / 2)];
+  const calf: AutoMovieVector3Tuple = [0, AutoMovieGeometryMath.cos(turn), AutoMovieGeometryMath.sin(turn)];
+  const normal: AutoMovieVector3Tuple = [0, AutoMovieGeometryMath.cos(turn / 2), AutoMovieGeometryMath.sin(turn / 2)];
   const ringsOf = (side: number): number[] =>
     [...Array(RINGS * SIDES).keys()].filter((i) => side * (leg.positions[3 * i + 1]! - KNEE[1]) > 0);
   return {
@@ -136,8 +137,8 @@ function drawLeg(): IAutoMovieMesh {
     for (let k: number = 0; k < SIDES; ++k) {
       const angle: number = 2 * Math.PI * k / SIDES;
       const radius: number = THIGH + share * (CALF - THIGH);
-      positions!.push(radius * Math.cos(angle), y, radius * Math.sin(angle));
-      normals!.push(Math.cos(angle), 0, Math.sin(angle));
+      positions!.push(radius * AutoMovieGeometryMath.cos(angle), y, radius * AutoMovieGeometryMath.sin(angle));
+      normals!.push(AutoMovieGeometryMath.cos(angle), 0, AutoMovieGeometryMath.sin(angle));
       boneIndices!.push(0, 1, 0, 0);
       weights!.push(1 - share, share, 0, 0);
       if (j + 1 === RINGS) continue;

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryRigPoseOperations as RigPose,
   AutoMovieGeometrySkinning,
   AutoMovieGeometryVector3,
@@ -45,8 +46,8 @@ test("baked elbow flexion keeps both limbs on their own side and preserves the n
         const angle: number = (2 * Math.PI * k) / sides;
         const y: number =
           ((1 - r) * length * j) / rings + r * length * (1 + (j + 1) / rings);
-        positions.push(radius * Math.cos(angle), y, radius * Math.sin(angle));
-        normals.push(Math.cos(angle), 0, Math.sin(angle));
+        positions.push(radius * AutoMovieGeometryMath.cos(angle), y, radius * AutoMovieGeometryMath.sin(angle));
+        normals.push(AutoMovieGeometryMath.cos(angle), 0, AutoMovieGeometryMath.sin(angle));
         boneIndices.push(r, 0, 0, 0);
         weights.push(1, 0, 0, 0);
         vertexRegions.push(r);
@@ -104,7 +105,7 @@ test("baked elbow flexion keeps both limbs on their own side and preserves the n
     // The limbs meet in the plane that halves the angle of the elbow. Each keeps half the clearance from it.
     const half: number = (flexion / 360) * Math.PI;
     for (let v: number = 0; v < actual.length; v += 3) {
-      const way: number = (actual[v + 1]! - length) * Math.cos(half) + actual[v + 2]! * Math.sin(half);
+      const way: number = (actual[v + 1]! - length) * AutoMovieGeometryMath.cos(half) + actual[v + 2]! * AutoMovieGeometryMath.sin(half);
       assert.ok(
         (vertexRegions[v / 3] === 1 ? way : -way) >= humanContactClearance(HUMAN_SKIN_ACCURACY) / 2,
         `vertex ${v / 3} at ${flexion} degrees: ${way} m`,
@@ -179,7 +180,7 @@ test("baked contact excludes sub-threshold rest offsets from sparse supports", (
     assert.ok(target.indices !== null && target.indices !== undefined);
     const p: readonly number[] | Float32Array = target.positions;
     for (let k: number = 0; k < p.length; k += 3) {
-      const shift: number = Math.hypot(p[k]!, p[k + 1]!, p[k + 2]!);
+      const shift: number = AutoMovieGeometryMath.hypot(p[k]!, p[k + 1]!, p[k + 2]!);
       assert.ok(
         shift > leastHumanShift(HUMAN_SKIN_ACCURACY),
         `${target.name} at ${target.indices[k / 3]} stores ${shift} m`,
@@ -211,9 +212,9 @@ test("head contact field does not let a recurved jaw child cull the face and for
     const phi: number = (Math.PI * i) / stacks;
     for (let j: number = 0; j < slices; ++j) {
       const theta: number = (2 * Math.PI * j) / slices;
-      const nx: number = Math.sin(phi) * Math.cos(theta);
-      const ny: number = Math.cos(phi);
-      const nz: number = Math.sin(phi) * Math.sin(theta);
+      const nx: number = AutoMovieGeometryMath.sin(phi) * AutoMovieGeometryMath.cos(theta);
+      const ny: number = AutoMovieGeometryMath.cos(phi);
+      const nz: number = AutoMovieGeometryMath.sin(phi) * AutoMovieGeometryMath.sin(theta);
       positions.push(headR * nx, headCy + headR * ny, headR * nz);
       normals.push(nx, ny, nz);
       // Lower ring belongs to neck; rest belongs to head.
@@ -232,8 +233,8 @@ test("head contact field does not let a recurved jaw child cull the face and for
   for (let k: number = 0; k < 2; ++k)
     for (let j: number = 0; j < slices; ++j) {
       const theta: number = (2 * Math.PI * j) / slices;
-      positions.push(0.1 * Math.cos(theta), -0.05 + 0.05 * k, 0.1 * Math.sin(theta));
-      normals.push(Math.cos(theta), 0, Math.sin(theta));
+      positions.push(0.1 * AutoMovieGeometryMath.cos(theta), -0.05 + 0.05 * k, 0.1 * AutoMovieGeometryMath.sin(theta));
+      normals.push(AutoMovieGeometryMath.cos(theta), 0, AutoMovieGeometryMath.sin(theta));
       boneIndices.push(0, 0, 0, 0);
       weights.push(1, 0, 0, 0);
     }
