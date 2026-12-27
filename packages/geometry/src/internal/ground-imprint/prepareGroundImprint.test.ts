@@ -27,6 +27,10 @@ test("prepareGroundImprint leaves out a contact it cannot read and presses the r
   assert.ok(result.success);
   assert.deepEqual(result.warnings!.map(({ path }) => path), ["$input.contacts[0].end", "$input.contacts[1].load", "$input.contacts[3].surface"]);
   assert.deepEqual(result.value.prints, [{ contact: 2, time: 1, depth: 0.25 }]);
+  assert.deepEqual(result.value.affected, {
+    spacing: 1,
+    bounds: [{ minX: 0, maxX: 1, minZ: 0, maxZ: 1 }],
+  });
   assert.equal(result.value.at(1).height(1, 1), 0.75);
 });
 
