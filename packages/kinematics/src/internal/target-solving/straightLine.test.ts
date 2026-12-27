@@ -37,7 +37,7 @@ function withRun(work: (timed: ITimed, pieces: IMovement["pieces"], run: IStraig
     for (const peak of [0.4, 0.5])
       for (const share of [null, 0.7, 1])
         work(timed, movement.pieces, {
-          target: 0, statement, straight: 1, time: { begin: START, peak, share },
+          target: 0, statement, straight: 1, time: { begin: START, peak, share, stop: null },
           movers: [0, 1].map((freedom) => ({ body: 0, freedom, start: START })),
         });
   });
