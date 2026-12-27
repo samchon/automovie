@@ -30,21 +30,23 @@ const SECOND: number = 0.5;
  * the shoulder. Seven joints lead the foot, one more than a held link needs.
  *
  * @param speed Metres per second at which the whole body moves along X.
+ * @param scale Geometric length scale of the rig and its distance tolerance.
  */
-function climb(speed: number = 0) {
+function climb(speed: number = 0, scale: number = 1) {
   const turn = (id: string, direction: IAutoMovieVector3) => ({ id, motion: "turn" as const, direction, range: { least: -170, most: 170 }, rest: 0 });
   const [X, Y, Z] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }] as const;
   const joint = (id: string, parent: string, child: string, position: IAutoMovieVector3, axes: readonly ReturnType<typeof turn>[]): IAutoMovieRigJoint =>
     ({ id, parent, child, frame: { position, rotation: LEVEL }, motion: { type: "axes", axes: [...axes] } });
+  const scaled = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x: x * scale, y: y * scale, z: z * scale });
   const body: IAutoMovieRig = {
     type: "rig", id: "climber",
     links: ["trunk", "thigh", "shank", "foot", "arm", "hand"].map((id) => ({ id, mass: null, solids: [] })),
     joints: [
-      joint("hip", "trunk", "thigh", { x: 0.1, y: -0.1, z: 0 }, [turn("x", X), turn("y", Y), turn("z", Z)]),
-      joint("knee", "thigh", "shank", { x: 0, y: -0.4, z: 0 }, [turn("x", X)]),
-      joint("ankle", "shank", "foot", { x: 0, y: -0.4, z: 0 }, [turn("x", X), turn("y", Y), turn("z", Z)]),
-      joint("shoulder", "trunk", "arm", { x: 0.2, y: 0.4, z: 0 }, [turn("z", Z)]),
-      joint("wrist", "arm", "hand", { x: 0.3, y: 0, z: 0 }, [turn("z", Z)]),
+      joint("hip", "trunk", "thigh", scaled(0.1, -0.1, 0), [turn("x", X), turn("y", Y), turn("z", Z)]),
+      joint("knee", "thigh", "shank", scaled(0, -0.4, 0), [turn("x", X)]),
+      joint("ankle", "shank", "foot", scaled(0, -0.4, 0), [turn("x", X), turn("y", Y), turn("z", Z)]),
+      joint("shoulder", "trunk", "arm", scaled(0.2, 0.4, 0), [turn("z", Z)]),
+      joint("wrist", "arm", "hand", scaled(0.3, 0, 0), [turn("z", Z)]),
     ],
     couplings: [{ type: "table", id: "half", leader: { of: "shoulder" }, follower: { of: "wrist" }, rows: [{ leader: -170, follower: -85 }, { leader: 170, follower: 85 }] }],
   };
@@ -62,7 +64,7 @@ function climb(speed: number = 0) {
   const frame = (number: number, link: number) => ({ type: "fixed", body: number, link, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: LEVEL } });
   const staging = {
     // Far below the step of the differences, so that a pose that is led back adds nothing to them.
-    staging: { tolerance: { distance: 1e-7, angle: 1e-5, time: 0.001 } },
+    staging: { tolerance: { distance: 1e-7 * scale, angle: 1e-5, time: 0.001 } },
     bodies: [counted, borne].map((rig) => ({ rig })),
     statements: [{ frames: [frame(0, linkOf("hand")), frame(1, 0)] }],
   } as unknown as ITimed["staging"];
@@ -70,8 +72,8 @@ function climb(speed: number = 0) {
     body: number, interval: LIFE, holder, place: standCurve("place", place, LIFE), attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
     coordinates: Array.from(values, () => null), still: values,
   });
-  const trunk: IAutoMovieResolvedPieces = { ...standing(0, -1, [0, 0.8, 0], still), place: lineCurve("place", 0, 1, [0, 0.8, 0], [speed, 0.8, 0]) };
-  const pieces: readonly IAutoMovieResolvedPieces[] = [trunk, standing(1, 0, [0.1, 0.05, 0], new Float64Array(0))];
+  const trunk: IAutoMovieResolvedPieces = { ...standing(0, -1, [0, 0.8 * scale, 0], still), place: lineCurve("place", 0, 1, [0, 0.8 * scale, 0], [speed * scale, 0.8 * scale, 0]) };
+  const pieces: readonly IAutoMovieResolvedPieces[] = [trunk, standing(1, 0, [0.1 * scale, 0.05 * scale, 0], new Float64Array(0))];
   const departing: IDeparting = {
     body: 0, interval: LIFE, coordinates: [numberOf("shoulder", "z")], root: true, holder: -1, tied: [linkOf("foot")],
     follow: [numberOf("hip", "x"), numberOf("hip", "y"), numberOf("hip", "z"), numberOf("knee", "x"), numberOf("ankle", "x"), numberOf("ankle", "y"), numberOf("ankle", "z")],
@@ -222,4 +224,51 @@ test("how many points of a pose lean is read from its own columns", (): void => 
   const led: number = count();
   for (const link of [linkOf("hand"), load]) ways.lean(SECOND, beside, link, point, leans);
   assert.equal(count(), led);
+});
+
+test("leading back a held link scales identically on miniature and giant rigs", (): void => {
+  for (const scale of [1e-4, 1e3]) {
+    const { ways, linkOf, size, staging } = climb(0, scale);
+    const { tolerance } = staging.staging;
+    const departures: Float64Array = Float64Array.of(0.4, 0.03 * scale, -0.05 * scale, 0.06 * scale);
+    const base: Float64Array = new Float64Array(size);
+    const moved: Float64Array = new Float64Array(size);
+    assert.ok(ways.pose(SECOND, new Float64Array(4), base), `scale ${scale}: base pose`);
+    assert.ok(ways.pose(SECOND, departures, moved), `scale ${scale}: led-back pose`);
+    const foot: number = linkOf("foot");
+    const drift: number = AutoMovieGeometryVector3.distance(
+      frameOfLink(base, foot).position,
+      frameOfLink(moved, foot).position,
+    );
+    assert.ok(drift <= tolerance.distance, `scale ${scale}: foot drifted by ${drift} m > ${tolerance.distance} m`);
+
+    const step: number = 1e-4;
+    const point: IAutoMovieVector3 = { x: 0.03 * scale, y: -0.2 * scale, z: 0.05 * scale };
+    const placeAt = (link: number, values: Float64Array): IAutoMovieVector3 => {
+      const places: Float64Array = new Float64Array(size);
+      assert.ok(ways.pose(SECOND, values, places));
+      return AutoMovieGeometryRigidTransform.preparePoint(frameOfLink(places, link))(point);
+    };
+    const hand: number = linkOf("hand");
+    const leans: Float64Array = new Float64Array(12);
+    ways.lean(SECOND, departures, hand, placeAt(hand, departures), leans);
+    for (let freedom: number = 0; freedom < 4; ++freedom) {
+      const delta: number = freedom === 0 ? step : step * scale;
+      const [before, after] = [-delta, delta].map((shift) =>
+        placeAt(hand, departures.map((one, at) => (at === freedom ? one + shift : one))),
+      ) as [IAutoMovieVector3, IAutoMovieVector3];
+      const expected: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+        AutoMovieGeometryVector3.subtract(after, before),
+        1 / (2 * delta),
+      );
+      const actual: IAutoMovieVector3 = {
+        x: leans[3 * freedom]!,
+        y: leans[3 * freedom + 1]!,
+        z: leans[3 * freedom + 2]!,
+      };
+      const limit: number = freedom === 0 ? 1e-4 * scale : 1e-4;
+      const off: number = AutoMovieGeometryVector3.distance(expected, actual);
+      assert.ok(off <= limit, `scale ${scale}, freedom ${freedom}: off by ${off} > ${limit}`);
+    }
+  }
 });

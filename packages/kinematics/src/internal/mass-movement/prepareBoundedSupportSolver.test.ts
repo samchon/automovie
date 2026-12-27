@@ -657,4 +657,43 @@ describe("bounded contact layouts", (): void => {
       }
     }
   });
+
+  test("active projection certifies interior and exterior reserves identically across miniature and giant scales", (): void => {
+    const gravity = { x: 0, y: -9.81, z: 0 };
+    const load = { force: { x: 0, y: 200, z: 0 }, moment: { x: 0, y: 0, z: 0 } };
+    for (const scale of [1e-3, 1e3]) {
+      const patch: AutoMovieKinematicsMassSupport.IContact = {
+        ...contact,
+        corners: [
+          { x: -0.5 * scale, y: 0, z: -0.5 * scale },
+          { x: 0.5 * scale, y: 0, z: -0.5 * scale },
+          { x: 0.5 * scale, y: 0, z: 0.5 * scale },
+          { x: -0.5 * scale, y: 0, z: 0.5 * scale },
+        ],
+        most: 500,
+        pull: 0,
+        passes: { along: { x: 0, y: 1, z: 0 }, least: 0, most: 500 },
+      };
+      const solver = prepareBoundedSupportSolver();
+      const reader = prepareBearingReader([patch], gravity, 1e-4 * scale, solver);
+      const firstInside = reader.read(load, { x: 0.1 * scale, y: scale, z: -0.1 * scale }, false);
+      const warmInside = reader.read(load, { x: 0.12 * scale, y: scale, z: -0.08 * scale }, false);
+      assert.equal(firstInside.success, true);
+      assert.equal(warmInside.success, true);
+      assert.equal(firstInside.value, 0);
+      assert.equal(warmInside.value, 0);
+      const firstOutside = reader.read(load, { x: 1.5 * scale, y: scale, z: 0 }, false);
+      const warmOutside = reader.read(load, { x: 1.6 * scale, y: scale, z: 0 }, false);
+      assert.equal(firstOutside.success, true);
+      assert.equal(warmOutside.success, true);
+      assert.ok(
+        Math.abs(firstOutside.value + 1 * scale) <= 1e-4 * scale,
+        `scale ${scale}: expected -${scale}, got ${firstOutside.value}`,
+      );
+      assert.ok(
+        Math.abs(warmOutside.value + 1.1 * scale) <= 1e-4 * scale,
+        `scale ${scale}: expected -${1.1 * scale}, got ${warmOutside.value}`,
+      );
+    }
+  });
 });

@@ -446,13 +446,31 @@ export function prepareDeparture(
       { length: 6 * tied.length },
       (_, row) => row,
     );
-    const solve = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(
-      rows.map((row) =>
-        rows.map((other) =>
-          shifts.reduce((sum, one) => sum + one[row]! * one[other]!, 0),
-        ),
+    const gram: readonly (readonly number[])[] = rows.map((row) =>
+      rows.map((other) =>
+        shifts.reduce((sum, one) => sum + one[row]! * one[other]!, 0),
       ),
-      DAMPING,
+    );
+    let posDiag: number = 0;
+    let angDiag: number = 0;
+    for (const row of rows) {
+      const diag: number = gram[row]![row]!;
+      if (row % 6 < 3) {
+        if (diag > posDiag) posDiag = diag;
+      } else if (diag > angDiag) {
+        angDiag = diag;
+      }
+    }
+    const angleRad: number = angle / DEGREES;
+    const damping: readonly number[] = rows.map((row) => {
+      const isLinear: boolean = row % 6 < 3;
+      const tol: number = REST * (isLinear ? distance : angleRad);
+      const scale: number = isLinear ? posDiag : angDiag;
+      return Math.max(tol * tol, scale * DAMPING_SHARE);
+    });
+    const solve = AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(
+      gram,
+      damping,
     );
     return {
       rates,
@@ -532,8 +550,13 @@ const STEPS: number = 12;
 /** Share of the tolerance of the staging to which a held link counts as back and a swing ends at its border. */
 const REST: number = 0.01;
 
-/** Damping of these steps, squared metres, so that a limb that is stretched out takes a finite one. */
-const DAMPING: number = 1e-8;
+/**
+ * Dimensionless relative Tikhonov ridge share applied to the translational (m²) and angular
+ * (rad²) Gram diagonals of damped least squares (Buss 2004, Ch. 6; sqrt = 1e-4 condition-number
+ * cap), paired with `(REST * tolerance)²` so singular stretched-out limbs take finite steps at
+ * every rig length scale.
+ */
+const DAMPING_SHARE: number = 1e-8;
 
 /** The body beside its way. */
 interface IStand {
