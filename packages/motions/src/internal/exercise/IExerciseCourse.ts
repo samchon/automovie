@@ -120,7 +120,7 @@ export namespace IExerciseCourse {
     /** The joints of its arm, which the place leaves unread. */
     readonly arm?: IArm;
 
-    /** Its fingers, which stay so until another position changes them. */
+    /** Its fingers. Absent, this position says nothing of them. */
     readonly fingers?: IFingers;
   }
 }

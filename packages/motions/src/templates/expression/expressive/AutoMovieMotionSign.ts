@@ -371,20 +371,17 @@ function shown(props: IShow): IAutoMovieStagingGroup {
           const motion: readonly StatementDraft[] = roles.length === 0 ? [] : cyclic
             ? periodicHand({ location, body, side, suffix, roles, from: from(index), shows: shows(index), left: left(index), passes, cycle, ends, lasts, near, far: far!, placesOf, homeReturns })
             : (() => {
-              const kept = keptShapes(poses, roles);
+              const kept = keptShapes(one, roles);
               const varies: readonly Role[] = roles.filter((role) => !kept.some((
-                one,
-              ) => one.role === role));
+                shape,
+              ) => shape.role === role));
               const [first, ...others] = poses.map((
                 pose,
                 order,
               ): AutoMovieMotionGesture.IStroke => ({
                 arrives: order === 0 ? shows(index) : oneWay(cycle), lasts: order < poses.length - 1 || lasts === 0 ? 0 : left(index), shakes: [],
                 places: placesOf(pose),
-                shape: varies.flatMap((role) => grip.bends({ body, side: sideOf(role, side) }, poses.slice(0, order + 1).reduce<IFingers>((
-                  shape,
-                  before,
-                ) => before[role]?.fingers ?? shape, {}))),
+                shape: varies.flatMap((role) => grip.bends({ body, side: sideOf(role, side) }, pose[role]?.fingers ?? {})),
               }));
               return [
                 AutoMovieMotionGesture.gesture({
@@ -584,22 +581,22 @@ function posed(
   };
 }
 
-/** The hands that keep one shape from a pose before the last one until the sign leaves, and that pose. */
+/**
+ * The hands whose fingers one of both poses states alone, and the first stroke that has them. They
+ * keep that shape until the sign leaves. Where no stroke follows, the stroke itself states it.
+ */
 function keptShapes(
-  poses: readonly Sign.IPose[],
+  { near, far, poses }: ISaid,
   roles: readonly Role[],
 ): readonly { readonly role: Role; readonly order: number; readonly fingers: IFingers }[] {
   return roles.flatMap((role) => {
-    const shapes = poses.flatMap((pose, order) => {
-      const fingers: IFingers | undefined = pose[role]?.fingers;
-      return fingers === undefined ? [] : [{ role, order, fingers }];
-    });
-    const [first] = shapes;
-    return first === undefined || first.order === poses.length - 1 || shapes.some((
-      { fingers },
-    ) => fingers !== first.fingers)
+    const [first, second] = [near[role]?.fingers, far?.[role]?.fingers];
+    const alone = second === undefined
+      ? { order: 0, fingers: first }
+      : { order: 1, fingers: first === undefined ? second : undefined };
+    return alone.fingers === undefined || alone.order === poses.length - 1
       ? []
-      : [first];
+      : [{ role, order: alone.order, fingers: alone.fingers }];
   });
 }
 
@@ -696,9 +693,8 @@ function bent(
     ];
     const nearBends: IWorn = bends(nearShown, side, []);
     const farBends: IWorn = bends({ ...nearShown, ...farShown }, side, []);
-    const oscKeys: readonly string[] = Object.keys(farShown).filter((key) => farShown[key] !== (nearShown[key] ?? 0)).map(
-      (key) => Sign.named(key, side),
-    );
+    // What the far pose states goes there and back. What only the near one states stays.
+    const oscKeys: readonly string[] = Object.keys(farShown).map((key) => Sign.named(key, side));
     if (oscKeys.length > 0) {
       const pick = (source: IWorn, keys: readonly string[]): IWorn => Object.fromEntries(
         keys.map((key) => [key, source[key] ?? 0]),

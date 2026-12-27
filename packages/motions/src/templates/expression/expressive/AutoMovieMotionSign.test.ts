@@ -24,6 +24,12 @@ const timesOf = (
 
 const idsOf = (group: IAutoMovieStagingGroup): readonly string[] => group.statements.map(({ id }) => id);
 
+/** The joints that the bends of a repeated sign move there and back. */
+const bentOf = (group: IAutoMovieStagingGroup): readonly string[] => {
+  const goals = findStatement(group, "way/bends/way/pass", "cycle").members.flatMap(({ statements }) => statements);
+  return Array.from(new Set(goals.flatMap((one) => (one.type === "goal" && one.aim.type === "measure" && one.aim.measure.type === "coordinate" ? [one.aim.measure.coordinate.of] : []))));
+};
+
 /** The frame that a goal of a gesture asks for a place, and that place. */
 const placed = (group: IAutoMovieStagingGroup, path: string) => {
   const { aim } = findStatement(group, path, "goal");
@@ -195,6 +201,35 @@ describe("Signs by their names", (): void => {
     for (const one of statements) assert.ok(one.type === "goal" && one.when.type === "interval");
     assert.deepEqual(shapes(changes), ["shape0", "shape1", "shape2"]);
     assert.equal(idsOf(findStatement(changes, "way", "group")).includes("leadShape"), false);
+  });
+
+  test("both poses that state a shape are followed as they are stated, also where the shapes are the same", (): void => {
+    const [place, shape] = [{ out: 0.2, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } }, { Index: [10, 20, 30] }] as const;
+    const sign: AutoMovieMotionSign.ISign = {
+      near: { lead: { fingers: shape, at: place } }, far: { lead: { fingers: shape, at: { ...place, out: 0.4 } } },
+      times: { arrives: 0.3, passes: 1, cycle: 0.4, lasts: 0.2, back: 0.3 },
+    };
+    const group = AutoMovieMotionSign.give({ ...START, id: "sways", sign, times: timesOf(sign) });
+    assert.deepEqual(idsOf(findStatement(group, "way/strokes/way", "group")).filter((id) => id.startsWith("shape")), ["shape0", "shape1", "shape2"]);
+    assert.equal(idsOf(findStatement(group, "way", "group")).includes("leadShape"), false);
+  });
+
+  test("a bend of the far pose goes there and back also where it is the same as the near one", (): void => {
+    const sign: AutoMovieMotionSign.ISign = {
+      near: { bends: { "head.flexion": 6, "neck.flexion": 4 } }, far: { bends: { "head.flexion": 6 } },
+      times: { arrives: 0.3, passes: 2, cycle: 0.4, lasts: 0, back: 0.3 },
+    };
+    const group = AutoMovieMotionSign.give({ ...START, id: "nods", sign, times: timesOf(sign) });
+    assert.deepEqual(bentOf(group), ["head"]);
+    const { keys } = findStatement(group, "way/shows/way/plays", "keys");
+    for (const { values } of keys) assert.deepEqual(values.map(({ of }) => of), ["neck"]);
+  });
+
+  test("a plea sways its clasped hands and its chest, and the clasp and the rest of the body stay", (): void => {
+    const pleads = AutoMovieMotionSign.give({ ...START, id: "pleads", sign: "plead", times: timesOf("plead") });
+    const ids = idsOf(findStatement(pleads, "way", "group"));
+    assert.ok(ids.includes("sways") && ids.includes("shape") && !ids.includes("fingers"), ids.join(" "));
+    assert.deepEqual(bentOf(pleads), ["chest"]);
   });
 
   test("the other hand does what the leading one does where both are asked for, and each goes home to where it stood", (): void => {

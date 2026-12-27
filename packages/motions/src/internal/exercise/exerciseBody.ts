@@ -57,7 +57,7 @@ export function exerciseBody(
     ahead: arm(ahead),
   });
 
-  /** Both hands alike. */
+  /** Both hands alike, with eased fingers when no others are stated. */
   const both = (
     at: NonNullable<IExerciseCourse.IHand["at"]>,
     fingers: IExerciseCourse.IHand["fingers"] = FINGERS.eased,
@@ -66,7 +66,7 @@ export function exerciseBody(
     right: { at, fingers },
   });
 
-  /** Both arms alike by their joints. */
+  /** Both arms alike by their joints, with eased fingers when no others are stated. */
   const armed = (
     own: IArm,
     fingers: IExerciseCourse.IHand["fingers"] = FINGERS.eased,
