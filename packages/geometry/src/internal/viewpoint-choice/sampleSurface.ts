@@ -49,7 +49,7 @@ export function sampleSurface(
       hypotBinary64(u[0] - v[0], u[1] - v[1], u[2] - v[2]),
     );
     const parts: number = Math.max(1, Math.ceil(longest / spacing));
-    const area: number = doubled / 2 / parts ** 2;
+    const area: number = doubled / 2 / (parts * parts);
     const put = (s: number, t: number): void => {
       samples.push({
         triangle,

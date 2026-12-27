@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IHermiteField } from "./IHermiteField";
 
 /**
@@ -35,7 +36,7 @@ export function measureHermiteBend(
       xz += out * x * z + turn * (x * bz + z * bx);
       yz += out * y * z + turn * (y * bz + z * by);
     }
-    const own: number = 6 * Math.sqrt(betas[3 * i]! ** 2 + betas[3 * i + 1]! ** 2 + betas[3 * i + 2]! ** 2);
+    const own: number = 6 * Math.sqrt(squareOf(betas[3 * i]!) + squareOf(betas[3 * i + 1]!) + squareOf(betas[3 * i + 2]!));
     most = Math.max(most, own + Math.sqrt(xx * xx + yy * yy + zz * zz + 2 * (xy * xy + xz * xz + yz * yz)));
   }
   return most;

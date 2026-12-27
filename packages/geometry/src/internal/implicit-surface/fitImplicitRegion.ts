@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IAutoMovieImplicitRegion } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
@@ -50,7 +51,7 @@ export function fitImplicitRegion(
   let length2: number = 0;
   if (segment !== null) {
     for (let k: number = 0; k < 3; ++k) axis[k] = segment[3 + k]! - segment[k]!;
-    length2 = axis[0]! ** 2 + axis[1]! ** 2 + axis[2]! ** 2;
+    length2 = squareOf(axis[0]!) + squareOf(axis[1]!) + squareOf(axis[2]!);
   }
   for (let at: number = 0; at < vertices.length; ++at) {
     const v: number = vertices[at]!;

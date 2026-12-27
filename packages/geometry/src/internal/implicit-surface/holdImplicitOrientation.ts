@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 
 /**
@@ -298,7 +299,7 @@ export function holdImplicitOrientation(
   }
 
   function squareAt(o: number): number {
-    return shifts[o]! ** 2 + shifts[o + 1]! ** 2 + shifts[o + 2]! ** 2;
+    return squareOf(shifts[o]!) + squareOf(shifts[o + 1]!) + squareOf(shifts[o + 2]!);
   }
 }
 

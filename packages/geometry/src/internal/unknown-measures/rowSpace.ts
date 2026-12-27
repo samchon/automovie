@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import { rowDot } from "./rowDot";
 
 /**
@@ -33,7 +34,7 @@ export function rowSpace(rows: readonly (readonly number[])[]): {
   return {
     kept,
     decides: (column) => {
-      const share: number = basis.reduce((sum, unit) => sum + unit[column]! ** 2, 0);
+      const share: number = basis.reduce((sum, unit) => sum + squareOf(unit[column]!), 0);
       return 1 - share < REST;
     },
   };

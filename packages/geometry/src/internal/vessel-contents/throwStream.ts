@@ -1,3 +1,4 @@
+import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieGeometryVesselContents } from "../../space/AutoMovieGeometryVesselContents";
@@ -45,7 +46,7 @@ export function throwStream({
   const pull: number = Math.sqrt(
     gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
   );
-  if (!(flow > 0) || !(falls > 0) || pull === 0) return [];
+  if (flow <= 0 || falls <= 0 || pull === 0) return [];
   const down: number =
     (velocity.x * gravity.x + velocity.y * gravity.y + velocity.z * gravity.z) /
     pull;
@@ -60,7 +61,7 @@ export function throwStream({
   );
   const segments: number = Math.max(
     1,
-    Math.min(MAX_SEGMENTS, Number.isFinite(rawSegments) ? rawSegments : MAX_SEGMENTS),
+    rawSegments <= MAX_SEGMENTS ? rawSegments : MAX_SEGMENTS,
   );
   const minSpeed: number =
     maxRadius !== undefined && maxRadius > 0
@@ -78,7 +79,7 @@ export function throwStream({
     }));
     const fast: number = Math.max(
       minSpeed,
-      Math.sqrt(speed!.x ** 2 + speed!.y ** 2 + speed!.z ** 2),
+      Math.sqrt(squareOf(speed!.x) + squareOf(speed!.y) + squareOf(speed!.z)),
     );
     return { place: place!, radius: Math.sqrt(flow / (Math.PI * fast)) };
   });
