@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
@@ -71,7 +74,7 @@ export function brakeLift(
     const rate = lifted.rates[axis]!;
     const [from] = readTerm(curve, start, "right");
     if (!(rate * mean > 0) || Math.abs(stop) > Math.abs(mean) ||
-      Math.abs(stop * h) > 2 ** -40 * Math.abs(to - from)) return null;
+      Math.abs(stop * h) > AutoMovieGeometryMath.pow(2, -40) * Math.abs(to - from)) return null;
     const lift = at - original.values[axis]!;
     const change = rate - original.rates[axis]!;
     Cubic.writeCubicPiece(added, 0, span, 0, 0, lift, change);
@@ -140,7 +143,7 @@ function advances(
       Cubic.cubicRate(delta, 0, at - start);
     const initial = rate(left);
     if (!(initial * mean > 0 && rate(right) * mean > 0)) return false;
-    if (left > start && curve.coefficients[i * 4]! !==
+    if (left > start && curve.coefficients[i * 4] !==
       Cubic.cubicValue(curve.coefficients, (i - 1) * 4, left - curve.times[i - 1]!)) return false;
     const slope = Cubic.cubicAcceleration(curve.coefficients, i * 4, left - begin) +
       Cubic.cubicAcceleration(delta, 0, left - start);
