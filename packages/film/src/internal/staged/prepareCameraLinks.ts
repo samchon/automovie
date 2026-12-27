@@ -5,6 +5,7 @@ import type {
   IAutoMovieTolerance,
 } from "@automovie/interface";
 import {
+  AutoMoviePhysicsBallSweep,
   AutoMoviePhysicsClearance,
   AutoMoviePhysicsClearancePreparing,
 } from "@automovie/physics";
@@ -14,7 +15,6 @@ import type { IFilmFinding } from "../diagnostics/IFilmFinding";
 import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import type { ICameraLinks } from "./ICameraLinks";
-import { looseCells } from "./looseCells";
 import { obstacleSolid } from "./obstacleSolid";
 
 /**
@@ -67,7 +67,8 @@ export function prepareCameraLinks(
   const loose: ICameraLinks["loose"] = motion.bodies.flatMap(
     ({ id, rig: { rig } }, of) =>
       (rig.loose ?? []).flatMap((one, part) => {
-        const cells: ReturnType<typeof looseCells> = looseCells(one);
+        const cells: AutoMoviePhysicsBallSweep.ILooseCells | null =
+          AutoMoviePhysicsBallSweep.readLooseCells(one);
         return cells ? [{ ...cells, id: `${id}/${one.id}`, of, part }] : [];
       }),
   );
@@ -78,18 +79,8 @@ export function prepareCameraLinks(
         ? []
         : rig.rig.links.find((declared): boolean => declared.id === link.id)!.solids);
   }
-  const reach: number = radius + slack;
-  for (const shape of obstacles) {
-    const { min, max } = shape.bounds;
-    add(
-      shape.id,
-      {
-        min: { x: min.x - reach, y: min.y - reach, z: min.z - reach },
-        max: { x: max.x + reach, y: max.y + reach, z: max.z + reach },
-      },
-      [obstacleSolid(shape)],
-    );
-  }
+  for (const shape of obstacles)
+    add(shape.id, shape.bounds, [obstacleSolid(shape)]);
   const prepared: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepare> =
     AutoMoviePhysicsClearancePreparing.prepare({ links });
   const errors: IFilmFinding[] = (prepared.success ? [] : prepared.errors).map((
