@@ -34,6 +34,10 @@ import { rowError } from "./rowError";
  * far from its begin, their curve changes the departure as much as its own cost does. Steps by the slopes alone then
  * fall evenly or swing from side to side, and such a step is taken again with this curve.
  *
+ * Wishes within their tolerance can still have no pose in which nothing is missed, as with a chain that is a hair too
+ * short. Then the rows give way, and what they miss counts with its curve. So the steps end at the pose that misses
+ * least, for a chain at its full length.
+ *
  * With `spared` the pose is only a part of the way to another one, which counts its departure from the same begin. So
  * the part ends with the first pose that meets its wishes, and what is still to ease there is eased on the way.
  *
@@ -97,6 +101,19 @@ export function tryDirect(
   const widthOf = (step: Float64Array): number =>
     step.reduce((most: number, change, unknown): number => (change === 0 ? most : Math.max(most, Math.abs(change) / freedoms[unknown]!.width)), 0);
 
+  /** Whether the rows give way, so that the pose is wanted that misses them least. */
+  let yields: boolean = false;
+  /** Go on from the best pose with rows that give way, when it meets all within the tolerance. */
+  const giveWay = (): boolean => {
+    if (yields || spared !== undefined || !best.misses.every(({ most }) => isMet(most))) return false;
+    yields = true;
+    now = best;
+    pressed.fill(0);
+    joined.clear();
+    join(best);
+    return true;
+  };
+
   let linear: boolean | undefined;
   const last: number = Math.min(ROUNDS, limit);
   for (let round: number = 1; round <= last; ++round) {
@@ -151,20 +168,25 @@ export function tryDirect(
      * Take the step again with the curve of the loads beside the cost of the departure.
      *
      * Each row of the curve becomes an unknown of its own with weight 1, which has to be the change of that row. So
-     * the matrix stays one of equations over single costs.
+     * the matrix stays one of equations over single costs. Where the rows give way, what each of them leaves is such an
+     * unknown too, with a weight beside which the departure is small, and pulls as much as it misses.
      */
     const bend = ({ loads, matrix }: Pick<typeof answer, "loads" | "matrix">): Pick<typeof answer, "step" | "loads"> | null => {
-      const curve: readonly Float64Array[] = curveRows(problem, now, equations.map(({ row }, index) => [row, -loads[index]!] as const));
-      if (curve.length === 0) return null;
+      const curve: readonly Float64Array[] = curveRows(problem, now, equations.map(({ row, target }, index) =>
+        [row, -(yields ? GIVES * target : loads[index]!)] as const));
+      if (curve.length === 0 && !yields) return null;
+      const ones: Float64Array = new Float64Array(curve.length + (yields ? matrix.length : 0)).fill(1);
       const widen = (row: Float64Array, own: number): Float64Array => {
-        const wide: Float64Array = new Float64Array(count + curve.length);
+        const wide: Float64Array = new Float64Array(count + ones.length);
         wide.set(row);
-        if (own >= 0) wide[count + own] = -1;
+        if (own < ones.length) wide[count + own] = -1;
         return wide;
       };
-      const rows: readonly Float64Array[] = [...matrix.map((row) => widen(row, -1)), ...curve.map(widen)];
-      const ones: Float64Array = new Float64Array(curve.length).fill(1);
-      const balance = prepareBalance(rows, Float64Array.of(...ease.weights, ...ones), Uint8Array.of(...free, ...ones));
+      const rows: readonly Float64Array[] = [
+        ...matrix.map((row, index) => widen(row, curve.length + index)), ...curve.map(widen),
+      ];
+      const weights: Float64Array = ones.map((one, index) => (index < curve.length ? one : GIVES));
+      const balance = prepareBalance(rows, Float64Array.of(...ease.weights, ...weights), Uint8Array.of(...free, ...ones));
       const all: Float64Array = load(rows, balance);
       return {
         step: balance.pull(all).slice(0, count).map((change: number, unknown: number): number => change + fixed[unknown]!),
@@ -197,7 +219,8 @@ export function tryDirect(
       answer = solve(first);
     const { matrix } = answer;
     const plain: number = widthOf(answer.step);
-    const bent = plain > EVEN * way ? bend(answer) : null;
+    const even: boolean = plain > EVEN * way;
+    const bent = yields || even ? bend(answer) : null;
     const { step, loads } = bent ?? answer;
     way = widthOf(step);
 
@@ -233,9 +256,10 @@ export function tryDirect(
     const beyond: boolean = linesToward(box, step).some(
       ({ terms, room }) => terms.reduce((sum: number, [unknown, share]) => sum + share * step[unknown]!, 0) > room + SMALL,
     );
-    if (beyond) return { state: stands ? start : null, rounds: round };
+    if (stands && (beyond || far)) return { state: start, rounds: round };
+    if ((beyond || far) && giveWay()) continue;
+    if (beyond) return { state: null, rounds: round };
     if (far) {
-      if (stands) return { state: start, rounds: round };
       linear ??= hasLinearShifts(problem);
       if (!linear || step.some((change, index) => freedoms[index]!.kind !== "shift" && Math.abs(change) > TURN))
         return { state: null, rounds: round };
@@ -273,14 +297,14 @@ export function tryDirect(
       });
       if (!wrong) {
         if (holds(next)) return { state: centre(next), rounds: round };
+        if (yields && next.misses.every(({ most }) => isMet(most))) return { state: next, rounds: round };
         return unmetOf(next) > unmetOf(start) ? { state: null, nearest: next, rounds: round } : { state: null, rounds: round };
       }
       series(null);
     }
     const gains: boolean = compareMisses(next.misses, best.misses, 0) > 0;
     if (gains) best = next;
-    // Within the tolerance a way that ends comes nearer fast. About a chain that is a little too short the poses swing from
-    // side to side there and never end.
+    // Within the tolerance a way that ends comes nearer fast.
     const worst: number = worstMiss(next);
     const halves: boolean = worst < nearest / 2;
     const nears: boolean = holds(next) || (worst <= 1 && halves);
@@ -289,6 +313,9 @@ export function tryDirect(
     if (gains || nears) {
       stalled = 0;
       noProgress = 0;
+    } else if (even && worst > worstMiss(now) / 2 && giveWay()) {
+      // About a chain that is a little too short the poses swing from side to side and miss as much after each step.
+      continue;
     } else {
       ++noProgress;
       if (!anew) ++stalled;
@@ -353,6 +380,9 @@ const CYCLE_ROUNDS: number = 5;
 
 /** Part of the step before from which a step tells that the error falls evenly and not by squares. */
 const EVEN: number = 0.25;
+
+/** Weight of a squared miss, in tolerances, beside that of a squared radian where the rows give way. */
+const GIVES: number = 1e4;
 
 /** Longest step for which one straight line is trusted: radians, and as a part of the reach. */
 const TURN: number = 1;

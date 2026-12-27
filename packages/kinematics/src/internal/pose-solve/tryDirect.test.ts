@@ -32,6 +32,24 @@ test("the steps to a pose far from its begin fall by squares and do not swing ab
   assert.ok(Math.abs(lift! - nearest.lift) <= 0.1 && Math.abs(bend! - nearest.bend) <= 0.1, `${lift} and ${bend} for ${JSON.stringify(nearest)}`);
 });
 
+test("a chain that is a hair too short ends at its full length and does not swing about it", (): void => {
+  // The place lies 0.3 mm beyond the 0.9 m of both bars, so within the 1 mm that are allowed.
+  const [ahead, height]: readonly [number, number] = [0.54018, 0.72024];
+  const stated: stateBodies.IStated = stateBodies({
+    bodies: [{
+      rig: drawChain("arm", [{ length: 0.45 }, { length: 0.45 }]), fixed: true,
+      values: [{ of: "joint-1", value: 20 }, { of: "joint-2", value: 30 }],
+    }],
+    statements: [wishFrame({ id: "beyond", of: onBody("arm", "tip"), hold: { y: height, z: ahead } })],
+  });
+  const problem = stateProblem(askPose(stated, { rounds: 20 }));
+  const { state, rounds } = tryDirect(problem, readState(problem, beginPose(problem), undefined, true), 20);
+  assert.ok(state !== null, `${rounds} rounds`);
+  const [lift, bend] = state.pose.bodies[0]!.values;
+  assert.ok(Math.abs(bend!) <= 0.1, `bent by ${bend}`);
+  assert.ok(Math.abs(lift! - 36.8699) <= 0.1, `lifted by ${lift}`);
+});
+
 describe("tryDirect early exit on conflicting or stagnant unmet poses", (): void => {
   test("exits early instead of burning 12 rounds when a lower-rank bend rule conflicts with a higher-rank wish", (): void => {
     const rig: IAutoMovieRig = drawChain(
