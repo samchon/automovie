@@ -424,6 +424,12 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.ok(frames);
     for (const [bone, frame] of Object.entries(frames))
       assert.ok(V.distance(frame!.position, landmarks[bone as keyof typeof landmarks]!) < 1e-9, bone);
+    // Each joint of the bind has its place and its frame there. The native skin has forward, up and right axes.
+    for (const { joints, position: { x, y, z } } of input.bind!.flatMap(({ stations }) => stations))
+      for (const joint of joints) {
+        assert.deepEqual(landmarks[joint], { x: z, y, z: -x }, joint);
+        assert.ok(frames[joint], joint);
+      }
     for (const side of ["left", "right"] as const) {
       const knee = landmarks[`${side}LowerLeg`]!;
       const ankle = landmarks[`${side}Foot`]!;
@@ -472,6 +478,9 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     }
     assert.deepEqual(bent.indices, wearer.value.neutral.indices);
     assert.notDeepEqual(bent.joints.rightHand, landmarks.rightHand);
+    // The forearm is one rigid length in both, in metres.
+    const span = (at: typeof landmarks): number => V.distance(at.rightHand!, at.rightLowerArm!);
+    assert.ok(Math.abs(span(landmarks) - span(bent.joints)) < 1e-12);
     // A posed skin has live joints, and its frames come from the pose.
     assert.equal(bent.frames, undefined);
     const stripped: Uint8Array = encodeHumanSkin(restored, identity, archive.length, { includeCoordinates: false });
