@@ -9,6 +9,7 @@ import { SETTLED } from "./SETTLED";
 import { SMALL } from "./SMALL";
 import { compareMisses } from "./compareMisses";
 import { curveRows } from "./curveRows";
+import { foldPins } from "./foldPins";
 import { isBeyondRoot } from "./isBeyondRoot";
 import { isMet } from "./isMet";
 import { keyRows } from "./keyRows";
@@ -57,6 +58,27 @@ export function tryDirect(
   spared?: ReadonlyMap<number, readonly number[]>,
   share: number = limit,
   from: readonly IPoseMiss[] | null = start.misses,
+): IDirectTry {
+  if (spared === undefined && share === limit && limit > 1 &&
+    (problem.freedoms.length === 2 || start.ease.offsets.some((offset) => offset !== 0))) {
+    const folded = foldPins(problem, start, Math.min(ROUNDS, limit) - 1);
+    if (folded?.state) return { state: folded.state, rounds: folded.rounds };
+    if (folded) {
+      const left = Math.min(ROUNDS, limit) - folded.rounds;
+      const full = solveDirect(problem, start, left, spared, share - folded.rounds, from);
+      return { ...full, rounds: folded.rounds + full.rounds };
+    }
+  }
+  return solveDirect(problem, start, limit, spared, share, from);
+}
+
+function solveDirect(
+  problem: IPoseProblem,
+  start: IPoseState,
+  limit: number,
+  spared: ReadonlyMap<number, readonly number[]> | undefined,
+  share: number,
+  from: readonly IPoseMiss[] | null,
 ): IDirectTry {
   const { freedoms, bodies } = problem;
   const count: number = freedoms.length;
@@ -113,11 +135,15 @@ export function tryDirect(
   let giving: number = 0;
   /** The greatest miss of the ranks that are still to be met whole and that the best pose meets within the tolerance. */
   const worstHeld = (state: IPoseState): number => worstOf(state, yields > 0 ? giving : heldRanks(best));
-  /** Go on from the best pose, and let the weakest rank give way that it does not meet whole. */
-  const giveWay = (): boolean => {
+  /**
+   * Go on from the best pose, and let the weakest rank give way that it does not meet whole.
+   *
+   * @param by What a rank that is met whole may still miss.
+   */
+  const giveWay = (by: number): boolean => {
     if (spared !== undefined) return false;
     const held: number = yields > 0 ? yields : heldRanks(best);
-    const weakest: number = best.misses.slice(0, yields > 0 ? giving : held).map(({ most }) => most > MET).lastIndexOf(true);
+    const weakest: number = best.misses.slice(0, yields > 0 ? giving : held).map(({ most }) => most > by).lastIndexOf(true);
     if (weakest < 0) return false;
     [yields, giving, now] = [held, weakest, best];
     pressed.fill(0);
@@ -134,8 +160,8 @@ export function tryDirect(
     return rank === best.misses.length || (from !== null && to.misses[rank]!.most > from.misses[rank]!.most / 2);
   };
   let linear: boolean | undefined;
-  const last: number = Math.min(ROUNDS, limit);
-  for (let round: number = 1; round <= last; ++round) {
+  const rounds: number = Math.min(ROUNDS, limit);
+  for (let round: number = 1; round <= rounds; ++round) {
     const { ease, box } = now;
     const rankOf: readonly number[] = now.rows.flatMap((own, rank) => own.map(() => rank));
     const equations = now.rows.flat().flatMap(
@@ -172,10 +198,7 @@ export function tryDirect(
           equations[index]?.target ?? 0,
         ),
       ));
-    const solve = (sense: Float64Array | null): IPull => {
-      const matrix: readonly Float64Array[] = equations.map(
-        ({ row }): Float64Array => (sense === null ? null : row.along?.(sense)) ?? row.change,
-      );
+    const solve = (matrix: readonly Float64Array[]): IPull => {
       const balance = prepareBalance(matrix, ease.weights, free);
       const loads: Float64Array = load(matrix, balance);
       const step: Float64Array = balance.pull(loads).map(
@@ -256,9 +279,15 @@ export function tryDirect(
       return own.every(({ row, rank }, index) =>
         !missed.has(groups[index]!) || (row.lower === row.upper && (rank < stronger || repeats[index] === 1)));
     };
-    let answer: IPull = solve(null);
+    let answer: IPull = solve(equations.map(({ row }) => row.change));
     const { step: first } = answer;
-    if (equations.some(({ row: { along } }) => along !== null && along(first) !== null)) answer = solve(first);
+    let changed: Float64Array[] | undefined;
+    for (const [i, { row }] of equations.entries()) {
+      if (row.along === null) continue;
+      const next = row.along(first);
+      if (next !== null) (changed ??= answer.matrix.slice())[i] = next;
+    }
+    if (changed !== undefined) answer = solve(changed);
     const { matrix } = answer;
     const plain: number = widthOf(answer.step);
     const even: boolean = plain > EVEN * way;
@@ -299,7 +328,7 @@ export function tryDirect(
       ({ terms, room }) => terms.reduce((sum: number, [unknown, share]) => sum + share * step[unknown]!, 0) > room + SMALL,
     );
     if (stands && (beyond || far)) return { state: start, rounds: round };
-    if ((beyond || far) && worstHeld(best) > MET && keeps(before, now) && giveWay()) continue;
+    if ((beyond || far) && worstHeld(best) > MET && keeps(before, now) && giveWay(MET)) continue;
     if (beyond) return { state: null, rounds: round };
     if (far) {
       linear ??= hasLinearShifts(problem);
@@ -320,6 +349,12 @@ export function tryDirect(
     const small: boolean = step.every(
       (change: number, unknown: number): boolean => Math.abs(change) <= SMALL * freedoms[unknown]!.width,
     );
+    // For affine slide equalities a second solve can only confirm the
+    // same weighted projection. Require the next right hand side down
+    // to its last bit, so the very same pull would cancel the offset.
+    if (round === 1 && rounds > 1 && !small && !anew && within && !stands &&
+      spared === undefined && share === limit && joined.size === 0 &&
+      factor === 1 && sameProjection(problem, now, next, step)) return { state: next, rounds: round };
     if (small && !anew) {
       let wrong: boolean = false;
       pressed.forEach((side: number, unknown: number): void => {
@@ -355,8 +390,10 @@ export function tryDirect(
     nearest = Math.min(nearest, worst);
     if (round >= share && !halves) return { state: null, rounds: round };
     // Toward a chain that is a little too short the steps soon gain little, and then the poses swing from side to side.
-    const left: number = worstHeld(next);
-    if (even && left > MET && left > worstHeld(now) / 2 && keeps(now, next) && giveWay()) continue;
+    // So they do where the chain is so little too short that both of its sides count as met.
+    const [left, last]: readonly [number, number] = [worstHeld(next), worstHeld(now)];
+    const whole: number = Math.max(left, last) > MET ? MET : SETTLED;
+    if (even && left > whole && left > last / 2 && keeps(now, next) && giveWay(whole)) continue;
     if (gains || nears) {
       stalled = 0;
       noProgress = 0;
@@ -368,7 +405,29 @@ export function tryDirect(
     }
     [before, now] = [now, next];
   }
-  return { state: null, rounds: Math.max(last, 0) };
+  return { state: null, rounds: Math.max(rounds, 0) };
+}
+
+/** Whether the next solve would subtract its own exact answer without changing any rank. */
+function sameProjection(problem: IPoseProblem, start: IPoseState, next: IPoseState, step: Float64Array): boolean {
+  const { freedoms, props } = problem;
+  if (props.reach || props.rates || props.solids || start.findings.length || next.findings.length ||
+    start.box.lines.length || next.box.lines.length ||
+    !freedoms.every(({ kind, comfort, cost }, i) =>
+      kind === "slide" && comfort === null && cost > 0 && start.ease.offsets[i] === 0 &&
+      next.ease.offsets[i] === step[i] && start.ease.weights[i] === next.ease.weights[i] &&
+      next.box.least[i]! < 0 && next.box.most[i]! > 0)) return false;
+  return start.rows.every((rows, rank) => {
+    const after = next.rows[rank]!;
+    return rows.length === after.length && rows.every((row, j) => {
+      const one = after[j]!;
+      if (row.ask?.type !== "measure" || row.ask.reader.type !== "coordinate" || one.ask !== row.ask ||
+        row.lower !== row.upper || one.lower !== 0 || one.upper !== 0 ||
+        row.along || one.along || !row.change.every((x, i) => x === one.change[i])) return false;
+      const right = one.change.reduce((sum, x, i) => sum - x * -next.ease.offsets[i]!, one.lower);
+      return Object.is(right, row.lower);
+    });
+  });
 }
 
 /** How many ranks a pose meets within their tolerance, before the first one that it does not. */

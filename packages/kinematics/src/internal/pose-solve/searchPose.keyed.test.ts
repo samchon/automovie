@@ -55,6 +55,16 @@ describe("a held tip that contradicts the keys of its joints", (): void => {
     assert.ok(solved.rounds <= 8, `${solved.rounds} rounds`);
   });
 
+  // 0.04 mm beyond full length a knee that is bent by 1.3 degrees to either side still misses less than a tenth of what is allowed.
+  test.each([[0.04, 36.8699, 0], [-0.04, 36.3303, 1.0792]] as const)("ends at the one nearest pose of two bars with their tip %s mm beyond their length", (beyond, lift, bend): void => {
+    const reach: number = 0.9 + beyond / 1000;
+    const solved: ISolvedSteps = searchPose(stateProblem(ask([33, 0], { y: 0.8 * reach, z: 0.6 * reach })));
+    const values: readonly number[] = valuesOf(solved);
+    // Bars that reach their place have two poses. The keys lie nearer to the one that bends up.
+    [lift, bend].forEach((value, index) => assert.ok(Math.abs(values[index]! - value) <= 0.1, `${values.join(" and ")}`));
+    assert.ok(solved.stopped === "settled" && solved.rounds <= 8, `${solved.rounds} rounds, ${solved.stopped}`);
+  });
+
   test("ends on the only pose of two bars without a further round, and begins there when it is asked again", (): void => {
     const [keys, wanted]: readonly [readonly number[], readonly number[]] = [[40, 60], [60, 40]];
     const first: ISolvedSteps = searchPose(stateProblem(ask(keys, tipOf(wanted))));
@@ -88,4 +98,64 @@ describe("a held tip that contradicts the keys of its joints", (): void => {
       assert.ok(Math.abs(share) <= 0.1, `${share} degrees of ${a}, ${b} and ${c} could still be shared`);
     }
   });
+});
+
+test("one hinge takes only the reads needed to centre an angle with no other preference", (): void => {
+  for (const [value, rounds] of [
+    [0, 0], [0.00009999, 0], [0.0001, 0], [0.00010001, 1], [0.05, 1], [0.1, 1], [1, 2], [1.000001, 2],
+  ] as const) {
+    const stated = stateBodies({
+      bodies: [{ rig: drawChain("arm", [{ length: 0.45 }]), fixed: true }],
+      statements: [goalOnValue({
+        id: "key", at: { type: "instant", id: "start" }, body: "arm", of: "joint-1", axis: "turn", value, spread: 0,
+      })],
+      tolerance: { angle: 1 },
+    });
+    const problem = stateProblem(askPose(stated));
+    let reads = 0;
+    const ground = { ...problem.ground, get sweepPlan() {
+      ++reads;
+      return problem.ground.sweepPlan!;
+    } };
+    const solved = searchPose({ ...problem, ground });
+    const [angle] = valuesOf(solved);
+    const detail = JSON.stringify({ value, angle, reads, rounds: solved.rounds, misses: solved.state.misses });
+    assert.equal(solved.stopped, "settled", detail);
+    assert.equal(solved.rounds, rounds, detail);
+    assert.equal(reads, rounds + 1, detail);
+    assert.ok(Math.abs(angle! - (rounds === 0 ? 0 : value)) <= 1e-12, detail);
+    assert.ok(solved.state.misses.every(({ most }) => most <= 1e-4), detail);
+    assert.deepEqual(solved.state.findings, []);
+  }
+});
+
+test("one affine projection centres a slide, but an active limit still needs its load", () => {
+  for (const most of [1, 0.125]) {
+    const rig = drawChain("cart", [{
+      length: 0.5,
+      motion: { type: "axes", axes: [{
+        id: "along", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: { least: -1, most }, rest: 0,
+      }] },
+    }]);
+    const stated = stateBodies({
+      bodies: [{ rig, fixed: true }],
+      tolerance: { distance: 0.25 },
+      statements: [goalOnValue({
+        id: "slide", at: { type: "instant", id: "start" }, body: "cart", of: "joint-1", axis: "along", value: 0.125, spread: 0,
+      })],
+    });
+    const problem = stateProblem(askPose(stated));
+    let reads = 0;
+    const ground = { ...problem.ground, get sweepPlan() {
+      ++reads;
+      return problem.ground.sweepPlan!;
+    } };
+    const answer = searchPose({ ...problem, ground });
+    assert.equal(answer.rounds, most === 1 ? 1 : 2);
+    assert.equal(reads, answer.rounds + 1);
+    assert.equal(answer.stopped, "settled");
+    assert.deepEqual(valuesOf(answer), [0.125]);
+    assert.ok(answer.state.misses.every(({ most }) => most === 0));
+    assert.deepEqual(answer.state.findings, []);
+  }
 });

@@ -15,6 +15,8 @@ import { acceptStaged } from "../test/acceptStaged";
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { goalOnValue } from "../test/trial/goalOnValue";
 import { wishFrame } from "../test/wishFrame";
 import type { IPoseProblem } from "./IPoseProblem";
 import { beginPose } from "./beginPose";
@@ -369,4 +371,32 @@ describe("warmPose", (): void => {
     const begun: IAutoMovieResolvedPose = beginPose(problem);
     assert.equal(warmPose(problem, begun), null);
   });
+});
+
+test("a hinge angle alone needs no sweep and two requests for the tip share one", (): void => {
+  const at = { type: "instant", id: "start" } as const;
+  const tip = { type: "body", body: "finger", frame: "tip" } as const;
+  for (const places of [0, 1, 2]) {
+    const stated = stateBodies({
+      bodies: [{ rig: drawChain("finger", [{ length: 0.05 }]), fixed: true }],
+      statements: [
+        goalOnValue({ id: "curl", at, body: "finger", of: "joint-1", axis: "turn", value: 90, spread: 0 }),
+        ...Array.from({ length: places }, (_, i) => goalOnPlace("end" + i, at, tip, { x: 0, y: 0, z: 0.05 })),
+      ],
+    });
+    const problem = stateProblem(askPose(stated));
+    assert.equal(problem.statements.length, places + 1);
+    const begun = beginPose(problem);
+    let sweeps = 0;
+    // sweepScene reads the plan once on entry, even when it has no columns to place.
+    const ground = { ...problem.ground, get sweepPlan() {
+      ++sweeps;
+      return problem.ground.sweepPlan!;
+    } };
+    const warmed = warmPose({ ...problem, ground }, begun);
+    if (places === 0) assert.equal(warmed, null);
+    assert.equal(sweeps, places === 0 ? 0 : 1);
+    const solved = acceptStaged(AutoMovieKinematicsPoseSolve.solve(askPose(stated)));
+    assert.ok(Math.abs(solved.pose.bodies[0]!.values[0]! - 90) <= 0.1);
+  }
 });
