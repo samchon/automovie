@@ -98,6 +98,7 @@ describe("measureHold cached kept-moment diagnostic preservation", (): void => {
 
     const sceneWithBrokenKept: IMeasuringScene = {
       ...currentScene,
+      heldValues: new Map(),
       kept: new Map([[0, brokenKept]]),
     };
     const findings: StagedFinding[] = [];
@@ -109,6 +110,15 @@ describe("measureHold cached kept-moment diagnostic preservation", (): void => {
       ...singleCheck.errors,
       ...singleCheck.errors,
     ]);
+    const again: StagedFinding[] = [];
+    assert.deepEqual(measureHold({ ...sceneWithBrokenKept }, ask, 0, again), []);
+    assert.deepEqual(again, findings);
+    assert.equal(sceneWithBrokenKept.heldValues!.get(ask)!.size, 1);
+    const restored = { ...sceneWithBrokenKept, kept: new Map([[0, keptScene]]) };
+    const fresh: StagedFinding[] = [];
+    assert.equal(measureHold(restored, ask, 0, fresh).length, 3);
+    assert.deepEqual(fresh, []);
+    assert.equal(sceneWithBrokenKept.heldValues!.get(ask)!.size, 2);
   });
 
   test("preserves exact kept values across repeated directions and surface origin reuse", (): void => {
@@ -128,12 +138,27 @@ describe("measureHold cached kept-moment diagnostic preservation", (): void => {
       tolerance: TRIAL_SETTING.tolerance,
     };
     const { currentScene, keptScene } = buildScenes(ask);
+    let reads = 0;
+    const counted = new Proxy(keptScene, {
+      get(target, key) {
+        if (key === "placing") ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
     const sceneWithKept: IMeasuringScene = {
       ...currentScene,
-      kept: new Map([[0, keptScene]]),
+      heldValues: new Map(),
+      kept: new Map([[0, counted]]),
     };
     const findings: StagedFinding[] = [];
     const rows = measureHold(sceneWithKept, ask, 0, findings);
+    const once = reads;
+    assert.ok(once > 0);
+    for (let i = 1; i < 20; ++i)
+      assert.deepEqual(measureHold({ ...sceneWithKept }, ask, 0, findings), rows);
+    assert.equal(reads, once);
+    assert.deepEqual(measureHold(sceneWithKept, { ...ask }, 0, findings), rows);
+    assert.equal(reads, 2 * once);
     assert.deepEqual(findings, []);
     assert.equal(rows.length, 3);
     assert.deepEqual(

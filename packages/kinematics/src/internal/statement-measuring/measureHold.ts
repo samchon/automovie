@@ -27,22 +27,23 @@ export function measureHold(
   findings: StagedFinding[],
 ): readonly IComparedRow[] {
   const keptValues: Map<
-    number,
+    IMeasuringScene,
     {
       readonly value: Float64Array | null;
       readonly findings: readonly StagedFinding[];
     }
-  > = new Map();
+  > = scene.heldValues?.get(ask) ?? new Map();
   const then = (moment: number): Float64Array | null => {
     const kept: IMeasuringScene | undefined = scene.kept.get(moment);
     if (kept !== undefined) {
-      let cached = keptValues.get(moment);
+      let cached = keptValues.get(kept);
       if (cached === undefined) {
         const ownFindings: StagedFinding[] = [];
         const measured: Float64Array | null =
           takeStaged(relateHold(kept, ask, null), ownFindings)?.value ?? null;
         cached = { value: measured, findings: ownFindings };
-        keptValues.set(moment, cached);
+        keptValues.set(kept, cached);
+        scene.heldValues?.set(ask, keptValues);
       }
       if (cached.findings.length > 0) findings.push(...cached.findings);
       return cached.value;
@@ -121,6 +122,7 @@ export function measureHold(
               asked: range,
               tolerance: axis < 3 ? ask.tolerance.distance : ask.tolerance.angle,
               change: change[axis]!,
+              ...(seen.active && ask.surfaces === null ? { active: seen.active } : {}),
               // The frame of a round one that comes to rest rolls on, so its place asks for no rate.
               drifts: drifts && (stands === null || stands.still || (axis !== 0 && axis !== 2)),
             },

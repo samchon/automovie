@@ -154,7 +154,11 @@ export function stateProblem(
   }
   return {
     props,
-    ground: { ...ground, asks, masses: massMap, sweepPlan: prepareSweepPlan(ground, asks) },
+    ground: {
+      ...ground, asks, masses: massMap, sweepPlan: prepareSweepPlan(ground, asks),
+      paths: { unknowns: part.unknowns, bodies: new Map() },
+      ...(ground.kept.size === 0 ? {} : { heldValues: new Map() }),
+    },
     statements,
     ties,
     additions,
