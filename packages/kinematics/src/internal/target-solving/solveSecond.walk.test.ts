@@ -51,8 +51,30 @@ function walk(declared: ITimed, name: string, count: number) {
     ++calls;
     const answer = passes.solvePose(...args);
     if (answer.value) rounds += answer.value.rounds;
+    const request = args[1];
     work.push({
       unit: args[0], side: args[1].side, success: answer.success,
+      requested: Array.from(request.part.statements, (number) => {
+        const one = request.staging.statements[number]!;
+        return [number, one.address, one.rank];
+      }),
+      rates: answer.value?.pose.bodies.flatMap((one) => {
+        const near = request.near.bodies.find((prior) => prior.body === one.body);
+        if (!one.rates || !near?.rates) return [];
+        let largest = -1;
+        let change = 0;
+        for (const [i, rate] of one.rates.entries()) {
+          const delta = rate - near.rates[i]!;
+          if (Math.abs(delta) <= Math.abs(change)) continue;
+          change = delta;
+          largest = i;
+        }
+        const joint = request.staging.bodies[one.body]!.rig.coordinates[largest];
+        return [{
+          body: one.body, joint: joint?.of, axis: joint?.axis, unit: joint?.unit, change,
+          before: near.velocity, after: one.velocity,
+        }];
+      }),
       rounds: answer.value?.rounds, stopped: answer.value?.stopped,
       yields: answer.value?.yields, misses: answer.value?.answers.filter(({ outcome }) => outcome.type !== "met"),
     });
@@ -131,7 +153,9 @@ for (const [h, mass] of [[1.75, 70], [1.55, 52]] as const)
             for (const { site, z } of wanted) {
               const { position, speed, velocity } = sample(pose, site);
               const x = (site.startsWith("left") ? 1 : -1) * 0.0955 * h;
-              const detail = JSON.stringify({ site, second, side, position, speed, velocity, x, z, work });
+              const error = { x: position.x - x, y: position.y, z: position.z - z };
+              const detail = JSON.stringify({ site, second, side, position, speed, velocity, x, z, work,
+                error, distance: V.length(error), greatestAxis: Math.max(Math.abs(error.x), Math.abs(error.y), Math.abs(error.z)) });
               assert.ok(V.distance(position, { x, y: 0, z }) <= timed.staging.staging.tolerance.distance, detail);
               assert.ok(speed <= 1e-8, detail);
             }
@@ -147,6 +171,28 @@ for (const [h, mass, second] of [[1.75, 70, 2.59], [1.55, 52, 2.338]] as const)
         const { rig, border } = walk(timed, "person", 11);
         assert.ok(Math.abs(rig.mass! - mass) < 1e-8);
         border("leftToesAfter", "leftToes", "start", second);
+      });
+    });
+
+// Keep the initial place paired with its trunk curve. In the original
+// base/bare cases the trunk, head and legs all changed together.
+for (const height of [1.655, 1.42])
+  for (const trunk of [true, false])
+    test(`the right foreleg keeps its supports with only the ${trunk ? "trunk" : "joint"} base at ${height} m`, () => {
+      const base = createHorseWalk(height, "base");
+      const bare = createHorseWalk(height, "bare");
+      const original = trunk ? base : bare;
+      const strides = base.statements.find(({ id }) => id === "strides");
+      assert.ok(strides?.type === "base" && strides.root);
+      const { root, ...joints } = strides;
+      const isolated = trunk ? { ...joints, root, keys: [] } : joints;
+      assert.ok(trunk ? isolated.keys.length === 0 : isolated.keys.length > 0);
+      withTimed({ ...original, statements: [...bare.statements, isolated] }, (timed) => {
+        const { border } = walk(timed, "horse", 8);
+        const { period } = readHorseWalk(height);
+        const release = period * (HORSE_WALK.stance.Fore / HORSE_WALK.period - 0.5);
+        border("rightForeBefore", "rightForeHoof", "end", release / 2);
+        border("rightForeStands", "rightForeHoof", "start", 0.979 * period / 0.904);
       });
     });
 
