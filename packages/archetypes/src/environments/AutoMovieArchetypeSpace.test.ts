@@ -16,6 +16,7 @@ import type {
   IAutoMoviePartSpace,
   IAutoMovieStagingBindings,
   IAutoMovieStagingBody,
+  IAutoMovieStagingGroup,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -399,8 +400,90 @@ test("declares nested spaces, frameless openings and timed port attachments", ()
   }
 });
 
-// Open until AC26 lands compiler.parts.passage.
-test.todo("evaluates nested room opening passage polygons independently for west and east occurrences");
+/** Signed area of the rings of a passage: a hole runs with the clock and counts below zero. */
+function passageArea(
+  rings: readonly (readonly (readonly [number, number])[])[],
+): number {
+  return rings.reduce(
+    (sum, ring) =>
+      ring.reduce((own, [x, y], i) => {
+        const [nextX, nextY] = ring[(i + 1) % ring.length]!;
+        return own + (x * nextY - nextX * y) / 2;
+      }, sum),
+    0,
+  );
+}
+
+test("evaluates nested room opening passage polygons independently for west and east occurrences", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const doorModel: IAutoMoviePartModel = A.model(
+      "frameless-double-door",
+      A.use(framelessDoubleOpening(1.2, 2.1, 0.04)),
+    );
+    requireArchetypeFixture(compiler.parts.replace([doorModel]));
+    const room: IAutoMoviePartSpace = AutoMovieArchetypeSpace.compose({
+      id: "workshop-room",
+      layout: twoRoomLayout(1.2, 2.1),
+      places: [],
+      openings: [
+        AutoMovieArchetypeSpace.opening({
+          path: ["house", "ground", "doorway"],
+          use: { type: "reference", target: "part-model", id: doorModel.id },
+          mount: "mount",
+          width: 1.2,
+          height: 2.1,
+          passage: "passage",
+          controls: ["leftSwing", "rightSwing"],
+        }),
+      ],
+    });
+    // The doorway of the east room is at x = 5 + 4, and a cube of 0.2 m hangs in its middle.
+    const wing: IAutoMoviePartSpace = AutoMovieArchetypeSpace.compose({
+      id: "twin-wing",
+      places: [
+        AutoMovieArchetypeSpace.placement(
+          "crate",
+          block(0.2, 0.2, 0.2, { base: port(0, -0.1, 0, "base") }),
+          frame(9, 1, 2),
+        ),
+      ],
+      children: [
+        { name: "west", frame: frame(-5, 0, 0), space: room },
+        { name: "east", frame: frame(5, 0, 0), space: room },
+      ],
+    });
+    const free = (
+      side: "west" | "east",
+      state: Readonly<Record<string, number>>,
+    ): number =>
+      passageArea(
+        requireArchetypeFixture(
+          compiler.parts.passage(
+            wing,
+            [side, "house", "ground", "doorway"],
+            state,
+          ),
+        ),
+      );
+    // A leaf is 0.595 m wide and hangs on the jamb by its edge, so an open one covers half its 0.04 m.
+    const open = { leftSwing: 90, rightSwing: -90 };
+    for (const [side, state, area] of [
+      ["west", {}, 0.01 * 2.1],
+      ["west", { leftSwing: 90 }, 0.585 * 2.1],
+      ["west", open, 1.16 * 2.1],
+      ["east", open, 1.16 * 2.1 - 0.04],
+    ] as const) {
+      const read: number = free(side, state);
+      assert.ok(
+        nclose(read, area, 1e-9),
+        `${side} ${JSON.stringify(state)}: ${read}, not ${area}`,
+      );
+    }
+  } finally {
+    compiler.close();
+  }
+});
 
 test("attaches and releases the wheel on the hub interval while preserving spin and single ownership", () => {
   const compiler = new AutoMovieCompiler();
@@ -1476,6 +1559,386 @@ test("composes all room-kit spaces, keyed repetitions, lift and passage spaces",
   }
 });
 
-// Open until AC26 lands compiler.parts.passage and the moving clearance of a scene.
-test.todo("checks signed leaf swing, changing clear passage polygon and blocked carried-object clearance across adjacent floors");
-test.todo("verifies staged ride car replacement removes its static obstacle during scene playback");
+/** Carry a body from one place to another at an even speed, without turning it. */
+function carry(
+  body: string,
+  from: readonly [number, number, number],
+  to: readonly [number, number, number],
+  seconds: number,
+  [x, y, z, w]: readonly [number, number, number, number] = IDENTITY_QUAT,
+): IAutoMovieStagingGroup {
+  const [vx, vy, vz] = to.map((one, i) => (one - from[i]!) / seconds);
+  return {
+    type: "group",
+    id: `carry-${body}`,
+    statements: [
+      { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+      { type: "instant", id: "finish", at: { type: "second", second: seconds } },
+      {
+        type: "path",
+        id: "way",
+        during: {
+          type: "interval",
+          from: { type: "instant", id: "begin" },
+          to: { type: "instant", id: "finish" },
+        },
+        pace: { type: "keyed" },
+        course: {
+          type: "points",
+          in: { type: "world" },
+          frame: { type: "body", body },
+          attitude: {
+            type: "keyed",
+            keys: ["begin", "finish"].map((id) => ({
+              at: { type: "instant", id },
+              rotation: { x, y, z, w },
+            })),
+          },
+          points: ([["begin", from], ["finish", to]] as const).map(
+            ([id, place]) => ({
+              at: { type: "instant", id },
+              place: { x: place[0], y: place[1], z: place[2] },
+              velocity: { x: vx!, y: vy!, z: vz! },
+            }),
+          ),
+        },
+      },
+    ],
+  };
+}
+
+test("checks signed leaf swing, changing clear passage polygon and blocked carried-object clearance across adjacent floors", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const cube = (size: number): IAutoMoviePartLeaf =>
+      block(size, size, size, {
+        middle: port(0, 0, 0),
+        side: port(0, 0, -size / 2, "support"),
+        back: port(0, 0, size / 2, "base"),
+      });
+    const models: readonly IAutoMoviePartModel[] = [
+      A.model(
+        "two-leaf-door",
+        A.use(
+          AutoMovieArchetypePanel.doubleSwing({
+            openingWidth: 1.2,
+            leafHeight: 1.4,
+            bottomGap: 0.5,
+            thickness: 0.04,
+          }),
+        ),
+      ),
+      A.model("porter", A.use(cube(0.36))),
+      A.model("cargo", A.use(cube(0.4))),
+      A.model("post", A.use(cube(0.2))),
+    ];
+    requireArchetypeFixture(compiler.parts.replace(models));
+    const ref = (id: string): IAutoMovieCompilerReference<"part-model"> => ({
+      type: "reference",
+      target: "part-model",
+      id,
+    });
+    const GROUND = ["house", "ground", "doorway"] as const;
+    const UPPER = ["house", "upper", "doorway"] as const;
+    const space: IAutoMoviePartSpace = AutoMovieArchetypeSpace.building({
+      id: "duplex",
+      buildingId: "house",
+      seed: 7,
+      building: twoFloorBuildingProps(),
+      openings: [GROUND, UPPER].map((path) =>
+        AutoMovieArchetypeSpace.opening({
+          path,
+          use: ref("two-leaf-door"),
+          mount: "mount",
+          width: 1.2,
+          height: 2.1,
+          passage: "passage",
+          controls: ["leftSwing", "rightSwing"],
+        }),
+      ),
+    });
+
+    // The way below the leaves is 0.5 m high. Over it the closed leaves of 0.593 m leave 0.014 m in
+    // the 1.2 m, and an open one covers its 0.04 m.
+    for (const path of [GROUND, UPPER])
+      for (const [state, width] of [
+        [{}, 0.014],
+        [{ leftSwing: 90 }, 0.567],
+        [{ leftSwing: -90 }, 0.567],
+        [{ leftSwing: 90, rightSwing: -90 }, 1.12],
+      ] as const) {
+        const read: number = passageArea(
+          requireArchetypeFixture(compiler.parts.passage(space, path, state)),
+        );
+        assert.ok(
+          nclose(read, 1.2 * 0.5 + width * 1.4, 1e-9),
+          `${path[1]} ${JSON.stringify(state)}: ${read}`,
+        );
+      }
+
+    // The upper door opens in half a second, and its left leaf goes to the other side after 1.5 s.
+    // The porter passes it at 1 s with the cargo at its side, and the stray passes the door below.
+    const turns: readonly (readonly [string, number, number, number])[] = [
+      ["shut", 0, 0, 0],
+      ["open", 0.5, 90, -90],
+      ["passed", 1.5, 90, -90],
+      ["turned", 2, -90, -90],
+      ["last", 2.5, -90, -90],
+    ];
+    const standing = (
+      id: string,
+      model: string,
+      at: readonly [number, number, number],
+    ): IAutoMovieStagingBody => ({
+      id,
+      fixed: true,
+      rig: ref(model),
+      start: {
+        in: { type: "world" },
+        place: {
+          position: { x: at[0], y: at[1], z: at[2] },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+    });
+    const play = requireArchetypeFixture(
+      compiler.parts.scene({
+        space,
+        bodies: [
+          {
+            id: "door",
+            fixed: true,
+            rig: ref("two-leaf-door"),
+            replaces: { path: UPPER, iterations: [] },
+          },
+          standing("porter", "porter", [4, 4.6, 2]),
+          standing("stray", "porter", [4, 1.2, 2]),
+          // Beyond the wall, where the left leaf stands when it is open to +90 degrees.
+          standing("post", "post", [6.3, 4.6, 1.424]),
+          { id: "cargo", fixed: false, rig: ref("cargo") },
+        ],
+        bindings: [],
+        attachments: [
+          {
+            during: {
+              type: "interval",
+              from: { type: "instant", id: "carry-porter/begin" },
+              to: { type: "instant", id: "carry-porter/finish" },
+            },
+            support: { body: "porter", port: "side" },
+            base: { body: "cargo", port: "back" },
+          },
+        ],
+        statements: [
+          {
+            type: "group",
+            id: "leaves",
+            statements: [
+              ...turns.map(([id, second]) => ({
+                type: "instant" as const,
+                id,
+                at: { type: "second" as const, second },
+              })),
+              {
+                type: "keys",
+                id: "turn",
+                body: "door",
+                pace: { type: "keyed" },
+                keys: turns.map(([id, , left, right]) => ({
+                  at: { type: "instant", id },
+                  values: [
+                    { of: "leftSwing", value: left },
+                    { of: "rightSwing", value: right },
+                  ],
+                })),
+              },
+            ],
+          },
+          carry("porter", [4, 4.6, 2], [9, 4.6, 2], 2.5),
+          carry("stray", [4, 1.2, 2], [9, 1.2, 2], 2.5),
+        ],
+        seconds: 2.5,
+        body: "door",
+        request: { ports: [], controls: ["leftSwing", "rightSwing"] },
+      }),
+    );
+    try {
+      const verdict = (
+        path: readonly string[],
+        bodies: readonly string[],
+        gap: number,
+        [from, to]: readonly [number, number] = [0, 2.5],
+      ) =>
+        requireArchetypeFixture(
+          play.clearance({ path, bodies, from, to, gap }),
+        );
+      // The porter keeps 0.376 m from each open leaf, whose near face is 0.556 m off the middle.
+      assert.equal(verdict(UPPER, ["porter"], 0.3).type, "clear");
+      const near = verdict(UPPER, ["porter"], 0.4);
+      assert.ok(near.type === "blocked", JSON.stringify(near));
+      assert.ok(nclose(near.gapUpperBound, 0.376, 1e-3), `${near.gapUpperBound}`);
+      // The cargo reaches 0.58 m off the middle, into the left leaf.
+      const loaded = verdict(UPPER, ["porter", "cargo"], 0);
+      assert.ok(loaded.type === "blocked", JSON.stringify(loaded));
+      assert.deepEqual(loaded.pair, ["cargo", "door"]);
+      assert.ok(loaded.gapUpperBound < 0);
+      // The door of the other floor is shut.
+      const below = verdict(GROUND, ["stray"], 0);
+      assert.ok(below.type === "blocked", JSON.stringify(below));
+      assert.deepEqual(below.pair, ["stray", GROUND.join("/")]);
+      // +90 degrees swing the left leaf through the wall to the post, and -90 to the other room.
+      assert.equal(verdict(UPPER, ["post"], 0, [0.5, 1.5]).type, "blocked");
+      assert.equal(verdict(UPPER, ["post"], 0.05, [2, 2.5]).type, "clear");
+    } finally {
+      play.close();
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("verifies staged ride car replacement removes its static obstacle during scene playback", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const carRef: IAutoMovieCompilerReference<"part-model"> = {
+      type: "reference",
+      target: "part-model",
+      id: "coaster-car",
+    };
+    requireArchetypeFixture(
+      compiler.parts.replace([
+        A.model(
+          "coaster-car",
+          A.use(AutoMovieArchetypeEnvironmentRide.coasterCarPart({ mass: 320 })),
+        ),
+        A.model(
+          "gate",
+          A.use(
+            A.frame(
+              { mount: port(0, 0, 0, "base") },
+              {
+                passage: {
+                  frame: frame(0, 0, 0),
+                  surface: { type: "rectangle", width: 2, depth: 0.15 },
+                  width: 2,
+                  height: 2.1,
+                },
+              },
+            ),
+          ),
+        ),
+        A.model(
+          "inspector",
+          A.use(block(0.2, 0.2, 0.2, { middle: port(0, 0, 0) })),
+        ),
+      ]),
+    );
+    // The car stands in the open gate of its station and faces +X, a quarter turn about +Y.
+    const facing = [0, Math.SQRT1_2, 0, Math.SQRT1_2] as const;
+    const park: IAutoMoviePartSpace = AutoMovieArchetypeSpace.compose({
+      id: "park",
+      places: [],
+      children: [
+        {
+          name: "coaster",
+          frame: frame(10, 0, 0),
+          space: AutoMovieArchetypeEnvironmentRide.trackedRideSpace({
+            id: "coaster",
+            path: {
+              points: [
+                { x: 0, y: 0, z: 2 },
+                { x: 8, y: 0, z: 2 },
+              ],
+              join: "straight",
+            },
+            rail: { gauge: 1.2, width: 0.1, height: 0.12 },
+            platform: { length: 3, width: 1.5, thickness: 0.18 },
+            layout: twoRoomLayout(2, 2.1),
+            openings: [
+              AutoMovieArchetypeSpace.opening({
+                path: ["house", "ground", "doorway"],
+                use: { type: "reference", target: "part-model", id: "gate" },
+                mount: "mount",
+                width: 2,
+                height: 2.1,
+                passage: "passage",
+                controls: [],
+              }),
+            ],
+            cars: [
+              {
+                id: "lead",
+                part: carRef,
+                frame: { xyz: [4, 0, 2], xyzw: facing },
+                rest: 4,
+              },
+            ],
+          }),
+        },
+      ],
+    });
+    const verdict = (staged: boolean) => {
+      const play = requireArchetypeFixture(
+        compiler.parts.scene({
+          space: park,
+          bodies: [
+            {
+              id: "inspector",
+              fixed: true,
+              rig: { type: "reference", target: "part-model", id: "inspector" },
+              start: {
+                in: { type: "world" },
+                place: {
+                  position: { x: 11, y: 0.6, z: 2 },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+              },
+            },
+            ...(staged
+              ? [
+                  {
+                    id: "leadCar",
+                    fixed: true,
+                    rig: carRef,
+                    replaces: { path: ["coaster", "lead"], iterations: [] },
+                  } satisfies IAutoMovieStagingBody,
+                ]
+              : []),
+          ],
+          bindings: [],
+          attachments: [],
+          statements: [
+            carry("inspector", [11, 0.6, 2], [16, 0.6, 2], 2.5),
+            ...(staged
+              ? [carry("leadCar", [14, 0, 2], [17, 0, 2], 2.5, facing)]
+              : []),
+          ],
+          seconds: 2.5,
+          body: "inspector",
+          request: { ports: ["middle"], controls: [] },
+        }),
+      );
+      try {
+        return requireArchetypeFixture(
+          play.clearance({
+            path: ["coaster", "house", "ground", "doorway"],
+            bodies: ["inspector"],
+            from: 0,
+            to: 2.5,
+            gap: 0.3,
+          }),
+        );
+      } finally {
+        play.close();
+      }
+    };
+    // The inspector follows through the gate at the height of the seat.
+    const resting = verdict(false);
+    assert.ok(resting.type === "blocked", JSON.stringify(resting));
+    assert.deepEqual(resting.pair, ["inspector", "coaster/lead"]);
+    const away = verdict(true);
+    assert.equal(away.type, "clear", JSON.stringify(away));
+  } finally {
+    compiler.close();
+  }
+});
