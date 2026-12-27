@@ -9,6 +9,14 @@ const palette: readonly string[] = [
 ];
 
 describe("the packed skin weights", (): void => {
+  test("a tie across every available slot keeps unit mass in palette order", () => {
+    for (const [count, slots] of [[5, 4], [9, 8], [10, 8]] as const) {
+      const result = pack(new Array<number>(count).fill(1 / count), slots);
+      assert.deepEqual([...result.keys()], palette.slice(0, slots));
+      assert.deepEqual([...result.values()], new Array<number>(slots).fill(1 / slots));
+    }
+  });
+
   test("are the sparsemax of the scores scaled by their surviving excess", (): void => {
     const rows: readonly { slots: 4 | 8; scores: readonly number[] }[] = [
       { slots: 4, scores: [0.4, 0.3, 0.15, 0.1, 0.05] },

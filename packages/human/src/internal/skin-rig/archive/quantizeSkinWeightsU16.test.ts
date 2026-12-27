@@ -5,7 +5,12 @@ import { quantizeSkinWeightRowU16 } from "./quantizeSkinWeightRowU16";
 import { quantizeSkinWeightsU16 } from "./quantizeSkinWeightsU16";
 
 describe("quantizeSkinWeightsU16", (): void => {
-  test("preserves exact partition of unity on 4-slot and 8-slot rows within 1/(2*65535)", (): void => {
+  test("assigns the three remaining units of four equal shares in slot order", () => {
+    const values = quantizeSkinWeightsU16([0.25, 0.25, 0.25, 0.25], 4);
+    assert.deepEqual(Array.from(values, (v) => Math.round(v * 65535)), [16384, 16384, 16384, 16383]);
+  });
+
+  test("preserves exact integer partition of unity on 4-slot and 8-slot rows", (): void => {
     const rows: readonly { stride: number; input: readonly number[] }[] = [
       { stride: 4, input: [1 / 3, 1 / 3, 1 / 3, 0] },
       { stride: 4, input: [0.25, 0.25, 0.25, 0.25] },

@@ -6,8 +6,9 @@
  * Sparsemax" (ICML 2016), Proposition 1, directly over
  * `accumulated[used[0..usedCount-1]]`. Clears every touched slot of
  * `accumulated` before returning. The projection takes the first weight beyond
- * the slots from all of them, so joints that tie across the cut leave together.
- * Equal weights stand in the order of the palette.
+ * the slots from all of them when any excess remains. If the whole leading
+ * group ties across the cut, keep the first slots in palette order so the
+ * row retains unit mass. Other ties at the cut leave together.
  * Without any weight, nothing is written.
  */
 export function packHumanSkinSlotWeights(

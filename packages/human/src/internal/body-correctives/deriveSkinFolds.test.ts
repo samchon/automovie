@@ -123,12 +123,14 @@ describe("deriveSkinFolds", (): void => {
       ...INDICES.map((v: number): number => v + remoteOffset),
     ];
     let totalIndexReads: number = 0;
+    const reads = new Uint32Array(combinedIndices.length);
     const proxiedIndices: ArrayLike<number> = new Proxy(combinedIndices, {
       get(target, prop, receiver) {
         if (typeof prop === "string") {
           const n: number = Number(prop);
           if (Number.isInteger(n) && n >= 0 && n < target.length) {
             ++totalIndexReads;
+            ++reads[n]!;
           }
         }
         return Reflect.get(target, prop, receiver);
@@ -161,6 +163,7 @@ describe("deriveSkinFolds", (): void => {
     // Four folds together cost at most one read per corner on average.
     assert.equal(result.folds.length, 4);
     assert.ok(totalIndexReads <= combinedIndices.length);
+    assert.ok(reads.every((count) => count <= 1));
     // Positions are read once during coordinate snapshotting; zero remote reads during press/depthOf/edgeAt.
     for (let i: number = 3 * remoteOffset; i < combinedPositions.length; ++i)
       assert.equal(positionReads[i], 1, `remote coord ${i} read ${positionReads[i]} times`);
