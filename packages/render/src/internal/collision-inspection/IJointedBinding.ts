@@ -6,5 +6,4 @@ import type { IJointedRecord } from "./IJointedRecord";
 export interface IJointedBinding {
   readonly record: IJointedRecord;
   readonly parts: readonly THREE.Object3D[];
-  readonly exclusions: readonly (readonly [THREE.Object3D, THREE.Object3D])[];
 }

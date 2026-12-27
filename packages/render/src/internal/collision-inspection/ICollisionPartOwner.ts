@@ -11,4 +11,9 @@ export interface ICollisionPartOwner {
    * still rest in contact.
    */
   readonly give: number;
+  /**
+   * The same between this part and another one of the body, by the other's
+   * identity, where the pair has a depth of its own.
+   */
+  readonly depths: Map<string, number>;
 }

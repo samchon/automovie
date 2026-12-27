@@ -70,6 +70,32 @@ describe("readCollisionJointedBody", (): void => {
     });
   });
 
+  test("reads the depths and links back, on a clone too, and drops what names a removed part", (): void => {
+    const { root, parts: [pelvis, thigh, shin] } = body();
+    bindCollisionJointedBody(root, {
+      parts: [pelvis, thigh, shin],
+      exclusions: [],
+      depths: [[pelvis, thigh, 0.01], [thigh, shin, 0.02]],
+      links: [[pelvis, shin]],
+      give: 0,
+    });
+    assert.deepEqual(readCollisionJointedBody(root)?.depths, [[pelvis, thigh, 0.01], [thigh, shin, 0.02]]);
+    const clone: THREE.Group = root.clone();
+    const copy: THREE.Object3D = clone.children[0]!;
+    const below: THREE.Object3D = copy.children[0]!;
+    assert.deepEqual(readCollisionJointedBody(clone), {
+      parts: [copy, below, below.children[0]!],
+      exclusions: [],
+      depths: [[copy, below, 0.01], [below, below.children[0]!, 0.02]],
+      links: [[copy, below.children[0]!]],
+      give: 0,
+    });
+    shin.removeFromParent();
+    assert.deepEqual(readCollisionJointedBody(root), {
+      parts: [pelvis, thigh], exclusions: [], depths: [[pelvis, thigh, 0.01]], links: [[pelvis]], give: 0,
+    });
+  });
+
   test("keeps a clone's exclusions after a sibling is inserted before a part", (): void => {
     const { root } = body();
     const clone: THREE.Group = root.clone();

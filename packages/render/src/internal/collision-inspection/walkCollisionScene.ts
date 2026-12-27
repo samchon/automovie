@@ -69,7 +69,9 @@ export function walkCollisionScene(
     if (grouped !== undefined) {
       assemblies.push({ root: object, groups: grouped });
       groups = nameGroups(entityPath(), grouped);
-    }
+    } else if (jointed?.links !== undefined)
+      // The parts of one link of a rig stand as still to one another.
+      groups = nameGroups(entityPath(), jointed.links);
 
     // A morph region piece is read with the part mesh it hangs under.
     if (isMesh(object) && !isMorphRegionMesh(object)) {
@@ -133,11 +135,11 @@ interface IPendingObject {
  */
 function nameGroups(
   path: string,
-  grouped: readonly ReadonlySet<THREE.Object3D>[],
+  grouped: readonly Iterable<THREE.Object3D>[],
 ): PartGroups {
   const groups: Map<THREE.Object3D, IAutoMovieSceneCollision.IGroup> =
     new Map();
-  grouped.forEach((members: ReadonlySet<THREE.Object3D>, k: number): void => {
+  grouped.forEach((members: Iterable<THREE.Object3D>, k: number): void => {
     const group: IAutoMovieSceneCollision.IGroup = {
       id: k === 0 ? path : `${path}#${k}`,
       kind: "rigid-assembly",
