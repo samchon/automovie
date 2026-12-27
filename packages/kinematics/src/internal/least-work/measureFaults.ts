@@ -64,17 +64,14 @@ export function measureFaults(
     const later: boolean = Math.abs(last) > Math.abs(first);
     const remains: number = later ? last : first;
     const weight: number = Math.abs(remains) / judged.tolerance;
+    // An open upper bound gives no stronger witness than the two ends.
+    const cell: number = weight <= 1 && miss.most < Infinity ? miss.most : weight;
     faults.push({
       interval: part,
       worst: later ? part.end : part.start,
       remains: { value: remains, unit: judged.unit },
       weight,
-      cells: fillCells(
-        part,
-        (): number => (weight > 1 || !Number.isFinite(miss.most)
-          ? weight
-          : miss.most),
-      ),
+      cells: fillCells(part, () => cell),
     });
   }
   return { faults: joinFaults(faults), missing };

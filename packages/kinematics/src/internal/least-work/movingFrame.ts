@@ -78,7 +78,11 @@ export function movingFrame(
       ...late.flatMap(({ frame: { rule }, frame: one, way }) => {
         const wait: number = rule.type === "delayed" ? rule.seconds : 0;
         const { second } = delayedSecond(one, -Infinity, "right", -Infinity, firstOf);
-        return [second, ...way.knots].filter(Number.isFinite).map((knot) => knot + wait);
+        // A frame with no first body has no start to delay.
+        const knots: number[] = second === -Infinity ? [] : [second + wait];
+        for (const knot of way.knots)
+          if (knot !== -Infinity && knot !== Infinity) knots.push(knot + wait);
+        return knots;
       }),
     ],
     read: (

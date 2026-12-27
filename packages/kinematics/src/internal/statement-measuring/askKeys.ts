@@ -25,22 +25,35 @@ export function askKeys(
   side: AutoMovieCompilerSide,
 ): readonly StatementAsk.IValue[] {
   const walk: StatementWalk = new StatementWalk(resolved);
-  const named: Map<string, { readonly use: IAutoMovieResolvedCoordinateUse; readonly keys: IKeyed[] }> = new Map();
+  const named = new Map<string, {
+    readonly use: IAutoMovieResolvedCoordinateUse;
+    readonly keys: IKeyed[];
+    first: number;
+    last: number;
+  }>();
   for (const { values } of keys) {
     const at: number = seconds[walk.moment()]!;
-    for (const { value, rate } of values) {
+    for (const key of values) {
       const use: IAutoMovieResolvedCoordinateUse = walk.coordinate();
       const name: string = use.coordinates.join();
-      const known = named.get(name) ?? { use, keys: [] };
-      known.keys.push({ second: at, value, rate: rate ?? null });
-      named.set(name, known);
+      let known = named.get(name);
+      if (known === undefined) {
+        known = { use, keys: [], first: Infinity, last: -Infinity };
+        named.set(name, known);
+      }
+      // A key that never comes names its coordinate but sets no value or endpoint.
+      if (pace.type === "keyed") {
+        if (at === Infinity) continue;
+        known.first = Math.min(known.first, at);
+        known.last = Math.max(known.last, at);
+      }
+      known.keys.push({ second: at, value: key.value, rate: key.rate ?? null });
     }
   }
   return [...named.values()].flatMap(
-    ({ use, keys: own }): readonly StatementAsk.IValue[] => {
+    ({ use, keys: own, first, last }): readonly StatementAsk.IValue[] => {
       if (pace.type === "keyed") {
-        if (!own.some((key) => key.second <= second && Number.isFinite(key.second)) ||
-            !own.some((key) => key.second >= second && Number.isFinite(key.second))) return [];
+        if (second < first || second > last) return [];
         const bound = boundKeys(own, "keyed");
         return [
           { use, asked: askRange({ least: bound, most: bound }, second, side) },
