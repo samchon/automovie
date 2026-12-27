@@ -34,13 +34,6 @@ export function swingSize(
     at = swingOf(ball, bounds, x * shrunk, y * shrunk);
     if (Math.abs(at.share - 1) <= CLOSE) break;
   }
-  const size: number = 1 / shrunk;
-  const slope = at.slopes[0] ?? { x: 0, y: 0 };
-  const along: number = slope.x * x + slope.y * y;
-  return along > 0
-    ? { size, slope: { x: (size * slope.x) / along, y: (size * slope.y) / along } }
-    : { size, slope: { x: 0, y: 0 } };
-}
   // A ray towards an offset pole first loses share, then gains it on the
   // far side. A zero or negative derivative there is not a stop. Bracket
   // the border in degrees so even a tiny swing has the same resolution.
@@ -67,6 +60,13 @@ export function swingSize(
       return { size: own.share, slope: own.slopes[0] ?? { x: 0, y: 0 } };
     }
   }
+  const size: number = 1 / shrunk;
+  const slope = at.slopes[0] ?? { x: 0, y: 0 };
+  const along: number = slope.x * x + slope.y * y;
+  return along > 0
+    ? { size, slope: { x: (size * slope.x) / along, y: (size * slope.y) / along } }
+    : { size, slope: { x: 0, y: 0 } };
+}
 
 /** Share within which a swing stands at the border. */
 const CLOSE: number = 1e-10;
