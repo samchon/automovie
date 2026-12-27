@@ -85,11 +85,22 @@ export function carryLooseSite(
     const least: number = found ? Math.min(...found) : -Infinity;
     if (!found || least <= deepest) continue;
     deepest = least;
-    const inside: readonly number[] = found.map((one) => Math.max(0, one));
-    const total: number = inside.reduce((sum, one) => sum + one, 0);
-    best = { points: cell, weights: inside.map((one) => one / total) };
+    best = { points: cell, weights: found };
   }
-  return best;
+  if (!best) return null;
+  // Rank cells by all signed shares, including the zeros on a boundary.
+  // Only the actual support defines the neighbours and survives a later cut.
+  const support: number[] = [];
+  const inside: number[] = [];
+  let total: number = 0;
+  for (const [i, share] of best.weights.entries()) {
+    if (share > 0) {
+      support.push(best.points[i]!);
+      inside.push(share);
+      total += share;
+    }
+  }
+  return { points: support, weights: inside.map((share) => share / total) };
 }
 
 function listCells(
