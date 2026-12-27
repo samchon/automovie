@@ -1,4 +1,4 @@
-import { AutoMovieGeometryFilmShading } from "@automovie/geometry";
+import { AutoMovieGeometryFilmShading, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieFilmShading } from "@automovie/interface";
 
 /**
@@ -15,7 +15,7 @@ export function fitProbeGrid(
   let { spacing } = probes;
   while (grid.positions.length > rows) {
     // A thin box loses probes along fewer than three axes, so more steps may follow.
-    spacing *= Math.max(1.05, Math.cbrt(grid.positions.length / rows));
+    spacing *= Math.max(1.05, AutoMovieGeometryMath.pow(grid.positions.length / rows, 1 / 3));
     grid =
       AutoMovieGeometryFilmShading.autoMovieIrradianceGrid({ ...probes, spacing });
   }

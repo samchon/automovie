@@ -96,7 +96,13 @@ export function drawWithRepeats(
         at,
         mirrored ? place.multiplyMatrices(batch.matrixWorld, matrixWorld) : matrixWorld,
       );
-    batch.instanceMatrix.needsUpdate = true;
+    // A smaller group borrows the larger buffer. Every active slot was
+    // rewritten, so even an upload left waiting by a culled group is obsolete.
+    const matrices = batch.instanceMatrix;
+    matrices.clearUpdateRanges();
+    if (batch.count < matrices.count)
+      matrices.addUpdateRange(0, batch.count * matrices.itemSize);
+    matrices.needsUpdate = true;
     batch.boundingSphere = null;
     scene.add(batch);
     restore.push((): void => {

@@ -4,6 +4,11 @@ import { describe, test } from "vitest";
 
 import { readShadowExtents } from "../environment-lighting/readShadowExtents";
 import { drawBeautyScene } from "../film-compositing/drawBeautyScene";
+import { buildScene } from "../scene-assembly/buildScene";
+import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
+import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
+import { createModel } from "../test/engine/createModel";
+import { renderFixtureNode } from "../test/engine/renderFixtureNode";
 import { disposeRepeatPool } from "./disposeRepeatPool";
 
 /** What three.js would list for a camera on layer 0, seen from inside a beauty draw. */
@@ -86,6 +91,62 @@ describe("repeated meshes of a beauty picture", (): void => {
     assert.equal(listed.length, 1);
     assert.deepEqual(places(listed[0]).map((place) => place[12]), [0, 1, 2, 3, 4, 5]);
     for (const [i, node] of nodes.entries()) assert.equal(node.children[0], posts[i]);
+  });
+
+  test("upload only the placed copies of one prepared part, even after a failed draw", (): void => {
+    const model = prepareSceneModel(createModel(null));
+    const nodes = Array.from({ length: 8 }, (_, i) => {
+      const node = renderFixtureNode(`post-${i}`, model.id);
+      node.transform = { ...node.transform, translation: { x: i, y: 0, z: 0 } };
+      return node;
+    });
+    const copies = nodes.map(() => model.instantiate());
+    let next: number = 0;
+    const { scene, lightPatterns } = buildScene(
+      { id: "row", name: null, nodes, cameras: [], lights: [] },
+      () => copies[next++]!.model,
+    );
+    const renderer = {};
+    try {
+      const full = draw(scene, renderer);
+      assert.equal(full.length, 1);
+      const batch = full[0];
+      assert.ok(batch instanceof THREE.InstancedMesh);
+      assert.deepEqual(places(batch).map((place) => place[12]), [0, 1, 2, 3, 4, 5, 6, 7]);
+      const matrices = batch.instanceMatrix;
+      matrices.onUploadCallback();
+      // Skip alternate nodes, including the first. The four survivors
+      // occupy the first four slots, each a matrix of sixteen floats.
+      for (const [i, copy] of copies.entries()) copy.model.object.visible = i % 2 === 1;
+      assert.throws(() => drawBeautyScene(
+        Object.assign(renderer, { render: (): void => { throw new Error("lost"); } }),
+        scene, new THREE.PerspectiveCamera(),
+      ), /lost/);
+      assert.deepEqual(matrices.updateRanges, [{ start: 0, count: 64 }]);
+      const small = draw(scene, renderer);
+      assert.equal(small.length, 1);
+      assert.equal(small[0], batch);
+      assert.deepEqual(places(batch).map((place) => place[12]), [1, 3, 5, 7]);
+      assert.deepEqual(matrices.updateRanges, [{ start: 0, count: 64 }]);
+      for (const [i, copy] of copies.entries()) {
+        const group = copy.model.object.parent!;
+        assert.equal(SCENE_NODE_IDS.get(group), nodes[i]!.id);
+        assert.equal(group.parent, scene);
+        copy.model.object.visible = true;
+        group.position.x += 10;
+      }
+      const again = draw(scene, renderer);
+      assert.equal(again.length, 1);
+      assert.equal(again[0], batch);
+      assert.deepEqual(places(batch).map((place) => place[12]), [10, 11, 12, 13, 14, 15, 16, 17]);
+      // No pending short range may restrict the full upload.
+      assert.deepEqual(matrices.updateRanges, []);
+    } finally {
+      disposeRepeatPool(renderer as THREE.WebGLRenderer);
+      lightPatterns?.dispose();
+      for (const copy of copies) copy.dispose();
+      model.dispose();
+    }
   });
 
   test("keep their own draw where an instance would not give their picture", (): void => {
