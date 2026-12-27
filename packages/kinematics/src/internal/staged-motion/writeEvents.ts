@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagedEvent,
 } from "@automovie/interface";
 
+import { addressKey } from "../staging-reading/addressKey";
 import type { ReportFinding } from "./ReportFinding";
 import { namedBodies } from "./namedBodies";
 import { orderEvents } from "./orderEvents";
@@ -33,11 +34,11 @@ export function writeEvents(
   const nothing = { normal: null, point: null, impulse: null, speed: null };
   const events: IAutoMovieStagedEvent[] = [];
   const relations: Map<string, number> = new Map();
-  const changed: Set<number> = new Set();
+  const changed: Map<number, Set<number>> = new Map();
   for (const [number, one] of staging.statements.entries()) {
     const { address, statement: { type }, from, to, cuts } = one;
     const relation: number = numbers[number]!;
-    if (relation >= 0) relations.set(JSON.stringify(address), relation);
+    if (relation >= 0 && impacts.length > 0) relations.set(addressKey(address), relation);
     const add = (
       second: number,
       kind: IAutoMovieStagedEvent["kind"],
@@ -67,8 +68,11 @@ export function writeEvents(
       if (changes === false || (second >= start &&
         second <= end) === false)
         continue;
-      changed.add(from);
-      add(second, "change", namedBodies(one));
+      const bodies = namedBodies(one);
+      const named = changed.get(from) ?? new Set<number>();
+      for (const body of bodies) named.add(body);
+      changed.set(from, named);
+      add(second, "change", bodies);
       continue;
     }
     const span: IAutoMovieMotionInterval | null = spanOf(
@@ -99,7 +103,7 @@ export function writeEvents(
       const [moment, second] of
       [[body.from, span.start], [body.to, span.end]] as const
     )
-      if (second > start && second < end && !changed.has(moment))
+      if (second > start && second < end && !changed.get(moment)?.has(number))
         events.push({
           second, statement: staging.moments[moment]!.statement ?? { path: [], passes: [] }, kind: "change",
           bodies: Int32Array.of(number), relation: -1, ...nothing,
@@ -111,7 +115,7 @@ export function writeEvents(
       impact.second >= start &&
       impact.second <= end
     )
-      events.push({ ...impact, relation: relations.get(JSON.stringify(impact.statement)) ?? -1 });
+      events.push({ ...impact, relation: relations.get(addressKey(impact.statement)) ?? -1 });
     else
       report({
         kind: "conflict", segments: ["events", index], value: impact.second, expected: `An impact from ${start} to ${end} s`,
