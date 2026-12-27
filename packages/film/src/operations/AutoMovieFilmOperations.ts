@@ -23,13 +23,10 @@ export namespace AutoMovieFilmOperations {
   }
 
   /**
-   * Stateless frame clock, playback transport and audio cue scheduling
-   * operations that read no compiler session or declaration state.
+   * Stateless frame clock, playback transport, audio cue scheduling and
+   * delivery planning operations that read no compiler session or declaration state.
    */
-  export function transport(): Pick<
-    IAutoMovieCompilerFilm,
-    "clock" | "playback" | "audioStarts"
-  > {
+  export function transport(): ReturnType<typeof filmTransport> {
     return filmTransport();
   }
 }

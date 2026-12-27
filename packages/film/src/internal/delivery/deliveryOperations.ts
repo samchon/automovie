@@ -15,15 +15,28 @@ import { admitDelivery } from "./admitDelivery";
 import { captureDelivery } from "./captureDelivery";
 import { deliveryFailure } from "./deliveryFailure";
 import { deliverySpans } from "./deliverySpans";
+import { holdDeliveryClip } from "./holdDeliveryClip";
 import { measureDelivery } from "./measureDelivery";
 import { measureDeliveryInfluences } from "./measureDeliveryInfluences";
 import { meshDelivery } from "./meshDelivery";
 import { modelMeshes } from "./modelMeshes";
+import { placeSurfaceSwitch } from "./placeSurfaceSwitch";
+import { shareSurfaceTolerance } from "./shareSurfaceTolerance";
+import { simplifySurfaceMotion } from "./simplifySurfaceMotion";
 
 export function deliveryOperations(
   request: Pick<IAutoMovieCompilerRequest, "model">,
   clock: IAutoMovieFilmFrameClock,
-): Pick<IAutoMovieCompilerFilm, "planDelivery" | "admitDelivery"> {
+): Pick<IAutoMovieCompilerFilm, "planDelivery" | "admitDelivery"> &
+  Required<
+    Pick<
+      IAutoMovieCompilerFilm,
+      | "simplifySurfaceMotion"
+      | "placeSurfaceSwitch"
+      | "holdDeliveryClip"
+      | "shareSurfaceTolerance"
+    >
+  > {
   function planDelivery(
     input: IAutoMovieFilmDeliveryPlan.IRequest,
   ): ReturnType<IAutoMovieCompilerFilm["planDelivery"]> {
@@ -185,5 +198,9 @@ export function deliveryOperations(
       }
     },
     admitDelivery,
+    simplifySurfaceMotion,
+    placeSurfaceSwitch,
+    holdDeliveryClip,
+    shareSurfaceTolerance,
   };
 }
