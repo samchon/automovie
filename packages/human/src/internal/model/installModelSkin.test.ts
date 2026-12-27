@@ -12,6 +12,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieGeometry,
   IAutoMovieHumanBranch,
+  IAutoMovieHumanError,
   IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSharedSkeleton,
@@ -22,11 +23,14 @@ import type {
 } from "@automovie/interface";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
+import { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import type { IAutoMovieHumanPartFactories } from "../../model";
+import { resolveHumanDesign } from "../parameter-resolution/resolveHumanDesign";
 import { decodeHumanSkin } from "../skin-rig/archive/decodeHumanSkin";
 import { digestHumanSkinSpec } from "../skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../skin-rig/archive/encodeHumanSkin";
 import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
+import { registeredHumanWearerLandmarks } from "../skin-rig/registeredHumanWearerLandmarks";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
@@ -258,6 +262,50 @@ test.each([
   }
 });
 
+test("the edited right forearm and head reach the native joint and frame maps before any loft", (): void => {
+  const { parameters } = AutoMovieHumanParameters.fromRecord({ sex: "male", measures: { stature: 1790 } });
+  const errors: IAutoMovieHumanError[] = [];
+  const edited = resolveHumanDesign({
+    ...parameters,
+    design: { targets: [
+      { name: "headHeight", reference: "stature", ratio: 0.14 },
+      { name: "forearmLength", side: "right", mm: 281 },
+    ] },
+  }, errors);
+  assert.deepEqual(errors, []);
+  const queries = fixture();
+  const calibration = (shape: IPreparation["parameters"]) => {
+    const generated = queries.generate(context, shape);
+    assert.ok(generated.success, generated.success ? "" : JSON.stringify(generated.errors));
+    const { skeleton, bind } = generated.value;
+    const rig = registeredHumanSkinRig(skeleton, bind, "edited");
+    const { joints, frames } = registeredHumanWearerLandmarks(rig);
+    const stations = bind.flatMap((line) => line.stations);
+    const names = stations.flatMap((station) => station.joints);
+    assert.ok(names.length > 0);
+    assert.deepEqual(names.filter((name) => !joints[name]), []);
+    assert.deepEqual(names.filter((name) => !frames[name]), []);
+    for (const { joints: group, position: { x, y, z } } of stations)
+      for (const name of group) {
+        assert.deepEqual(joints[name], { x: z, y, z: -x }, name);
+        assert.ok(V.distance(frames[name]!.position, joints[name]!) < 1e-9, name);
+      }
+    return {
+      span: V.distance(joints.rightHand!, joints.rightLowerArm!),
+      head: joints.head,
+      identity: identify({
+        skeleton, bind, parameters: shape, construction: { detail: "coordinates", accuracy: 0.001 },
+      }).identity,
+    };
+  };
+  const selected = calibration(edited.parameters);
+  const omitted = calibration(parameters);
+  assert.notEqual(selected.identity, omitted.identity);
+  assert.notEqual(selected.span, omitted.span);
+  assert.notDeepEqual(selected.head, omitted.head);
+  assert.equal(queries.executions("human.skinSurface"), 0);
+});
+
 interface IRegisteredSuiteState {
   queries: IFixture;
   again: ReturnType<IFixture["generate"]>;
@@ -283,6 +331,8 @@ interface IRegisteredSuiteState {
 
 describe("one registered binding across calibration, skin, archive, wearer, and appearance queries", (): void => {
   let state: IRegisteredSuiteState | undefined;
+
+  const stance = [{ coordinate: { of: "rightLowerArm", axis: "flexion" }, value: 35 }] as const;
 
   // Stage calibration + neutral surface, skin binding, and archive encoding in
   // separate hooks so no single lifecycle step combines full lofting and full
@@ -335,6 +385,11 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
 
   beforeAll((): void => {
     assert.ok(state);
+    const fitted = state.queries.wearer(context, state.fresh, stance);
+    assert.ok(fitted.success, fitted.success ? "" : JSON.stringify(fitted.errors));
+    assert.equal(state.queries.executions("human.boundSkin"), 1);
+    assert.equal(state.queries.executions("human.posedWearer"), 1);
+    assert.equal(state.queries.executions("human.skinArchive"), 0);
     const drawn: ReturnType<IFixture["skin"]> = state.queries.skin(context, state.fresh);
     assert.ok(drawn.success, drawn.success ? "" : JSON.stringify(drawn.errors));
     state.drawnSummary = {
@@ -462,15 +517,16 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.equal(verifyHumanArchive({ identity: general }, archive), false);
     const restored: IAutoMovieHumanPreparedSkin = decodeHumanSkin(archive, identity, archive.length);
     assert.equal(restored.revision, identity);
+    assert.deepEqual(restored.bodyMesh.positions, wearer.value.neutral.positions);
     assert.deepEqual(encodeHumanSkin(restored, identity, archive.length), archive);
     // A garment is fitted on the same bent person that the archive gives back.
-    const stance = [{ coordinate: { of: "rightLowerArm", axis: "flexion" }, value: 35 }] as const;
     const fitted = queries.wearer(context, input, stance);
     assert.ok(fitted.success, fitted.success ? "" : JSON.stringify(fitted.errors));
     const { neutral: bent } = fitted.value;
     const instance = restored.instantiate();
     try {
       assert.ok(instance.applyPose({ root: null, values: stance }).success);
+      assert.equal(instance.valueOf(stance[0].coordinate), stance[0].value);
       assert.deepEqual(instance.positions(), bent.positions);
       for (const { bone, worldPosition } of instance.resolvedBones()) assert.deepEqual(bent.joints[bone], worldPosition, bone);
     } finally {
@@ -483,6 +539,11 @@ describe("one registered binding across calibration, skin, archive, wearer, and 
     assert.ok(Math.abs(span(landmarks) - span(bent.joints)) < 1e-12);
     // A posed skin has live joints, and its frames come from the pose.
     assert.equal(bent.frames, undefined);
+    const refitted = queries.wearer(context, structuredClone(input), structuredClone(stance));
+    assert.ok(refitted.success);
+    assert.deepEqual(refitted.value.neutral.positions, bent.positions);
+    for (const name of ["human.skinSurface", "human.boundSkin", "human.posedWearer", "human.skinArchive"])
+      assert.equal(queries.executions(name), 1, name);
     const stripped: Uint8Array = encodeHumanSkin(restored, identity, archive.length, { includeCoordinates: false });
     assert.equal(verifyHumanArchive(input, stripped), false);
     const contact: IPreparation = identify({
