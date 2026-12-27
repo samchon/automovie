@@ -93,6 +93,31 @@ function makeSolidLinksRig(id: string, xs: readonly number[]): IAutoMovieRig {
 }
 
 describe("readSolids zero-alloc and upper-only nearest-pair deferral", (): void => {
+  test("different gaps on the same directed links take a linear number of gap reads", () => {
+    const ball = {
+      kind: "sphere" as const, id: "ball", radius: 0.1, material: "rubber", transform: TRIAL_ORIGIN,
+    };
+    const link = { parent: -1, line: null, solids: [ball] };
+    const bodies = AutoMoviePhysicsClearancePreparing.prepare({ links: [link, link] }).value;
+    for (const count of [1, 32, 64]) {
+      let reads = 0;
+      const pair = (a: number, b: number, type: "apart" | "inside", gap: number) => ({
+        pair: { a, b, type, get gap() { ++reads; return gap; } }, statement: null, rank: 0,
+      });
+      const pairs = [
+        ...Array.from({ length: count }, (_, i) => pair(0, 1, "apart", i / count)),
+        pair(0, 1, "apart", -0), pair(1, 0, "apart", 0), pair(0, 1, "inside", 0),
+      ];
+      const order = pairs.map((_, i) => i);
+      const selection = [...order, ...order.toReversed()];
+      const reader = prepareSolidReader({ bodies, first: Int32Array.of(0, 1), slack: 0, pairs }, selection);
+      assert.deepEqual(reader.numbers, selection);
+      assert.equal(reader.distinct.length, pairs.length);
+      assert.ok(reads <= selection.length + 3, String(reads));
+      for (const i of order) assert.equal(reader.distinct[i], pairs[i]!.pair);
+    }
+  });
+
   test("two witnesses read only their selected columns at the full row stride", (): void => {
     for (const stride of [40, 80]) {
       const columns = new Float64Array(6 * stride);
