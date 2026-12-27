@@ -1,6 +1,6 @@
 # Archetypes
 
-`@automovie/archetypes` provides public primitives for declaring parametric models, garments, other coverings and environments. Authors can [compose a family](.agents/skills/construction/family.md) in any production without adding it to the package. The compiler resolves declarations and owns geometry, physics, checks and optimization. Motion declarations belong to `@automovie/motions`.
+`@automovie/archetypes` provides public primitives for declaring parametric models from reusable parts, garments, other coverings and environments. Authors can [compose a family](.agents/skills/construction/family.md) in any production without adding it to the package. The compiler resolves declarations and owns geometry, physics, checks and optimization. Motion declarations belong to `@automovie/motions`.
 
 | Task | Skill |
 | --- | --- |
