@@ -15,6 +15,7 @@ import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
+import { traceActFailure } from "../../internal/test/staging/traceActFailure";
 import { walkerGait } from "../../internal/test/staging/walkerGait";
 import { walkerHips } from "../../internal/test/staging/walkerHips";
 import { walkerSteps } from "../../internal/test/staging/walkerSteps";
@@ -40,6 +41,33 @@ const PASSES: number = 3;
  * 43 rad/s^2, and gaining that speed needs 153 rad/s^2 against the turn and 309 rad/s^2 along it, so its mass has to be near the axis.
  */
 const TURNER = { legs: 2, sole: { x: 0.11, z: 0.06 }, isSlender: true } as const;
+
+/** Compare the played root and the first missed foot at the boundaries and peak of its miss. */
+function landingTrace(played: ReturnType<typeof playActs>): string {
+  const { motion, report } = played;
+  const index = motion.bodies.findIndex(({ id }) => id === "walker");
+  const body = motion.bodies[index]!;
+  const knee = body.rig.coordinates.findIndex(({ of }) => of === "knee0");
+  const first = report.statements.find(({ statement }) => statement.path.at(-1) === "lands0")
+    ?.answers.filter(({ part, worst, outcome }) => part === "y" && worst !== null && outcome.type !== "met")
+    .sort((a, b) => a.interval.start - b.interval.start)[0];
+  if (!first || first.worst === null) return "No vertical miss of lands0";
+  const { interval, worst } = first;
+  const samples = [interval.start, worst, interval.end].flatMap((second) => (["left", "right"] as const).map((side) => {
+    const sample = played.reader.read({ second, side, rates: true });
+    const state = sample.bodies[index];
+    if (state?.type !== "present") return { second, side };
+    const pose = played.pose("walker", sample);
+    return {
+      second, side, height: pose(null).position.y, vertical: state.velocities?.[1], foot: pose("foot0").position.y,
+      knee: state.values[knee], rate: state.rates?.[knee],
+    };
+  }));
+  const knots = (curve: number) => motion.curves[curve]?.times.filter((at) => interval.start <= at && at <= interval.end);
+  const root = body.placements.flatMap((one) => one.type === "free" ? Array.from(knots(one.place) ?? []) : []);
+  return JSON.stringify({ samples, root, bend: Array.from(knots(body.coordinates[knee]!) ?? []) },
+    (_, value: unknown) => typeof value === "number" ? String(value) : value);
+}
 
 /** Give the complete flight clock and its limiting joints on an unexpected beat. */
 function flightClock(
@@ -298,7 +326,7 @@ describe("A body that goes from place to place", (): void => {
         id: "jumps", from: STAGE_START, leaves: feet(0), lands: feet(0.3), crouches: 0.4, pushes: 0.25, flies: 0.4, lasts: null,
         low: { ...UNSTATED, root: at(0.4, 0) }, air: { ...UNSTATED, share: 0.3 }, turns: null,
       })],
-    });
+    }, landingTrace);
     const off = played.second("jumps/leave");
     const on = played.second("jumps/land");
     const air = played.second("jumps/air");
@@ -443,7 +471,7 @@ describe("A body that goes from place to place", (): void => {
         const details = flightClock(played, {
           fixed, begin: wait, low: wait + 0.4, leave: wait + 0.65, land: wait + 0.65 + flight,
         });
-        assert.deepEqual(errors, [], details);
+        assert.deepEqual(errors, [], errors.length ? [details, landingTrace(played), traceActFailure(played)].join("\n") : details);
         assertNear(played.second("jumps/begin"), wait, details);
         assertNear(played.second("jumps/low"), wait + 0.4, details);
         assertNear(played.second("jumps/leave"), wait + 0.65, details);
@@ -630,7 +658,7 @@ describe("A body that goes from place to place", (): void => {
           })],
         });
         const details: string = flightClock(played);
-        assert.deepEqual(errors, [], details);
+        assert.deepEqual(errors, [], errors.length ? [details, landingTrace(played), traceActFailure(played)].join("\n") : details);
         for (const [name, expected] of [["low", 0.3], ["leave", 0.5], ["air", 0.7], ["land", 0.9], ["end", 1.4]] as const)
           assertNear(played.second(`jumps/${name}`), expected, `${name} ${details}`);
         const start = played.frame("walker", null, 0.5).position;
@@ -671,7 +699,7 @@ describe("A body that goes from place to place", (): void => {
       ],
     });
     const details = flightClock(spun);
-    assert.deepEqual(errors, [], details);
+    assert.deepEqual(errors, [], errors.length ? [details, landingTrace(spun), traceActFailure(spun)].join("\n") : details);
     assertNear(spun.second("jumps/land") - spun.second("jumps/leave"), 0.4, `the turn fits in the flight ${details}`);
     assertNear(spun.second("jumps/end") - spun.second("jumps/land"), 0.5, "the hold following the turn");
     assertNear(spun.second("jumps/end"), 1.4, "finite jump lasts");

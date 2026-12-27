@@ -71,6 +71,42 @@ describe.each(["slide", "turn"] as const)("A %s that holds a thing which another
   });
 });
 
+test("a recoil stated on a held object cannot change the angle of the arm that gives its axes", () => {
+  const { staging, motion, numberOf } = playStated({
+    end: 2, instants: { fired: 1 },
+    bodies: [
+      { id: "arm", rig: createArm("turn"), fixed: true },
+      { id: "box", rig: createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] }),
+        by: { relation: "holds", body: "arm", frame: "grip", link: 1 } },
+    ],
+    statements: [
+      { type: "relation", id: "holds", during: spanOf(atMoment("start"), atMoment("last")),
+        a: onBody("arm", "grip"), b: onBody("box"), meet: "frames" },
+      { type: "addition", id: "kick", during: spanOf(atMoment("fired"), atMoment("last")), ramp: 0,
+        on: [{ type: "frame", frame: onBody("box"), in: onBody("arm", "grip"), move: { x: 0, y: 0.01, z: 0 } }],
+        law: { type: "keys", curve: { keys: [{ at: atMoment("fired"), value: 0 }, { at: atMoment("last"), value: 1 }] } } },
+    ],
+  });
+  const begin: IAutoMovieStagedEvent = {
+    second: 1, statement: staging.statements[numberOf("kick")]!.address, relation: -1, kind: "begin",
+    bodies: Int32Array.of(1, 0), normal: null, point: null, impulse: null, speed: null,
+  };
+  const read = (angle: number) => {
+    const turn = { ...STOPS, coefficients: Float64Array.of(0, 0, 0, 0, angle, 0, 0, 0) };
+    const whole = {
+      ...motion, curves: [...motion.curves, turn],
+      bodies: motion.bodies.map((one, i) => i === 0 ? { ...one, coordinates: Int32Array.of(motion.curves.length) } : one),
+    };
+    const told: string[] = [];
+    checkSeams(staging, whole, [begin], () => assert.fail("no change of holder"), ({ reason }) => told.push(reason));
+    return told;
+  };
+  assert.deepEqual(read(0), []);
+  const jumps = read(12);
+  assert.equal(jumps.length, 1);
+  assert.match(jumps[0]!, /The value of the coordinate joint\.way of arm jumps by 12 at 1 s, where only begin of kick/u);
+});
+
 test.each([true, false])("a force cannot stop a joint, but a blow can pass a fixed arm with a joint: %s", (joint) => {
   const { staging, motion, numberOf } = playStated({
     end: 2, instants: { middle: 1 },
