@@ -401,7 +401,8 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
 
   test("a free base key between two holds keeps its value and rate without moving another axis", (): void => {
     const observed = [];
-    for (const mode of ["free", "held", "fade", "within"] as const) {
+    for (const mode of ["free", "held", "fade", "within", "rising", "falling"] as const) {
+      const crossing = mode === "rising" ? 1 : mode === "falling" ? -1 : 0;
       const from = atMoment("begin");
       const end = atMoment("end");
       const base = baseOf("given", "armA", spanOf(from, end), [0, 1.5, 3].map((t) => ({
@@ -420,10 +421,13 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
       }));
       const scale = mode === "within" ? TRIAL_SETTING.tolerance.angle / 16 : 1;
       const knots = [1, 2].map((second) => {
-        const knot = makeKnot(second, 8 * second + 2 * scale, 0, 1);
+        // Opposite offsets with flat ends cross zero at 1.5 seconds
+        // with a slope of ±6 degrees/s, even though the angle agrees.
+        const delta = crossing === 0 ? 2 * scale : crossing * (second === 1 ? -2 : 2);
+        const knot = makeKnot(second, 8 * second + delta, 0, 1);
         return { ...knot, pose: { bodies: knot.pose.bodies.map((body) => body.body === 0
           ? { ...body, values: Float64Array.of(body.values[0]!, 9),
-              rates: Float64Array.of(8 + (second === 1 ? 24 : -24) * scale, 0) }
+              rates: Float64Array.of(crossing === 0 ? 8 + (second === 1 ? 24 : -24) * scale : 8, 0) }
           : body) } };
       });
       const joined = joinSpan(timed, {
@@ -448,13 +452,14 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
         assert.ok(!axes[1]!.times.includes(1.5));
         // Equal offsets of two degrees and opposite rates of 24 degrees
         // per second give eight degrees at the middle of a one-second cubic.
-        const expected = mode === "free" ? 12 : 12 + 8 * scale;
-        observed.push({ mode, side, expected, value: middle.values[0]!, rate: middle.rates![0]!,
+        const free = mode === "free" || crossing !== 0;
+        const expected = free ? 12 : 12 + 8 * scale;
+        observed.push({ mode, side, free, expected, value: middle.values[0]!, rate: middle.rates![0]!,
           split: axes[0]!.times.includes(1.5) });
       }
     }
-    assert.ok(observed.every(({ mode, value, expected, rate, split }) =>
-      Math.abs(value - expected) < 1e-9 && Math.abs(rate - 8) < 1e-9 && split === (mode === "free")),
+    assert.ok(observed.every(({ free, value, expected, rate, split }) =>
+      Math.abs(value - expected) < 1e-9 && Math.abs(rate - 8) < 1e-9 && split === free),
     JSON.stringify(observed));
   });
 

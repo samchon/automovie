@@ -27,7 +27,7 @@ export function keepFreeKeys(
 ): IAutoMovieResolvedPieces {
   const { body, coordinates } = part;
   const { rig } = staging.bodies[body]!;
-  const keys: Map<number, Set<number>> = new Map();
+  const keys = new Map<number, Map<number, boolean>>();
   const named: Set<number> = new Set();
   for (const [axis, curve] of coordinates.entries()) {
     if (curve === null) continue;
@@ -49,8 +49,8 @@ export function keepFreeKeys(
           for (let i: number = first; i < use; ++i)
             for (const coordinate of one.coordinates[i]!.coordinates) {
               if (coordinates[coordinate] === null) continue;
-              const times: Set<number> = keys.get(coordinate) ?? new Set<number>();
-              times.add(at);
+              const times = keys.get(coordinate) ?? new Map<number, boolean>();
+              times.set(at, times.get(at) === true || key.values[i - first]!.rate !== undefined);
               keys.set(coordinate, times);
             }
       }
@@ -69,26 +69,29 @@ export function keepFreeKeys(
       const { statement } = one;
       if (statement.type === "base" || statement.type === "condition") continue;
       const span: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
-      if (span === null || span.end < part.interval.start || span.start > part.interval.end) continue;
+      if (span === null) continue;
       if (statement.type === "relation") {
+        const start = span.start - (statement.begin?.over ?? 0);
+        const end = span.end + (statement.end?.over ?? 0);
+        if (end < part.interval.start || start > part.interval.end) continue;
         contact = true;
-        held.push({
-          start: span.start - (statement.begin?.over ?? 0),
-          end: span.end + (statement.end?.over ?? 0),
-        });
+        held.push({ start, end });
       } else held.push(span);
     }
     if (!contact) continue;
     const tolerance: number = coordinateTolerance(rig, axis, staging.staging.tolerance);
     const returns: Set<number> = new Set<number>();
-    for (const at of times) {
+    for (const [at, statedRate] of times) {
       const { piece } = Cubic.locateCurvePiece(curve.times, at, "right");
       const start: number = curve.times[piece]!;
       const end: number = curve.times[piece + 1]!;
       if (
         start < at && at < end &&
         !held.some((one) => one.start < end && one.end > start) &&
-        Math.abs(Cubic.cubicValue(curve.coefficients, 4 * piece, at - start)) > tolerance
+        // A stated rate is independent of the value tolerance. A
+        // correction that crosses zero can still change that rate.
+        (Math.abs(Cubic.cubicValue(curve.coefficients, 4 * piece, at - start)) > tolerance ||
+          (statedRate && Cubic.cubicRate(curve.coefficients, 4 * piece, at - start) !== 0))
       )
         returns.add(at);
     }

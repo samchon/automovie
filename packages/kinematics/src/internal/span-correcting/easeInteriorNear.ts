@@ -21,6 +21,7 @@ import { certainExcess } from "../least-work/certainExcess";
 import { cubicDerivative } from "../least-work/cubicDerivative";
 import { rateAllowance } from "../least-work/rateAllowance";
 import type { ITimed } from "../leg-solving/ITimed";
+import { findPieces } from "../pose-joining/findPieces";
 
 /**
  * Seed an interior halving knot near a 2-piece minimum-acceleration curve whenever the cubic piece
@@ -50,13 +51,8 @@ export function easeInteriorNear(
 
   for (const { body, coordinates } of open) {
     if (coordinates.length === 0) continue;
-    const entry: IAutoMovieResolvedPieces | undefined = pieces.find(
-      (one) =>
-        one.body === body &&
-        one.interval.start <= second &&
-        second <= one.interval.end,
-    );
-    if (entry === undefined) continue;
+    const entry = findPieces(pieces, body, second, "right");
+    if (entry === null) continue;
     const { id, rig } = staging.bodies[body]!;
     for (const coord of coordinates) {
       const curve: IAutoMovieStagedCurve | null | undefined =
@@ -73,14 +69,14 @@ export function easeInteriorNear(
         curve.repeats?.count ?? 1,
       );
       if (spot.outside) continue;
-      const t0: number = curve.times[spot.piece]!;
-      const t1: number = curve.times[spot.piece + 1]!;
+      const t0: number = Cubic.curveKnotSecond(curve.times, spot.piece, spot.pass);
+      const t1: number = Cubic.curveKnotSecond(curve.times, spot.piece + 1, spot.pass);
       const h: number = t1 - t0;
       if (!(t0 < second && second < t1) || !(h > 0)) continue;
 
       const offset: number = 4 * spot.piece;
       const coeffs: Float64Array = curve.coefficients;
-      const c0: number = coeffs[offset]!;
+      const c0: number = coeffs[offset]! + spot.pass * (curve.repeats?.rise?.[0] ?? 0);
       const c1: number = coeffs[offset + 1]!;
       const c2: number = coeffs[offset + 2]!;
       const c3: number = coeffs[offset + 3]!;

@@ -21,7 +21,7 @@ import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { easeInteriorNear } from "./easeInteriorNear";
 
-function armTimed(acceleration: number): ITimed {
+function armTimed(acceleration: number, end: number = 0.9): ITimed {
   const rig: IAutoMovieRig = {
     type: "rig",
     id: "arm",
@@ -55,7 +55,7 @@ function armTimed(acceleration: number): ITimed {
     id: "ease-interior",
     end: atMoment("end"),
     bodies: [placeBody("arm", rig, {}, true)],
-    statements: [momentAt("begin", 0.7), momentAt("end", 0.9)],
+    statements: [momentAt("begin", 0.7), momentAt("end", end)],
   };
   const passes: IPasses = bindPasses();
   const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("inline"); } }));
@@ -88,6 +88,31 @@ function valueOf<T>(result: IAutoMovieStagingResult<T, unknown>): T {
 }
 
 describe("easeInteriorNear", (): void => {
+  test.each([0, 2, -2])("every pass eases like its written pieces and leaves the seam intact (rise %s)", (rise) => {
+    const timed = armTimed(50, 2);
+    const open = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+    const speed = 10 + rise;
+    const first = cubicPiece(0, 1, 0, speed, rise, speed);
+    const last = cubicPiece(1, 2, rise, speed, 2 * rise, speed);
+    const repeated = {
+      ...cubicPiece(0, 2, 0, speed, 2 * rise, speed),
+      coordinates: [{ ...first.coordinates[0]!, repeats: { count: 2, rise: Float64Array.of(rise) } }],
+    };
+    for (const pieces of [[repeated], [first, last]]) {
+      for (const t of [0, 1, 2])
+        assert.equal(valueOf(easeInteriorNear(timed, pieces, open, t)), null);
+      // q = 10t - 30t² + 20t³ plus the linear rise. The cubic peaks
+      // at 60 degrees/s². Two halves of -40 and +40 give -10 at midspan.
+      for (const t of [0.5, 1.5]) {
+        const pose = valueOf(easeInteriorNear(timed, pieces, open, t));
+        assert.ok(pose);
+        const body = pose.bodies[0]!;
+        assert.equal(body.values[0], rise * t);
+        assert.equal(body.rates![0], rise - 10);
+      }
+    }
+  });
+
   test("eases an interior knot below the acceleration limit when only the cubic overshoots", (): void => {
     const timed: ITimed = armTimed(7200);
     const piece = cubicPiece(0.7, 0.9, 41.57, -99.1, 10, 203);
