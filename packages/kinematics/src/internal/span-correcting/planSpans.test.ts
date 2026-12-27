@@ -52,7 +52,12 @@ describe("Choosing the next solves of one step", (): void => {
         } : null),
       });
       const fold = (spans: readonly IAutoMovieResolvedSpan[]) =>
-        foldMotion({ pieces: [base], corrections: spans.map(correction), demand: null });
+        foldMotion({
+          pieces: [base],
+          corrections: spans.map(correction),
+          demand: null,
+          tolerance: { distance: 1e-6, angle: 1e-6, time: 1e-6 },
+        });
       assert.equal(fold([joined, c]).success, false);
       const folded = fold(plan.works!.map(({ span }) => span));
       assert.ok(folded.success);
