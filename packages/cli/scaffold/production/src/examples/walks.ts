@@ -1,16 +1,16 @@
 import type {
   AutoMovieBodySide,
-  IAutoMovieDirections,
   IAutoMovieInstantReference,
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 import {
+  AUTO_MOVIE_MOTION_UNSTATED,
   AutoMovieMotionContact,
+  AutoMovieMotionFrame,
   AutoMovieMotionWalk,
 } from "@automovie/motions";
 
-import { frame } from "./frame";
-import { FLOOR, START, UNSTATED } from "./stage";
+import { FLOOR, START } from "./stage";
 
 /**
  * A person walks through stated places and stands again.
@@ -87,8 +87,8 @@ export function stands(
 ): IAutoMovieStagingGroup {
   const bears = (site: string) => ({
     a: FLOOR,
-    b: frame(person, site),
-    hold: keptFrom(START),
+    b: AutoMovieMotionFrame.on(person, site),
+    hold: AutoMovieMotionFrame.kept(START),
   });
   return AutoMovieMotionContact.bear({
     id: `${person}Stands`,
@@ -96,12 +96,6 @@ export function stands(
     ends: [bears("leftSole"), bears("rightSole")],
     lasts: until,
     balanced: [person],
-    pose: UNSTATED,
+    pose: AUTO_MOVIE_MOTION_UNSTATED,
   });
-}
-
-/** Everything stays as it was at a moment. */
-function keptFrom(at: IAutoMovieInstantReference): IAutoMovieDirections {
-  const kept = { type: "kept", at } as const;
-  return { x: kept, y: kept, z: kept, turnX: kept, turnY: kept, turnZ: kept };
 }

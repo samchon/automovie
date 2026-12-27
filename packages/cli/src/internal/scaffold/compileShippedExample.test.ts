@@ -7,12 +7,14 @@ import type {
   IAutoMoviePartModel,
   IAutoMovieStagingBody,
 } from "@automovie/interface";
+import { AutoMovieMotionFrame } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { frame, moment } from "../../../scaffold/production/src/examples/frame";
 import { type IStaged, stage } from "../../../scaffold/production/src/examples/stage";
 import { compileShippedExample } from "../test/scaffold/compileShippedExample";
+
+const { moment, on } = AutoMovieMotionFrame;
 
 function compile(made: IStaged): void {
   const name: string = made.staging.id;
@@ -110,7 +112,7 @@ describe("what the example compiler rejects", (): void => {
           id: "ana",
           rig: { type: "rig", id: "ana", materials: [], links: [{ id: "rightPalm", mass: null, solids: [] }] },
           fixed: true,
-          start: { in: frame(partner, "leftPalm"), frame: "rightPalm", place },
+          start: { in: on(partner, "leftPalm"), frame: "rightPalm", place },
         },
       ];
       compile({ declarations, staging: { ...staging, bodies } });

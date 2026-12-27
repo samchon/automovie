@@ -11,9 +11,9 @@ import type {
   IAutoMovieStagingBody,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
-import type { IAutoMovieMotionStance } from "@automovie/motions";
+import { AutoMovieMotionFrame } from "@automovie/motions";
 
-import { beside, facing, frame, moment } from "./frame";
+const { beside, facing, moment, on, turned } = AutoMovieMotionFrame;
 
 /**
  * People and things on a level floor, and what they do.
@@ -57,28 +57,18 @@ export function stage(props: IStage): IStaged {
 export const START = moment("start");
 
 /** The top of the floor. */
-export const FLOOR: IAutoMovieFrameReference = frame("floor", "top");
+export const FLOOR: IAutoMovieFrameReference = on("floor", "top");
 
 /** Where one foot stands when the body is at a place. Chosen: a hand's breadth aside and a little ahead, since the sole lies more before the ankle than behind it. */
 function footprint(
-  { x, z, facing: turned }: ISpot,
+  { x, z, facing: heading }: ISpot,
   side: AutoMovieBodySide,
 ): IAutoMovieFrameReference {
-  return beside(beside(FLOOR, { x, z, turn: turned }), {
+  return beside(beside(FLOOR, { x, z }, turned("y", heading)), {
     x: side === "left" ? 0.1 : -0.1,
     z: 0.04,
   });
 }
-
-/** The acts of a beat say everything, and its stance adds nothing. */
-export const UNSTATED: IAutoMovieMotionStance = {
-  bearings: [],
-  balanced: [],
-  root: null,
-  named: [],
-  joints: [],
-  free: [],
-};
 
 /** Who and what there is, and what happens. */
 export interface IStage {
@@ -147,7 +137,8 @@ function lying({ model, at, fixed }: IThing): IAutoMovieStagingBody {
           start: {
             in: beside(
               { type: "world" },
-              { x: at.x, y: at.y, z: at.z, turn: at.facing },
+              { x: at.x, y: at.y, z: at.z },
+              turned("y", at.facing),
             ),
             place: ORIGIN,
           },

@@ -3,13 +3,20 @@ import type {
   IAutoMovieSequence,
   IAutoMovieShotRegion,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionAttention,
+  AutoMovieMotionExpression,
+  AutoMovieMotionFrame,
+} from "@automovie/motions";
 
 import { adult, MAN, WOMAN } from "./adult";
-import { frame, moment } from "./frame";
-import { both, type IWears, lives, looks, passing, shows } from "./shows";
+import { lives } from "./lives";
+import { both, type IShown, passing, rest } from "./postures";
 import { type ILine, speaks } from "./speaks";
 import { stage, START } from "./stage";
 import { stands } from "./walks";
+
+const { moment, on } = AutoMovieMotionFrame;
 
 /** Film frames a second. */
 const RATE: number = 24;
@@ -55,7 +62,7 @@ const APART: number = 1.2;
 const AWAY: number = 3.2;
 
 /** The chin and both forearms rise with the question. */
-const ASKING: IWears = {
+const ASKING: IShown = {
   "head.flexion": -6,
   "neck.flexion": -3,
   "leftLowerArm.flexion": 30,
@@ -63,10 +70,10 @@ const ASKING: IWears = {
 };
 
 /** A short nod. */
-const NOD: IWears = { "head.flexion": 5, "neck.flexion": 3 };
+const NOD: IShown ={ "head.flexion": 5, "neck.flexion": 3 };
 
 /** Polite joy, which hardly reaches the eyes. */
-const PLEASED: IWears = {
+const PLEASED: IShown = {
   ...both({ mouthSmile: 0.4, cheekSquint: 0.04 }),
   mouthClose: 0.3,
 };
@@ -97,38 +104,41 @@ export function dialogueShot(): IDialogue {
       ...PAIR.flatMap(([person, partner, blinks]) => [
         stands(person, null),
         ...lives(person, blinks),
-        ...looks({
+        AutoMovieMotionAttention.eyes({
           id: `${person}Looks`,
-          person,
+          body: person,
           from: START,
-          toward: frame(partner, "face"),
+          toward: on(partner, "face"),
           arrives: 0.3,
           lasts: null,
         }),
       ]),
       speaks(ASK),
       speaks(ANSWER),
-      shows({
+      AutoMovieMotionExpression.play({
         id: "asks",
-        person: ASK.speaker,
+        body: ASK.speaker,
         from: moment("accent", -0.3),
-        rows: passing(ASKING, [0.3, 0.2, 0.4]),
+        pace: { type: "keyed" },
+        keys: passing(ASKING, [0.3, 0.2, 0.4]),
       }),
-      shows({
+      AutoMovieMotionExpression.play({
         id: "nods",
-        person: ANSWER.speaker,
+        body: ANSWER.speaker,
         from: moment("accent"),
-        rows: [
-          { after: 0, wears: {} },
-          { after: 0.15, wears: NOD },
-          { after: 0.15, wears: {} },
+        pace: { type: "keyed" },
+        keys: [
+          { when: 0, shows: rest(NOD) },
+          { when: 0.15, shows: NOD },
+          { when: 0.15, shows: rest(NOD) },
         ],
       }),
-      shows({
+      AutoMovieMotionExpression.play({
         id: "pleases",
-        person: ASK.speaker,
+        body: ASK.speaker,
         from: moment("answerMouth/begin"),
-        rows: passing(PLEASED, [0.3, 1.5, 0.5]),
+        pace: { type: "keyed" },
+        keys: passing(PLEASED, [0.3, 1.5, 0.5]),
       }),
     ],
     end: moment("cut"),
@@ -216,7 +226,7 @@ const PAIR: readonly (readonly [string, string, readonly number[]])[] = [
 function framed(person: string): IAutoMovieShotRegion {
   return {
     id: person,
-    frames: [frame(person, "head")],
+    frames: [on(person, "head")],
     hard: { left: 0.05, right: 0.95, top: 0.03, bottom: 0.97 },
     dead: null,
   };

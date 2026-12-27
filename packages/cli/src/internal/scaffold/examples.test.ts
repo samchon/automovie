@@ -1,12 +1,12 @@
-import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { basename, resolve } from "node:path";
 import { describe, test, vi } from "vitest";
 
-import { grasps } from "../../../scaffold/production/src/examples/grasps";
-import { both, lives, passing, shows } from "../../../scaffold/production/src/examples/shows";
+import { lives } from "../../../scaffold/production/src/examples/lives";
+import { both, passing, rest } from "../../../scaffold/production/src/examples/postures";
 import { type ILine, speaks } from "../../../scaffold/production/src/examples/speaks";
 import { START } from "../../../scaffold/production/src/examples/stage";
 import { walks } from "../../../scaffold/production/src/examples/walks";
@@ -21,7 +21,7 @@ const EXAMPLES: string = resolve(
 const SOURCES: string = resolve(EXAMPLES, "..");
 
 /** Modules that take arguments and declare no scene of their own. */
-const HELPERS: readonly string[] = ["adult", "frame", "grasps", "shows", "speaks", "stage", "walks"];
+const HELPERS: readonly string[] = ["adult", "holds", "lives", "postures", "speaks", "stage", "walks"];
 
 /** Examples that declare a scene, and the suite that checks each opening pose. */
 const SCENES: readonly (readonly [string, string])[] = [
@@ -40,18 +40,6 @@ function inside<Type extends IAutoMovieStagingStatement["type"]>(group: IAutoMov
     ...(statement.type === type ? [statement as Statement<Type>] : []),
     ...(statement.type === "group" ? inside(statement, type) : []),
   ]);
-}
-
-/** What the rows of an act show, in their order. */
-function shown(group: IAutoMovieStagingGroup): readonly (readonly IAutoMovieStagingValue[])[] {
-  const [keys]: Statement<"keys">[] = inside(group, "keys");
-  assert.ok(keys !== undefined);
-  return keys.keys.map(({ values }): readonly IAutoMovieStagingValue[] => values);
-}
-
-/** The preferred seconds from the moment before to a moment of an act. */
-function wanted(group: IAutoMovieStagingGroup, id: string): unknown {
-  return inside(group, "instant").find((instant): boolean => instant.id === id)?.bounds?.[0]?.prefers;
 }
 
 describe("the examples of a new production", (): void => {
@@ -79,39 +67,19 @@ describe("the examples of a new production", (): void => {
 });
 
 describe("the helpers of the examples", (): void => {
-  test("what one row shows and another does not name is zero in the other", (): void => {
-    const act: IAutoMovieStagingGroup = shows({
-      id: "reacts",
-      person: "ana",
-      from: START,
-      rows: [
-        { after: 0, wears: { jawOpen: 0.5 } },
-        { after: 0.25, wears: { "head.flexion": -6 } },
-      ],
-    });
-    assert.deepEqual(shown(act), [
-      [{ of: "jawOpen", value: 0.5 }, { of: "head", axis: "flexion", value: 0 }],
-      [{ of: "jawOpen", value: 0 }, { of: "head", axis: "flexion", value: -6 }],
-    ]);
-    assert.deepEqual(inside(act, "keys").map(({ body }): string => body), ["ana"]);
-    assert.equal(wanted(act, "key1"), 0.25);
+  test("a posture at rest names all its channels and joints at 0", (): void => {
+    assert.deepEqual(rest({ jawOpen: 0.5, "head.flexion": -6 }), { jawOpen: 0, "head.flexion": 0 });
   });
 
   test("a passing posture comes, stays and goes on both sides of the face", (): void => {
-    const act: IAutoMovieStagingGroup = shows({
-      id: "smiles",
-      person: "ana",
-      from: START,
-      rows: passing(both({ mouthSmile: 0.4 }), [0.3, 1.5, 0.5]),
-    });
     assert.deepEqual(
-      shown(act).map((values): unknown => Object.fromEntries(values.map(({ of, value }): [string, unknown] => [of, value]))),
-      [0, 0.4, 0.4, 0].map((weight: number): object => ({ mouthSmileLeft: weight, mouthSmileRight: weight })),
+      passing(both({ mouthSmile: 0.4 }), [0.3, 1.5, 0.5]),
+      [[0, 0], [0.3, 0.4], [1.5, 0.4], [0.5, 0]].map(([when, weight]): object =>
+        ({ when, shows: { mouthSmileLeft: weight, mouthSmileRight: weight } })),
     );
-    assert.deepEqual(["key1", "key2", "key3"].map((id: string): unknown => wanted(act, id)), [0.3, 1.5, 0.5]);
   });
 
-  test("the lids begin to shut at the seconds that are given", (): void => {
+  test("the lids begin to shut at the seconds that are given, once each", (): void => {
     const [breath, ...blinks] = lives("ana", [0.5, 1.8]);
     assert.deepEqual(inside(breath!, "addition").map(({ law }): unknown => law.type === "wave" && law.period), [4]);
     assert.equal(blinks.length, 2);
@@ -120,27 +88,8 @@ describe("the helpers of the examples", (): void => {
       const from = inside(blink, "instant").find(({ id }): boolean => id === "begin")?.bounds?.[0]?.after;
       assert.ok(from?.type === "instant" && typeof from.offset === "number");
       assert.equal(from.offset, second);
-      assert.deepEqual(["key1", "key2", "key3"].map((id: string): unknown => wanted(blink, id)), [0.08, 0.05, 0.15]);
-      assert.deepEqual(shown(blink).map(([left]): unknown => left?.value), [0, 1, 1, 0]);
+      assert.deepEqual(inside(blink, "cycle").map(({ until }): unknown => until), [{ type: "passes", count: 1 }]);
     }
-  });
-
-  test("each segment of a digit closes by the joints that lead to it", (): void => {
-    const { opens, members, on } = grasps("ana", "left", "mug", ["Thumb", "Index"]);
-    assert.deepEqual(on, { bodies: ["mug"] });
-    assert.deepEqual(
-      opens.map(({ coordinate }): string => (coordinate as { of: string }).of),
-      ["leftThumbMetacarpal", "leftThumbProximal", "leftThumbDistal", "leftIndexProximal", "leftIndexIntermediate", "leftIndexDistal"],
-    );
-    assert.deepEqual(
-      members.map(({ solid, by }): unknown => [solid.part, by.map((coordinate): string => (coordinate as { of: string }).of)]),
-      [
-        ["leftThumbProximal", ["leftThumbMetacarpal", "leftThumbProximal"]],
-        ["leftThumbDistal", ["leftThumbDistal"]],
-        ["leftIndexIntermediate", ["leftIndexProximal", "leftIndexIntermediate"]],
-        ["leftIndexDistal", ["leftIndexDistal"]],
-      ],
-    );
   });
 
   test("the feet of a walk take turns, and the other foot closes up at the last place", (): void => {
@@ -187,10 +136,7 @@ describe("the helpers of the examples", (): void => {
     );
     assert.equal(tracks.body, "ana");
     const from = inside(act, "instant").find(({ id }): boolean => id === "begin")?.bounds?.[0]?.after;
-    assert.ok(from?.type === "instant");
-    // The moment stands outside the act, whose group may name it with or without the step out.
-    assert.match(from.id, new RegExp(`^(?:\\.\\./)?${START.id}$`, "u"));
-    assert.equal(from.offset, 1.5);
+    assert.deepEqual(from, { ...START, offset: 1.5 });
     assert.equal(tracks.end, "end");
   });
 
