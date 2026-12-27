@@ -9,7 +9,6 @@ import type { IFaults } from "./IFaults";
 import type { IRigRequirement } from "./IRigRequirement";
 import { coordinateName } from "./coordinateName";
 import { coordinateTolerance } from "./coordinateTolerance";
-import { explainsJump } from "./explainsJump";
 import { jumpFaults } from "./jumpFaults";
 import { limitOf } from "./limitOf";
 import { looseCoordinates } from "./looseCoordinates";
@@ -24,12 +23,14 @@ import { looseCoordinates } from "./looseCoordinates";
  * a cord that comes taut or a joint that meets its stop changes its speed at once by its own law.
  *
  * @param struck The bodies that hang together with this one, by `joinBodies`.
+ * @param reasons The bodies whose speed may change at once at a second, by `prepareJumpReasons`.
  */
 export function jumpRequirements(
   { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
   body: number,
   interval: IAutoMovieMotionInterval,
   struck: readonly number[],
+  reasons: (second: number) => ReadonlySet<number>,
 ): IRigRequirement[] {
   const { id, rig, fixed } = staging.bodies[body]!;
   if (fixed) return [];
@@ -47,7 +48,7 @@ export function jumpRequirements(
     test: ({ props, pieces }, asked, kept): IFaults =>
       jumpFaults(pieces(), { read, held: reads.root, tolerance: near, unit, near: tolerance.time }, asked, (
         second: number,
-      ): boolean => (reads.root && isFree(props.loose, second)) || explainsJump(props, body, second), kept),
+      ): boolean => (reads.root && isFree(props.loose, second)) || reasons(second).has(body), kept),
   });
   const root: Omit<IAutoMovieResolvedPart.IUnknown, "body"> = {
     root: true,

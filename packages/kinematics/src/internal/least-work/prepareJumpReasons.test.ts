@@ -1,0 +1,44 @@
+import type { IAutoMovieStagingStatement } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { GROUND_RIG } from "../test/GROUND_RIG";
+import { drawChain } from "../test/drawChain";
+import { stateBodies } from "../test/stateBodies";
+import { atMoment } from "../test/trial/atMoment";
+import { meetAt } from "../test/trial/meetAt";
+import { onBody } from "../test/trial/onBody";
+import { spanOf } from "../test/trial/spanOf";
+import { prepareJumpReasons } from "./prepareJumpReasons";
+
+test("a strike reaches what hangs on the struck body but nothing behind a fixed one, and each second is worked out once", (): void => {
+  const whole = spanOf(atMoment("start"), atMoment("last"));
+  const relations: readonly IAutoMovieStagingStatement[] = [
+    meetAt("hangs", whole, onBody("hand"), onBody("bag")),
+    meetAt("rests", whole, onBody("floor", "top"), onBody("chair")),
+    meetAt("lands", spanOf(atMoment("hit"), atMoment("last")), onBody("floor", "top"), onBody("bag")),
+  ];
+  const chain = (id: string) => ({ rig: drawChain(id, [{ length: 0.2 }]) });
+  for (const statements of [relations, [...relations].reverse()]) {
+    const { staging, seconds } = stateBodies({
+      bodies: [{ rig: GROUND_RIG, id: "floor", fixed: true }, chain("hand"), chain("bag"), chain("chair"), chain("bird")],
+      statements, instants: { start: 0, hit: 0.5, last: 1 },
+    });
+    let reads: number = 0;
+    const counted = { ...staging, statements: staging.statements.map((one) => ({ ...one, get statement() {
+      ++reads;
+      return one.statement;
+    } })) };
+    const reasonsAt = prepareJumpReasons({
+      staging: counted, schedule: { seconds, phases: [], missed: [] },
+    });
+    const free = (second: number): readonly string[] =>
+      staging.bodies.flatMap(({ id, fixed }, body) => (!fixed && reasonsAt(second).has(body) ? [id] : []));
+    assert.deepEqual(free(0.5), ["hand", "bag"]);
+    // Whatever begins or ends touches all but the bird, and between two edges nothing strikes.
+    assert.deepEqual([free(0), free(1)], [["hand", "bag", "chair"], ["hand", "bag", "chair"]]);
+    reads = 0;
+    assert.deepEqual([free(0.25), free(0.5), free(0.75), free(1), free(7)], [[], ["hand", "bag"], [], ["hand", "bag", "chair"], []]);
+    assert.equal(reads, 0);
+  }
+});

@@ -13,6 +13,7 @@ import { jumpRequirements } from "./jumpRequirements";
 import { limitRequirements } from "./limitRequirements";
 import { nameRequirements } from "./nameRequirements";
 import { prepareGraph } from "./prepareGraph";
+import { prepareJumpReasons } from "./prepareJumpReasons";
 import { statementInterval } from "./statementInterval";
 import { statementMoments } from "./statementMoments";
 
@@ -30,6 +31,7 @@ export function prepareCheck(
   };
   const nameOf: ReturnType<typeof nameRequirements> = nameRequirements();
   const joined: ReturnType<typeof joinBodies> = joinBodies(staging);
+  const reasons: ReturnType<typeof prepareJumpReasons> = prepareJumpReasons({ staging, schedule });
   let graph: IPreparedCheck.IGraph | undefined;
   let held: ReturnType<IPreparedCheck["holders"]> | undefined;
   const holders: IPreparedCheck["holders"] = () => {
@@ -50,7 +52,7 @@ export function prepareCheck(
         ...limitRequirements({ staging, schedule }, body, time),
         ...ballRequirements({ staging }, body, time),
         ...couplingRequirements({ staging, reads }, body, time),
-        ...jumpRequirements({ staging, schedule }, body, time, joined[body]!),
+        ...jumpRequirements({ staging, schedule }, body, time, joined[body]!, reasons),
       ].map((requirement: IRigRequirement): IPreparedCheck.IRig => ({ name: nameOf(requirement), requirement }))),
     statements: staging.statements.map((one: IAutoMovieResolvedStatement, number: number): IPreparedCheck.IStatement | null => {
       const interval: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
