@@ -28,6 +28,15 @@ const assumed = ({ warnings = [] }: ReturnType<typeof readWith>): readonly unkno
   warnings.flatMap(({ kind, segments, value }) => (segments.at(-1) === "friction" ? [[kind, segments, value]] : []));
 
 describe("The friction of a relation", (): void => {
+  test("only a coefficient supplied by the material pair also requests sliding friction", () => {
+    for (const stated of [undefined, 0, 0.625, 0.625 + Number.EPSILON, 0.3]) {
+      const answer = readWith({ id: "wood", pairs: [{ with: "earth", friction: 0.625 }] }, stated);
+      const row = acceptStaged(answer)!.statements.find(({ address }) => address.path[0] === "crate-rests")!;
+      assert.equal(row.materialFriction, stated === undefined ? true : undefined);
+      assert.equal(frictionOf(answer, "crate-rests"), stated ?? 0.625);
+    }
+  });
+
   test("the mean of both materials needs no word", (): void => {
     const answer = readWith({ id: "wood", friction: 0.5 });
     assert.equal(frictionOf(answer, "crate-rests"), 0.7);

@@ -23,6 +23,9 @@ export interface IAutoMovieResolvedStatement {
   /** Where the author wrote it. Absent for a declaration that states no position. */
   readonly location?: IAutoMovieCompilerLocation;
 
+  /** The materials supplied the relation's friction, so their sliding law still applies. */
+  readonly materialFriction?: true;
+
   /** The statement after its symmetries, with every number as a plain one. */
   readonly statement: AutoMovieResolvedNumbers<
     Exclude<
