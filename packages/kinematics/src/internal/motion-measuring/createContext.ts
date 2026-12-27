@@ -5,6 +5,7 @@ import { statementInterval } from "../least-work/statementInterval";
 import type { IMeasureContext } from "./IMeasureContext";
 import { frameParts } from "./frameParts";
 import { nameStatement } from "./nameStatement";
+import { prepareFrameReaders } from "./prepareFrameReaders";
 import { prepareRelationAt } from "./prepareRelationAt";
 import { prepareStatementNumbers } from "./prepareStatementNumbers";
 import { viewPieces } from "./viewPieces";
@@ -39,7 +40,7 @@ export function createContext(
   const statementAt = prepareStatementNumbers(staging);
   return {
     staging,
-    selected: new WeakMap(),
+    selectBodies: prepareFrameReaders(motion, laid),
     prepareSolids: (props) => {
       prepare ??= AutoMoviePhysicsClearancePreparing.prepareSelections();
       return prepare(props);
