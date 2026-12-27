@@ -82,7 +82,7 @@ export function installModel(
   type Asset = { scene: IAutoMovieModel; asset?: boolean };
   type Published = {
     readonly record: IModelRecord;
-    /** The frozen drawings of the record, behind a function since the record is charged for them. */
+    /** The frozen drawings and solids of the record, behind a function since the record is charged for them. */
     readonly frozen: () => ReturnType<typeof freezeDrawings>;
     /** The content key of the record, made at its first read and kept with the publication. */
     readonly key: () => string;
@@ -384,7 +384,9 @@ export function installModel(
       const result: Relative<IModelRecord> = build(context, { success: true, value: input });
       if (result.value === null) return unanswered(result);
       const record: IModelRecord = result.value;
-      const frozen: ReturnType<typeof freezeDrawings> = freezeDrawings(record.model.parts);
+      const frozen: ReturnType<typeof freezeDrawings> = freezeDrawings({
+        parts: record.model.parts, cells: record.model.cells, solids: record.solids,
+      });
       let key: string | undefined;
       const value: Published = {
         record,

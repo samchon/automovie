@@ -58,7 +58,7 @@ import { splitModel } from "./splitModel";
  */
 export function modelReader(
   record: IModelRecord, preparation: IAutoMovieModelReader.IPreparation, issues?: ModelIssues,
-  frozen: ReturnType<typeof freezeDrawings> = freezeDrawings(record.model.parts),
+  frozen: ReturnType<typeof freezeDrawings> = freezeDrawings({ parts: record.model.parts, solids: record.solids }),
 ): IAutoMovieModelReader {
   type Request = IAutoMovieModelReader.IRequest;
   type Sample = IAutoMovieModelReader.ISample;
