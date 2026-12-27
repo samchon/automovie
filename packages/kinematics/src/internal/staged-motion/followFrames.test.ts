@@ -1,7 +1,9 @@
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
+  IAutoMovieResolvedPose,
   IAutoMovieStagedMotion,
+  IAutoMovieStagingResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -56,7 +58,7 @@ test("a delayed reversal reads the named second from both sides in all three rea
     const placed = measured.place(frames, 0.3, side);
     assert.ok(!("type" in placed));
     assert.equal(placed[0]?.velocity?.linear.x, expected);
-    const kept = acceptStaged(keptFrames(timed, frames, 0.3, side, (second, facing) => {
+    const kept = acceptStaged(keptFrames(timed, frames, 0.3, side, (second, facing): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
       assert.deepEqual([second, facing], [0.1, side]);
       return { success: true, value: { bodies: start.value.bodies.map((body) => ({
         ...body, velocity: { ...body.velocity!, linear: { x: expected, y: 0, z: 0 } },
@@ -79,12 +81,17 @@ test("a group of held frames prepares its links once and leaves a missing neighb
   });
   for (const size of [0, 16, 32]) {
     let visits = 0;
+    const later = { start: 0.5, end: 1 };
     const counted: IAutoMovieStagedMotion = {
       ...motion,
       get curves() { ++visits; return motion.curves; },
+      orders: [
+        { interval: { start: 0, end: later.start }, bodies: Int32Array.of(0) },
+        { interval: later, bodies: Int32Array.of(0, 1) },
+      ],
       bodies: motion.bodies.map((body, i) => i === 0 ? {
         ...body, start: { root: { ...TRIAL_ORIGIN, position: { x: -1, y: 0, z: 0 } }, values: new Float64Array() },
-      } : { ...body, exists: [{ start: 0.5, end: 1 }] }),
+      } : { ...body, exists: [later], placements: [{ ...body.placements[0]!, interval: later }] }),
     };
     const held = Array.from({ length: size }, (_, i): IAutoMovieResolvedFrameDerived => ({
       type: "derived", moment: i, bodies: new Int32Array(), statements: new Int32Array(),
@@ -107,6 +114,12 @@ test("a group of held frames prepares its links once and leaves a missing neighb
     if (size) {
       const frames = [...held, link(1), link(0)];
       const mixed = followFrames("frames", counted, frames, held.map(() => 0), frames.map((_, i) => [i]), 0.001, []);
+      for (const side of ["right", "left", "right"] as const) {
+        const values = mixed(later.start, side);
+        assert.equal(values[size] === null, side === "left");
+        assert.equal(values[size + 1]?.at.position.x, later.start);
+        assert.equal(values[0]?.at.position.x, -1);
+      }
       for (const second of [0.75, 0.25, 0.75]) {
         const values = mixed(second, "right");
         assert.equal(values[size] === null, second < 0.5);
@@ -115,7 +128,7 @@ test("a group of held frames prepares its links once and leaves a missing neighb
       }
     }
   }
-});undefined
+});
 
 test("a hold sees a new start and the old side of a neighbour at the same moment", () => {
   const played = playStated({

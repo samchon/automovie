@@ -66,7 +66,7 @@ test("warnings stay with each declared start before a later failure and through 
         ++calls;
         if (calls > 2) return timed.passes.placeFrames(props);
         if (fails && calls === 2)
-          return { success: false, errors: [{ ...warning, severity: "error" }], warnings: [warning] };
+          return { success: false, value: null, errors: [{ ...warning, severity: "error" }], warnings: [warning] };
         return { ...timed.passes.placeFrames(props), warnings: [warning] };
       },
     };

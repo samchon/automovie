@@ -14,7 +14,7 @@ import { overlayAdded } from "../leg-solving/overlayAdded";
 import { valueOrBefore } from "../leg-solving/valueOrBefore";
 import { sameInput } from "../span-recalling/sameInput";
 import type { ICarriedBases } from "./ICarriedBases";
-import { prepareCarriage } from "./carryBases";
+import { prepareCarriage } from "./prepareCarriage";
 
 /**
  * Lay what is stated for each body and what is added to it, before any root is carried.

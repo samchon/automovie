@@ -68,7 +68,7 @@ export function playMoment(
       const readRates: Float64Array | null = rates ? new Float64Array(coordCount) : null;
       for (let i: number = 0; i < coordCount; ++i) {
         const s: number = slots[i]!;
-        read[i] = start ? start.values[i] ?? body.still[i]! : values[s]!;
+        read[i] = start ? (start.values[i] ?? body.still[i])! : values[s]!;
         if (!start && readRates !== null) readRates[i] = rates![s]!;
       }
       const whole: IPlayback["wholes"][number] = playback.wholes[number]!;

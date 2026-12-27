@@ -36,10 +36,12 @@ test("only the changed pieces and those whose adjacent rates changed are written
     const same = keyedWay("scalar", after, [0], writeKeyed(next.finish()).write);
     assert.equal(same.way, changed.way);
   };
-  edit(fixed, fixed.with(2, key(2, 2.25)), [0, 3]);
-  edit(fixed, fixed.with(2, key(2, 2, -0)), [0, 3]);
-  edit(fixed, fixed.with(2, key(2.25)), [0, 3]);
-  const added = fixed.toSpliced(2, 0, key(1.5));
+  const replaceMiddle = (keys: readonly IBaseKey[], middle: IBaseKey): IBaseKey[] =>
+    keys.map((one, index) => index === 2 ? middle : one);
+  edit(fixed, replaceMiddle(fixed, key(2, 2.25)), [0, 3]);
+  edit(fixed, replaceMiddle(fixed, key(2, 2, -0)), [0, 3]);
+  edit(fixed, replaceMiddle(fixed, key(2.25)), [0, 3]);
+  const added = [...fixed.slice(0, 2), key(1.5), ...fixed.slice(2)];
   edit(fixed, added, [0, 2, 3]);
   edit(added, fixed, [0, 3, 4]);
   const order = writeKeyed([]);
@@ -48,7 +50,7 @@ test("only the changed pieces and those whose adjacent rates changed are written
   keyedWay("scalar", added, [0], both.write, "left");
   assert.equal(keyedWay("scalar", fixed, [0], both.write, "right").way, right.way);
   const free = fixed.map(({ second }) => key(second, second, null));
-  edit(free, free.with(2, key(2, 2.25, null)), []);
+  edit(free, replaceMiddle(free, key(2, 2.25, null)), []);
 });
 
 test("a folded run compares each seam to the first retained origin after insert, edit and undo", () => {

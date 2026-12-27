@@ -56,7 +56,9 @@ test("both sides of a seam belong to the solved prefix, later pieces do not", ()
     };
     const one = { ...body!, coordinates: [curve] };
     for (const [slot, expected] of [[2, false], [6, false], [10, true]] as const) {
-      const changed = { ...curve, coefficients: curve.coefficients.with(slot, -0) };
+      const coefficients = curve.coefficients.slice();
+      coefficients[slot] = -0;
+      const changed = { ...curve, coefficients };
       assert.equal(samePrefix([one], [{ ...one, coordinates: [changed] }], 1), expected);
     }
     assert.equal(samePrefix([one], [{ ...one, holder: 1 }], 1), false);

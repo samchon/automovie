@@ -23,7 +23,8 @@ import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
 import { withTimed } from "../test/trial/withTimed";
 import type { ICarriedBases } from "./ICarriedBases";
-import { carryBases, prepareCarriage } from "./carryBases";
+import { carryBases } from "./carryBases";
+import { prepareCarriage } from "./prepareCarriage";
 import { layBase } from "./layBase";
 
 const { distance, angle } = TRIAL_SETTING.tolerance;

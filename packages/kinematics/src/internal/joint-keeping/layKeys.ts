@@ -68,7 +68,7 @@ export function layKeys(
       wants.set(second, row);
     }
     const rate = row.get(coordinate)?.rate;
-    if (rate == null) return null;
+    if (rate === undefined || rate === null) return null;
     if (!added.has(second)) added.set(second, sumAdded(props.added, now.body, second, "left"));
     return rate - (added.get(second)?.rates[coordinate] ?? 0);
   };
