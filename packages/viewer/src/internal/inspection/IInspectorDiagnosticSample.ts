@@ -11,4 +11,10 @@ export interface IInspectorDiagnosticSample extends IInspectorPlayhead {
 
   /** The sample's film time and output frame. */
   time: IAutoMovieInspectionDiagnostics.ITime;
+
+  /**
+   * The sample that anchored the current continuous shot clock run; defaults to
+   * `time` when absent.
+   */
+  shotClock?: IAutoMovieInspectionDiagnostics.ITime;
 }

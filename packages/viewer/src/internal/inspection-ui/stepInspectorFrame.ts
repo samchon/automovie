@@ -1,6 +1,5 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieCompilerFilm } from "@automovie/interface";
-
-import { statelessFilm } from "../compiler-services/statelessFilm";
 
 /**
  * The frame boundary before or after a second, found on the film's own clock.
@@ -18,7 +17,7 @@ export function stepInspectorFrame(
   seconds: number,
   direction: -1 | 1,
 ): number {
-  const { clock } = statelessFilm();
+  const { clock } = AutoMovieCompiler.statelessFilm();
   const elapsed: number = Math.max(0, seconds - grid.origin);
   const passed: number = read(clock.frameCount(elapsed, grid.rate, "floor"));
   const at: number = read(clock.seconds(passed, grid.rate));

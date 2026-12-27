@@ -71,4 +71,59 @@ describe("linkInspectorDiagnosticSample", (): void => {
       undefined,
     );
   });
+
+  test("breaks frame and playback links across shot cuts and shot-clock shifts", (): void => {
+    const still = { playing: false, jump: 0 };
+    const playingShot: IInspectorDiagnosticSample = {
+      scope: "film",
+      time: { filmTime: 1, outputFrame: 30, shot: { path: "shotA", time: 0.5 } },
+      playing: true,
+      jump: 1,
+    };
+    const pausedShot: IInspectorDiagnosticSample = {
+      ...playingShot,
+      playing: false,
+      jump: 0,
+    };
+    // Same shot and same shot-local zero (filmTime - shot.time = 0.5): links.
+    assert.equal(
+      linkInspectorDiagnosticSample(
+        pausedShot,
+        "film",
+        { filmTime: 31 / 30, outputFrame: 31, shot: { path: "shotA", time: 0.5 + 1 / 30 } },
+        still,
+      ),
+      "frames",
+    );
+    // Cut to another shot on the very next output frame: must NOT link.
+    assert.equal(
+      linkInspectorDiagnosticSample(
+        pausedShot,
+        "film",
+        { filmTime: 31 / 30, outputFrame: 31, shot: { path: "shotB", time: 0 } },
+        still,
+      ),
+      undefined,
+    );
+    // Re-entry of the same shot at a shifted trim offset: must NOT link.
+    assert.equal(
+      linkInspectorDiagnosticSample(
+        pausedShot,
+        "film",
+        { filmTime: 31 / 30, outputFrame: 31, shot: { path: "shotA", time: 4 } },
+        still,
+      ),
+      undefined,
+    );
+    // Playback crossing a shot cut with unchanged jump: must NOT link.
+    assert.equal(
+      linkInspectorDiagnosticSample(
+        playingShot,
+        "film",
+        { filmTime: 1.5, shot: { path: "shotB", time: 0.25 } },
+        { playing: true, jump: 1 },
+      ),
+      undefined,
+    );
+  });
 });

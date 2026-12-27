@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerFilm,
   IAutoMovieMixFilmSound,
@@ -7,8 +8,6 @@ import {
   AutoMovieRenderVideo,
   type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
-
-import { statelessFilm } from "../compiler-services/statelessFilm";
 
 /**
  * Mix the soundtrack delivery would mix for a subject, with what it had to
@@ -24,7 +23,10 @@ export async function mixInspectorSound(
     AutoMovieRenderVideo.frameRate(instance.fps);
   if (!rate.success) throw refusal(rate.errors);
   const count: ReturnType<IAutoMovieCompilerFilm["clock"]["frameCount"]> =
-    statelessFilm().clock.frameCount(instance.durationSeconds, rate.value);
+    AutoMovieCompiler.statelessFilm().clock.frameCount(
+      instance.durationSeconds,
+      rate.value,
+    );
   if (!count.success) throw refusal(count.errors);
   const mixed: Awaited<ReturnType<typeof AutoMovieRenderAudio.mixFilmSound>> =
     await AutoMovieRenderAudio.mixFilmSound({

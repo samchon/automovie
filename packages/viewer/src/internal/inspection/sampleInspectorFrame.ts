@@ -26,7 +26,14 @@ export async function sampleInspectorFrame(
   const { renderer, instance, seconds, width, height }: typeof props = props;
   await props.seek(seconds);
   const optics: IAutoMovieFilmOptics | undefined = instance.optics?.(seconds);
-  if (optics?.samples === undefined) return undefined;
+  if (
+    !AutoMovieRenderDrawFilm.admitSampleCamera(
+      instance.camera,
+      optics?.samples !== undefined,
+    ) ||
+    optics?.samples === undefined
+  )
+    return undefined;
   const lens: AutoMovieRenderInspectionCamera.ILens =
     AutoMovieRenderInspectionCamera.readLens(instance.camera);
   await AutoMovieRenderDrawFilm.accumulateSamples({

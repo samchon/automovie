@@ -1,4 +1,5 @@
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
+import { AutoMovieRenderSceneLayout } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
@@ -12,9 +13,11 @@ interface IRecorded {
 }
 
 /** Sample second 1 of a subject with these optics. */
-async function sample(optics: IAutoMovieFilmOptics | undefined): Promise<IRecorded> {
+async function sample(
+  optics: IAutoMovieFilmOptics | undefined,
+  camera: THREE.Camera = new THREE.PerspectiveCamera(),
+): Promise<IRecorded> {
   const steps: string[] = [];
-  const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
   const used: IAutoMovieFilmOptics | undefined = await sampleInspectorFrame(
     {
       response: {
@@ -84,4 +87,58 @@ test("draws every sample of the optics inside the indirect light and places the 
 test("places a second once whose optics average nothing", async (): Promise<void> => {
   for (const optics of [undefined, { ev100: 9, toneMapping: "none" } as const])
     assert.deepEqual(await sample(optics), { steps: ["place"], optics: undefined });
+});
+
+test("draws a panorama camera as one sample and records panorama-one-sample fault", async (): Promise<void> => {
+  const built = AutoMovieRenderSceneLayout.buildScene({
+    scene: {
+      id: "panorama-scene",
+      name: "panorama-scene",
+      nodes: [],
+      lights: [],
+      space: null,
+      environment: null,
+      cameras: [
+        {
+          id: "pano",
+          transform: {
+            translation: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+          fovY: 90,
+          near: 0.1,
+          far: 100,
+          depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 0.1 },
+          projection: { type: "panorama" },
+        },
+      ],
+    },
+    getModelObject: () => undefined,
+  });
+  const panorama: THREE.Camera = built.cameras[0]!;
+  const optics: IAutoMovieFilmOptics = {
+    ev100: 9,
+    toneMapping: "none",
+    shutter: { angle: 180 },
+    samples: 3,
+  };
+  const sampled: IRecorded = await sample(optics, panorama);
+  assert.deepEqual(sampled, { steps: ["place"], optics: undefined });
+  const faults = panorama.userData.automovieDrawFaults as
+    | Record<string, { readonly code: string; readonly category?: string }>
+    | undefined;
+  assert.ok(faults !== undefined);
+  assert.ok(
+    Object.values(faults).some(
+      (fault): boolean =>
+        fault.code === "panorama-one-sample" && fault.category === "warning",
+    ),
+  );
+  // Clearing optics.samples clears the prior panorama-one-sample fault.
+  assert.deepEqual(await sample({ ev100: 9, toneMapping: "none" }, panorama), {
+    steps: ["place"],
+    optics: undefined,
+  });
+  assert.equal(panorama.userData.automovieDrawFaults, undefined);
 });

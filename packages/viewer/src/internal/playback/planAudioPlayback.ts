@@ -1,14 +1,18 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieCompilerFilm } from "@automovie/interface";
 
 import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
-import { statelessFilm } from "../compiler-services/statelessFilm";
 
 /** Retain all per-cue findings alongside the playable starts in source order. */
 export function planAudioPlayback(
   request: AutoMovieViewerAudio.IPlanPlaybackRequest,
 ): ReturnType<typeof AutoMovieViewerAudio.planPlayback> {
   const plan: ReturnType<IAutoMovieCompilerFilm["audioStarts"]> =
-    statelessFilm().audioStarts(request.clock, request.cues, request.assets);
+    AutoMovieCompiler.statelessFilm().audioStarts(
+      request.clock,
+      request.cues,
+      request.assets,
+    );
   if (!plan.success) return plan;
   const starts: AutoMovieViewerAudio.IStart[] = [];
   const errors: AutoMovieViewerAudio.IFinding[] = [];

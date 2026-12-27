@@ -106,7 +106,13 @@ export function observeInspectorDiagnostics(
   for (const [key, episode] of log.active)
     if (!next.has(key)) completeInspectorDiagnosticEpisode(log.report, episode);
   log.active = next;
-  log.previous = { scope, time, ...playhead };
+  log.previous = {
+    scope,
+    time,
+    shotClock:
+      link === undefined ? time : (previous?.shotClock ?? previous?.time ?? time),
+    ...playhead,
+  };
 }
 
 function diagnosticIdentityKey(

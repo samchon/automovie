@@ -175,4 +175,27 @@ describe("observeInspectorDiagnostics", (): void => {
     observeInspectorDiagnostics(log, packet({ filmTime: 2.2 }, []), { playing: true, jump: 2 });
     assert.equal(incidents.length, reported);
   });
+
+  test("splits consecutive frames across a shot cut into separate episodes matching reduceEpisodes", (): void => {
+    const { log, incidents } = logged();
+    const samples: IAutoMovieInspectionDiagnostics[] = [
+      packet({ filmTime: 1, outputFrame: 30, shot: { path: "shotA", time: 0 } }, [finding(1)]),
+      packet({ filmTime: 31 / 30, outputFrame: 31, shot: { path: "shotA", time: 1 / 30 } }, [finding(4)]),
+      packet({ filmTime: 32 / 30, outputFrame: 32, shot: { path: "shotB", time: 0 } }, [finding(2)]),
+      packet({ filmTime: 33 / 30, outputFrame: 33, shot: { path: "shotB", time: 1 / 30 } }, [finding(6)]),
+      packet({ filmTime: 34 / 30, outputFrame: 34, shot: { path: "shotB", time: 2 / 30 } }, []),
+    ];
+    for (const sample of samples)
+      observeInspectorDiagnostics(log, sample, still);
+    const episodes = incidents.filter(
+      (incident): incident is Extract<IAutoMovieViewerInspectorScene.IIncident, { kind: "episode" }> =>
+        incident.kind === "episode",
+    );
+    assert.equal(episodes.length, 2);
+    assert.equal(episodes[0]!.episode.samples, 2);
+    assert.equal(episodes[0]!.episode.last.outputFrame, 31);
+    assert.equal(episodes[1]!.episode.samples, 2);
+    assert.equal(episodes[1]!.episode.first.time.outputFrame, 32);
+    assert.equal(episodes[1]!.episode.last.outputFrame, 33);
+  });
 });
