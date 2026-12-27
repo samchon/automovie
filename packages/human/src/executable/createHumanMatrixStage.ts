@@ -24,7 +24,7 @@ import type { IHumanCaptureStudio } from "./capture/portrait/IHumanCaptureStudio
  * figure has to hold that shade.
  *
  * A picture of the form alone keeps the sky and the floor and has one other lamp. It goes with
- * the camera, stands above it in the middle and casts no shadow. So the two halves of a face
+ * the camera that draws the picture, stands above it in the middle and casts no shadow. So the two halves of a face
  * shade alike in the front view, no edge of a shadow looks like a dent, and a brow, a lip or a jaw still shades.
  *
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the lights of its studio and
@@ -74,10 +74,16 @@ export function createHumanMatrixStage(
   );
   if (form) {
     const lamp: THREE.DirectionalLight = new THREE.DirectionalLight(0xffffff, FORM_LAMP);
-    lamp.position.set(0, AutoMovieGeometryMath.sin(FORM_RISE), AutoMovieGeometryMath.cos(FORM_RISE));
-    lamp.target.position.set(0, 0, 0);
-    camera.add(lamp, lamp.target);
-    scene.add(camera);
+    scene.add(lamp, lamp.target);
+    // An inspection draws through a camera of its own, so the lamp takes its place from the one that draws. The callback runs before the lights are read.
+    scene.onBeforeRender = (_renderer, _scene, view): void => {
+      lamp.position
+        .set(0, AutoMovieGeometryMath.sin(FORM_RISE), AutoMovieGeometryMath.cos(FORM_RISE))
+        .applyMatrix4(view.matrixWorld);
+      lamp.target.position.setFromMatrixPosition(view.matrixWorld);
+      lamp.updateMatrixWorld();
+      lamp.target.updateMatrixWorld();
+    };
   }
   const lamps: readonly THREE.DirectionalLight[] = (form ? [] : LAMPS).map(([color, intensity, x, y, z]: (typeof LAMPS)[number]): THREE.DirectionalLight => {
     const lamp: THREE.DirectionalLight = new THREE.DirectionalLight(color, intensity);
