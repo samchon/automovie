@@ -26,7 +26,10 @@ export function restoreHumanSkin(
   if (bodyIndices === null)
     throw new Error("A prepared Human skin needs indexed body triangles.");
   let solver: IAutoMovieMesh | undefined;
-  const solveBody = (): IAutoMovieMesh => solver ??= identifyHumanBodyRows(bodyMesh);
+  const solveBody = (): IAutoMovieMesh => {
+    solver ??= identifyHumanBodyRows(bodyMesh);
+    return solver;
+  };
   function lazyProjection(
     mesh: IAutoMovieMesh,
   ): () => AutoMovieGeometryImplicitSkinning.IMeshPlacement {

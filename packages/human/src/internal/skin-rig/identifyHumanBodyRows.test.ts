@@ -32,7 +32,11 @@ test("body points remain distinct across rounding without changing the unregiste
   assert.equal(mesh.physicalVertices, undefined);
   assert.deepEqual(body.physicalVertices?.vertices, [0, 1, 2]);
   assert.equal(body.physicalVertices?.sources.length, 1);
-  body.physicalVertices!.vertices[1] = null;
   assert.equal(identifyHumanBodyRows(body), body);
-  assert.deepEqual(body.physicalVertices!.vertices, [0, null, 2]);
+  const supplied: IAutoMovieMesh = {
+    ...mesh,
+    physicalVertices: { sources: body.physicalVertices!.sources, vertices: [0, null, 2] },
+  };
+  assert.equal(identifyHumanBodyRows(supplied), supplied);
+  assert.deepEqual(supplied.physicalVertices!.vertices, [0, null, 2]);
 });

@@ -1,6 +1,6 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import {
   AutoMovieGeometryConicOperations,
+  AutoMovieGeometryMath,
   AutoMovieGeometryPrimitiveMeshingOperations,
   AutoMovieGeometryVector3,
   AutoMovieGeometryVectorsOperations,

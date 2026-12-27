@@ -5,8 +5,8 @@ import type { IAutoMovieRigCoordinate, IAutoMovieRigPose } from "@automovie/inte
 export function holdHumanRigValues(
   rig: RigPose.INumberedRig,
   values: readonly IAutoMovieRigPose.IValue[],
+  numberOf: (name: IAutoMovieRigCoordinate) => number = RigPose.prepareRigNumbers(rig.coordinates),
 ): readonly IAutoMovieRigPose.IValue[] {
-  const numberOf: (name: IAutoMovieRigCoordinate) => number = RigPose.prepareRigNumbers(rig.coordinates);
   const settled: Float64Array = RigPose.settleRigValues(rig, { values }, numberOf);
   return values.map(({ coordinate }) => ({ coordinate, value: settled[numberOf(coordinate)]! }));
 }

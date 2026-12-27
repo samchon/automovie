@@ -22,13 +22,24 @@ import { nameHumanRigValues } from "./nameHumanRigValues";
  * They are meant against the body at rest, so where the ball takes its own carrier along, as a raised
  * arm does its girdle, it gives back what the carrier adds. A lid, the tongue and a link that spreads a twist are no
  * bones and are left out.
+ *
+ * @param numbered Numbering shared with the final placement of a stance.
+ * @param numberOf Reader of names in that same numbering.
  */
 export function listHumanClinicalJoints(
   { rig, readings = [] }: Pick<IAutoMovieSkinRig, "rig" | "readings">,
+  numbered: RigPose.INumberedRig = RigPose.numberRig(rig),
+  numberOf: RigPose.IPreparedRigPoser["numberOf"] = RigPose.prepareRigNumbers(numbered.coordinates),
 ): readonly IHumanClinicalJoint[] {
-  const numbered: RigPose.INumberedRig = RigPose.numberRig(rig);
+  const byBone: Map<string, readonly IAutoMovieRigAxis[]> = new Map();
+  for (const { joint, axes } of readings) if (!byBone.has(joint)) byBone.set(joint, axes);
+  const links: Map<string, number> = new Map();
+  numbered.links.forEach(({ id }, index) => {
+    if (!links.has(id)) links.set(id, index);
+  });
+  let turns: ReturnType<typeof prepareTurns> | undefined;
   return (rig.joints ?? []).flatMap(({ id: bone, child, frame, motion }): readonly IHumanClinicalJoint[] => {
-    if (!(bone in AutoMovieHumanoidBoneParents)) return [];
+    if (!Object.hasOwn(AutoMovieHumanoidBoneParents, bone)) return [];
     if (motion.type === "axes")
       return [{
         bone,
@@ -38,54 +49,61 @@ export function listHumanClinicalJoints(
           return value === undefined ? [] : [{ coordinate: { of: bone, axis }, value }];
         }),
       }];
-    const axes: readonly IAutoMovieRigAxis[] | undefined = readings.find(({ joint }) => joint === bone)?.axes;
+    const axes: readonly IAutoMovieRigAxis[] | undefined = byBone.get(bone);
     if (axes === undefined) return [];
-    const link: number = numbered.links.findIndex(({ id }) => id === child);
-    const still: IAutoMovieQuaternion = Q.multiply(
-      RigPose.linkTurn(placeTo(numbered, link, []), numbered.links[link]!.parent),
-      frame.rotation,
-    );
-    return [{
-      bone,
-      axes: rangesOf(axes),
-      state: (angles) => turnTo(numbered, link, axes.reduce(
-        (sum, { id, direction, rest }) =>
-          Q.multiply(sum, Q.prepareAxisAngle(direction)(angles[id as ClinicalAxis] ?? rest)),
-        still,
-      )),
-    }];
+    turns ??= prepareTurns(numbered, numberOf);
+    return [{ bone, axes: rangesOf(axes), state: turns(links.get(child)!, frame.rotation, axes) }];
   });
 }
 
 /**
- * Find the values of one joint at which its link has a turn in the frame of the root, while all
- * others rest or follow. Each pass reads them beside the carrier as the values before have turned it.
+ * Share the rest placement and the inverse of the joints over all requests.
+ * A carrier may follow the ball. Each pass reads the ball against the carrier
+ * as the previous values have placed it.
  */
-function turnTo(
-  rig: RigPose.INumberedRig, link: number, { x, y, z, w }: IAutoMovieQuaternion,
-): readonly IAutoMovieRigPose.IValue[] {
+function prepareTurns(
+  rig: RigPose.INumberedRig, numberOf: RigPose.IPreparedRigPoser["numberOf"],
+): (link: number, rotation: IAutoMovieQuaternion, axes: readonly IAutoMovieRigAxis[]) => IHumanClinicalJoint["state"] {
+  const rest: Float64Array = new Float64Array(7 * rig.links.length);
+  rest[6] = 1;
+  RigPose.placeLinks(rig, RigPose.settleRigValues(rig, { values: [] }, numberOf), rest, 0, rig.links.length - 1);
+  const work: Float64Array = new Float64Array(rest.length);
   const valuesOf: ReturnType<typeof RigPose.prepareJointValues> = RigPose.prepareJointValues(rig);
-  let values: readonly IAutoMovieRigPose.IValue[] = [];
-  for (let pass: number = 0; pass < PASSES; ++pass) {
-    const frames: Float64Array = placeTo(rig, link, values);
-    frames.set([x, y, z, w], 7 * link + 3);
-    const next = nameHumanRigValues(rig, valuesOf(link, frames));
-    const settled: boolean = values.length > 0 &&
-      next.every(({ value }, index) => Math.abs(value - values[index]!.value) <= SETTLED);
-    values = next;
-    if (settled) break;
-  }
-  return values;
-}
-
-/** Place the links up to one of them at some values, with the root at the origin. */
-function placeTo(
-  rig: RigPose.INumberedRig, link: number, values: readonly IAutoMovieRigPose.IValue[],
-): Float64Array {
-  const frames: Float64Array = new Float64Array(7 * rig.links.length);
-  frames[6] = 1;
-  RigPose.placeLinks(rig, RigPose.settleRigValues(rig, { values }), frames, 0, link);
-  return frames;
+  return (link, rotation, axes) => {
+    const { parent, id } = rig.links[link]!;
+    const still: IAutoMovieQuaternion = Q.multiply(RigPose.linkTurn(rest, parent), rotation);
+    const steps = axes.map(({ id: axis, direction, rest: angle }) => ({
+      axis: axis as ClinicalAxis, turn: Q.prepareAxisAngle(direction), angle,
+    }));
+    // A follower may read other frames. Hide any later link left by a previous request.
+    const end: number = 7 * (link + 1);
+    const start: Float64Array = rest.subarray(0, end);
+    const frames: Float64Array = work.subarray(0, end);
+    return (angles) => {
+      const { x, y, z, w } = steps.reduce(
+        (sum, { axis, turn, angle }) => Q.multiply(sum, turn(angles[axis] ?? angle)), still,
+      );
+      frames.set(start);
+      let values: readonly IAutoMovieRigPose.IValue[] = [];
+      let change: number = 0;
+      for (let pass: number = 0; pass < PASSES; ++pass) {
+        if (pass > 0)
+          RigPose.placeLinks(rig, RigPose.settleRigValues(rig, { values }, numberOf), frames, 0, link);
+        frames[end - 4] = x;
+        frames[end - 3] = y;
+        frames[end - 2] = z;
+        frames[end - 1] = w;
+        const next = nameHumanRigValues(rig, valuesOf(link, frames));
+        if (next.length === 0) return next;
+        if (pass > 0) {
+          change = next.reduce((most, { value }, index) => Math.max(most, Math.abs(value - values[index]!.value)), 0);
+          if (change <= SETTLED) return next;
+        }
+        values = next;
+      }
+      throw new Error(`Clinical turn of ${id} still changed by ${change} degrees after ${PASSES} passes.`);
+    };
+  };
 }
 
 /** Change of a value below which the carrier no longer moves, degrees. */

@@ -1,5 +1,7 @@
-import type { AutoMovieGeometryArrayArchiveOperations } from "@automovie/geometry";
-import { AutoMovieGeometryMeshTopologyOperations as Topology } from "@automovie/geometry";
+import {
+  type AutoMovieGeometryArrayArchiveOperations,
+  AutoMovieGeometryMeshTopologyOperations as Topology,
+} from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanStoredMesh } from "./IHumanStoredMesh";

@@ -19,10 +19,11 @@ import { listHumanClinicalJoints } from "./listHumanClinicalJoints";
 export function prepareHumanCaptureStance(
   skin: Pick<IAutoMovieSkinRig, "rig" | "readings">, stand: IHumanCaptureStand = { UpperArm: 0, UpperLeg: 0, Foot: 0 },
 ): (stance: HumanCaptureStance) => readonly IAutoMovieRigPose.IValue[] {
-  const joints: ReadonlyMap<string, IHumanClinicalJoint> = new Map(
-    listHumanClinicalJoints(skin).map((joint) => [joint.bone, joint]),
-  );
   const rig: RigPose.INumberedRig = RigPose.numberRig(skin.rig);
+  const numberOf = RigPose.prepareRigNumbers(rig.coordinates);
+  const joints: ReadonlyMap<string, IHumanClinicalJoint> = new Map(
+    listHumanClinicalJoints(skin, rig, numberOf).map((joint) => [joint.bone, joint]),
+  );
   return (stance) => holdHumanRigValues(rig, Object.entries(stance).flatMap(
     ([name, [flexion = null, abduction = null, twist = null] = [null]]): readonly IAutoMovieRigPose.IValue[] =>
       (joints.has(name) ? [name] : [`left${name}`, `right${name}`]).flatMap((bone) => {
@@ -36,7 +37,7 @@ export function prepareHumanCaptureStance(
         });
         return joint && angles.length > 0 ? joint.state(Object.fromEntries(angles)) : [];
       }),
-  ));
+  ), numberOf);
 }
 
 /** Degrees at a share of a range. Zero is the angle of the range nearest to clinical zero. */
