@@ -18,19 +18,40 @@ import { placeStarts } from "./placeStarts";
 import { readPose } from "./readPose";
 import { relationsRead } from "./relationsRead";
 
+type ITimeline = Pick<ITimed, "passes" | "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">>;
+
+/** Place frames before a solved pose has rates or has been written to the curves. */
+export function frameMotion(
+  timed: ITimeline,
+  pieces: readonly IAutoMovieResolvedPieces[],
+  frames: readonly IAutoMovieResolvedFrame[],
+  second: number,
+  side: AutoMovieCompilerSide,
+  looseAt: ILooseFollowed["placeAt"] | undefined,
+  solved: IAutoMovieResolvedPose | undefined,
+): ReturnType<typeof placeFramesIn>;
 /**
  * Tell where frames are and how they move in the world at one second of a movement.
  *
  * @param looseAt Tells where the frames on loose parts are among them. Absent, one of them has no place.
  */
 export function frameMotion(
-  { passes, staging, schedule, tracks = [] }: Pick<ITimed, "passes" | "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">>,
+  timed: ITimeline,
+  pieces: readonly IAutoMovieResolvedPieces[],
+  frames: readonly IAutoMovieResolvedFrame[],
+  second: number,
+  side: AutoMovieCompilerSide,
+  looseAt?: ILooseFollowed["placeAt"],
+): IAutoMovieStagingResult<readonly IMoving[]>;
+export function frameMotion(
+  { passes, staging, schedule, tracks = [] }: ITimeline,
   pieces: readonly IAutoMovieResolvedPieces[],
   frames: readonly IAutoMovieResolvedFrame[],
   second: number,
   side: AutoMovieCompilerSide,
   looseAt: ILooseFollowed["placeAt"] = () => [],
-): IAutoMovieStagingResult<readonly IMoving[]> {
+  solved?: IAutoMovieResolvedPose,
+): ReturnType<typeof placeFramesIn> {
   const bodies: readonly number[] = [
     ...new Set(frames.flatMap((frame) => bodiesRead(staging, frame))),
   ];
@@ -39,18 +60,20 @@ export function frameMotion(
   const read = (
     at: number,
     from: AutoMovieCompilerSide,
+    needed: readonly number[] = bodies,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
+    if (needed.length === 0) return { success: true, value: { bodies: [] } };
     const found: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
       staging,
       pieces,
-      bodies,
+      bodies: needed,
       links,
       second: at,
       side: from,
     });
     if (!found.success) return found;
-    const missing: readonly number[] = bodies.filter(
+    const missing: readonly number[] = needed.filter(
       (body) =>
         !found.value.bodies.some((one) => one.body === body) &&
         schedule.seconds[staging.bodies[body]!.from] === at,
@@ -67,9 +90,11 @@ export function frameMotion(
       value: { bodies: [...found.value.bodies, ...added] },
     }, [found, starts]);
   };
+  // A frame kept from another moment still reads the curves at that moment.
   const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
     second,
     side,
+    solved && bodies.filter((body) => !solved.bodies.some((one) => one.body === body)),
   );
   if (!pose.success) return pose;
   // Keep the line readers on the placement side of the plan. The staging itself is also a record key.
@@ -86,13 +111,14 @@ export function frameMotion(
   const placed: ReturnType<typeof placeFramesIn> = placeFramesIn({
     passes,
     staging: scene,
-    pose: pose.value,
+    pose: solved === undefined ? pose.value : { bodies: [...solved.bodies, ...pose.value.bodies] },
     frames,
     relations: relationsRead(staging, schedule.seconds, frames, second),
     kept: kept.value,
     loose: looseAt(second, side),
   });
   if (!placed.success) return addWarnings<readonly IMoving[]>(placed, [pose, kept]);
+  if (solved !== undefined) return addWarnings(placed, [pose, kept]);
   // Every body that is read from curves has rates, so every frame on one has a velocity.
   return addWarnings<readonly IMoving[]>({
     success: true,

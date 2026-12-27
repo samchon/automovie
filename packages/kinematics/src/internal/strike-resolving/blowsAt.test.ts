@@ -20,8 +20,13 @@ const blows = (second: number, law: IAutoMovieStagingMeetingLaw, more: readonly 
 describe("The impacts that no relation brings about", (): void => {
   test("only a solved contact splits the rate of a goal in the world", (): void => {
     // Each cube extends 0.1 m from its centre. The old curve and the solved goal disagree.
-    for (const [short, distance] of [[0.2, 0.4], [0.4, 0.2]] as const) {
-      const goal = goalOnPlace("world", atMoment("hit"), onBody("hand"), { x: 0, y: -distance, z: 0 });
+    // A first touch can stop the hand before the goal. A deep overlap before the
+    // goal instead means it passed the surface earlier.
+    for (const [short, distance, target, met] of [
+      [0.2, 0.4, 0.4, false], [0.4, 0.2, 0.2, true], [0.4, 0.2, 0.1, true],
+      [0.1, 0.15, 0.1, false], [0.15, 0.1, 0.1, true],
+    ] as const) {
+      const goal = goalOnPlace("world", atMoment("hit"), onBody("hand"), { x: 0, y: -target, z: 0 });
       playBlow({ short, more: [goal], law: { type: "solid" } }, (timed, pieces) => {
         const active = timed.staging.statements.flatMap(({ address }, i) => address.path.at(-1) === "world" ? [i] : []);
         const pose = acceptStaged(readPose({
@@ -29,8 +34,10 @@ describe("The impacts that no relation brings about", (): void => {
         }));
         const hand = pose.bodies[0]!;
         const root = { ...hand.root, position: { x: 0, y: -distance, z: 0 } };
-        const hits = blowsAt(timed, active, 1, pieces, { bodies: [{ ...hand, root }] });
-        assert.deepEqual(hits, distance === 0.2 ? [[0, 1]] : []);
+        for (const solved of [{ ...hand, root }, { ...hand, root, velocity: null, rates: null }]) {
+          const hits = blowsAt(timed, active, 1, pieces, { bodies: [solved] });
+          assert.deepEqual(hits, met ? [[0, 1]] : [], JSON.stringify({ short, distance, target }));
+        }
       });
     }
   });

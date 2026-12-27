@@ -5,13 +5,12 @@ import {
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
   IAutoMovieRigidTransform,
-  IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareGapReader } from "../contact-resting/prepareGapReader";
-import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IStrike } from "../strike-resolving/IStrike";
@@ -26,12 +25,14 @@ import type { IStrike } from "../strike-resolving/IStrike";
  * apart since. The sides of a declared relation are together by its own statement.
  *
  * @param pieces The movement. What comes before the second counts.
+ * @param solved Bodies already placed at this second while solving rates.
  */
 export function arrivesAt(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   strike: IStrike,
   gap?: ReturnType<typeof prepareGapReader>,
+  solved?: IAutoMovieResolvedPose,
 ): IArrival | null {
   const { kind, statement, second, a, b, target }: IStrike = strike;
   const { staging, schedule: { seconds } } = timed;
@@ -42,12 +43,14 @@ export function arrivesAt(
     (body: number): boolean => body >= 0 && seconds[staging.bodies[body]!.from] === second,
   ) ? "right" : "left";
   if (kind === "touch") {
-    const both: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+    const both = frameMotion(
       timed,
       pieces,
       [a, b.frame!],
       second,
       side,
+      undefined,
+      solved,
     );
     return both.success &&
       AutoMovieGeometryVector3.distance(both.value[0]!.at.position, both.value[1]!.at.position) <= tolerance.distance
@@ -58,15 +61,18 @@ export function arrivesAt(
   if (target === null || goal.type !== "goal" || goal.aim.type !== "frame")
     return null;
   const { hold = {}, tolerance: own } = goal.aim;
-  const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+  const read = frameMotion(
     timed,
     pieces,
     [target, a],
     second,
     side,
+    undefined,
+    solved,
   );
   if (!read.success) return null;
-  const [there, end] = read.value as [IMoving, IMoving];
+  const there = read.value[0]!;
+  const end = read.value[1]!;
   const way: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     AutoMovieGeometryQuaternion.inverse(there.at.rotation),
     AutoMovieGeometryVector3.subtract(end.at.position, there.at.position),
@@ -82,9 +88,9 @@ export function arrivesAt(
   });
   if (reached && b.frame !== null) return { strike, end: end.at };
   const near: ReturnType<ReturnType<typeof prepareGapReader>> =
-    (gap ?? prepareGapReader(timed, pieces))(a, b, second, side, strike.meeting);
+    (gap ?? prepareGapReader(timed, pieces))(a, b, second, side, strike.meeting, solved);
   // Two that overlap short of the place have met before, on another way.
-  if (near === null || (reached ? near.distance : Math.abs(near.distance)) > tolerance.distance) return null;
+  if (near === null || !((reached ? near.distance : Math.abs(near.distance)) <= tolerance.distance)) return null;
   const point: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
     AutoMovieGeometryVector3.add(near.pointA, near.pointB),
     0.5,

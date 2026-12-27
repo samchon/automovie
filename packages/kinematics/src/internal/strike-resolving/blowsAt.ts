@@ -3,6 +3,7 @@ import type { IAutoMovieResolvedPieces, IAutoMovieResolvedPose } from "@automovi
 import { prepareGapReader } from "../contact-resting/prepareGapReader";
 import { rigidFrame } from "../frame-moving/rigidFrame";
 import type { ITimed } from "../leg-solving/ITimed";
+import { arrivesAt } from "../target-solving/arrivesAt";
 import { strikesOf } from "./strikesOf";
 
 /**
@@ -29,13 +30,10 @@ export function blowsAt(
     .filter((number) => statements[number]!.statement.type !== "relation")
     .flatMap((number) => strikesOf(timed, number))
     .filter((strike) => strike.second === second)
-    .filter(({ kind, a, b, meeting }) => {
-      if (kind !== "goal" || b.frame !== null) return true;
+    .filter((strike) => {
+      if (strike.kind !== "goal" || strike.b.frame !== null) return true;
       gap ??= prepareGapReader(timed, pieces);
-      const side = [a.body, b.body].some((body) =>
-        timed.schedule.seconds[timed.staging.bodies[body]!.from] === second) ? "right" : "left";
-      const near = gap(a, b, second, side, meeting, solved);
-      return near !== null && near.distance <= timed.staging.staging.tolerance.distance;
+      return arrivesAt(timed, pieces, strike, gap, solved) !== null;
     })
     .map(({ a, b }) => [a.body, b.body]);
   if (blows.length === 0) return blows;
