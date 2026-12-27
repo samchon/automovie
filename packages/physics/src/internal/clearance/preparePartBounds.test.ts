@@ -6,7 +6,7 @@ import type { IClearancePart } from "./IClearancePart";
 import { preparePartBounds } from "./preparePartBounds";
 
 const partOf = (link: number): IClearancePart =>
-  ({ link, solids: [], ball: new Float64Array(4), hull: null, span: 0, axes: null });
+  ({ link, solids: [], ball: new Float64Array(4), hull: null, span: 0, axes: null, spins: false });
 
 const [HAND, BALL, FLOOR]: readonly IClearancePart[] = [partOf(3), partOf(5), partOf(0)];
 

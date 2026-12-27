@@ -59,7 +59,7 @@ export function boundPartTravel(
     if (
       inner > 0 ||
       turns > 0 ||
-      !turnsInItself(links, link, part, first, scratch)
+      !(link === outer ? part.spins : turnsInItself(links, link, part, first, scratch))
     )
       turns += turn;
     inner += slide + lever * turn;

@@ -226,6 +226,7 @@ export function proveClearance(
       hull: null,
       span: 0,
       axes: null,
+      spins: false,
     };
   }
 

@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsWaySearch } from "../../services/AutoMoviePhysicsWaySearch";
+import type { IClearanceGrounds } from "../clearance/IClearanceGrounds";
 import type { IClearancePart } from "../clearance/IClearancePart";
 import { clearanceFault } from "../clearance/clearanceFault";
 import { clearanceFinding } from "../clearance/clearanceFinding";
-import { createClearanceWorkspace } from "../clearance/createClearanceWorkspace";
-import { prepareClearancePart } from "../clearance/prepareClearancePart";
+import { prepareClearanceGrounds } from "../clearance/prepareClearanceGrounds";
 import { walkToCommonLink } from "../clearance/walkToCommonLink";
 import type { IWayPair } from "./IWayPair";
 import type { IWaySearch } from "./IWaySearch";
@@ -44,7 +44,7 @@ export function prepareWaySearch(
     refuse("range", ["seconds"], seconds.length, "Two seconds at which the declared way has a pose", `The declared way has a pose at ${seconds.length} of the ${props.seconds.length} seconds, which leaves no time to leave it.`, "Give a time in which all bodies stand somewhere.");
 
   const parents: readonly number[] = bodies.links.map(({ parent }) => parent);
-  const parts: Map<number, IClearancePart> = new Map();
+  const { partOf, workspace }: IClearanceGrounds = prepareClearanceGrounds()(bodies);
   const pairs: readonly IWayPair[] = stages.flatMap(({ until, pairs: list }, stage) =>
     list.flatMap((asked, number): readonly IWayPair[] => {
       const lost: number | undefined = [asked.a, asked.b].find(
@@ -69,8 +69,8 @@ export function prepareWaySearch(
         return [];
       }
       const [a, b]: readonly [IClearancePart, IClearancePart] = [
-        partOf(asked.a),
-        partOf(asked.b),
+        partOf(asked.a, slack),
+        partOf(asked.b, slack),
       ];
       return [
         {
@@ -97,19 +97,9 @@ export function prepareWaySearch(
     ease,
     slack,
     places,
-    work: createClearanceWorkspace(
-      [...parts.values()].flatMap(({ solids }) => solids),
-    ),
+    work: workspace(),
   };
   return { search, errors };
-
-  function partOf(link: number): IClearancePart {
-    const known: IClearancePart | undefined = parts.get(link);
-    if (known !== undefined) return known;
-    const part: IClearancePart = prepareClearancePart(bodies, link, slack);
-    parts.set(link, part);
-    return part;
-  }
 
   function refuse(
     kind: AutoMovieStagingFindingKind,

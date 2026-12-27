@@ -72,6 +72,24 @@ test("links of another set with the same solids take their form over, whatever t
   assert.notDeepEqual(second.partOf(2, 0.02).solids, second.partOf(2, 0.001).solids);
 });
 
+test("the turn of a link leaves a post on its line where it is, and shared solids tell it for each link anew", (): void => {
+  const beside: IAutoMovieRigSolid = { ...SOLIDS[0]!, transform: { ...base.transform, position: { x: 0.1, y: 0, z: 0 } } } as IAutoMovieRigSolid;
+  const [post, aside] = [[SOLIDS[0]!], [beside]];
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links: [
+    { parent: -1, line: { x: 0, y: 1, z: 0 }, solids: post },
+    { parent: 0, line: { x: 1, y: 0, z: 0 }, solids: post },
+    { parent: 0, line: { x: 0, y: 1, z: 0 }, solids: aside },
+    { parent: 0, line: null, solids: post },
+  ] });
+  assert.ok(prepared.success);
+  // Every link gets one list of solids, so the form of the post is made once.
+  const { links } = prepared.value;
+  const shared: IBodies = { ...prepared.value, links: links.map((one, link) => (link === 2 ? one : { ...one, solids: links[0]!.solids })) };
+  const { partOf } = prepareClearanceGrounds()(shared);
+  assert.deepEqual([0, 1, 2, 3].map((link) => partOf(link, 0.001).spins), [true, false, false, false]);
+  assert.equal(partOf(0, 0.001).solids, partOf(1, 0.001).solids);
+});
+
 test("the order in which pairs and slacks are proven over the same solids changes no answer", (): void => {
   const bodies: IBodies = createBodies();
   const { kept, fresh } = readEveryOrder(
