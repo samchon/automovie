@@ -334,15 +334,40 @@ describe("What the touch of a blow does", (): void => {
   });
 
   test("two speeds of one touch are told, each by its name", (): void => {
-    const { errors, warnings } = drawActs(blow({
+    const input = blow({
       struck: ball, law: { type: "solid", rebound: 0.5 },
       beside: [wished("quick", 0, { velocity: { linear: { x: 0, y: 0, z: 1 } }, speedTolerance: 0.05 })],
       speed: { along: { x: 0, y: 0, z: 1 }, value: 6, tolerance: 0.05 },
-    }));
+    });
+    const { errors, warnings, played } = drawActs(input);
     // Both are wishes, so what they cannot have together is no error.
     assert.deepEqual(errors.map(({ kind, path, reason }) => `${kind} at ${path}: ${reason}`), []);
-    const told: string = JSON.stringify(warnings.map(({ path, reason, expected }) => [path, reason, expected]));
-    for (const id of ["quick", "speed"]) assert.ok(told.includes(id), `${id} is not named: ${told}`);
+    const group = input.statements[0]!;
+    assert.ok(group.type === "group");
+    const index = group.statements.findIndex(({ id }) => id === "way");
+    const way = group.statements[index]!;
+    assert.ok(way.type === "group");
+    const speed = way.statements.findIndex(({ id }) => id === "speed");
+    assert.ok(speed >= 0);
+    // The staging starts with the start and close instants.
+    const at = (path: readonly (string | number)[]) => warnings.filter(({ segments }) =>
+      segments.length === path.length && segments.every((part, i) => part === path[i]));
+    const departure = at(["statements", 3]);
+    const arrival = at(["statements", 2, "statements", index, "statements", speed]);
+    for (const entries of [departure, arrival]) {
+      assert.deepEqual(entries.map(({ kind, severity }) => [kind, severity]), [["missed", "warning"]], JSON.stringify(warnings));
+      const { value } = entries[0]!;
+      assert.ok(typeof value === "number" && Math.abs(value) > 0.05);
+    }
+    assert.match(departure[0]!.expected, / for quick$/);
+    assert.match(departure[0]!.reason, /let pad leave with a speed/);
+    assert.match(arrival[0]!.reason, /blow\/way\/speed/);
+    const reports = played.report.statements.filter(({ statement: { path } }) =>
+      path.join("/") === "blow/way/speed" || path.join("/") === "quick");
+    assert.deepEqual(reports.map(({ statement }) => statement.path), [["blow", "way", "speed"], ["quick"]]);
+    assert.ok(reports[0]!.answers.some(({ outcome }) =>
+      (outcome.type === "nearest" || outcome.type === "impossible") && outcome.remains.value === arrival[0]!.value));
+    assertNear(leaving(played, 0.91), 1, "the stated pad speed", 0.05);
   });
 
   // Two bodies that count as meeting only shortly before the wish are far apart by then.

@@ -596,9 +596,14 @@ describe("Something that is met with speed", (): void => {
 });
 
 /** Whether the report says that one statement of an act is not met. */
-const isMissed = ({ played }: ReturnType<typeof drawActs>, act: string, id: string): boolean => played.report.statements.some(
-  ({ statement: { path }, answers }) => path[0] === act && path.at(-1) === id && answers.some(({ outcome }) => outcome.type !== "met"),
-);
+const isMissed = ({ played }: ReturnType<typeof drawActs>, act: string, id: string): boolean => {
+  const address = id === "grip0" ? [act, id] : [act, "way", id];
+  const own = played.report.statements.filter(({ statement: { path } }) =>
+    path.length === address.length && path.every((name, index) => name === address[index]));
+  assert.equal(own.length, 1, JSON.stringify(address));
+  return own[0]!.answers.some(({ outcome }) =>
+    (outcome.type === "nearest" || outcome.type === "impossible") && Math.abs(outcome.remains.value) > 0);
+};
 
 /** An arm goes ahead until it meets one of two pads, each at its distance or away. */
 function meetTwo(props: { readonly first: number | null; readonly second: number; readonly after: number }) {
